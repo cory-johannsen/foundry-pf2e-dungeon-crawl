@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach } from "vitest";
 import { validateNaturalInvisibilityTable, naturalInvisibilityEntry, grantNaturalInvisibility, revealForFrighten, restoreInvisibility, restoreAtTurnStart, clearAtCombatEnd, registerNaturalInvisibilityHooks, setNaturalInvisibilityTable } from "../scripts/natural-invisibility.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #2874 Tasks 2-3: the reviewed Natural Invisibility table (pinned by hash to the real pf2e 8.7.2 text), the grant at combat entry, the
 // reveal on Frighten and the restore at the poltergeist's next turn. Actors are stubs with real condition and flag bookkeeping.
@@ -228,6 +229,6 @@ describe("the hooks", () => {
   });
   it("module.mjs registers them through safeRegister and dungeon-combat.mjs calls revealForFrighten after an override ability", () => {
     expect(readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8")).toMatch(/safeRegister\("registerNaturalInvisibilityHooks", \(\) => registerNaturalInvisibilityHooks\(Hooks\)\)/);
-    expect(readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8")).toMatch(/descriptor\.family === "override"\) \{ const appears = await revealForFrighten\(combat, combatant, item\)/);
+    expect(readCombatSource()).toMatch(/descriptor\.family === "override"\) \{ const appears = await revealForFrighten\(combat, combatant, item\)/);
   });
 });

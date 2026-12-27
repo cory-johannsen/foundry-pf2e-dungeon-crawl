@@ -6,6 +6,7 @@ import { FLEW_FLAG, landToken, executeHoverOrLand } from "../scripts/flyer-fall.
 import { buildMovementCandidates, extraActionPermits } from "../scripts/agent-candidates.mjs";
 import { publicActionLabel } from "../scripts/agent-action-display.mjs";
 import { resetCatFallDriftWarning } from "../scripts/cat-fall.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 // #3643: the owner's AI lands its rank-5 Marvelous Mount. Live shapes: the owner is an NPC combatant (actor.type "npc", an unlinked token); the mount is a
 // minion combatant (flag minionOf = the owner's combatant id, mountOf while ridden), its actor carries the flag flyEndsOnSurface, token elevation is a number of feet.
@@ -137,7 +138,7 @@ describe("shared pieces", () => {
 });
 
 describe("wiring", () => {
-  const src = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
+  const src = (f) => readScriptText(new URL(`../scripts/${f}`, import.meta.url), "utf8");
   it("dungeon-combat.mjs offers it beside the take-off and executes it before the hover/land branch; the leaf never imports it", () => {
     const dc = src("dungeon-combat.mjs");
     expect(dc).toMatch(/landMount: landMountFor\(combat, combatant, \{ actionsRemaining: turnState\.actionsRemaining \}\)/);

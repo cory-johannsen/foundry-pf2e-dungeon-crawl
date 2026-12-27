@@ -4,6 +4,7 @@ import { makeUnsettlingDeps } from "../scripts/unsettling-movement-hooks.mjs";
 import { readActorImmunity, immunitySourceKey } from "../scripts/npc-ability-immunity-record.mjs";
 import { windowActive, withUnsettlingMovement, validateUnsettlingTable } from "../scripts/unsettling-movement.mjs";
 import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #2016: the real wiring. The window is written in the #1817 live shape (the source token UUID encoded, one record per target actor) and read back by windowActive.
 const MODULE = "pf2e-dungeon-crawl";
@@ -53,7 +54,7 @@ describe("makeUnsettlingDeps", () => {
 
 describe("module wiring", () => {
   it("the Inhabit/Abandon executor wraps its result with withUnsettlingMovement", () => {
-    const core = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const core = readCombatSource();
     expect(core).toMatch(/withUnsettlingMovement\(combat, combatant, result, makeUnsettlingDeps\(/);
   });
 });

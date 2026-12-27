@@ -7,6 +7,7 @@ import { buildChasmWallData } from "../scripts/encounter-maps.mjs";
 import { createCorridorTerrain, createRoomTerrain, corridorRubbleInputs } from "../scripts/room-terrain-regions.mjs";
 import { planRoomTerrain, planCorridorRubble, doorFaceCells } from "../scripts/room-terrain.mjs";
 import { buildEdgeCorridor, roomRect, doorSlotsForFace } from "../scripts/dungeon-layout.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 const MODULE = "pf2e-dungeon-crawl";
 // Foundry 14 BaseWall.defineSchema keys (common/documents/wall.mjs, schemaVersion 14.353)
@@ -342,7 +343,7 @@ describe("createCorridorTerrain", () => {
 });
 
 describe("wiring pins", () => {
-  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  const read = (f) => readScriptText(new URL(`../${f}`, import.meta.url), "utf8");
   it("dungeon-scene.mjs creates corridor rubble once per edge right after the edge id, under the room call's own gate", () => {
     const s = read("scripts/dungeon-scene.mjs");
     expect(s).toMatch(/await createCorridorTerrain\(scene, \{\s*enabled: \(state\.terrainVersion \?\? 0\) >= 1 && [^\n]*"generateTerrainRegions"\) !== false,/);

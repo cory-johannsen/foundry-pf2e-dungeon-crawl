@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { thrallCandidateFilter } from "../scripts/controlled-creature.mjs";
 import { withThrallOrders, thrallOrdersDeps, endRefusedThrallTurn } from "../scripts/controlled-creature-turn.mjs";
 import { combatant, combatOf, M } from "./helpers/controlled-fixture.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #3291: a thrall refuses every OBVIOUSLY self-destructive candidate (movement into hazard terrain, a damaging area on itself);
 // when nothing else is left it does not act. Candidate shapes are the real ones agent-candidates.mjs builds.
@@ -199,7 +200,7 @@ describe("endRefusedThrallTurn: one card, then the turn ends through the end-tur
     expect(endTurn).toHaveBeenCalledTimes(1);
   });
   it("dungeon-combat.mjs calls it from the decision loop when the offer is empty (a call line only)", () => {
-    const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const src = readCombatSource();
     expect(src).toMatch(/endRefusedThrallTurn\(combat, combatant\)/);
   });
 });

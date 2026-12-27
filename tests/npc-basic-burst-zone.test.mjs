@@ -10,6 +10,7 @@ import { descriptionHash } from '../scripts/npc-prose-table.mjs';
 import { freeTokensOfZone, escapeMistCandidates, executeEscapeMist, registerAreaMoveHooks, SOLIDIFY_MARKER } from '../scripts/area-move.mjs';
 import { parseBurstAbility, classify, auditBasicBursts } from '../tools/audit-basic-burst-saves.mjs';
 import { checkPf2eDataDir } from '../tools/lib/pf2e-data-dir.mjs';
+import { readCombatSource } from './helpers/combat-source.mjs';
 
 // #3718: a basic-burst row's `zone` makes a timed difficult-terrain Region at the burst centre BEFORE the saves. Items are the real pf2e 8.7.2 Take Root
 // (tests/fixtures/npc-basic-burst-slice.json) on an unlinked Lomori Sprout; the scene hands back Regions the way Foundry does (createEmbeddedDocuments -> documents
@@ -210,7 +211,7 @@ describe('a row without a zone is exactly what it was (#3718)', () => {
 
 describe('the wiring (#3718)', () => {
   it('BASIC_BURST_CORE carries the zone helper and the hold writer, and the shipped schema accepts a zone', () => {
-    const src = readFileSync(new URL('../scripts/dungeon-combat.mjs', import.meta.url), 'utf8');
+    const src = readCombatSource();
     expect(/const BASIC_BURST_CORE = Object\.freeze\(\{[^}]*\bcreateZone\b[^}]*\}\)/.test(src)).toBe(true);
     // the hold marker is the mist's own flag, written on the token DOCUMENT (an unlinked token's actor is a synthetic copy)
     expect(src).toContain('markHeld: (victim, marker) => (victim.token?.document ?? victim.token)?.setFlag?.(MODULE_ID, SOLIDIFY_MARKER, marker) })');

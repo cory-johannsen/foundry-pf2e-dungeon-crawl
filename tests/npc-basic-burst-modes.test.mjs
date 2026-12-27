@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import Ajv from 'ajv';
 import { describe, it, expect } from 'vitest';
 import { validateBasicBurstTable, entryForMode, modeCountOf, actionChoicesOf, saveModifierFor, burstFeetFor } from '../scripts/npc-basic-burst.mjs';
+import { readCombatSource } from './helpers/combat-source.mjs';
 
 // #3650: alternative areas (`modes`), a conditional save modifier and damage by actions.
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8'));
@@ -295,7 +296,7 @@ describe('the rows and the waiting texts (#3650)', () => {
 });
 
 describe('the core wiring (#3650)', () => {
-  const SRC = readFileSync(new URL('../scripts/dungeon-combat.mjs', import.meta.url), 'utf8');
+  const SRC = readCombatSource();
   it('rollSaveWithReactions hands options.modifiers to the roll (area and plain save), and BASIC_BURST_CORE carries computeConePlacements', () => {
     expect([...SRC.matchAll(/\.\.\.\(options\.modifiers\?\.length \? \{ modifiers: options\.modifiers \} : \{\}\)/g)]).toHaveLength(2);
     expect(/const BASIC_BURST_CORE = Object\.freeze\(\{[^}]*computeConePlacements[^}]*\}\)/.test(SRC)).toBe(true);

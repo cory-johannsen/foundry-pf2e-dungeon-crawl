@@ -7,6 +7,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { attackIsSneakAttack } from "../scripts/npc-own-event.mjs";
 import { strikeSoundContext } from "../scripts/dungeon-combat.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 const TAG = "item:tag:sneak-attack";
 const OFF = "target:condition:off-guard";
@@ -63,7 +64,7 @@ describe("strikeSoundContext (#2233)", () => {
 });
 
 describe("both Strike call sites pass the attack message (#2233)", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const src = readCombatSource();
   it("every strikeSoundContext call passes attackMessage", () => {
     const calls = [...src.matchAll(/(?<!function )strikeSoundContext\(strike, target(?:, ([^)]*))?\)/g)];
     expect(calls.length).toBe(2);

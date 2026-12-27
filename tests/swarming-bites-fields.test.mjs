@@ -5,6 +5,7 @@ import { validateSwarmingBitesTable, setSwarmingBitesTable, enemiesInOwnSpace, s
 import { handleHpRise, untilHealedOn } from "../scripts/until-healed.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { swarmItem } from "./helpers/swarm-pack.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #2993 Task 2: the optional Swarming Bites row fields (damage list, audience, per-degree results, tempHpFromDamage, untilHealed, gmNote).
 // Rows here are synthetic (their item text carries the enrichers the matcher reads, the hash is computed, never typed); Mandragora and Flea are the REAL pack items.
@@ -392,7 +393,7 @@ describe("the offer line names when the exposure applies", () => {
 
 describe("dungeon-combat.mjs wires the one new dep (source pin)", () => {
   it("swarmingBitesDeps hands the executor the NPC-ability degree applier", () => {
-    const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const src = readCombatSource();
     const body = src.slice(src.indexOf("function swarmingBitesDeps("), src.indexOf("function fatedDuelDeps("));
     expect(body).toMatch(/applyDegree: applyNpcAbilityDegree/);
   });

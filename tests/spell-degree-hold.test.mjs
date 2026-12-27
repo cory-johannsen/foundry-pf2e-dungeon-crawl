@@ -4,6 +4,7 @@ import { castSpellDegreeRow } from "../scripts/spell-degree-cast.mjs";
 import { ENDED_BY_CORE } from "../scripts/dungeon-combat.mjs";
 import { getNpcAbilityImmunityUntil, mistMarkerOf, freeFromMist } from "../scripts/combat-leaves.mjs";
 import { escapeMistCandidates, executeEscapeMist, SOLIDIFY_MARKER } from "../scripts/area-move.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #3988: a degree row's `hold` ({ condition, subject }) writes the Escape marker (Solidify Mist's token flag, no zone Region) for a target that REALLY
 // gained the condition, so the existing Escape (escapeMistCandidates / executeEscapeMist / freeFromMist) is offered with the cast's own spell DC.
@@ -182,7 +183,7 @@ describe("#3988: a degree row's hold records the Escape", () => {
 
 describe("#3988: SPELL_DEGREE_CORE carries markHeld, the same one-liner as BASIC_BURST_CORE, plus heldMarker (the cast-side file cannot import area-move: it would close a cycle)", () => {
   it("source pin", () => {
-    const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const src = readCombatSource();
     const line = src.split("\n").find((l) => l.startsWith("export const SPELL_DEGREE_CORE"));
     expect(line).toContain("markHeld: (victim, marker) => (victim.token?.document ?? victim.token)?.setFlag?.(MODULE_ID, SOLIDIFY_MARKER, marker)");
     expect(line).toContain("heldMarker: (victim) => (victim.token?.document ?? victim.token)?.getFlag?.(MODULE_ID, SOLIDIFY_MARKER) ?? null");

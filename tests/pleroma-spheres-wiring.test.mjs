@@ -7,6 +7,7 @@ import { validatePleromaTable, setPleromaTable, registerPleromaHooks, spheresOf 
 import { installGlobals } from "./helpers/feat-execution-fixture.mjs";
 import { foundrySetFlag } from "./helpers/foundry-flag-store.mjs";
 import { makeWorld, Coll, GRID } from "./helpers/pleroma-world.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 // #2981 Task 4: Generate Sphere and Propel Sphere through the REAL offer and execution path: the real pf2e 8.7.2 Pleroma items, the real table, computeNpcSelfEntries
 // (the vocabulary source), buildNpcSelfVocabulary / buildNpcSelfCandidates, executeNpcSelfCandidate, the real PLEROMA_CORE (rollNpcAbilitySave, applyBasicSaveDamage,
@@ -218,7 +219,7 @@ describe("Generate Sphere, Propel Sphere and the vanishing, end to end", () => {
 
 // The lines no stubbed call can reach: module.mjs's registration, the two table preludes in dungeon-combat.mjs and the report-only reader's skip.
 describe("the source wiring (#2981)", () => {
-  const text = (rel) => readFileSync(new URL(`../scripts/${rel}`, import.meta.url), "utf8");
+  const text = (rel) => readScriptText(new URL(`../scripts/${rel}`, import.meta.url), "utf8");
   it("module.mjs registers the hooks through safeRegister with the real core, after importing both", () => {
     const src = text("module.mjs");
     expect(src).toMatch(/safeRegister\("registerPleromaHooks", \(\) => registerPleromaHooks\(Hooks, PLEROMA_CORE\)\)/);

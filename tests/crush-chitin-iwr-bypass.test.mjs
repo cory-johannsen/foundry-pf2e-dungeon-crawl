@@ -5,6 +5,7 @@
 // `pf2edcIwr` key (the #3329 path): the wrapper reads it inside its own window, right before the original, and strips it before pf2e sees the args.
 // Live shapes (pf2e 8.7.2): `actor.attributes.resistances` is an array of `{ type, value, exceptions, doubleVs }`; `applyDamage` reads them before its first await.
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 const mocks = vi.hoisted(() => ({
   interceptAwaits: true,
@@ -137,7 +138,7 @@ describe("applyDamageWithResistanceBypass with no wrapper installed (the window 
 describe("the Crush Chitin call site uses the wrapper-safe path (#3546)", () => {
   it("dungeon-combat.mjs calls applyDamageWithResistanceBypass for a bypassResistance application, and no longer wraps applyDamage in withIwrAdjustments itself", async () => {
     const { readFileSync } = await import("node:fs");
-    const src = readFileSync(`${process.cwd()}/scripts/dungeon-combat.mjs`, "utf8");
+    const src = readCombatSource();
     expect(src).toMatch(/await applyDamageWithResistanceBypass\(victim\.actor, args, adjustments\);/);
     expect(src).not.toMatch(/withIwrAdjustments\(victim\.actor/);
   });

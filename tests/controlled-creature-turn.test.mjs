@@ -5,6 +5,7 @@ import { withThrallOrders, thrallOrdersDeps, heuristicThrallOrders, heuristicTur
 import { getPendingAgentTurn, autoPlayCombatantTurnIfDue } from "../scripts/dungeon-combat.mjs";
 import { takeAgentPhase } from "../scripts/combat-leaves.mjs";
 import { combatant, combatOf, M } from "./helpers/controlled-fixture.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #2965 Task 2: who plays a thrall's turn, and what a thrall will not do.
 const rec = (over = {}) => ({ controllerId: "S", key: "spectral-corruption", kind: "untilEndOfNextTurn", startRound: 1, startTurn: 0, resave: null, conditionAdded: true, armed: false, ...over });
@@ -229,7 +230,7 @@ describe("the turn dispatcher seams (real dungeon-combat)", () => {
     }
   });
   it("the seams are call-throughs in dungeon-combat.mjs", () => {
-    const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const src = readCombatSource();
     expect(src).toMatch(/announceControlledTurn\(combat, combatant/);
     expect(src).toMatch(/controlledTurnMode\(combat, combatant\) === "ai"/);
     expect(src).toMatch(/withThrallOrders\(/);

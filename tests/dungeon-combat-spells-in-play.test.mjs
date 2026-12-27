@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { applyAgentDecision, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
 import { recordOf } from "../scripts/spells-in-play.mjs";
 import { makeScene, MID } from "./helpers/spells-in-play-scene.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #2346: the spells-in-play Sustain end to end through the real getPendingAgentTurn / applyAgentDecision path (harness from
 // dungeon-combat-sustained-save.test.mjs): the dragon controls a sustained fire Region, an enemy stands in it, so its turn
@@ -89,7 +90,7 @@ describe("the spell Sustain through the real agent path (#2346)", () => {
     expect(sustainOf(await getPendingAgentTurn(s.combat))).toBeTruthy();
   });
   it("an ability Sustain (#1102) still takes the old path (no spellSourceId)", async () => {
-    const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const src = readCombatSource();
     expect(src).toMatch(/candidate\.spellSourceId\s*\n\s*\?\s*await executeSpellSustain\(combat, combatant, candidate\)[^\n]*\n\s*:\s*await executeSustain\(combatant, candidate, sustainDepsFor\(combat, combatant\)\)/);
   });
 });

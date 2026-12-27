@@ -1,8 +1,9 @@
 // #3011: source pins for the wiring (dungeon-combat.mjs is frozen, #2388: one core line, one call-site argument, one guard line).
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
-const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const read = (f) => readScriptText(new URL(`../${f}`, import.meta.url), "utf8");
 
 describe("#3011 wiring", () => {
   const dc = read("scripts/dungeon-combat.mjs");

@@ -4,10 +4,11 @@ import Ajv from "ajv";
 import { TRIGGERS, validateTriggerTable } from "../scripts/npc-trigger-abilities.mjs";
 import { REACTION_TRIGGERS } from "../scripts/npc-reactions.mjs";
 import { emitTurnStart, TURN_START_FLAG, turnStartDepsRegistered } from "../scripts/turn-start-feat-trigger.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 // #2166 Task 1: the `turnStart` own-event trigger and its once-per-turn firing.
 const MODULE_ID = "pf2e-dungeon-crawl";
-const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+const read = (rel) => readScriptText(new URL(`../${rel}`, import.meta.url), "utf8");
 
 /** A combat with the flag store Foundry's Document#getFlag/setFlag give (a plain scope map). */
 function makeCombat({ round = 1, turn = 0, agent = true, id = "c1", flags = {}, combatantFlags } = {}) {

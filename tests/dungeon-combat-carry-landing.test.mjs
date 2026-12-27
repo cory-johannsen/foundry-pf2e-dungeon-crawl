@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { registerCarryFallApplier } from "../scripts/dungeon-combat.mjs";
 import { recordGrab, releaseGrab, clearGrabsInvolving, setGrabCarry, setCarryFallApplier, setCarryLandingApplier } from "../scripts/dungeon-strike-riders.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #2220: the REAL landing applier (registered by registerCarryFallApplier) driven through the real release of a
 // carry: DC 15 Reflex through rollSaveWithReactions, then bludgeoning damage by degree through the shared fall
@@ -132,7 +133,7 @@ describe("landing on a creature through the real release (#2220)", () => {
   });
 
   it("registerCarryFallApplier registers the landing applier (source pin)", () => {
-    const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const src = readCombatSource();
     const body = src.slice(src.indexOf("export function registerCarryFallApplier"));
     expect(body.slice(0, body.indexOf("\n}\n"))).toContain("setCarryLandingApplier(");
   });

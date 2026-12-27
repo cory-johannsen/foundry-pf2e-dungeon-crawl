@@ -8,13 +8,14 @@ import {
 import { CANDIDATE_TYPE_CLASS } from "../scripts/form-state.mjs";
 import { buildCandidateList } from "../scripts/agent-candidates.mjs";
 import { describeAgentAction } from "../scripts/agent-action-display.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #3958 Task 3: the offer policy, the candidates and the self cast, on LIVE-shaped fixtures: real pack spell items (their real description text, so the row's
 // descriptionHash really matches), real spell-effect items, a character-type actor (`system.actions` strikes, `getRollOptions()` an Array, `rollOptions.all` an object,
 // `spellcasting.contents`), a prepared entry (`slots.slotN.prepared: [{id, expended}]`) or a spontaneous one (`slots.slotN.{value,max}`), a scene with a tokens collection.
 const PACK = checkPf2eDataDir();
 const TABLE = JSON.parse(readFileSync(new URL("../data/battle-form-spells.json", import.meta.url), "utf8")).entries;
-const DC = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+const DC = readCombatSource();
 const AC = readFileSync(new URL("../scripts/agent-candidates.mjs", import.meta.url), "utf8");
 
 function walk(dir, name) {

@@ -7,6 +7,7 @@ import { fireActionFinished, actionWasPerformed, STRIDE_RESULT_STRINGS } from ".
 import { applyCandidateToTurnState } from "../scripts/agent-candidates.mjs";
 import { isStrideRefusal } from "../scripts/stride-refusal.mjs";
 import { FakeCollection } from "./helpers/hazard-pack.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 void descriptionHash;
 // #3446 live: the AI executors in dungeon-combat.mjs applyAgentDecision return BARE values (a Stride a status string, a Strike its outcome string,
@@ -15,7 +16,7 @@ const load = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url),
 const TABLE = validateHazardReactionTable(load("data/hazard-reactions.json")).entries;
 const { packsDir } = requirePf2eDataDir();
 const pack = JSON.parse(readFileSync(`${packsDir}/hazards/poisoned-dart-gallery.json`, "utf8"));
-const src = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
+const src = (f) => readScriptText(new URL(`../scripts/${f}`, import.meta.url), "utf8");
 
 // The verifier's live geometry: tile 2400x1600 at (100,100), gallery token (800,800) size 2 (centre 900,900), creatures at (1100,800) and inside.
 const tile = { x: 100, y: 100, width: 2400, height: 1600, flags: { "pf2e-dungeon-crawl": { dungeonRoomBuilt: "r1" } } };

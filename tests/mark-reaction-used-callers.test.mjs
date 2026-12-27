@@ -5,6 +5,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, relative } from "node:path";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 const SCRIPTS = fileURLToPath(new URL("../scripts/", import.meta.url));
 
@@ -134,7 +135,7 @@ describe("markReactionUsed callers (#2236)", () => {
 
   it("only the two named reactions pass a slot", () => {
     expect(CALLERS.filter((r) => r.sound !== "none").map((r) => r.fn).sort()).toEqual(["executeShieldBlock", "spendReactionFor"]);
-    const src = readFileSync(join(SCRIPTS, "dungeon-combat.mjs"), "utf8");
+    const src = readCombatSource();
     expect(src).toContain("await spendReactionFor(combat, reactor, mover, reactionSoundSlot(def), { reactiveStrike: def.id === \"reactive-strike\" })"); // #3609
   });
 

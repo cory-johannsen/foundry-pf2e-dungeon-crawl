@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import { applyHpLoss } from "../scripts/hp-loss.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 const swarm = (hp = 20, temp = 5) => {
   const actor = {
@@ -64,7 +65,7 @@ describe("applyHpLoss", () => {
 
 describe("the combat core wiring", () => {
   it("BASIC_BURST_CORE carries applyHpLoss, calling the leaf with the combatant's actor and the core's defeat", () => {
-    const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const src = readCombatSource();
     const line = src.split("\n").find((l) => l.startsWith("const BASIC_BURST_CORE = "));
     expect(line).toMatch(/applyHpLoss: \(combat, combatant, amount\) => applyHpLoss\(combatant\?\.actor, amount, \{ applyDefeat: \(\) => applyDefeatIfReducedToZero\(combatant\) \}\)/);
     expect(src).toMatch(/import \{ applyHpLoss \} from "\.\/hp-loss\.mjs"/);

@@ -5,6 +5,7 @@ import { setSpellDegreeTable, getSpellDegreeTable, castSpellDegreeRow } from "..
 import { ENDED_BY_CORE, SPELL_DEGREE_CORE } from "../scripts/dungeon-combat.mjs";
 import { getNpcAbilityImmunityUntil } from "../scripts/combat-leaves.mjs";
 import { checkPf2eDataDir, resolvePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 import { runTurnEnd } from "../scripts/ongoing-schedule.mjs"; // #3924
 import { EXPECTED, packSpellsByName } from "./helpers/debuff-spell-row-expectations.mjs"; // #3924
 
@@ -386,7 +387,7 @@ describe("castSpellDegreeRow's cast options (#3900)", () => {
 });
 
 describe("the wiring in dungeon-combat.mjs (#3900)", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const src = readCombatSource();
   const lines = src.split("\n");
   it("one import and one early return, right after the entry/spell null check and before any save or dialog toggle", () => {
     expect(lines.filter((l) => /castDebuffViaDegreeRow/.test(l))).toEqual([

@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { isDivineSlotCast, divineSlotCastRecorded, markLastActionDivineCast } from "../scripts/agent-feature-state.mjs";
 import { initAgentTurnState, buildFeatVocabulary, applyCandidateToTurnState, recordLastAction } from "../scripts/agent-candidates.mjs";
 import { CHOICE_EFFECT_ALLOWLIST } from "../scripts/feat-effect-choices.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 const entry = (tradition, type) => ({ id: "e1", system: { tradition: { value: tradition }, prepared: { value: type } } });
 const spell = (traits = []) => ({ id: "s1", system: { traits: { value: traits } } });
@@ -141,7 +142,7 @@ describe("Prayer-Touched Weapon gate (#3213)", () => {
 
 // #3213: the three call sites that wire the allow-list fields into the turn (source pins; the leaves are too heavy to import here).
 describe("owned-item call sites (#3213)", () => {
-  const read = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
+  const read = (f) => readScriptText(new URL(`../scripts/${f}`, import.meta.url), "utf8");
   it("the turn's lastAction is marked right after the cast is recorded", () => {
     expect(read("dungeon-combat.mjs")).toContain("nextTurnState.lastAction = markLastActionDivineCast({ lastAction: nextTurnState.lastAction, candidate, executionResult, actor: combatant.actor });");
   });

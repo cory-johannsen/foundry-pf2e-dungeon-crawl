@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { HOLD_AI_FLAG, aiTurnsHeld, markHoldAi, noteHeldOnce, holdAgentTurn } from "../scripts/scratch-hold-ai.mjs";
 import { armAgentTimeout, runAgentDecisionLoop, takeAgentPhase, AGENT_TIMEOUT_MS } from "../scripts/dungeon-combat.mjs";
 import { AGENT_PHASES } from "../scripts/combat-primitives.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #3082: the holdAi scene flag stops AI-controlled turns from deciding. Fixtures carry the LIVE scene shape
 // (scene.flags["pf2e-dungeon-crawl"] plus scene.getFlag, undefined when unset: read-only REST query of a scratch scene,
@@ -151,7 +152,7 @@ describe("the gates in dungeon-combat.mjs", () => {
 
 describe("seam: only call-through lines and imports are added to dungeon-combat.mjs (#2388)", () => {
   it("the #3082 lines are exactly the two imports, the two gates, the held pending-turn call-through and one cap read", () => {
-    const s = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const s = readCombatSource();
     const lines = s.split("\n").filter((l) => l.includes("#3082"));
     expect(lines).toEqual([
       'import { aiTurnsHeld, holdAgentTurn, buildHeldPendingTurn } from "./scratch-hold-ai.mjs"; // #3082',

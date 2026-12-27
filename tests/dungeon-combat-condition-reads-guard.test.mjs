@@ -2,6 +2,7 @@
 // The decide-only reads go through combat-condition-reads.mjs (troop-wide); a read that feeds an edit, delete or per-segment create of that same item stays per-actor.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 const READ = /\.(?:getCondition|hasCondition)\??\.?\(|\bactor\??\.conditions\b|\.itemTypes\.condition\b/;
 
@@ -18,7 +19,7 @@ export function unmarkedReads(source) {
   return out;
 }
 
-const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+const src = readCombatSource();
 
 describe("dungeon-combat.mjs condition reads (#3602)", () => {
   it("every direct per-actor read carries a per-actor marker with a reason", () => {

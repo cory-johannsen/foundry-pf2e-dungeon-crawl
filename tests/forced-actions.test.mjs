@@ -19,6 +19,7 @@ import {
   dancingReportParts,
 } from "../scripts/forced-actions.mjs";
 import { readFileSync } from "node:fs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 // #3450: the per-creature forced-actions record (Dance of Death's dancing count). Fixtures are LIVE-shaped: a flag store behind
 // getFlag/setFlag/unsetFlag (v14: unsetFlag is a ForcedDeletion in an update diff, so nothing here reads a diff), a numeric record (no Set),
@@ -415,7 +416,7 @@ describe("startTurnDancing: the turn-start hook entry", () => {
 });
 
 describe("wiring (source reads; the combat core is frozen, #2388)", () => {
-  const src = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
+  const src = (f) => readScriptText(new URL(`../scripts/${f}`, import.meta.url), "utf8");
   it("module.mjs hands the combat core over once and plays the dancing in the updateCombat chain before the AI turn is played", () => {
     const m = src("module.mjs");
     expect(m).toMatch(/setForcedActionsCore\(\{[^}]*stepToward[^}]*nearestOpponent[^}]*\}\)/);

@@ -8,12 +8,13 @@ import { repentFailed, REPENT_FLAG, BRAND_FLAG } from "../scripts/brand-of-impen
 import { adjustmentsFor, applyViewAdjustments } from "../scripts/iwr-adjustments.mjs";
 import { installGlobals } from "./helpers/feat-execution-fixture.mjs";
 import { actorOf, brandPackEffect, combatOf, foundryUpdate, liveItem, makeHooks, packItem, pack, MODULE } from "./helpers/suspend-brand-world.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 // #2766 wiring: the REAL Quintessivore and Balisse items (pf2e 8.7.2) through the real offer (computeNpcSelfEntries / buildNpcSelfVocabulary /
 // buildNpcSelfCandidates), the real executor (executeNpcSelfCandidate), the real reviewed table, the real guard hooks, the real applyDamage wrapper and
 // the real IWR adjustment layer. Only Foundry (actors, the save roll, the compendium lookup) is faked. Written BEFORE the wiring.
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
-const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+const read = (rel) => readScriptText(new URL(`../${rel}`, import.meta.url), "utf8");
 const TABLE = validateSuspendBrandTable(load("data/npc-suspend-brand.json")).entries;
 const EFFECT_UUID = "Compendium.pf2e.bestiary-effects.Item.BmAw66zEkifSvOtg";
 const hasPack = pack.ok;

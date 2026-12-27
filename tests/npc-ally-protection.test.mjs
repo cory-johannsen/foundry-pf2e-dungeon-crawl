@@ -26,6 +26,7 @@ import { collectAllyProtectionOptions, resolveAllyProtection, applyDamageWithPro
 import { readTextResistance } from "../scripts/npc-reactions-ally.mjs";
 import { reactionItemsFor, REACTION_DEFS } from "../scripts/npc-reactions.mjs";
 import * as mod from "../scripts/reaction-intercept.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 const ITEMS = JSON.parse(readFileSync(new URL("./fixtures/npc-before-hit-items.json", import.meta.url), "utf8"));
 const named = (name) => ITEMS.filter((i) => i.name === name);
@@ -299,7 +300,7 @@ describe("#1887 the damage seams", () => {
 });
 
 describe("#1887 the allowlist is pinned: every resolveAllyProtection caller and what it passes", () => {
-  const source = (file) => readFileSync(new URL(`../scripts/${file}`, import.meta.url), "utf8");
+  const source = (file) => readScriptText(new URL(`../scripts/${file}`, import.meta.url), "utf8");
   const callers = (file) => {
     const text = source(file);
     const out = [];

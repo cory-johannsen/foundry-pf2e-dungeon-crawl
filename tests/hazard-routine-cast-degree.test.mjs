@@ -5,6 +5,7 @@ import { validateCastStep, castStepsUnwired, runCastStep, CAST_KINDS, GM_SPELL_T
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { checkPf2eDataDir, resolvePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { SPELL_DEGREE_CORE } from "../scripts/dungeon-combat.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 // #3685: the Wheel of Misery's faces 1 (Sleep), 2 (Paralyze), 4 (Blindness) and 6 (Enfeeble) are `degreeSpell` faces: runCastStep casts the spell through
 // the proxy caster and applies the reviewed per-degree row of data/spell-degree-rows.json. Faces 3 and 5 keep their area resolver. Live shapes: the
@@ -336,7 +337,7 @@ describe.skipIf(!PACK)("through the real hazardTurn path (#3685)", () => {
 });
 
 describe("the core and its wiring (#3685)", () => {
-  const src = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
+  const src = (f) => readScriptText(new URL(`../scripts/${f}`, import.meta.url), "utf8");
   it("SPELL_DEGREE_CORE is one frozen object of the members the cast needs (#3988: with markHeld and heldMarker), and the combat core holds no logic for it", () => {
     expect(Object.isFrozen(SPELL_DEGREE_CORE)).toBe(true);
     expect(Object.keys(SPELL_DEGREE_CORE).sort()).toEqual(["applyDegree", "castSpellEntry", "getImmunityUntil", "heldMarker", "markHeld", "rollSaveWithReactions"]);

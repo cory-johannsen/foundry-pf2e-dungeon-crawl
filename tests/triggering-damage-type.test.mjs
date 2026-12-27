@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 vi.mock("../scripts/audio.mjs", () => ({ playSound: vi.fn() }));
 const {
@@ -239,7 +240,7 @@ describe("setEnergyWard keeps the old ward when the new one could not be created
 });
 
 describe("source pins", () => {
-  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  const read = (f) => readScriptText(new URL(`../${f}`, import.meta.url), "utf8");
   it("createCombat runs the start step; the intercept and both collector call sites carry the roll's amounts", () => {
     expect(read("scripts/combat-leaves-2.mjs")).toMatch(/await applyEnergyWardsAtStart\(combatants\)/);
     expect(read("scripts/reaction-intercept.mjs")).toMatch(/const damageAmounts = damageAmountsOf\(args\.damage\);/);

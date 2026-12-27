@@ -6,6 +6,7 @@ import { isDebuffSpellInScope } from "../scripts/combat-primitives.mjs";
 import { loadSpellNeverOffered, getSpellNeverOffered, setSpellNeverOffered, isNeverOffered, validateNeverOfferedTable } from "../scripts/spell-never-offered.mjs";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { packSpellsByName } from "./helpers/debuff-spell-row-expectations.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 // #3924: the reviewed never-offered record (data/spell-never-offered.json): single-target save spells the scope check accepts whose main effect is not a
 // condition the module can apply. The scope check (isDebuffSpellInScope, sync) reads it by name AND descriptionHash, so a changed pack text reopens the spell.
@@ -126,7 +127,7 @@ describe.skipIf(!PACK)("isNeverOffered and the scope check (#3924)", () => {
 });
 
 describe("the wiring (#3924)", () => {
-  const src = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+  const src = (rel) => readScriptText(new URL(`../${rel}`, import.meta.url), "utf8");
   it("the scope check's first line is the never-offered check, behind one import", () => {
     const prim = src("scripts/combat-primitives.mjs");
     expect(prim.split("\n").filter((l) => /isNeverOffered/.test(l))).toEqual([

@@ -6,8 +6,9 @@
 // so a missed site would silently keep the exhausted-slot bug.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
-const SRC = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+const SRC = readCombatSource();
 const USES_FILTER = ".filter(hasSpellUsesRemaining)";
 const SLOT_FILTER = ".filter((spell) => hasSpellSlotRemaining(spell, entry))";
 const EXPECTED_SITES = 12;
