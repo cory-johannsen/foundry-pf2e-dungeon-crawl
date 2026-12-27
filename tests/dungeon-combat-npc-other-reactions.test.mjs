@@ -655,3 +655,30 @@ describe("#1403 actionInReach: the Strike half of Tail Lash / Wrappings Lash", (
     expect(outcome).toBe("failure");
   });
 });
+
+// #3011: an impulse attack (the AI Elemental Blast) triggers only the rows whose own trigger text says "attack" (`onImpulseAttack`);
+// a row whose text makes the attacker "Strike" is not offered; a Strike message is unchanged.
+describe("#3011 collectOtherTriggeredOptions for an Elemental Blast", () => {
+  beforeEach(() => installFoundryStubs());
+  const message = (action, options = ["ranged"]) => ({
+    flags: { pf2e: { context: { type: "attack-roll", action, outcome: "success", dc: { value: 20 }, options, identifier: "fire.fire.ranged.1" } } },
+    rolls: [{ total: 25, ...d20(12) }],
+  });
+  function world(items, strikes, { x = 100, targetIsReactor = false } = {}) {
+    const reactor = npc({ id: "reactor", x, y: 0, disposition: 1, items, strikes });
+    const attacker = npc({ id: "kin", x: 0, y: 0, disposition: -1, strikes: [strikeAction({ total: 21, dc: 20, natural: 11 })] });
+    const target = targetIsReactor ? reactor : npc({ id: "ally", x: 0, y: 100, disposition: 1 });
+    const combat = makeCombat({ combatants: targetIsReactor ? [attacker, reactor] : [attacker, reactor, target] });
+    return { reactor, attacker, target, combat };
+  }
+  it("Avenging Bite (\"attacks one of the witchwarg's allies\") is offered for a blast on its ally, with the same row for a Strike", () => {
+    const { attacker, target, combat } = world([derivedReaction("ab", "Avenging Bite", AVENGING_BITE)], [strikeAction({ slug: "jaws", label: "Jaws" })]);
+    expect(collectOtherTriggeredOptions(combat, attacker, target, message("elemental-blast"), "success")).toHaveLength(1);
+    expect(collectOtherTriggeredOptions(combat, attacker, target, message("strike"), "success")).toHaveLength(1);
+  });
+  it("Tail Lash (\"takes an action to Strike or attempt a skill check\") is offered for a Strike and NOT for a blast", () => {
+    const { attacker, target, combat } = world([derivedReaction("tl", "Tail Lash", TAIL_LASH)], [strikeAction({ slug: "tail", label: "Tail", reach: 15 })], { x: 200 });
+    expect(collectOtherTriggeredOptions(combat, attacker, target, message("strike"), "success")).toHaveLength(1);
+    expect(collectOtherTriggeredOptions(combat, attacker, target, message("elemental-blast"), "success")).toHaveLength(0);
+  });
+});

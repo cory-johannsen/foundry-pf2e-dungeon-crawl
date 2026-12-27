@@ -667,6 +667,12 @@ export function collectAllyAcBonusOptions(combat, attacker, target, ctxBaseIn) {
   return options;
 }
 
+/** #3011: whether `message` is the attack roll of a Strike or of an impulse attack (an Elemental Blast): the two attacks counter-Strikes read. */
+export function isStrikeOrImpulseAttackMessage(message) {
+  const action = message?.flags?.pf2e?.context?.action;
+  return action === "strike" || action === "elemental-blast";
+}
+
 /**
  * #961: the actor-derived counter-Strike reactions (`allyAttacked`,
  * `attackedInReach`, `reactorHit`) that an attack by `attacker` on `target`
@@ -683,6 +689,7 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const matrix = combat.getFlag?.(MODULE_ID, "detection");
   const roll = attackMessage?.rolls?.[0];
+  const isImpulse = context.action === "elemental-blast"; // #3011: an impulse attack only triggers rows whose own text says "attack"
   const options = [];
   for (const reactor of combatantOpponents(combat, attacker)) {
     if (reactor.id === attacker.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
@@ -693,6 +700,7 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
     if (!hasLineOfSight(combat, reactor.token, attacker.token)) continue;
     for (const { def, item } of reactionItemsFor(reactor.actor)) {
       if (!def.derived || !OTHER_TRIGGERED_KINDS.includes(def.triggers[0])) continue;
+      if (isImpulse && def.onImpulseAttack !== true) continue; // #3011
       const params = def.triggerParams ?? {};
       const kind = def.triggers[0];
       if (kind === "allyAttacked") {

@@ -1443,6 +1443,7 @@ import {
   resolveReactions,
   collectAllyAcBonusOptions,
   collectOtherTriggeredOptions,
+  isStrikeOrImpulseAttackMessage, // #3011
   collectActionInReachSkillOptions,
   collectEscapeCritFailOptions,
   executeCrumble,
@@ -3803,7 +3804,7 @@ export async function executeEscapeMove(combat, reactor, attacker, def, { stride
  */
 async function applyOtherTriggeredReactions(combat, attacker, target, attackMessage, outcome) {
   try {
-    if (!attackMessage || attackMessage.flags?.pf2e?.context?.action !== "strike") return outcome;
+    if (!isStrikeOrImpulseAttackMessage(attackMessage)) return outcome; // #3011: a blast's rows are filtered by onImpulseAttack in the collector
     const options = collectOtherTriggeredOptions(combat, attacker, target, attackMessage, outcome, { allowPlayers: true });
     if (!options.length) return outcome;
     const ran = await resolveReactions(
@@ -14377,6 +14378,9 @@ const HOARD_DIVE_CORE = Object.freeze({ rollSaveWithReactions, pushTokenStraight
 /** #2277: the core collaborators ostentatious-reload.mjs gets (it never imports this file, #2388). */
 const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
 
+/** #3011: the core collaborators blast-attack-parity.mjs wraps for the AI Elemental Blast (it never imports this file, #2388). */
+const BLAST_PARITY_CORE = Object.freeze({ lightFlatCheckMisses, withCoverBonus, preAttackAssist, applyOtherTriggeredReactions, resolveShieldBlockForHit });
+
 /** #2272: the core collaborators npc-two-strike.mjs gets (it never imports this file, #2388). */
 const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, chebyshevSquares, unarmedStrikeActionFor, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, executeTwoUnarmedStrikes, applyConditionWithReactions, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, applyCondition: applyConditionWithReactions, conditionValue: (actor, slug) => troopConditionValueOf(actor, slug, { rethrow: true }), kill: killCombatant });
 
@@ -15608,7 +15612,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "elementalTransformation") return executeElementalTransformationFeat(combat, combatant, candidate); // #1857
   if (candidate.kind === "clearAsAir") return executeClearAsAirFeat(combat, combatant, candidate); // #2167
   if (candidate.kind === "wallOfFire") return executeWallOfFire(combat, combatant, candidate, WALL_OF_FIRE_CORE); // #1991
-  if (candidate.kind === "elementalBlast") return executeElementalBlast(combat, combatant, candidate, { defeat: applyDefeatIfReducedToZero, finish: finishDamageBy }); // #2494
+  if (candidate.kind === "elementalBlast") return executeElementalBlast(combat, combatant, candidate, { defeat: applyDefeatIfReducedToZero, finish: finishDamageBy, parity: BLAST_PARITY_CORE }); // #2494, #3011
   if (candidate.kind === "twoElementInfusion") return executeTwoElementInfusion(combat, combatant, candidate); // #2169
   if (candidate.kind === "twoElementBlast") return executeTwoElementBlast(combat, combatant, candidate, { defeat: applyDefeatIfReducedToZero, finish: finishDamageBy }); // #2169
   if (candidate.kind === "freshProduce") return executeFreshProduceFeat(combat, combatant, candidate); // #2170
