@@ -335,6 +335,356 @@
         "name": "Swarming Bites",
         "descriptionHash": "0f628595bdefe1"
       }
+    },
+    {
+      "key": "swarming-bites|ice-worm-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "1f5f6f392e92a6",
+      "cost": 1,
+      "heldBy": [
+        "Ice Worm Swarm"
+      ],
+      "damage": {
+        "formula": "3d6",
+        "type": "cold"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 22
+      },
+      "degrees": {
+        "failure": {
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 1
+            }
+          ]
+        }
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 3d6 cold (basic Reflex DC 22); creatures that fail the save become Sickened 1 (no stated duration, so none). Carried by: Ice Worm Swarm (pathfinder-bestiary-3).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "1f5f6f392e92a6"
+      }
+    },
+    {
+      "key": "swarming-bites|bore-worm-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "12061fa5e9b037",
+      "cost": 1,
+      "heldBy": [
+        "Bore Worm Swarm"
+      ],
+      "damage": {
+        "formula": "3d6",
+        "type": "acid"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 22
+      },
+      "degrees": {
+        "failure": {
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 1
+            }
+          ]
+        }
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 3d6 acid (basic Reflex DC 22); creatures that fail the save become Sickened 1 (no stated duration, so none). Carried by: Bore Worm Swarm (pathfinder-bestiary-3).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "12061fa5e9b037"
+      }
+    },
+    {
+      "key": "swarming-bites|lava-worm-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "07a6b798a7d740",
+      "cost": 1,
+      "heldBy": [
+        "Lava Worm Swarm"
+      ],
+      "damage": {
+        "formula": "3d6",
+        "type": "fire"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 22
+      },
+      "degrees": {
+        "failure": {
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 1
+            }
+          ]
+        }
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 3d6 fire (basic Reflex DC 22); creatures that fail the save become Sickened 1 (no stated duration, so none). Carried by: Lava Worm Swarm (pathfinder-bestiary-3).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "07a6b798a7d740"
+      }
+    },
+    {
+      "key": "swarming-bites|necral-worm-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "009fac72ee0f74",
+      "cost": 1,
+      "heldBy": [
+        "Necral Worm Swarm"
+      ],
+      "damage": {
+        "formula": "3d6",
+        "type": "void"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 22
+      },
+      "degrees": {
+        "failure": {
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 1
+            }
+          ]
+        }
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 3d6 void (basic Reflex DC 22); creatures that fail the save become Sickened 1 (no stated duration, so none). Carried by: Necral Worm Swarm (pathfinder-bestiary-3).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "009fac72ee0f74"
+      }
+    },
+    {
+      "key": "swarming-bites|mage-eater-worm-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "14707fb1d07b0e",
+      "cost": 1,
+      "heldBy": [
+        "Mage-Eater Worm Swarm"
+      ],
+      "damage": {
+        "formula": "3d6",
+        "type": "acid"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 22
+      },
+      "degrees": {
+        "failure": {
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 1
+            }
+          ]
+        }
+      },
+      "gmNote": "Mage-Eater Worm Swarm: the worms also attempt a counteract check (rank 3, modifier +12) against a single spell affecting each creature in the swarm's space; resolve it by hand.",
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight.",
+        "The counteract check against one spell is not modelled: the row applies the damage and the Sickened and whispers the rest to the GM once per cast."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 3d6 acid (basic Reflex DC 22); creatures that fail the save become Sickened 1; the worms also attempt a counteract check against a single spell affecting the creature (rank 3, +12), which is a GM note. Carried by: Mage-Eater Worm Swarm (pathfinder-bestiary-3).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "14707fb1d07b0e"
+      }
+    },
+    {
+      "key": "swarming-bites|silverfish-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "19ec9341789371",
+      "cost": 1,
+      "heldBy": [
+        "Silverfish Swarm"
+      ],
+      "damage": {
+        "formula": "1d4",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "fortitude",
+        "dc": 14
+      },
+      "degrees": {
+        "failure": {
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 1
+            }
+          ]
+        }
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 1d4 piercing (basic Fortitude DC 14); a creature that fails its save is Sickened 1 (no stated duration, so none). Carried by: Silverfish Swarm (strength-of-thousands-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "19ec9341789371"
+      }
+    },
+    {
+      "key": "swarming-bites|bhanyada-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "1284b7c9f78478",
+      "cost": 1,
+      "heldBy": [
+        "Bhanyada Swarm"
+      ],
+      "damage": {
+        "formula": "2d6",
+        "type": "bludgeoning"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 30
+      },
+      "degrees": {
+        "failure": {
+          "conditions": [
+            {
+              "slug": "slowed",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "slowed",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ]
+        }
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 2d6 bludgeoning (basic Reflex DC 30); on a failed save a creature is also Slowed 1 for 1 round. Carried by: Bhanyada Swarm (stolen-fate-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "1284b7c9f78478"
+      }
+    },
+    {
+      "key": "swarming-bites|bejeweled-rat-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "1199eec1ef6f26",
+      "cost": 1,
+      "heldBy": [
+        "Bejeweled Rat Swarm"
+      ],
+      "damage": {
+        "formula": "1d8",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 18
+      },
+      "degrees": {
+        "failure": {
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ]
+        }
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 1d8 piercing (basic Reflex DC 18); a creature that fails its saving throw becomes Clumsy 1 for 1 round. Carried by: Bejeweled Rat Swarm (pfs-season-5-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "1199eec1ef6f26"
+      }
     }
   ]
 }

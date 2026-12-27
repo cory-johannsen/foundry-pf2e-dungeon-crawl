@@ -6,6 +6,7 @@
 const piercing = (formula) => ({ formula, type: "piercing" });
 const reflex = (dc) => ({ type: "reflex", dc });
 const R = 6; // one round, in seconds
+const failed = (conditions) => ({ failure: { conditions }, criticalFailure: { conditions } }); // "a creature that fails its save" = a failure or a critical failure
 
 export const BATCHES = [
   {
@@ -30,6 +31,19 @@ export const BATCHES = [
       { slug: "krooth-hatchlings", heldBy: ["Krooth Hatchlings"], read: "each enemy takes 1d8 piercing (basic Reflex DC 20) and 1d4 bleed (the same roll, scaled by the save)", row: { cost: 1, damage: [piercing("1d8"), { formula: "1d4", type: "bleed" }], save: reflex(20) } },
       { slug: "sarcovalt-swarm", heldBy: ["Sarcovalt Swarm"], read: "each enemy takes 4d6 piercing and 2d4 persistent bleed (basic Fortitude DC 27: the persistent bleed is scaled by the save, critical failure doubles it)", row: { cost: 1, damage: [piercing("4d6"), { formula: "2d4", type: "bleed", persistent: true }], save: { type: "fortitude", dc: 27 } }, limitations: ["The item's save has no area-effect option in its text; the module rolls it as an area save like the other swarms."] },
       { slug: "gibtas-spawn-swarm", heldBy: ["Gibtas Spawn Swarm"], read: "each enemy takes 2d8 piercing and 1d6 acid (basic Reflex DC 22, one roll); a creature that fails its save also takes 1d4 persistent acid (failure or critical failure, applied as written)", row: { cost: 1, damage: [piercing("2d8"), { formula: "1d6", type: "acid" }], save: reflex(22), degrees: { failure: { persistent: { formula: "1d4", type: "acid" } }, criticalFailure: { persistent: { formula: "1d4", type: "acid" } } } } },
+    ],
+  },
+  {
+    shape: "a condition on a failed save",
+    rows: [
+      { slug: "ice-worm-swarm", heldBy: ["Ice Worm Swarm"], read: "each enemy takes 3d6 cold (basic Reflex DC 22); creatures that fail the save become Sickened 1 (no stated duration, so none)", row: { cost: 1, damage: { formula: "3d6", type: "cold" }, save: reflex(22), degrees: failed([{ slug: "sickened", value: 1 }]) } },
+      { slug: "bore-worm-swarm", heldBy: ["Bore Worm Swarm"], read: "each enemy takes 3d6 acid (basic Reflex DC 22); creatures that fail the save become Sickened 1 (no stated duration, so none)", row: { cost: 1, damage: { formula: "3d6", type: "acid" }, save: reflex(22), degrees: failed([{ slug: "sickened", value: 1 }]) } },
+      { slug: "lava-worm-swarm", heldBy: ["Lava Worm Swarm"], read: "each enemy takes 3d6 fire (basic Reflex DC 22); creatures that fail the save become Sickened 1 (no stated duration, so none)", row: { cost: 1, damage: { formula: "3d6", type: "fire" }, save: reflex(22), degrees: failed([{ slug: "sickened", value: 1 }]) } },
+      { slug: "necral-worm-swarm", heldBy: ["Necral Worm Swarm"], read: "each enemy takes 3d6 void (basic Reflex DC 22); creatures that fail the save become Sickened 1 (no stated duration, so none)", row: { cost: 1, damage: { formula: "3d6", type: "void" }, save: reflex(22), degrees: failed([{ slug: "sickened", value: 1 }]) } },
+      { slug: "mage-eater-worm-swarm", heldBy: ["Mage-Eater Worm Swarm"], read: "each enemy takes 3d6 acid (basic Reflex DC 22); creatures that fail the save become Sickened 1; the worms also attempt a counteract check against a single spell affecting the creature (rank 3, +12), which is a GM note", row: { cost: 1, damage: { formula: "3d6", type: "acid" }, save: reflex(22), degrees: failed([{ slug: "sickened", value: 1 }]), gmNote: "Mage-Eater Worm Swarm: the worms also attempt a counteract check (rank 3, modifier +12) against a single spell affecting each creature in the swarm's space; resolve it by hand." }, limitations: ["The counteract check against one spell is not modelled: the row applies the damage and the Sickened and whispers the rest to the GM once per cast."] },
+      { slug: "silverfish-swarm", heldBy: ["Silverfish Swarm"], read: "each enemy takes 1d4 piercing (basic Fortitude DC 14); a creature that fails its save is Sickened 1 (no stated duration, so none)", row: { cost: 1, damage: piercing("1d4"), save: { type: "fortitude", dc: 14 }, degrees: failed([{ slug: "sickened", value: 1 }]) } },
+      { slug: "bhanyada-swarm", heldBy: ["Bhanyada Swarm"], read: "each enemy takes 2d6 bludgeoning (basic Reflex DC 30); on a failed save a creature is also Slowed 1 for 1 round", row: { cost: 1, damage: { formula: "2d6", type: "bludgeoning" }, save: reflex(30), degrees: failed([{ slug: "slowed", value: 1, durationSeconds: R }]) } },
+      { slug: "bejeweled-rat-swarm", heldBy: ["Bejeweled Rat Swarm"], read: "each enemy takes 1d8 piercing (basic Reflex DC 18); a creature that fails its saving throw becomes Clumsy 1 for 1 round", row: { cost: 1, damage: piercing("1d8"), save: reflex(18), degrees: failed([{ slug: "clumsy", value: 1, durationSeconds: R }]) } },
     ],
   },
 ];
