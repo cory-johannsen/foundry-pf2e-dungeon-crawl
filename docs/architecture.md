@@ -2006,6 +2006,7 @@ graph LR
     scripts_fresh_produce_feat_mjs["fresh-produce-feat.mjs"]
     scripts_fresh_produce_mjs["fresh-produce.mjs"]
     scripts_furious_finish_steps_mjs["furious-finish-steps.mjs"]
+    scripts_generated_form_flags_mjs["generated-form-flags.mjs"]
     scripts_giant_ant_army_mjs["giant-ant-army.mjs"]
     scripts_gm_ai_control_mjs["gm-ai-control.mjs"]
     scripts_go_dark_reveal_mjs["go-dark-reveal.mjs"]
@@ -3856,6 +3857,7 @@ graph LR
   scripts_encounter_generator_mjs --> scripts_encounter_scene_mjs
   scripts_encounter_generator_mjs --> scripts_scene_level_mjs
   scripts_encounter_generator_mjs --> scripts_guardian_pairing_mjs
+  scripts_encounter_generator_mjs --> scripts_generated_form_flags_mjs
   scripts_encounter_generator_mjs --> scripts_time_of_day_mjs
   scripts_encounter_generator_mjs --> scripts_creature_art_mjs
   scripts_encounter_generator_mjs --> scripts_art_module_mjs
@@ -4011,6 +4013,9 @@ graph LR
   scripts_furious_finish_steps_mjs --> scripts_rage_rounds_mjs
   scripts_furious_finish_steps_mjs --> scripts_feat_effect_choices_mjs
   scripts_furious_finish_steps_mjs --> scripts_timed_fatigued_mjs
+  scripts_generated_form_flags_mjs --> scripts_npc_prose_table_mjs
+  scripts_generated_form_flags_mjs --> scripts_prng_mjs
+  scripts_generated_form_flags_mjs --> scripts_combat_primitives_mjs
   scripts_giant_ant_army_mjs --> scripts_npc_prose_table_mjs
   scripts_giant_ant_army_mjs --> scripts_npc_army_grab_table_mjs
   scripts_giant_ant_army_mjs --> scripts_troop_segments_mjs
