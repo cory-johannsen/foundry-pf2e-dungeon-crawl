@@ -158,7 +158,7 @@ describe("dungeon-combat.mjs keeps only the call-throughs (#2388)", () => {
   it("has one import, one entries spread and two dispatch lines, each a single line", () => {
     expect(hits.length).toBe(4);
     expect(hits.filter((l) => /^import /.test(l)).length).toBe(1);
-    expect(hits.filter((l) => /\.\.\.blastVocabulary\(combatant\.actor, featTargetOpponents, turnState, gridDistanceFt\)/.test(l)).length).toBe(1);
+    expect(hits.filter((l) => /\.\.\.blastVocabulary\(combatant\.actor, featTargetOpponents, turnState, gridDistanceFt(, \{ hiddenOpponents: hiddenFacts\.featTargets \})?\)/.test(l)).length).toBe(1);
     expect(hits.filter((l) => /candidate\.kind === "twoElementInfusion".*executeTwoElementInfusion\(/.test(l)).length).toBe(1);
     expect(hits.filter((l) => /candidate\.kind === "twoElementBlast".*executeTwoElementBlast\(/.test(l)).length).toBe(1);
   });

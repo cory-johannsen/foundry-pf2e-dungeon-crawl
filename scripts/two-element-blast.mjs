@@ -144,7 +144,8 @@ export function blastVocabulary(actor, opponents, turnState, gridDistanceFt, dep
     if (turnState?.pendingInfusion) return { ...none, twoElementBlastEntries: pairBlastEntries(actor, opponents, turnState, gridDistanceFt, deps) };
     return {
       ...none,
-      elementalBlastEntries: blastEntries(actor, opponents, turnState, gridDistanceFt, deps),
+      // #4075: `deps.hiddenOpponents` (light-hidden targets) join the single blast only: executeElementalBlast rolls the DC 11 flat check; the infusion and the pair blasts (no flat check) never see them
+      elementalBlastEntries: blastEntries(actor, [...opponents, ...(Array.isArray(deps.hiddenOpponents) ? deps.hiddenOpponents : [])], turnState, gridDistanceFt, deps),
       twoElementInfusionEntries: computeInfusionEntries(actor, opponents, turnState, gridDistanceFt, deps),
     };
   } catch (err) {
