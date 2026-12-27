@@ -887,6 +887,10 @@
   "PF2EDC.TroopMovement.ReshapeButton": "Reshape troop (no follow)",
   "PF2EDC.SoundMimicry.ListenedButton": "+4: it has listened for at least 10 minutes",
   "PF2EDC.SoundMimicry.NameButton": "{name}: name spoken, -2",
+  "PF2EDC.UnitedCompanion.Pair": "United companion (We Are One): pair with the other selected or targeted token",
+  "PF2EDC.UnitedCompanion.Unpair": "United companion (We Are One): end the pair",
+  "PF2EDC.UnitedCompanion.NoPartner": "Select or target a second token to pair as the united companion.",
+  "PF2EDC.UnitedCompanion.Paired": "{a} and {b} are now united companions (We Are One).",
   "PF2EDC.SoundMimicry.Spent": "spent",
   "PF2EDC.SoundMimicry.Used": "used"
 }
