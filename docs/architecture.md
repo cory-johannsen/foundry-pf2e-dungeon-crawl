@@ -2294,6 +2294,7 @@ graph LR
     scripts_spellshape_extra_targets_mjs["spellshape-extra-targets.mjs"]
     scripts_spellshape_pending_mjs["spellshape-pending.mjs"]
     scripts_spellshape_state_mjs["spellshape-state.mjs"]
+    scripts_spellstrike_recharge_feats_mjs["spellstrike-recharge-feats.mjs"]
     scripts_spellstrike_mjs["spellstrike.mjs"]
     scripts_spotlight_designation_mjs["spotlight-designation.mjs"]
     scripts_stance_guard_mjs["stance-guard.mjs"]
@@ -3033,6 +3034,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_combat_leaves_4_mjs --> scripts_ostentatious_reload_mjs
   scripts_combat_leaves_4_mjs --> scripts_reload_composition_feats_mjs
+  scripts_combat_leaves_4_mjs --> scripts_spellstrike_recharge_feats_mjs
   scripts_combat_leaves_4_mjs --> scripts_firearm_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_agent_feature_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_check_recall_mjs
@@ -3650,6 +3652,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_trick_shot_mjs
   scripts_dungeon_combat_mjs --> scripts_ostentatious_reload_mjs
   scripts_dungeon_combat_mjs --> scripts_reload_composition_feats_mjs
+  scripts_dungeon_combat_mjs --> scripts_spellstrike_recharge_feats_mjs
   scripts_dungeon_combat_mjs --> scripts_battle_form_spells_mjs
   scripts_dungeon_combat_mjs --> scripts_smoke_cone_mjs
   scripts_dungeon_combat_mjs --> scripts_smoke_cone_execute_mjs
@@ -5062,6 +5065,10 @@ graph LR
   scripts_spellshape_state_mjs --> scripts_npc_prose_table_mjs
   scripts_spellshape_state_mjs --> scripts_spellshape_pending_mjs
   scripts_spellshape_state_mjs --> scripts_spellshape_pending_mjs
+  scripts_spellstrike_recharge_feats_mjs --> scripts_prose_zones_mjs
+  scripts_spellstrike_recharge_feats_mjs --> scripts_combat_primitives_mjs
+  scripts_spellstrike_recharge_feats_mjs --> scripts_spellstrike_mjs
+  scripts_spellstrike_recharge_feats_mjs --> scripts_area_damage_option_mjs
   scripts_spellstrike_mjs --> scripts_npc_self_parse_mjs
   scripts_spotlight_designation_mjs --> scripts_linked_effect_mjs
   scripts_stance_guard_mjs --> scripts_mountain_stance_mjs
