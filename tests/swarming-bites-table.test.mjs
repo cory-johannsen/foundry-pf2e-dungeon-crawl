@@ -69,6 +69,12 @@ describe("the other swarms' rows (#2993), each pinned to its real pack item", ()
       expect(swarmingBitesEntryFor({ name: `${who} (not reviewed)`, items: [item] }, item, entries)).toBeNull();
     }
   });
+  it("#2993: 37 rows (Mandragora, Flea and 35 more) cover the 39 area-bite swarms of the pack; two pack texts are shared (Cockroach/Hoarding Bat, Monkey/Tern Flock), so one row names two carriers", () => {
+    expect(entries).toHaveLength(37);
+    expect(SHAPE_ROWS).toHaveLength(35);
+    expect(entries.flatMap((e) => e.heldBy)).toHaveLength(39);
+    expect(entries.filter((e) => e.heldBy.length > 1).map((e) => e.heldBy)).toEqual([["Cockroach Swarm", "Hoarding Bat Swarm"], ["Monkey Swarm", "Tern Flock"]]);
+  });
   it("every reviewed carrier is listed once, and a row's carriers share one text", () => {
     const names = SHAPE_ROWS.flatMap((r) => r.heldBy);
     expect(new Set(names).size).toBe(names.length);
