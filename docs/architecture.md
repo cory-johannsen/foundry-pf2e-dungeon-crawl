@@ -2456,6 +2456,7 @@ graph LR
   end
   subgraph "Other"
     scripts_form_giggles_mjs["form-giggles.mjs"]
+    scripts_iwr_bypass_damage_mjs["iwr-bypass-damage.mjs"]
     scripts_linked_effect_mjs["linked-effect.mjs"]
     scripts_npc_counteract_targets_mjs["npc-counteract-targets.mjs"]
     scripts_npc_initiative_actions_mjs["npc-initiative-actions.mjs"]
@@ -3377,7 +3378,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_pleroma_spheres_mjs
   scripts_dungeon_combat_mjs --> scripts_giant_ant_army_mjs
   scripts_dungeon_combat_mjs --> scripts_bond_lifecycle_mjs
-  scripts_dungeon_combat_mjs --> scripts_iwr_adjustments_mjs
+  scripts_dungeon_combat_mjs --> scripts_iwr_bypass_damage_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_recall_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_marks_mjs
@@ -4083,6 +4084,8 @@ graph LR
   scripts_inventive_offensive_mjs --> scripts_combat_primitives_mjs
   scripts_item_destruction_dialog_mjs --> scripts_agent_seat_mjs
   scripts_iwr_adjustments_mjs --> scripts_damage_link_options_mjs
+  scripts_iwr_bypass_damage_mjs --> scripts_iwr_adjustments_mjs
+  scripts_iwr_bypass_damage_mjs --> scripts_damage_wrapper_state_mjs
   scripts_journal_encounter_block_mjs --> scripts_journal_suggestion_map_mjs
   scripts_journal_encounter_block_mjs --> scripts_encounter_pins_mjs
   scripts_journal_encounter_block_mjs --> scripts_encounter_loot_mjs
