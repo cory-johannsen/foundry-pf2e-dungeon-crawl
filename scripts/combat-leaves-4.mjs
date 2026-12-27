@@ -149,6 +149,7 @@ import { meteoricReachFeet, meteoricStrikes } from "./meteoric-spellstrike.mjs";
 import { hasDistractingHalfling } from "./tumble-through.mjs";
 import { isAiSource, isExcludedFromAutoPlay, ambushChatDeps, refreshDisplayCondition, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, attackReactionContext, computeConePlacements, computeAreaPlacements, getDemoralizeImmunityUntil, immuneToDemoralize, selfEffectFrequencyLabel, featGatingTraits, hasAbilityImmunity, actorIsSilenced, RUNE_SOCKET, hasStratagemStrike, hasAnyReadyStrike, gunslingerBaseHolds, readyMeleeStrikeActions, snapTokenToGrid, hasLineOfSight, reportMoveOverlap, walkPath, fallbackLanding, deathHandledRounds, readSwallows, debilitationCtx, clearSwallowOffGuard, SWALLOW_CUT_SELECTOR, confirmSwallowCut, carryPlanFor, shieldWallDescriptor, impaleActionDescriptor, forbiddenCellChecker, straightLineWalk, moverSpeedsOf, sceneInMoonlight, getTurnStrikeLog, netsHurled, strikeDescriptorFor, planDispelCast, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, runRecallKnowledge } from "./combat-leaves.mjs";
 import { isReactionActor, strikeInReach, isAbilityRecharged, locateCombatantForActor, postReactionConfirmCard, choiceSelfEffectEntries, resolveDyingTargets, readInfusedCorpse, eligibleFontCorpses, isHazardCellFor, mistDeps, twinFeintStrikePair, getAgentTurnState, reportPreMoveOverlap, strideEndsCloser, spendSaveReactionEconomy, livingCoverFootprints, swallowRecordOf, markedAllyFacts, writeSwallows, carriedNameFor, fireMoveDescriptor, carryCappedBudget, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, attackedThisTurnIds, inStrikeReach, tokensAdjacent, createLinkedEffectOnSelf, haloBoard, adjacentRecordedEffects } from "./combat-leaves-2.mjs";
+import { takeCoverEntry } from "./take-cover.mjs"; // #3339
 import { seekableSneakerIds, detectableOpponents, computeReadyNpcAbilities, resolveReactions, collectAllyAcBonusOptions, collectChampionOptions, npcSelfRequirementHolds, grabbedCountOf, resolveAllyBuffTargets, resolveHearCommandTargets, soulPolicyFor, resolvePuppeteerSubjects, burstCounts, mountSummonReadiness, webDeps, runeDeps, runeInteractDeps, featureContextFor, movementBlockedEdges, otherCombatantFootprints, pickDyingStrike, walkLeapMove, collectSaveReactionOptions, executeSaveReaction, executeConditionReaction, coverInputFor, swallowCandidate, swallowEscapeCandidates, heldStrikeEntry, blockingTerrainKind, strideStrikeActions, towCreature, npcStrikeActions, npcStrikeActionsMany, originalFootprintFree, clearAntagonizeOnHostileAction, timedSelfStateCandidates, cleanupAgentSelfEffectsPass, endSustainedOnTarget } from "./combat-leaves-3.mjs";
 import { combatantForTokenId, combatantTokenIds, combatantTokenId } from "./troop-combatants.mjs"; // #3495
 import { placeToken } from "./scripted-move.mjs"; // #3820
@@ -848,7 +849,9 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
     }
   }
   scored.sort((a, b) => a.tier - b.tier);
-  return scored.slice(0, vocabularyCap(SELF_EFFECT_VOCABULARY_CAP)).map((s) => s.entry);
+  const entries = scored.slice(0, vocabularyCap(SELF_EFFECT_VOCABULARY_CAP)).map((s) => s.entry);
+  const takeCover = takeCoverEntry(actor, actionsRemaining); // #3339: a basic action, no actor item behind it
+  return takeCover ? [...entries, takeCover] : entries;
 }
 
 /** #1064: the Drain Soul / Trap Soul entries (one per eligible dying target);

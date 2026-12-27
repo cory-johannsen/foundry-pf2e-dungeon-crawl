@@ -6,7 +6,7 @@
  * a combatant's `getFlag(module, "agentControlled")` marks the AI; the combat's `reactionUsed` flag holds the spent reaction; an unlinked token's actor is
  * synthetic (isToken, `actor.token`) and two unlinked tokens of one actor share `actor.id`.
  */
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { buildPin } from "../tools/gen-shield-wall-pin.mjs";
@@ -452,9 +452,8 @@ describe("module rules", () => {
     expect(src).not.toMatch(/\.unsetFlag\(/);
   });
 });
-// #3339: its plan is merged but its code is not (no scripts/take-cover-level.mjs), so this is skipped until the leaf exists.
-const LEAF = new URL("../scripts/take-cover-level.mjs", import.meta.url);
-describe.skipIf(!existsSync(LEAF))("Take Cover with Shield Wall (#3339)", () => {
+// #3339: Take Cover reads Shield Wall's standard cover (shieldWallCoverLevel) and steps it up to greater.
+describe("Take Cover with Shield Wall (#3339)", () => {
   it("steps standard up to greater", async () => {
     const { takeCoverLevel } = await import("../scripts/take-cover-level.mjs");
     const w = makeWorld();
