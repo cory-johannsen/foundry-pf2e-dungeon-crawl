@@ -1,5 +1,5 @@
 {
-  "note": "#3205-#3209 (stances) and #3210-#3212 (action feats): reviewed routes for the feats #3147 found hidden by a ChoiceSet (pf2e 8.7.2 pack text). tests/stance-choice-review.test.mjs keeps this and CHOICE_EFFECT_ALLOWLIST (keyed by the feat's item slug) in agreement. #3334: the four several-free-picks feats (group multi-pick). Inventive Offensive, the fifth feat of that ticket, was done under #3360 (group weapon-traits). route: allow = on the list, off = deliberately not.",
+  "note": "#3205-#3209 (stances) and #3210-#3212 (action feats): reviewed routes for the feats #3147 found hidden by a ChoiceSet (pf2e 8.7.2 pack text). tests/stance-choice-review.test.mjs keeps this and CHOICE_EFFECT_ALLOWLIST (keyed by the feat's item slug) in agreement. #3334: the four several-free-picks feats (group multi-pick). Inventive Offensive, the fifth feat of that ticket, was done under #3360 (group weapon-traits). route: allow = on the list, off = deliberately not. #3335: the five one-unresolvable-ChoiceSet feats (group unresolvable-choice-set).",
   "rows": [
     {
       "issue": 3207,
@@ -377,6 +377,103 @@
       "choicesFrom": "unloadedFirearm",
       "reloadsFirearm": "explodingBulletWeapon",
       "reason": "Pack text: \"Requirements: You're wielding an unloaded firearm. You load your gun with a bullet forged of magic instead of matter, barely contained in an arcane shell. Interact to reload your firearm, creating an arcane round made from your choice of fire or sonic energy. When you shoot this round, the Strike gains the arcane trait and the corresponding energy trait. The firearm gains the scatter 5 feet trait, or gains a +1 status bonus to its splash damage if it already has the scatter trait. The scatter trait's splash damage uses the energy type you chose. The bullet disappears if not fired by the end of your next turn. If your firearm takes more than 1 action to reload, you need to use Exploding Bullet for all the actions needed to reload it to get the benefits.\" Energy: fire and sonic. Firearm: `choicesFrom: unloadedFirearm` offers only the wielded firearms (group firearm) with no round loaded that one Interact can reload (reloadsWithOneInteract); `reloadsFirearm` makes executeSelfEffectFeat reload the picked one (reloadOneInteract) before the effect is created, and a failed reload spends nothing. Named limits: a firearm that reloads in more than one action is not offered; the volatile spark special (Reloading Cascade) is left out; the pack effect lasts until the end of the next turn and is not ended by the shot."
+    },
+    {
+      "issue": null,
+      "group": "unresolvable-choice-set",
+      "trackers": [
+        3335
+      ],
+      "name": "Inspiring Recitation",
+      "featSlugs": [
+        "inspiring-recitation"
+      ],
+      "route": "allow",
+      "allowedValues": {
+        "skill": [
+          "acrobatics",
+          "athletics",
+          "deception",
+          "intimidation",
+          "medicine",
+          "stealth",
+          "thievery"
+        ]
+      },
+      "reason": "Pack text: \"You gain a +1 status bonus to one skill of your choice until the beginning of your next turn. You can Sustain this effect for up to 1 minute. If you're an expert in Performance, the bonus increases to +2. If you're a master in Performance, the bonus is +3, and if you're legendary, the bonus is +4.\" The effect's ChoiceSet is config skills; its FlatModifier value is the actor's Performance rank. Choice: the skills the module's AI rolls in combat (athletics, intimidation, thievery, medicine, deception, stealth, acrobatics), set by allowedChoices.skill. requiresSkillRank: Performance trained or better (untrained gives +0). Named limit: Sustaining is not modelled, so the bonus lasts one round."
+    },
+    {
+      "issue": null,
+      "group": "unresolvable-choice-set",
+      "trackers": [
+        3335
+      ],
+      "name": "Memory of Skill",
+      "featSlugs": [
+        "memory-of-skill"
+      ],
+      "route": "allow",
+      "allowedValues": {
+        "skill": [
+          "acrobatics",
+          "athletics",
+          "deception",
+          "intimidation",
+          "medicine",
+          "stealth",
+          "thievery"
+        ]
+      },
+      "choicesFrom": "skillGain",
+      "reason": "Pack text: \"Choose one skill. You temporarily increase your proficiency rank with that skill by one step for 1 minute (from untrained to trained, trained to expert, and expert to master). ... Memory of Skill can't increase a skill's proficiency rank beyond master.\" A CHARACTER row beside the NPC row of group npc-skill-rank (#3348, `off`: an NPC has no proven skill rank, so the pack predicate offers it nothing even though the allow-list is keyed by feat slug). The pack's own predicate (skill rank at most 2) refuses a master or legendary skill. choicesFrom skillGain: of the combat skills (allowedChoices.skill) the AI picks the one with the biggest modifier gain (untrained to trained adds level + 2, otherwise +2; ties by current modifier). Lasts 1 minute and ends with the combat (endsWithCombat)."
+    },
+    {
+      "issue": null,
+      "group": "unresolvable-choice-set",
+      "trackers": [
+        3335
+      ],
+      "name": "Psi Strikes",
+      "featSlugs": [
+        "psi-strikes"
+      ],
+      "route": "allow",
+      "allowedValues": null,
+      "weaponPick": "primary",
+      "requiresLastActionCast": true,
+      "reason": "Pack text: \"Requirements: Your most recent action was to Cast a Spell or to Unleash your Psyche. ... One weapon you're wielding or one of your unarmed attacks ... The attack deals an extra 1d6 force damage until the end of the current turn. If your Psyche is Unleashed, this benefit instead lasts until your psyche subsides.\" Built for the Cast a Spell case: requiresLastActionCast (the turn's lastAction.spellCast stamp, cleared by any later action). The ChoiceSet is attacks, whose value is the Strike's SLUG (pf2e's own `item.slug ?? sluggify(name)`, which the effect's `{weapon}-damage` selector matches); weaponPick primary keeps the ready (wielded or unarmed) Strike with the highest average damage. Mindshift's mental damage is the system's own predicate. Named limits: Unleash Psyche is not an AI action, so that half of the requirement and the longer duration are not modelled."
+    },
+    {
+      "issue": null,
+      "group": "unresolvable-choice-set",
+      "trackers": [
+        3335
+      ],
+      "name": "Herald's Weapon",
+      "featSlugs": [
+        "heralds-weapon"
+      ],
+      "route": "allow",
+      "allowedValues": null,
+      "weaponPick": "primary",
+      "reason": "Pack text: \"Choose a weapon you are currently wielding or an unarmed attack, which is wreathed in pure spiritual energy for 1 minute. For the duration, the chosen weapon and unarmed attack deals spirit damage instead of its regular damage. In addition, the chosen weapon or unarmed attack gains the sanctified trait and deals an additional 2d4 spirit damage.\" The ChoiceSet is attacks (a Strike slug, which the effect's `item:slug:{weapon}` predicate and selectors match); weaponPick primary keeps the ready Strike with the highest average damage. Lasts 1 minute and ends with the combat (endsWithCombat). Holy or unholy is the system's own sanctification predicate on the deity."
+    },
+    {
+      "issue": null,
+      "group": "unresolvable-choice-set",
+      "trackers": [
+        3335
+      ],
+      "name": "Apparition's Enhancement",
+      "featSlugs": [
+        "apparitions-enhancement"
+      ],
+      "route": "allow",
+      "allowedValues": null,
+      "weaponPick": "primary",
+      "requiresLastActionCast": true,
+      "nonCantrip": true,
+      "reason": "Pack text: \"Requirements: Your most recent action was to cast a non-cantrip spell. ... Until the end of your turn, one wielded weapon or unarmed attack you have deals an extra 1d6 spirit damage and gains the divine trait, if it didn't have it already.\" requiresLastActionCast with nonCantrip: a cantrip, or a cast whose spell cannot be read, does not qualify, and any later action clears it. The ChoiceSet is attacks (a Strike slug); weaponPick primary keeps the ready Strike with the highest average damage."
     }
   ]
 }

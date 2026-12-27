@@ -1,4 +1,4 @@
-import { isResolvableChoices, resolveChoiceSource } from "./choice-resolvers.mjs";
+import { isResolvableChoices, resolveChoiceSource, sluggify } from "./choice-resolvers.mjs";
 import { HUGE_SQUARES } from "./battle-form.mjs";
 
 /**
@@ -43,12 +43,20 @@ export const isOffGuardUuid = (uuid) => uuid === OFF_GUARD_UUID || uuid === OFF_
  *   spell slot this turn (#1343).
  * - `requiresLastActionDivineCast`: #3213, with `requiresDivineSlotCast`: offered only when the turn's most recent action WAS that
  *   cast (`lastAction.divineSlotCast`), Prayer-Touched Weapon's requirement.
+ * - `requiresLastActionCast`: #3335, offered only when the turn's most recent action WAS a Cast a Spell (`lastAction.spellCast`, stamped
+ *   by agent-feature-state.mjs `markLastActionSpellCast`: `{cantrip: boolean|null, rank: number|null}`, replaced by every later action),
+ *   Psi Strikes' and Apparition's Enhancement's requirement; with `nonCantrip: true` only a spell known not to be a cantrip qualifies.
+ * - `requiresSkillRank`: #3335, `{skill, rank}`: not offered unless the actor's rank in that skill is at least `rank` (Inspiring Recitation).
  * - `equippedOnly`: #3213, an `ownedItems` choice is limited to held or worn weapons.
  * - `note`: appended to the vocabulary summary, naming the trade-off.
  * - `endsWithCombat`: the effect is removed by cleanupAgentSelfEffects at
  *   combat end whatever its duration (Come and Get Me: "until your rage
  *   ends"; the encounter ending ends the rage).
  */
+/** #3335: the skills the module's AI rolls in combat (athletics: Trip, Shove, Grapple, Disarm; intimidation: Demoralize; thievery: Sly Disarm;
+ * medicine: Battle Medicine; deception and stealth: Feint, Scout's Charge; acrobatics: balancing on uneven ground). */
+export const COMBAT_SKILLS = Object.freeze(["acrobatics", "athletics", "deception", "intimidation", "medicine", "stealth", "thievery"]);
+
 export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
   "hunt-runelord": Object.freeze({
     allowDays: true,
@@ -303,6 +311,50 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     }),
     note: "add up to two traits (two only at legendary Crafting) to a held melee weapon until it deals damage, you stop wielding it or the encounter ends; one weapon at a time",
   }),
+  // #3335: the one-unresolvable-ChoiceSet group (docs/superpowers/specs/2026-12-26-unresolvable-choice-set-feats-design.md; record in
+  // tests/fixtures/stance-choice-review.json, group "unresolvable-choice-set"). The skill sets are the skills the AI rolls in combat
+  // (COMBAT_SKILLS). The `attacks` choices are the Strike's SLUG (pf2e's own value); `weaponPick: "primary"` keeps the wielded Strike that
+  // hits hardest. Inspiring Recitation's Sustain and Unleash Psyche (Psi Strikes) are not modelled (named limits in the rows).
+  "inspiring-recitation": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    requiresSkillRank: Object.freeze({ skill: "performance", rank: 1 }),
+    allowedChoices: Object.freeze({ skill: COMBAT_SKILLS }),
+    note: "once per hour: a status bonus to one combat skill equal to your Performance proficiency rank (+1 trained to +4 legendary) until the start of your next turn (Sustaining it for up to 1 minute is not modelled)",
+  }),
+  "memory-of-skill": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: true,
+    choicesFrom: "skillGain",
+    allowedChoices: Object.freeze({ skill: COMBAT_SKILLS }),
+    note: "once per day: one combat skill (not above expert) is one proficiency rank higher for 1 minute; the combat skill with the biggest modifier gain is chosen",
+  }),
+  "psi-strikes": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    requiresLastActionCast: true,
+    weaponPick: "primary",
+    note: "free action, once per turn, only right after Casting a Spell: your wielded Strike that hits hardest deals an extra 1d6 force damage until the end of your turn (Unleash Psyche is not modelled)",
+  }),
+  "heralds-weapon": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: true,
+    weaponPick: "primary",
+    note: "once per hour: your wielded Strike that hits hardest deals spirit damage instead of its regular damage, gains the sanctified trait and deals an extra 2d4 spirit damage for 1 minute",
+  }),
+  "apparitions-enhancement": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    requiresLastActionCast: true,
+    nonCantrip: true,
+    weaponPick: "primary",
+    note: "free action, once per turn, only right after casting a non-cantrip spell: your wielded Strike that hits hardest deals an extra 1d6 spirit damage and gains the divine trait until the end of your turn",
+  }),
   // #3334: the several-free-picks feats (docs/superpowers/specs/2026-12-26-multi-pick-choice-feats-design.md; record in
   // tests/fixtures/stance-choice-review.json, group "multi-pick"). Mineral Deposits' effect is unlimited in the pack and the text says "until
   // the end of your turn": `until: "endOfTurn"` gives the created copy pf2e's own end-of-turn duration (agentSelfEffectSource, #2833).
@@ -367,6 +419,13 @@ export const restrictChoices = (options, config, ctx = null) => {
   // #3334: per-flag live narrowing (the other sets of the effect fall through to `allowedChoices`). Without the computed fact nothing is offered
   // for the owned-attack and firearm sets; the water divisor falls back to the entry's dry `allowedChoices`.
   if (config?.choicesFrom === "ownedUnarmed" && ctx?.flag === "attack") return options.filter((o) => (ctx.ownedAttacks ?? []).includes(o.value));
+  // #3335: Memory of Skill keeps the one allowed skill with the biggest modifier gain (`ctx.skillGains`: slug -> {gain, mod}); no computed gain, nothing.
+  if (config?.choicesFrom === "skillGain" && ctx?.flag === "skill") {
+    const gains = ctx.skillGains ?? {};
+    const allowed = config.allowedChoices?.skill ?? [];
+    const ranked = options.filter((o) => allowed.includes(o.value) && gains[o.value]).sort((a, b) => gains[b.value].gain - gains[a.value].gain || gains[b.value].mod - gains[a.value].mod || allowed.indexOf(a.value) - allowed.indexOf(b.value));
+    return ranked.slice(0, 1);
+  }
   if (config?.choicesFrom === "unloadedFirearm" && ctx?.flag === config.reloadsFirearm) return options.filter((o) => (ctx.reloadableFirearms ?? []).includes(o.value));
   if (config?.choicesFrom === "waterDivisor" && ctx?.flag === "value" && (ctx.waterDivisor === 1 || ctx.waterDivisor === 2)) return options.filter((o) => o.value === ctx.waterDivisor);
   if (config?.choicesFrom === "lastSpellCast") {
@@ -753,10 +812,7 @@ export function choiceCombinations(legal, config, refine = null, { actor = null,
     const set = view[i];
     let options = restrictChoices(set.options, config, { ...ctx, flag: set.flag, setCount }); // #3334: ctx carries the live facts of `choicesFrom`
     // #3611: one weapon is modified at a time; the AI offers only the held melee weapon that hits hardest.
-    if (i === 0 && config?.weaponPick === "primary") {
-      const id = primaryWeaponId(actor, options);
-      options = options.filter((o) => o.value === id);
-    }
+    if (i === 0) options = applyWeaponPick(options, config, actor);
     // #3611: two trait sets (legendary Crafting): the best `CHOICE_ENTRIES_PER_FEAT_CAP` unordered pairs by the reviewed preference.
     if (i === 1 && setCount === 3 && Array.isArray(config?.traitPreference)) return walkRankedPairs(view, picks, options);
     return options.flatMap((o) => {
@@ -807,18 +863,39 @@ export function weaponAverageDamage(item) {
   return (dice + striking) * ((DIE_FACES(item?.system?.damage?.die) + 1) / 2);
 }
 
-/** #3611: the id (one of `options`' values) of the held melee weapon with the highest average damage; a tie goes to the first in the actor's item order. */
+/** #3335: with `config.weaponPick === "primary"`, `options` narrowed to the one primary Strike (see `primaryWeaponId`); any other config leaves them. */
+export function applyWeaponPick(options, config, actor) {
+  if (config?.weaponPick !== "primary") return options;
+  const value = primaryWeaponId(actor, options);
+  return options.filter((o) => o.value === value);
+}
+
+/**
+ * #3611: the value (one of `options`') of the held melee weapon with the highest average damage; a tie goes to the first in the actor's item order.
+ * #3335: an option value is an item id (`ownedItems`: Inventive Offensive) or a Strike slug (`attacks: true`, pf2e's own value
+ * `item.slug ?? sluggify(item.name)`); a slug is matched through `actor.system.actions`, whose strikes include the virtual fist (not an embedded
+ * item), and only a `ready` strike (wielded, or unarmed) is a candidate there.
+ */
 export function primaryWeaponId(actor, options) {
-  const ids = new Set((options ?? []).map((o) => o.value));
+  const values = new Set((options ?? []).map((o) => o.value));
   let best = null;
   let bestAverage = -1;
-  for (const item of Array.from(actor?.items ?? [])) {
-    if (!ids.has(item?.id)) continue;
+  const consider = (value, item) => {
     const average = weaponAverageDamage(item);
     if (average > bestAverage) {
-      best = item.id;
+      best = value;
       bestAverage = average;
     }
+  };
+  for (const action of Array.from(actor?.system?.actions ?? [])) {
+    const item = action?.item;
+    if (!item || action.ready === false) continue;
+    const slug = item.slug ?? sluggify(item.name);
+    if (values.has(slug)) consider(slug, item);
+  }
+  if (best !== null) return best;
+  for (const item of Array.from(actor?.items ?? [])) {
+    if (values.has(item?.id)) consider(item.id, item);
   }
   return best;
 }

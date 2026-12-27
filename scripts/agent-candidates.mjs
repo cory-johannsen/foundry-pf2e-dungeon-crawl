@@ -1466,6 +1466,9 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
     if (entry.requiresDivineSlotCast && !turnState?.divineSlotCastThisTurn) continue;
     // #3213: Prayer-Touched Weapon -- the MOST RECENT action must have been that cast (a later Strike or other action ends it).
     if (entry.requiresLastActionDivineCast && turnState?.lastAction?.divineSlotCast !== true) continue;
+    // #3335: Psi Strikes, Apparition's Enhancement -- the MOST RECENT action must have been a Cast a Spell (`lastAction.spellCast`, replaced by any later action);
+    // `nonCantrip` refuses a cantrip and a spell whose cantrip fact is unknown.
+    if (entry.requiresLastActionCast && (!turnState?.lastAction?.spellCast || (entry.nonCantrip && turnState.lastAction.spellCast.cantrip !== false))) continue;
     vocabulary.push({
       type: 'feat', kind: 'selfEffect',
       itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,

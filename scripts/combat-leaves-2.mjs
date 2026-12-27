@@ -78,7 +78,7 @@ import { freshSpellTypes } from "./arcane-cascade-type.mjs"; // #3146
 import { parryBonusFor } from "./parry-bonus.mjs"; // #3320
 import { multiPickCtx } from "./multi-pick-choices.mjs"; // #3334
 import { twoWeaponsOneLoaded, failedStrikeSetsUpFinish, holdsCombinationWeapon } from "./sequence-strike-fields.mjs"; // #3163
-import { CHOICE_EFFECT_ALLOWLIST, CHOICE_ENTRIES_PER_FEAT_CAP, legalChoices, isUnsafeChoiceEffect, applyChoice, restrictChoices, choiceCombinations } from "./feat-effect-choices.mjs";
+import { CHOICE_EFFECT_ALLOWLIST, CHOICE_ENTRIES_PER_FEAT_CAP, legalChoices, isUnsafeChoiceEffect, applyChoice, restrictChoices, choiceCombinations, applyWeaponPick } from "./feat-effect-choices.mjs";
 import { parseTargetedFeat } from "./feat-action-shapes.mjs";
 import { describeModification, readyRange, widenSpellRanges } from "./spellshape-state.mjs";
 import { KINETIC_SLUGS, auraEffectSource, kineticState, markAuraChannelled } from "./kinetic-state.mjs";
@@ -1020,6 +1020,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
   const traits = item.system?.traits?.value ?? [];
   const raging = actorIsRaging(actor);
   if (config.requiresRaging && !raging) return [];
+  if (config.requiresSkillRank && !(Number(actor?.skills?.[config.requiresSkillRank.skill]?.rank) >= config.requiresSkillRank.rank)) return []; // #3335: Inspiring Recitation needs Performance trained
   if (raging && traits.includes("concentrate") && !traits.includes("rage")) return [];
   if (actorAlreadyHasEffectFrom(actor, item, effect.slug)) return [];
   const legal = legalChoices(source, actor, localizeKey, config);
@@ -1044,7 +1045,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
         ruleIndex: c.picks[0].ruleIndex,
       }))
     : legal.length
-      ? restrictChoices(legal[0].options, config, { ...pickCtx, flag: legal[0].flag, setCount: 1, spellTypes, takenTypes, parryBonus }).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP).map((o) => ({ ...o, ruleIndex: legal[0].ruleIndex }))
+      ? applyWeaponPick(restrictChoices(legal[0].options, config, { ...pickCtx, flag: legal[0].flag, setCount: 1, spellTypes, takenTypes, parryBonus }), config, actor).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP).map((o) => ({ ...o, ruleIndex: legal[0].ruleIndex }))
       : [null];
   if (!options.length) {
     // #3348: an NPC or hazard has no skill ranks, so a rank-gated ChoiceSet can come up empty; say why instead of dropping it silently.
@@ -1068,6 +1069,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
       frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
       ...(config.requiresDivineSlotCast ? { requiresDivineSlotCast: true } : {}),
       ...(config.requiresLastActionDivineCast ? { requiresLastActionDivineCast: true } : {}), // #3213
+      ...(config.requiresLastActionCast ? { requiresLastActionCast: true, ...(config.nonCantrip ? { nonCantrip: true } : {}) } : {}), // #3335
     },
   }));
 }

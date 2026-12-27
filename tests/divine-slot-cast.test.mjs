@@ -91,7 +91,7 @@ describe("lastAction divineSlotCast (#3213)", () => {
   const mark = (candidate, e, s, executionResult = {}) =>
     markLastActionDivineCast({ lastAction: { type: "cast", index: 0, strike: null }, candidate, executionResult, actor: actor(e, s) });
   it("marks a resolved divine slot cast", () => {
-    expect(mark(cast, entry("divine", "prepared"), spell())).toEqual({ type: "cast", index: 0, strike: null, divineSlotCast: true });
+    expect(mark(cast, entry("divine", "prepared"), spell())).toEqual({ type: "cast", index: 0, strike: null, spellCast: { cantrip: false, rank: null }, divineSlotCast: true }); // #3335: every resolved cast also carries the spellCast stamp
   });
   it("does not mark a cantrip, a focus, innate or non-divine cast, or an unperformed cast", () => {
     for (const [e, s] of [[entry("divine", "prepared"), spell(["cantrip"])], [entry("divine", "focus"), spell()], [entry("divine", "innate"), spell()], [entry("arcane", "prepared"), spell()]])
