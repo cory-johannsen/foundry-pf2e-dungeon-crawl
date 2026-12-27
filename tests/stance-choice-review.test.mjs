@@ -20,16 +20,15 @@ const unresolvableRows = record.rows.filter((r) => r.group === "unresolvable-cho
 // #3337: Energy Ward and Bespell Strikes carry `group: "cast-spell-derived"`.
 const castRows = record.rows.filter((r) => r.group === "cast-spell-derived");
 const rows = record.rows.filter((r) => r.group !== "owned-item" && r.group !== "npc-skill-rank" && r.group !== "weapon-traits" && r.group !== "multi-pick" && r.group !== "unresolvable-choice-set" && r.group !== "cast-spell-derived");
-const ROUTES = ["allow", "off", "sequence"]; // #3318: "sequence" = the feat runs as a reviewed strike sequence (feat-action-overrides.mjs), not the choice-effect route
+const ROUTES = ["allow", "off", "sequence", "funnel", "initiative"]; // #3319: "funnel" = a pre-roll step in the module's save funnel (Guided by the Stars), "initiative" = a reviewed #2051 initiative row (Living Fortification) // #3318: "sequence" = the feat runs as a reviewed strike sequence (feat-action-overrides.mjs), not the choice-effect route
 const ALLOWED_ACTION_FEATS = ["animalistic-brutality", "crash-against-me", "dueling-parry", "elemental-assault", "extravagant-parry", "fulminating-shot", "invoke-defense", "invoke-movement", "null-field", "precious-ammunition", "renewed-vigor", "spirit-guide-form", "turn-aside-ambient-magic", "twin-parry", "worm-form"];
-const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "guided-by-the-stars", "living-fortification", "recall-under-pressure"];
-const TRIGGER = "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively.";
+const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "recall-under-pressure"]; // #3319: Guided by the Stars and Living Fortification left this list
+// #3319: Recall Under Pressure is never offered; the reason quotes the pack text it rests on.
+const RECALL_REASON = "never offered (#3319): the trigger is \"You attempt to Recall Knowledge during a combat\" and the benefit turns on \"If the information you recall ends up being helpful and positive in an obvious way before you take your next turn, draw a random harrow card\", a GM judgement the module cannot read; the character AI has no combat Recall Knowledge action of its own to attach the trigger to (it rolls one only inside Magus's Analysis and Monster Hunter), so offering it would spend the once-per-day use for nothing.";
 // The spec's per-feat reasons (docs/superpowers/specs/2026-12-20-action-feat-choice-allowlists-design.md), copied verbatim.
 const OFF_REASONS = {
   "blade-of-the-heart": "needs a willing adjacent ally and a Starlit Sentinel weapon; the GM adjudicates the first use per ally.",
-  "guided-by-the-stars": TRIGGER,
-  "living-fortification": TRIGGER,
-  "recall-under-pressure": TRIGGER + " Recall Under Pressure also needs a harrow draw.",
+  "recall-under-pressure": RECALL_REASON,
   "channel-elements": "needs the kinetic gate state and the free impulse.",
 };
 
@@ -59,7 +58,7 @@ describe("stance choice review record", () => {
   it("the action-feat rows (#3210, #3211, #3212) have no stance ticket and name their trackers", () => {
     for (const r of rows.filter((x) => x.issue === null)) expect(r.trackers, r.name).toEqual([3210, 3211, 3212]);
   });
-  it("the 5 action feats that stay off are exactly the reviewed ones, each with a reason and no allow-list entry", () => {
+  it("the 3 action feats that stay off are exactly the reviewed ones, each with a reason and no allow-list entry", () => {
     const off = rows.filter((r) => r.issue === null && r.route === "off");
     expect(off.flatMap((r) => r.featSlugs).sort()).toEqual(OFF_ACTION_FEATS);
     for (const r of off) {
@@ -74,6 +73,20 @@ describe("stance choice review record", () => {
     expect(row.reason).toContain("rounds left in Rage");
     expect(CHOICE_EFFECT_ALLOWLIST["furious-finish"]).toBeUndefined();
     expect(FEAT_ACTION_OVERRIDES.has("furious-finish")).toBe(true);
+  });
+  it("Guided by the Stars (#3319) is a `funnel` row: no allow-list entry, and the reason names saves only", () => {
+    const row = rows.find((r) => r.featSlugs.includes("guided-by-the-stars"));
+    expect(row.route).toBe("funnel");
+    expect(row.allowedValues).toBeNull();
+    expect(row.reason).toContain("saving throws only");
+    expect(CHOICE_EFFECT_ALLOWLIST["guided-by-the-stars"]).toBeUndefined();
+  });
+  it("Living Fortification (#3319) is an `initiative` row: no allow-list entry, and the reason names the reviewed initiative row", () => {
+    const row = rows.find((r) => r.featSlugs.includes("living-fortification"));
+    expect(row.route).toBe("initiative");
+    expect(row.allowedValues).toBeNull();
+    expect(row.reason).toContain("npc-initiative-actions");
+    expect(CHOICE_EFFECT_ALLOWLIST["living-fortification"]).toBeUndefined();
   });
   it("the four parry rows (#3320) carry `choicesFrom: parryBonus`, matching the allow-list, with the +1 fallback as allowedValues", () => {
     const parry = rows.filter((r) => r.choicesFrom === "parryBonus");

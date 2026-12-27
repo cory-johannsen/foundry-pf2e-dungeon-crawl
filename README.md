@@ -493,6 +493,21 @@ misses, ends the bonus and the Rage and applies Fatigued, which lasts until the 
 every other rage leaves behind; the module does not time the 10 minutes of rest). A Strike that cannot be made leaves the
 Rage as it was.
 
+### Guided by the Stars and Living Fortification (#3319)
+
+An AI-controlled lizardfolk with Guided by the Stars (once per day) uses it on the first saving throw the module rolls for it
+against a hostile effect (an effect from the other side; a save it makes against its own side or by itself does not count):
+you roll twice and take the better result, and the feat's daily use is spent. Saving throws only: the character never uses it
+for a skill check, and a save a player rolls on their own client is not touched. The +1 circumstance bonus applies only at night
+when you can see the stars, which is never the case underground, so it is never granted.
+
+An AI-controlled gunslinger (and any non-party creature) with Living Fortification uses it when it rolls initiative: it draws a
+firearm or crossbow it carries at the ready (or uses one it already holds) when it has the hands free, preferring a weapon with
+the parry trait, and gains a +2 circumstance bonus to AC (+1 without the parry trait) until the end of its first turn. With no
+usable firearm or crossbow nothing happens. A player-controlled character is never offered either feat. Recall Under Pressure is
+never offered: its benefit depends on the GM judging the recalled information helpful and positive, and the AI has no Recall
+Knowledge action of its own to attach it to.
+
 ### Spirit Guide Form and Worm Form (#3316)
 
 An AI character with the battle-form feats Spirit Guide Form (claws or jaws) or Worm Form (purple worm or hybrid) is offered
