@@ -54,7 +54,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("validateSpellEquivalentEntry: multi-degree blocks (#1903)", () => {
   const base = () => ({
-    slug: "x-spell", name: "X", spellUuid: "Compendium.pf2e.spells-srd.Item.AAAAAAAAAAAAAAAA", book: "b", // #2268: a row now carries its id-based spellUuid textHash: "0123456789abcd", degreesHash: "0123456789abcd", reviewedText: "t", heightened: [],
+    slug: "x-spell", name: "X", /* #2268: a row now carries its id-based spellUuid */ spellUuid: "Compendium.pf2e.spells-srd.Item.AAAAAAAAAAAAAAAA", book: "b", textHash: "0123456789abcd", degreesHash: "0123456789abcd", reviewedText: "t", heightened: [],
     failure: { durationSeconds: 60, conditions: [], effects: [] },
   });
   it("accepts success and criticalFailure blocks and a linkedEffect with a real uuid", () => {
