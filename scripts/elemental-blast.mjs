@@ -22,6 +22,7 @@ import { abortOwnDamage, applyTrackedDamage, withOwnDamage } from "./npc-own-eve
 import { withDialogsSuppressed, DEGREE_OUTCOMES } from "./trap-combat.mjs";
 import { withModuleRoll } from "./module-roll-marker.mjs";
 import { applyBlastReactions } from "./blast-reactions.mjs"; // #2919
+import { blastFlatCheckMisses, withBlastCover, blastFakeOutExtras, withBlastAssist, blastCounterStrikes, blastShieldBlock } from "./blast-attack-parity.mjs"; // #3011
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TAG = `${MODULE_ID} | #2494:`;
@@ -195,10 +196,10 @@ function outcomeOfLive(rolled) {
 }
 
 /** Applies the system's rolled damage through the module's damage seam (the Strike path's, minus its reactions and riders). */
-async function applyBlastDamage({ combat, combatant, target, roll, outcome, melee }, extra) {
+async function applyBlastDamage({ combat, combatant, target, roll, outcome, melee, shieldBlocked = false }, extra) {
   const tracked = beginDamageBy(combatant, target, roll, "elementalBlast", { melee });
   await withOwnDamage(tracked, async () => {
-    await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, { damage: roll, token: target.token, outcome }, null));
+    await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, { damage: roll, token: target.token, outcome, ...(shieldBlocked ? { shieldBlockRequest: true } : {}) }, null));
     if (extra?.defeat) await extra.defeat(target);
     if (extra?.finish) await extra.finish(combat, tracked, outcome);
     else abortOwnDamage(tracked);
@@ -213,7 +214,9 @@ export function liveDeps(extra) {
     suppressDialogs: withDialogsSuppressed,
     outcomeOf: outcomeOfLive,
     // #2919: the attack message is captured here, right after the roll, because the reactions post further chat messages.
-    reactToAttack: (args) => applyBlastReactions({ ...args, attackMessage: game.messages?.contents?.at(-1) ?? null }),
+    reactToAttack: (args) => applyBlastReactions({ ...args, attackMessage: args.attackMessage ?? globalThis.game?.messages?.contents?.at(-1) ?? null }),
+    // #3011: captured right after the roll, before any reaction posts more chat messages.
+    attackMessage: () => globalThis.game?.messages?.contents?.at(-1) ?? null,
     distanceFeet: (combat, a, t) => pf2eDistanceFeet(a.token, t.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
     applyDamage: (args) => applyBlastDamage(args, extra),
   };
@@ -225,8 +228,11 @@ export const OUTCOME_TEXT = { criticalSuccess: "a critical hit", success: "a hit
  * Rolls the candidate blast through the system's class and applies the damage. Everything is re-derived from the live actor.
  * Returns `{ performed, attacks, text, tone }`; `performed: false` (nothing rolled) spends no action. Never throws.
  * `deps` = { makeBlast, mapIncrement, setUserTarget(token) -> restore, suppressDialogs(run), outcomeOf(rolled), distanceFeet,
- * applyDamage({combat, combatant, target, roll, outcome, melee}), reactToAttack({combat, combatant, target, outcome, melee, damageType}) ->
- * { outcome, turnedBy } (#2919: the target's and its allies' AC-bonus reactions after the roll) } over the live defaults; the dispatcher adds { defeat, finish }.
+ * applyDamage({combat, combatant, target, roll, outcome, melee, shieldBlocked}), reactToAttack({combat, combatant, target, outcome, melee, damageType}) ->
+ * { outcome, turnedBy } (#2919: the target's and its allies' AC-bonus reactions after the roll) } over the live defaults; the dispatcher adds { defeat, finish }
+ * and, #3011, `parity`: the combat core blast-attack-parity.mjs wraps (flat check, cover, Fake Out, counter-Strikes, Shield Block). With no `parity`
+ * the blast runs as before. Order (the Strike path's): flat check; Fake Out; the roll inside the cover wrap; the AC-bonus reactions; counter-Strikes;
+ * damage; Shield Block (physical damage types only).
  */
 export async function executeElementalBlast(combat, combatant, candidate, deps = {}) {
   const none = { performed: false, attacks: 0 };
@@ -248,22 +254,31 @@ export async function executeElementalBlast(combat, combatant, candidate, deps =
     const mapIncreases = Math.min(2, Math.max(0, Number(d.mapIncrement(combat, combatant)) || 0));
     const base = { element: candidate.element, damageType: candidate.damageType, melee };
     return await withModuleRoll(async () => {
+      const core = d.parity ?? null;
+      // #3011: a concealed (DC 5) or hidden (DC 11) target needs a flat check first; a failed check is a miss and the action is spent.
+      if (await blastFlatCheckMisses(core, combat, combatant, target)) {
+        return { performed: true, attacks: 1, tone: "failure", text: `Elemental Blast: ${combatant.name} ${base.element} ${base.damageType} ${melee ? "melee" : "ranged"} blast at ${target.name}: a miss (the flat check against concealment failed)` };
+      }
       const restore = await d.setUserTarget(token);
       try {
         let rolled;
         try {
-          rolled = await d.suppressDialogs(() => blast.attack({ ...base, mapIncreases }));
+          const extras = await blastFakeOutExtras(core, combat, combatant, target); // #3011: the Fake Out offer, before the roll
+          rolled = await d.suppressDialogs(() => withBlastCover(core, combat, combatant, target, () => withBlastAssist(extras, combatant, () => blast.attack({ ...base, mapIncreases }))));
         } catch (err) {
           console.warn(`${TAG} the blast attack failed:`, err?.message ?? err);
           return none;
         }
         if (rolled === null || rolled === undefined) return none;
         const rolledOutcome = d.outcomeOf(rolled);
+        const attackMessage = typeof d.attackMessage === "function" ? d.attackMessage() : null; // #3011: before any reaction posts more messages
         // #2919: AC-bonus reactions after the roll, before damage; a hit turned into a miss deals none. Never blocks the blast.
         let reacted = null;
-        try { reacted = await d.reactToAttack({ combat, combatant, target, outcome: rolledOutcome, melee, damageType: candidate.damageType }); } catch (err) { console.warn(`${TAG} the blast's reaction check failed:`, err?.message ?? err); }
-        const outcome = OUTCOMES.has(reacted?.outcome) ? reacted.outcome : rolledOutcome;
-        const turnedBy = outcome !== rolledOutcome ? (reacted?.turnedBy ?? "a reaction") : null;
+        try { reacted = await d.reactToAttack({ combat, combatant, target, outcome: rolledOutcome, melee, damageType: candidate.damageType, attackMessage }); } catch (err) { console.warn(`${TAG} the blast's reaction check failed:`, err?.message ?? err); }
+        const afterAc = OUTCOMES.has(reacted?.outcome) ? reacted.outcome : rolledOutcome;
+        // #3011: attack-triggered counter-Strikes (the rows flagged onImpulseAttack), after the AC-bonus reactions as on the Strike path.
+        const outcome = await blastCounterStrikes(core, combat, combatant, target, attackMessage, afterAc);
+        const turnedBy = outcome !== rolledOutcome ? (outcome !== afterAc ? "a counter-Strike" : (reacted?.turnedBy ?? "a reaction")) : null;
         const hit = outcome === "success" || outcome === "criticalSuccess";
         const what = `${base.element} ${base.damageType} ${melee ? "melee" : "ranged"} blast (${candidate.cost} action${candidate.cost === 1 ? "" : "s"})`;
         let dealt = "";
@@ -275,7 +290,8 @@ export async function executeElementalBlast(combat, combatant, candidate, deps =
             const damageArgs = { ...base, outcome, actionCost: candidate.cost };
             const roll = await d.suppressDialogs(() => blast.damage(damageArgs));
             if (roll) {
-              await d.applyDamage({ combat, combatant, target, roll, outcome, melee });
+              const shieldBlocked = await blastShieldBlock(core, combat, combatant, target, roll, candidate.damageType); // #3011: physical types only
+              await d.applyDamage({ combat, combatant, target, roll, outcome, melee, shieldBlocked });
               dealt = Number.isFinite(roll.total) ? `, ${roll.total} ${base.damageType} damage` : ", damage applied";
             } else dealt = ", no damage rolled";
           } catch (err) {

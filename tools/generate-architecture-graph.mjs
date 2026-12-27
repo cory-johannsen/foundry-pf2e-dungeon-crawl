@@ -497,6 +497,7 @@ const GROUPS = [
         "scripts/fresh-produce-feat.mjs", // #2170
         "scripts/elemental-blast.mjs", // #2494
         "scripts/blast-reactions.mjs", // #2919
+        "scripts/blast-attack-parity.mjs", // #3011
         "scripts/two-element-infusion.mjs", // #2169
         "scripts/two-element-blast.mjs", // #2169
         "scripts/conflagration-walk.mjs", // #2168

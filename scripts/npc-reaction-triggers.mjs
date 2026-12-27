@@ -132,6 +132,31 @@ export function parseReactionTrigger(item) {
   return null;
 }
 
+/**
+ * #3011: whether a reaction's own TRIGGER text fires on an impulse attack (the AI Elemental Blast). RAW decides by the trigger's words: a text
+ * that says "attack" ("attacks one of its allies", "targets it with a melee attack", "is attacked by", "critically fails a melee attack",
+ * "is critically hit with a melee attack") applies to any attack roll, an impulse included; a text that makes the creature "Strike"
+ * ("uses an action to Strike", "makes a Strike", "attempts a melee Strike", "critically fails a Strike") needs a Strike and does not.
+ * A limb named "jaws Strike" in "within reach of an adlet's jaws Strike attacks one of ..." is a name, not the trigger's verb.
+ * Reviewed against the pf2e 8.7.2 trigger texts of every row `collectOtherTriggeredOptions` offers (tests/npc-reaction-impulse.test.mjs
+ * pins each); default off: no text, or no "attack" word, is false. `text` is the Trigger sentence (or the prose of a reaction with none).
+ */
+const STRIKE_VERB = /\bto Strike\b|\b(?:makes?|attempts?|fails?|takes?) (?:a|an) (?:melee |ranged )?Strike\b/i;
+export function triggerFiresOnImpulseAttack(text) {
+  const t = String(text ?? "");
+  if (!t || STRIKE_VERB.test(t)) return false;
+  return /\battack(?:s|ed)?\b/i.test(t);
+}
+
+/** The trigger sentence of a reaction item for `triggerFiresOnImpulseAttack`: its Trigger block, else the prose before "can spend its reaction" (Avenging Bite's one-sentence form). */
+export function triggerTextOf(item) {
+  const html = item?.system?.description?.value;
+  const { trigger } = splitReactionText(html);
+  if (trigger) return trigger;
+  const plain = stripHtml(html);
+  return plain.split(/,\s*the [A-Za-z' -]+ can spend its reaction/i)[0];
+}
+
 const TARGET = String.raw`(?:the )?(?:triggering creature|triggering opponent|attacker|attacking creature|that creature|creature)`;
 const RETRO_RE = /^If it hits, the creature takes a (-\d+) (status|circumstance) penalty to the triggering roll$/i;
 
@@ -239,6 +264,8 @@ export function buildDerivedReactionDefs(actor) {
       // #1421: the useAbility shape (Fast Swallow runs Swallow Whole) carries its ability key.
       ...(effect.shape === "useAbility" ? { shape: "useAbility", useAbility: effect.params } : {}),
       riders: effect.params.riders ?? null,
+      // #3011: whether the trigger's own wording fires on an impulse attack (an Elemental Blast); default off.
+      onImpulseAttack: triggerFiresOnImpulseAttack(triggerTextOf(item)),
     });
   }
   return defs;
