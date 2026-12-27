@@ -2310,6 +2310,7 @@ graph LR
     scripts_spell_intercept_mjs["spell-intercept.mjs"]
     scripts_spell_never_offered_mjs["spell-never-offered.mjs"]
     scripts_spell_region_mjs["spell-region.mjs"]
+    scripts_spell_uuid_mjs["spell-uuid.mjs"]
     scripts_spells_in_play_turn_mjs["spells-in-play-turn.mjs"]
     scripts_spells_in_play_mjs["spells-in-play.mjs"]
     scripts_spellshape_extra_targets_mjs["spellshape-extra-targets.mjs"]
@@ -4832,6 +4833,7 @@ graph LR
   scripts_npc_rage_mjs --> scripts_condition_uuid_mjs
   scripts_npc_rage_mjs --> scripts_troop_segments_mjs
   scripts_npc_random_table_mjs --> scripts_npc_spell_outcome_mjs
+  scripts_npc_random_table_mjs --> scripts_spell_uuid_mjs
   scripts_npc_reaction_overrides_mjs --> scripts_npc_reaction_text_mjs
   scripts_npc_reaction_overrides_mjs --> scripts_npc_aura_linked_abilities_mjs
   scripts_npc_reaction_overrides_mjs --> scripts_npc_prose_table_mjs
@@ -4880,6 +4882,7 @@ graph LR
   scripts_npc_spell_outcome_mjs --> scripts_text_hash_mjs
   scripts_npc_spell_outcome_mjs --> scripts_condition_uuid_mjs
   scripts_npc_spell_outcome_mjs --> scripts_damage_delta_mjs
+  scripts_npc_spell_outcome_mjs --> scripts_spell_uuid_mjs
   scripts_npc_spell_riders_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_spell_weapon_riders_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_spell_weapon_riders_mjs --> scripts_creature_events_mjs
