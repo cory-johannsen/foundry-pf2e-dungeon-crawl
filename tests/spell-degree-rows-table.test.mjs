@@ -5,6 +5,7 @@ import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { renderPlain } from "../scripts/npc-self-parse.mjs";
 import { checkPf2eDataDir, resolvePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { degreeRowProblems } from "../scripts/npc-save-overrides-table.mjs";
+import { EXPECTED as NEW_EXPECTED, FULL, NOTED, degreeShape, packSpellsByName } from "./helpers/debuff-spell-row-expectations.mjs"; // #3924
 import { validateSpellDegreeTable, spellDegreeEntryProblems, lookupSpellDegreeRow, spellDegreeRowFor, loadSpellDegreeTable, getSpellDegreeTable, setSpellDegreeTable } from "../scripts/spell-degree-cast.mjs";
 
 // #3685: the reviewed spell-degree table (data/spell-degree-rows.json): Sleep, Paralyze, Blindness and Enfeeble as the Wheel of Misery casts them
@@ -55,7 +56,7 @@ describe("the shipped spell-degree table (#3685)", () => {
     expect(validateSpellDegreeTable(raw)).toEqual([]);
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA());
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
-    expect(raw.entries.map((e) => e.name)).toEqual(["Sleep", "Paralyze", "Blindness", "Enfeeble"]);
+    expect(raw.entries.map((e) => e.name)).toEqual(["Sleep", "Paralyze", "Blindness", "Enfeeble", ...Object.keys(NEW_EXPECTED)]); // #3924: the 18 reviewed debuff spells follow the #3685 four
   });
   for (const name of Object.keys(EXPECTED)) {
     it(`${name}: the save, the area and every degree row are what the pack text says`, () => {
@@ -69,7 +70,7 @@ describe("the shipped spell-degree table (#3685)", () => {
     });
   }
   it.skipIf(!PACK)("every row's hash is the hash of the pack spell's text, its uuid id is the pack id, and its reviewer line quotes each degree text of the pack", () => {
-    for (const row of RAW().entries) {
+    for (const row of RAW().entries.filter((e) => PACK_PATHS[e.name])) {
       const spell = packSpell(row.name);
       expect(row.descriptionHash, row.name).toBe(descriptionHash(spell.system.description.value));
       expect(row.spellUuid.split(".").pop(), row.name).toBe(spell._id);
@@ -80,12 +81,65 @@ describe("the shipped spell-degree table (#3685)", () => {
   });
   it.skipIf(!PACK)("the pack's saves and areas are the table's (Sleep a 5-foot burst, the rest one creature)", () => {
     for (const row of RAW().entries) {
-      const s = packSpell(row.name).system;
+      const s = (PACK_PATHS[row.name] ? packSpell(row.name) : packSpellsByName().get(row.name)).system;
       expect(s.defense.save.statistic, row.name).toBe(row.save);
       expect(s.defense.save.basic, row.name).toBe(false);
       if (row.area.kind === "burst") expect(s.area).toEqual({ type: "burst", value: row.area.feet });
       else expect(s.target.value).toBe("1 creature");
     }
+  });
+});
+
+// #3924: the 18 reviewed rows for the NPC debuff spells whose Failure or Critical Failure the parser read as nothing (or wrongly).
+describe("the 18 reviewed debuff-spell rows (#3924)", () => {
+  const rowOf = (name) => RAW().entries.find((e) => e.name === name);
+  const slugOf = (name) => name.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "-");
+  for (const [name, exp] of Object.entries(NEW_EXPECTED)) {
+    it.skipIf(!PACK)(`${name}: the uuid, save, key, area and the modelled content of every degree are what the pack text says`, () => {
+      const row = rowOf(name);
+      const spell = packSpellsByName().get(name);
+      expect(row.spellUuid).toBe(`Compendium.pf2e.spells-srd.Item.${spell._id}`);
+      expect(row.descriptionHash).toBe(descriptionHash(spell.system.description.value));
+      expect(row.key).toBe(`spell-degree|${slugOf(name)}`);
+      expect(row.save).toBe(exp.save);
+      expect(spell.system.defense.save.statistic).toBe(exp.save);
+      expect(row.area).toEqual({ kind: "single" });
+      expect(row.fixture).toEqual({ name, descriptionHash: row.descriptionHash });
+      for (const [degree, x] of Object.entries(exp.d)) {
+        const { gmNote, ...rest } = row.degrees[degree];
+        expect(rest, `${name} ${degree}`).toEqual(degreeShape(x));
+        if (x.note) expect(gmNote, `${name} ${degree} note`).toMatch(x.note);
+        else expect(gmNote, `${name} ${degree} has no note`).toBeUndefined();
+      }
+    });
+    it.skipIf(!PACK)(`${name}: the reviewer line quotes every degree paragraph of the pack text`, () => {
+      const spell = packSpellsByName().get(name);
+      const paras = [...spell.system.description.value.matchAll(/<p><strong>(Critical Success|Success|Failure|Critical Failure)<\/strong>([^]*?)<\/p>/g)];
+      expect(paras.length, name).toBeGreaterThanOrEqual(3);
+      for (const [, label, body] of paras) expect(rowOf(name).reviewer, `${name} ${label}`).toContain(renderPlain(body).trim());
+    });
+  }
+  it("the 18 rows validate in the module's validator and the schema, and the counts are 3 full and 15 row-plus-note", () => {
+    expect([...FULL].sort()).toEqual(["Confusion", "Magical Fetters", "Manifestation of Spirits"]);
+    expect(NOTED).toHaveLength(15);
+    expect(Object.keys(NEW_EXPECTED)).toHaveLength(18);
+    const noted = RAW().entries.filter((e) => NEW_EXPECTED[e.name] && Object.values(e.degrees).some((d) => d.gmNote)).map((e) => e.name);
+    expect([...noted].sort()).toEqual([...NOTED].sort());
+  });
+  it("Magical Fetters' Speed penalty is the module's own Speed selector (all-speeds, status -10 ft), carried by the same writer as every other penalty", () => {
+    const f = rowOf("Magical Fetters").degrees;
+    for (const k of ["success", "failure", "criticalFailure"]) expect(f[k].penalties).toEqual([expect.objectContaining({ type: "status", value: -10, selectors: ["all-speeds"] })]);
+    expect(JSON.stringify(RAW())).not.toMatch(/"selectors":\["speed"\]/);
+  });
+  it("only Confusion's failure and Dominate's failure carry a turn-end save (the rest have none)", () => {
+    const saves = RAW().entries.flatMap((e) => Object.entries(e.degrees).filter(([, d]) => d.turnEndSave).map(([k, d]) => `${e.name}|${k}|${d.turnEndSave.stat}|${d.turnEndSave.reduceRounds}`));
+    expect([...saves].sort()).toEqual(["Confusion|failure|will|10", "Dominate|failure|will|14400", "Paralyze|criticalFailure|will|1"]);
+  });
+  it("Mind Games' critical success applies nothing to the target (the caster is the one Stunned: a note, not a condition)", () => {
+    const d = rowOf("Mind Games").degrees.criticalSuccess;
+    expect(d.none).toBe(true);
+    expect(d.conditions).toEqual([]);
+    expect(d.gmNote).toMatch(/caster/);
   });
 });
 
@@ -185,7 +239,7 @@ describe("loadSpellDegreeTable (#3685)", () => {
   });
   it("the loaded rows are what getSpellDegreeTable returns, a second load without fresh reuses them, and the seam clears them", async () => {
     const rows = await loadSpellDegreeTable(async () => RAW(), { log: () => {}, fresh: true });
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(22);
     expect(getSpellDegreeTable()).toBe(rows);
     expect(await loadSpellDegreeTable(async () => { throw new Error("not called"); })).toBe(rows);
     setSpellDegreeTable(null);

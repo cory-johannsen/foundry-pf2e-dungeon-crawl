@@ -5,6 +5,8 @@ import { setSpellDegreeTable, getSpellDegreeTable, castSpellDegreeRow } from "..
 import { ENDED_BY_CORE, SPELL_DEGREE_CORE } from "../scripts/dungeon-combat.mjs";
 import { getNpcAbilityImmunityUntil } from "../scripts/combat-leaves.mjs";
 import { checkPf2eDataDir, resolvePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+import { runTurnEnd } from "../scripts/ongoing-schedule.mjs"; // #3924
+import { EXPECTED, packSpellsByName } from "./helpers/debuff-spell-row-expectations.mjs"; // #3924
 
 // #3900: an NPC caster's castDebuff of a spell with a reviewed spell-degree row (Paralyze, Enfeeble) casts through the row, not through the legacy
 // parseConditionsByOutcome path (which read only @UUID{Label} tags: Paralyze's failure and critical failure parsed to nothing).
@@ -22,10 +24,10 @@ const ROUND = 3;
 const TURN = 2;
 const NOW = 1000;
 
-function target(id, { saves = ["will", "fortitude", "reflex"] } = {}) {
+function target(id, { saves = ["will", "fortitude", "reflex"], type = "character" } = {}) {
   const items = [];
   const actor = {
-    id: `a-${id}`, name: id, type: "character", uuid: `Actor.a-${id}`, itemTypes: { condition: items, effect: [] },
+    id: `a-${id}`, name: id, type, uuid: `Actor.a-${id}`, itemTypes: { condition: items, effect: [] },
     getCondition: (slug) => items.find((i) => i.slug === slug) ?? null,
     increaseCondition: vi.fn(async (slug, { value } = {}) => {
       const made = { id: `${id}-${slug}`, type: "condition", slug, value: value ?? null, system: { slug, value: { value: value ?? null } } };
@@ -39,9 +41,9 @@ function target(id, { saves = ["will", "fortitude", "reflex"] } = {}) {
 }
 
 /** An unlinked Skirmancer Mage combatant holding `spellDoc` (a pack item) in its prepared entry, a goblin-ish target `t1`, a combat with a flag store. */
-function board({ spellDoc = mageSpell("Paralyze"), outcome = "failure", dc = 20 } = {}) {
+function board({ spellDoc = mageSpell("Paralyze"), outcome = "failure", dc = 20, goblin = false } = {}) {
   const flags = {};
-  const t = target("t1");
+  const t = goblin ? target("t1", { type: "npc" }) : target("t1");
   const spell = { id: spellDoc._id, name: spellDoc.name, rank: 2, system: spellDoc.system };
   const entry = { id: "29shlbNACAjnJLD9", tradition: "arcane", statistic: { dc: { value: dc }, check: { mod: 12 } }, spells: { contents: [spell] } };
   const mage = { id: "mage", name: "Skirmancer Mage", actor: { id: "a-mage", name: "Skirmancer Mage", type: "npc", uuid: "Actor.a-mage", img: "mage.webp", spellcasting: { contents: [entry] } }, token: { id: "tok-mage", x: 0, y: 0, width: 1, height: 1 }, isDefeated: false, getFlag: () => undefined };
@@ -148,6 +150,166 @@ describe.skipIf(!PACK)("Enfeeble cast by an NPC now takes the reviewed durations
     await c.route({ save: "fortitude" });
     expect(held(c.t)).toEqual([["enfeebled", 3]]);
     expect(expiryOf(c)).toEqual([["enfeebled", { round: ROUND + 10, turn: TURN }, NOW + 60]]);
+  });
+});
+
+// #3924: the 18 reviewed debuff-spell rows, cast by an unlinked NPC caster (a real pack spell item in its prepared entry) at a goblin: every degree applies
+// the modelled conditions with their durations, the Speed penalty as a timed effect, the turn-end record for Confusion and Dominate, and a rider is only
+// whispered, once per target; nothing is applied by a note.
+describe.skipIf(!PACK)("the 18 reviewed debuff-spell rows applied by an NPC caster (#3924)", () => {
+  const DEGREES = ["criticalSuccess", "success", "failure", "criticalFailure"];
+  const cast = (name, outcome) => board({ spellDoc: packSpellsByName().get(name), outcome, goblin: true });
+  const penaltyEffects = (t) => records(t).filter((d) => d.flags?.[MODULE_ID]?.npcAbilityPenalty);
+  for (const [name, exp] of Object.entries(EXPECTED)) {
+    for (const degree of DEGREES) {
+      const x = exp.d[degree];
+      it(`${name}, ${degree}: ${x.c.map(([s, v, d]) => `${s}${v ?? ""}/${d ?? "-"}`).join("+") || "no condition"}${x.p.length ? " + Speed -10" : ""}${x.note ? " + note" : ""}`, async () => {
+        const b = cast(name, degree);
+        expect(await b.route({ save: exp.save })).toEqual({ handled: true, outcome: degree });
+        // the conditions the target holds, in order, with their value
+        expect(held(b.t)).toEqual(x.c.map(([slug, value]) => [slug, value]));
+        // each timed condition has an expiry on the clock and in rounds; an open-ended one has none
+        expect(expiryOf(b)).toEqual(x.c.filter(([, , sec]) => sec != null).map(([slug, , sec]) => [slug, { round: ROUND + Math.ceil(sec / 6), turn: TURN }, NOW + sec]));
+        // the Speed penalty: one timed effect, a status -10 FlatModifier on all-speeds, with the row's duration
+        const pen = penaltyEffects(b.t);
+        expect(pen).toHaveLength(x.p.length);
+        x.p.forEach(([value, selector, sec], i) => {
+          expect(pen[i].system.rules).toEqual([{ key: "FlatModifier", selector, type: "status", value }]);
+          expect(pen[i].system.duration).toMatchObject(sec === 6 ? { value: 1, unit: "rounds" } : { value: 1, unit: "minutes" }); // 6 s = 1 round, 60 s = 1 minute
+        });
+        // the turn-end record (Confusion failure, Dominate failure) and nothing else written
+        const rec = records(b.t).filter((d) => d.flags?.[MODULE_ID]?.ongoing);
+        expect(rec).toHaveLength(x.save ? 1 : 0);
+        if (x.save) {
+          const longest = Math.max(...x.c.filter(([, , sec]) => sec != null).map(([, , sec]) => sec));
+          expect(rec[0].flags[MODULE_ID].ongoing).toMatchObject({ key: `spell-degree|${name.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "-")}`, save: { stat: x.save[0], dc: 20 }, expiresAt: NOW + longest, turnEndReduceSeconds: x.save[1] * 6, turnEndSave: true });
+        }
+        // a rider is whispered once for the one target, with {dc} filled in, and applies nothing
+        if (x.note) {
+          expect(b.whisper).toHaveBeenCalledTimes(1);
+          const text = b.whisper.mock.calls[0][0];
+          expect(text).toContain("t1: ");
+          expect(text).not.toContain("{dc}");
+          expect(text.replace(/&#39;/g, "'")).toMatch(new RegExp(x.note.source.replaceAll("\\{dc\\}", "20"), x.note.flags));
+        } else {
+          expect(b.whisper).not.toHaveBeenCalled();
+        }
+        // one cast, one save, with the entry's DC and the real caster
+        expect(b.core.castSpellEntry).toHaveBeenCalledTimes(1);
+        expect(b.core.rollSaveWithReactions.mock.calls[0].slice(1, 5)).toEqual([b.mage, b.t, exp.save, 20]);
+      });
+    }
+  }
+  it("Magical Fetters' failure holds Clumsy 3 and an all-speeds -10 status effect for 60 s (the pack's 1 minute), its critical failure adds Slowed 1", async () => {
+    const f = cast("Magical Fetters", "failure");
+    await f.route({ save: "reflex" });
+    expect(held(f.t)).toEqual([["clumsy", 3]]);
+    expect(penaltyEffects(f.t)[0].system.rules[0]).toMatchObject({ selector: "all-speeds", type: "status", value: -10 });
+    const c = cast("Magical Fetters", "criticalFailure");
+    await c.route({ save: "reflex" });
+    expect(held(c.t)).toEqual([["clumsy", 3], ["slowed", 1]]);
+  });
+  it("a row's own save must be the candidate's: Magical Fetters is Reflex, a Will candidate is not routed", async () => {
+    const b = cast("Magical Fetters", "failure");
+    expect(await b.route({ save: "will" })).toEqual({ handled: false });
+    expect(b.core.castSpellEntry).not.toHaveBeenCalled();
+  });
+  it("Mind Games' critical success applies nothing to the target: today's parse stunned the target, the row does not, and the note says the caster is Stunned", async () => {
+    const b = cast("Mind Games", "criticalSuccess");
+    await b.route({ save: "will" });
+    expect(held(b.t)).toEqual([]);
+    expect(b.t.actor.increaseCondition).not.toHaveBeenCalled();
+    expect(b.whisper.mock.calls[0][0]).toMatch(/caster\) are Stunned 1/);
+  });
+  it("the whisper for a noted degree is one message per cast, and a second target would get its own line in it (one target here: one line)", async () => {
+    const b = cast("Ranage's Circle", "criticalFailure");
+    await b.route({ save: "fortitude" });
+    expect(b.whisper).toHaveBeenCalledTimes(1);
+    expect(b.whisper.mock.calls[0][0].match(/t1: /g)).toHaveLength(1);
+    expect(held(b.t)).toEqual([["clumsy", 2], ["restrained", null]]);
+  });
+  it("every row falls back to the parse path when its pack text changed: nothing is cast, rolled or written", async () => {
+    for (const name of Object.keys(EXPECTED)) {
+      const doc = packSpellsByName().get(name);
+      const b = board({ spellDoc: { ...doc, system: { ...doc.system, description: { value: `${doc.system.description.value}<p>edited</p>` } } }, goblin: true });
+      expect(await b.route({ save: EXPECTED[name].save }), name).toEqual({ handled: false });
+      expect(b.core.castSpellEntry).not.toHaveBeenCalled();
+      expect(b.core.rollSaveWithReactions).not.toHaveBeenCalled();
+      expect(b.t.actor.increaseCondition).not.toHaveBeenCalled();
+      expect(b.whisper).not.toHaveBeenCalled();
+    }
+  });
+  it("a never-offered spell has no row, so a cast that did reach the route stays on the legacy path (Wilding Word, Mask of Terror)", async () => {
+    for (const name of ["Wilding Word", "Mask of Terror", "Temporal Distortion"]) {
+      const b = board({ spellDoc: packSpellsByName().get(name), goblin: true });
+      expect(await b.route({ save: "will" }), name).toEqual({ handled: false });
+    }
+  });
+  it("Paralyze and Enfeeble still route to their #3900 rows with the same content (unchanged by the 18 new rows)", async () => {
+    const p = board({ outcome: "failure", goblin: true });
+    expect((await p.route()).handled).toBe(true);
+    expect(held(p.t)).toEqual([["paralyzed", null]]);
+    const e = board({ spellDoc: packJson("spells/spells/rank-1/enfeeble.json"), outcome: "failure", goblin: true });
+    await e.route({ save: "fortitude" });
+    expect(held(e.t)).toEqual([["enfeebled", 2]]);
+  });
+});
+
+// #3924: "save ends" (Confusion's failure, Dominate's failure): the cast writes the turn-end record (#3799), and at the end of the target's turn a success
+// ends the effect (the row's reduceRounds is the whole duration) and a critical success ends it too; a failure leaves it.
+describe.skipIf(!PACK)("a save-ends row ends on any success (#3924)", () => {
+  const MOD = MODULE_ID;
+  async function afterCast(name, save) {
+    const b = board({ spellDoc: packSpellsByName().get(name), outcome: "failure", goblin: true });
+    await b.route({ save });
+    const made = records(b.t).find((d) => d.flags?.[MOD]?.ongoing);
+    const cond = b.t.actor.itemTypes.condition[0];
+    const items = new Map([[cond.id, cond]]);
+    const effect = { id: "fx1", type: "effect", name: made.name, system: made.system, flags: { [MOD]: { agentSelfEffect: true, ongoing: structuredClone(made.flags[MOD].ongoing) } } };
+    effect.getFlag = (m, k) => effect.flags[m]?.[k];
+    effect.setFlag = vi.fn(async (m, k, v) => { effect.flags[m] = { ...effect.flags[m], [k]: structuredClone(v) }; });
+    items.set("fx1", effect);
+    effect.flags[MOD].ongoing.grantedItemIds = [cond.id];
+    const actor = {
+      id: "a1", name: "t1", type: "npc", uuid: "Scene.s1.Token.tk1.Actor.a1", isToken: true,
+      items: { get: (id) => items.get(id) },
+      get itemTypes() { return { effect: [...items.values()].filter((i) => i.type === "effect"), condition: [...items.values()].filter((i) => i.type === "condition") }; },
+      getCondition: (slug) => [...items.values()].find((i) => i.type === "condition" && i.slug === slug) ?? null,
+      deleteEmbeddedDocuments: vi.fn(async (_t, ids) => { for (const id of ids) items.delete(id); return ids; }),
+    };
+    const t = { id: "t1", name: "t1", actor, token: { id: "tk1" }, getFlag: () => undefined };
+    const store = { npcAbilityExpiry: structuredClone(b.flags.npcAbilityExpiry).map((e) => ({ ...e, targetId: "t1" })) };
+    const combat = { id: "cb", round: 3, turn: 2, combatants: [t], getFlag: (_m, k) => store[k], setFlag: vi.fn(async (_m, k, v) => { store[k] = structuredClone(v); }) };
+    return { items, effect, store, combat, record: () => effect.flags[MOD].ongoing };
+  }
+  const deps = (outcome) => ({ isAgentControlled: () => true, rollSave: vi.fn(async () => outcome), post: vi.fn(), whisper: vi.fn(), setImmunity: vi.fn(), worldTime: () => globalThis.game.time.worldTime });
+  const endsOn = (outcome) => async () => {
+    const w = await afterCast("Confusion", "will");
+    expect(w.items.has(w.effect.id)).toBe(true);
+    expect(w.record()).toMatchObject({ turnEndReduceSeconds: 60, expiresAt: NOW + 60 });
+    await runTurnEnd(w.combat, "t1", deps(outcome));
+    expect(w.items.has("fx1"), "the carrier effect is gone").toBe(false);
+    expect(w.items.has("t1-confused"), "Confused is gone").toBe(false);
+    expect(w.store.npcAbilityExpiry).toEqual([]);
+  };
+  it("Confusion: a success at the end of its turn ends the confusion", endsOn("success"));
+  it("Confusion: a critical success at the end of its turn ends the confusion", endsOn("criticalSuccess"));
+  it("Confusion: a failure or a critical failure leaves it", async () => {
+    for (const outcome of ["failure", "criticalFailure"]) {
+      const w = await afterCast("Confusion", "will");
+      await runTurnEnd(w.combat, "t1", deps(outcome));
+      expect(w.items.has("t1-confused"), outcome).toBe(true);
+      expect(w.items.has("fx1"), outcome).toBe(true);
+    }
+  });
+  it("Dominate: a success ends the control (reduceRounds is the whole 24 hours) and a critical success ends it", async () => {
+    for (const outcome of ["success", "criticalSuccess"]) {
+      const w = await afterCast("Dominate", "will");
+      expect(w.record()).toMatchObject({ turnEndReduceSeconds: 86400, expiresAt: NOW + 86400 });
+      await runTurnEnd(w.combat, "t1", deps(outcome));
+      expect(w.items.has("t1-controlled"), outcome).toBe(false);
+      expect(w.items.has("fx1"), outcome).toBe(false);
+    }
   });
 });
 
