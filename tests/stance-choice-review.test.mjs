@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { CHOICE_EFFECT_ALLOWLIST } from "../scripts/feat-effect-choices.mjs";
+import { FEAT_ACTION_OVERRIDES } from "../scripts/feat-action-overrides.mjs"; // #3318
 
 // #3205-#3209: the reviewed record of the five stances from the #3147 audit. It and CHOICE_EFFECT_ALLOWLIST must agree: a stance
 // admitted without a reviewed row, or a row marked allow/off that contradicts the list, fails here. Mantle (#3205) is `allow` since
@@ -13,14 +14,13 @@ const npcRankRows = record.rows.filter((r) => r.group === "npc-skill-rank");
 // #3360: Inventive Offensive carries `group: "weapon-traits"`.
 const traitRows = record.rows.filter((r) => r.group === "weapon-traits");
 const rows = record.rows.filter((r) => r.group !== "owned-item" && r.group !== "npc-skill-rank" && r.group !== "weapon-traits");
-const ROUTES = ["allow", "off"];
+const ROUTES = ["allow", "off", "sequence"]; // #3318: "sequence" = the feat runs as a reviewed strike sequence (feat-action-overrides.mjs), not the choice-effect route
 const ALLOWED_ACTION_FEATS = ["animalistic-brutality", "crash-against-me", "dueling-parry", "elemental-assault", "extravagant-parry", "fulminating-shot", "invoke-defense", "invoke-movement", "null-field", "precious-ammunition", "renewed-vigor", "spirit-guide-form", "turn-aside-ambient-magic", "twin-parry", "worm-form"];
-const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "furious-finish", "guided-by-the-stars", "living-fortification", "recall-under-pressure"];
+const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "guided-by-the-stars", "living-fortification", "recall-under-pressure"];
 const TRIGGER = "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively.";
 // The spec's per-feat reasons (docs/superpowers/specs/2026-12-20-action-feat-choice-allowlists-design.md), copied verbatim.
 const OFF_REASONS = {
   "blade-of-the-heart": "needs a willing adjacent ally and a Starlit Sentinel weapon; the GM adjudicates the first use per ally.",
-  "furious-finish": "the choice is the rounds left in Rage (module does not track it), and the feat ends Rage and fatigues, so the floor of 1 is pointless.",
   "guided-by-the-stars": TRIGGER,
   "living-fortification": TRIGGER,
   "recall-under-pressure": TRIGGER + " Recall Under Pressure also needs a harrow draw.",
@@ -53,13 +53,21 @@ describe("stance choice review record", () => {
   it("the action-feat rows (#3210, #3211, #3212) have no stance ticket and name their trackers", () => {
     for (const r of rows.filter((x) => x.issue === null)) expect(r.trackers, r.name).toEqual([3210, 3211, 3212]);
   });
-  it("the 6 action feats that stay off are exactly the reviewed ones, each with a reason and no allow-list entry", () => {
+  it("the 5 action feats that stay off are exactly the reviewed ones, each with a reason and no allow-list entry", () => {
     const off = rows.filter((r) => r.issue === null && r.route === "off");
     expect(off.flatMap((r) => r.featSlugs).sort()).toEqual(OFF_ACTION_FEATS);
     for (const r of off) {
       expect(r.reason.length, r.name).toBeGreaterThan(20);
       for (const s of r.featSlugs) expect(CHOICE_EFFECT_ALLOWLIST[s], s).toBeUndefined();
     }
+  });
+  it("Furious Finish (#3318) moved off the choice route: it is a `sequence` row, has no allow-list entry, and ships as a reviewed override", () => {
+    const row = rows.find((r) => r.featSlugs.includes("furious-finish"));
+    expect(row.route).toBe("sequence");
+    expect(row.allowedValues).toBeNull();
+    expect(row.reason).toContain("rounds left in Rage");
+    expect(CHOICE_EFFECT_ALLOWLIST["furious-finish"]).toBeUndefined();
+    expect(FEAT_ACTION_OVERRIDES.has("furious-finish")).toBe(true);
   });
   it("the reasons are the spec's text, verbatim", () => {
     const reason = (slug) => rows.find((r) => r.featSlugs.includes(slug)).reason;

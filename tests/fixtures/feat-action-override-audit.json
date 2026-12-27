@@ -1,6 +1,6 @@
 {
   "source": "golden list of the shipped FEAT_ACTION_OVERRIDES entries (scripts/feat-action-overrides.mjs), as overrideAuditRows() reports them; a change to the table shows in this diff (#1118)",
-  "minEntries": 3,
+  "minEntries": 4,
   "entries": [
     {
       "slug": "coordinated-charge",
@@ -15,6 +15,23 @@
       "approximate": false,
       "reviewer": "#1859 worker, read against pf2e 8.7.2 coordinated-charge",
       "verifiedTextCount": 3
+    },
+    {
+      "slug": "furious-finish",
+      "shape": "sequence",
+      "steps": [
+        "selfEffect",
+        "strike",
+        "endEffect",
+        "endEffect",
+        "applyConditionUntilRest"
+      ],
+      "spendMythic": 0,
+      "dc": null,
+      "requires": [],
+      "approximate": false,
+      "reviewer": "#3318 worker (owner-approved), read against pf2e 8.7.2 furious-finish and effect-furious-finish",
+      "verifiedTextCount": 2
     },
     {
       "slug": "imprison-foe",

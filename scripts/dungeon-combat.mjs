@@ -461,6 +461,7 @@ import {
 } from "./kinetic-state.mjs";
 import { canSpendMythic, gainMythic, mythicPoints, spendMythic } from "./mythic-points.mjs";
 import { ROUND_SECONDS, durationSecondsOf, imprisonTurnOutcome, shortenedDuration } from "./imprison-turn.mjs";
+import { rageFinishExecutors } from "./furious-finish-steps.mjs"; // #3318
 import { REMOVED_FROM_PLAY_FLAG, applyApproximate, classDcOf, resolveFeatDC, restoreFromPlay, runSequence, sequenceRequirementsHold } from "./feat-action-sequences.mjs";
 import {
   ANTAGONIZE_FEAT_SLUG,
@@ -14656,6 +14657,7 @@ async function executeSequenceFeat(combat, combatant, item, descriptor, target) 
   const useId = `${item.id}:${foundry.utils.randomID?.() ?? Math.random().toString(36).slice(2)}`;
   const deps = {
     ...sequenceStepExecutors(combat, combatant, item, descriptor),
+    ...rageFinishExecutors({ combatant, item, loadEffect: (uuid) => fromUuid(uuid), sourceOf: agentSelfEffectSource }), // #3318
     requirementsHold: () =>
       sequenceRequirementsHold({
         requires: params.requires,

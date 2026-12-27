@@ -20,7 +20,8 @@
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { lastActionSatisfies } from "./npc-strike-shapes.mjs";
 
-export const STEP_KINDS = Object.freeze(["stride", "skillCheck", "strike", "save", "applyEffect"]);
+// #3318: selfEffect / endEffect / applyConditionUntilRest are the closed bookkeeping steps Furious Finish needs (furious-finish-steps.mjs).
+export const STEP_KINDS = Object.freeze(["stride", "skillCheck", "strike", "save", "applyEffect", "selfEffect", "endEffect", "applyConditionUntilRest"]);
 
 const SKILLS = new Set([
   "acrobatics", "arcana", "athletics", "crafting", "deception", "diplomacy", "intimidation", "medicine",
@@ -193,6 +194,21 @@ function checkStep(step, index, params) {
       if (!isPosNum(step.durationSeconds) && !NAMED_DURATIONS.has(step.durationSeconds)) fail(`${where}: applyEffect needs a durationSeconds`);
       if (step.approximate !== undefined) checkApproximate(step.approximate, where);
       break;
+    case "selfEffect":
+      allowedKeys(step, new Set(["kind", "valueFrom"]), where);
+      if (step.valueFrom !== "rageRounds") fail(`${where}: selfEffect needs valueFrom: "rageRounds"`);
+      break;
+    case "endEffect":
+      allowedKeys(step, new Set(["kind", "slug", "applied", "always"]), where);
+      if ((step.slug === undefined) === (step.applied === undefined)) fail(`${where}: endEffect needs exactly one of slug or applied`);
+      if (step.slug !== undefined && !(typeof step.slug === "string" && /^[a-z0-9-]+$/.test(step.slug))) fail(`${where}: bad endEffect slug`);
+      if (step.applied !== undefined && step.applied !== true) fail(`${where}: endEffect applied must be true`);
+      if (step.always !== undefined && typeof step.always !== "boolean") fail(`${where}: endEffect always must be a boolean`);
+      break;
+    case "applyConditionUntilRest":
+      allowedKeys(step, new Set(["kind", "slug"]), where);
+      if (step.slug !== "fatigued") fail(`${where}: applyConditionUntilRest supports only fatigued`);
+      break;
     default:
   }
 }
@@ -297,6 +313,15 @@ export function summarizeSequence(params, targetName, { dc = null } = {}) {
         case "applyEffect":
           parts.push(`${step.conditions.map(conditionText).join(", ") || "effect"} on ${targetName}${step.approximate !== undefined ? ` (approximate: ${approximateText(step.approximate)})` : ""}`);
           break;
+        case "selfEffect":
+          parts.push("gain a damage bonus equal to the rounds left in Rage");
+          break;
+        case "endEffect":
+          if (step.slug === "effect-rage") parts.push("Rage ends");
+          break;
+        case "applyConditionUntilRest":
+          parts.push(`${step.slug} until rest`);
+          break;
         default:
       }
     }
@@ -395,7 +420,7 @@ export function sequenceRequirementsHold({ requires, lastAction, lastEvent, targ
 // --- the runner ---------------------------------------------------------------
 
 const errText = (err) => String(err?.message ?? err ?? "error");
-const STEP_DEP = { stride: "stride", skillCheck: "skillCheck", strike: "strike", save: "save", applyEffect: "applyEffect" };
+const STEP_DEP = { stride: "stride", skillCheck: "skillCheck", strike: "strike", save: "save", applyEffect: "applyEffect", selfEffect: "selfEffect", endEffect: "endEffect", applyConditionUntilRest: "applyConditionUntilRest" };
 
 /**
  * Runs a validated `sequence` descriptor against `target`, step by step,
@@ -453,6 +478,7 @@ export async function runSequence({ descriptor, combat, combatant, target, deps 
     let resolved = 0;
     let tone = "neutral";
     const state = {};
+    let abortedAt = -1;
     for (const [index, step] of params.steps.entries()) {
       const record = { kind: step.kind, started: false };
       steps.push(record);
@@ -464,6 +490,7 @@ export async function runSequence({ descriptor, combat, combatant, target, deps 
       } catch (err) {
         record.error = errText(err);
         texts.push(`${step.kind} failed: ${record.error}`);
+        abortedAt = index;
         break;
       }
       record.started = result?.started === true;
@@ -471,7 +498,12 @@ export async function runSequence({ descriptor, combat, combatant, target, deps 
       if (result?.outcome !== undefined) record.outcome = result.outcome;
       if (result?.text) texts.push(result.text);
       if (result?.gmNote) gmLines.push(result.gmNote);
-      if (!record.started) break;
+      if (!record.started) {
+        abortedAt = index;
+        break;
+      }
+      // #3318: bookkeeping (a bonus effect, the end of Rage) is not the action happening: it neither counts as resolved nor spends the feat.
+      if (result.silent === true) continue;
       resolved++;
       if (resolved === 1) {
         try {
@@ -499,6 +531,18 @@ export async function runSequence({ descriptor, combat, combatant, target, deps 
         }
       }
       if (result.stop) break;
+    }
+
+    // #3318: a step flagged `always` (taking a bonus effect back out) still runs when an earlier step aborted the sequence.
+    if (abortedAt >= 0) {
+      for (const step of params.steps.slice(abortedAt + 1)) {
+        if (step.kind !== "endEffect" || step.always !== true) continue;
+        try {
+          await deps[STEP_DEP[step.kind]]?.(step, { combat, combatant, target, dc, state, index: abortedAt });
+        } catch (err) {
+          gmLines.push(`cleanup after an aborted sequence failed (${errText(err)})`);
+        }
+      }
     }
 
     let refunded = false;

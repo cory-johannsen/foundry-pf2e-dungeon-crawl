@@ -319,7 +319,9 @@ export function explainTargetedFeat(item, opts = {}) {
         return { descriptor: null, reason: "Mythic Point metadata disagrees with the feat text" };
       }
     }
-    if (item.system?.selfEffect) return { descriptor: null, reason: "has a selfEffect (#910/#914/#922/#946)" };
+    // #3318: an override whose own `selfEffect` step applies the feat's effect handles the selfEffect itself.
+    const overrideAppliesSelfEffect = !!override && override.shape === "sequence" && override.params?.steps?.some((st) => st?.kind === "selfEffect");
+    if (item.system?.selfEffect && !overrideAppliesSelfEffect) return { descriptor: null, reason: "has a selfEffect (#910/#914/#922/#946)" };
     if (COMPOSITE_SLUGS.has(item.slug)) return { descriptor: null, reason: "#910 composite feat" };
     if (traits.some((t) => EXCLUDED_TRAITS.has(t))) return { descriptor: null, reason: "exploration/downtime" };
     const cost = actionCost(item);

@@ -123,6 +123,17 @@ export const COORDINATED_CHARGE_PARAMS = Object.freeze({
   ],
 });
 
+const FURIOUS_FINISH_PARAMS = Object.freeze({
+  steps: [
+    { kind: "selfEffect", valueFrom: "rageRounds" },
+    { kind: "strike", onHit: [] },
+    // The bonus effect is taken back out whatever happens (its unlimited duration would be live at the next Rage), also when the Strike could not be made.
+    { kind: "endEffect", applied: true, always: true },
+    { kind: "endEffect", slug: "effect-rage" },
+    { kind: "applyConditionUntilRest", slug: "fatigued" },
+  ],
+});
+
 /**
  * slug -> `{ shape: "sequence", params, verifiedText: string[], reviewer }`.
  * `verifiedText` pins the entry to the item's own compendium text (as
@@ -132,6 +143,20 @@ export const COORDINATED_CHARGE_PARAMS = Object.freeze({
  * read the item against the entry. Pins checked against pf2e 8.7.2.
  */
 export const FEAT_ACTION_OVERRIDES = new Map([
+  [
+    // #3318: Furious Finish. The bonus is the rounds left in Rage, read from the live Rage effect at the moment of use; after the
+    // Strike (hit or miss) Rage ends and Fatigued applies until rest. The `selfEffect` step applies the feat's own effect.
+    "furious-finish",
+    {
+      shape: "sequence",
+      params: FURIOUS_FINISH_PARAMS,
+      verifiedText: [
+        "Make a Strike. If it hits, you gain a circumstance bonus to damage equal to the number of rounds remaining in your Rage (maximum 10).",
+        "After this Strike, your Rage immediately ends, and you are Fatigued until you rest for at least 10 minutes.",
+      ],
+      reviewer: "#3318 worker (owner-approved), read against pf2e 8.7.2 furious-finish and effect-furious-finish",
+    },
+  ],
   [
     "scouts-charge",
     {
@@ -182,7 +207,7 @@ export const FEAT_ACTION_OVERRIDES = new Map([
 /** The ratchet (#1118): the table never shrinks below this without the
  * golden file tests/fixtures/feat-action-override-audit.json changing with it.
  * Raise it when entries are added. */
-export const MIN_OVERRIDE_ENTRIES = 3;
+export const MIN_OVERRIDE_ENTRIES = 4;
 
 /** Entries already warned about, so a rejected or drifted entry logs once. */
 const warned = new WeakMap();

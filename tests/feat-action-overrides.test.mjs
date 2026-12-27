@@ -37,6 +37,7 @@ const withEntries = (entries) => {
 // The fixture tests run against a table of their own; the shipped entries are
 // put back afterwards.
 const SHIPPED = new Map(FEAT_ACTION_OVERRIDES);
+const CLASS_FEAT_ENTRIES = ["furious-finish"]; // #3318
 beforeEach(() => FEAT_ACTION_OVERRIDES.clear());
 afterEach(() => {
   FEAT_ACTION_OVERRIDES.clear();
@@ -45,7 +46,7 @@ afterEach(() => {
 
 describe("the shipped table (ratchet)", () => {
   it("ships the owner-approved entries (#1118) plus Coordinated Charge (#1859), and the golden file agrees with it", () => {
-    expect([...SHIPPED.keys()].sort()).toEqual(["coordinated-charge", "imprison-foe", "scouts-charge"]);
+    expect([...SHIPPED.keys()].sort()).toEqual(["coordinated-charge", "furious-finish", "imprison-foe", "scouts-charge"]);
     expect(MIN_OVERRIDE_ENTRIES).toBe(SHIPPED.size);
     expect(GOLDEN.minEntries).toBe(SHIPPED.size);
     FEAT_ACTION_OVERRIDES.clear();
@@ -60,6 +61,8 @@ describe("the shipped table (ratchet)", () => {
     for (const [slug, entry] of SHIPPED) {
       expect(validateSequence(entry.params, { slug }).ok).toBe(true);
       expect(entry.reviewer).toBeTruthy();
+      // #3318: a class feat (Furious Finish) is not in the archetype/mythic audit fixture; its pin to the real pack text is tested in rage-rounds.test.mjs.
+      if (CLASS_FEAT_ENTRIES.includes(slug)) continue;
       const row = auditRow(slug);
       expect(row).toBeTruthy();
       FEAT_ACTION_OVERRIDES.set(slug, entry);

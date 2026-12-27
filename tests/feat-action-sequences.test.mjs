@@ -17,7 +17,7 @@ const stride = { kind: "stride", toward: "target", endAdjacent: true };
 
 describe("STEP_KINDS", () => {
   it("is the closed, frozen set", () => {
-    expect([...STEP_KINDS].sort()).toEqual(["applyEffect", "save", "skillCheck", "stride", "strike"]);
+    expect([...STEP_KINDS].sort()).toEqual(["applyConditionUntilRest", "applyEffect", "endEffect", "save", "selfEffect", "skillCheck", "stride", "strike"]); // #3318: the three Furious Finish bookkeeping kinds
     expect(Object.isFrozen(STEP_KINDS)).toBe(true);
   });
 });
