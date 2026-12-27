@@ -8,9 +8,9 @@
  * that ends inside the minute leaves it. It carries the key of the ability that made it, which is also the "not again while quickened in this
  * way" guard (`hasQuickenedBy`).
  *
- * NAMED LIMIT: Quickened from another source is not stacked (`alreadyQuickened`). RAW a creature quickened from several sources uses the extra
- * action only once, for whichever source's allowed actions fit; the module seeds one extra action per restricted-Quickened effect, so a second
- * effect would grant two. While another Quickened lasts, this ability's Drained still applies and its Quickened is not granted.
+ * Several restricted Quickened sources are one extra action (#2960, `restricted-quickened-merge.mjs`: "any single action allowed by any of the
+ * effects that made you quickened"), so another module-seeded Quickened no longer blocks this one. NAMED LIMIT that remains: a real
+ * `quickened` CONDITION (a Haste on an NPC, which the AI turn loop does not read) is not modelled, so `hasQuickenedCondition` still refuses it.
  */
 import { restrictedQuickenedSource } from "./hear-and-understand.mjs";
 import { troopHasCondition } from "./troop-segments.mjs"; // #3480
@@ -50,9 +50,8 @@ export function hasQuickenedBy(actor, abilityKey) {
   return effectsOf(actor).some((e) => e?.flags?.[MODULE_ID]?.quickenedBy === abilityKey);
 }
 
-/** Whether `actor` is Quickened by any source the module can see: a restricted-Quickened effect (any source) or the `quickened` condition. */
-export function alreadyQuickened(actor) {
-  if (effectsOf(actor).some((e) => !!e?.flags?.[MODULE_ID]?.restrictedQuickened)) return true;
+/** Whether `actor` carries the `quickened` condition (a source the module does not seed). Restricted-Quickened effects do not count (#2960). */
+export function hasQuickenedCondition(actor) {
   try {
     return troopHasCondition(actor, "quickened");
   } catch { /* unreadable: not quickened */ }

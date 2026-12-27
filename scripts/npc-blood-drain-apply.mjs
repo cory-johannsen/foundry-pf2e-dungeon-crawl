@@ -8,7 +8,7 @@
  * Drained condition's own rules (reduced by rest, the max-HP loss) are pf2e's and untouched here.
  */
 import { basicSaveMultiplier } from "./npc-grab-save-apply.mjs";
-import { alreadyQuickened, quickenedMinuteSource } from "./quickened-minute.mjs"; // #2739: pure, no Foundry imports
+import { hasQuickenedBy, hasQuickenedCondition, quickenedMinuteSource } from "./quickened-minute.mjs"; // #2739: pure, no Foundry imports
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
@@ -153,11 +153,11 @@ export async function applyBloodDrain(ctx, deps) {
   }
 
   // #2739: Suck Blood / Chupar: "gains the Quickened condition for 1 minute and can use the extra action only for Strike and Stride". One recurring
-  // restricted effect; Quickened from another source is not stacked (a named limit, see quickened-minute.mjs), and Drained above stands either way.
+  // restricted effect; another restricted Quickened merges into one extra action (#2960); a real Quickened condition or this ability's own effect still blocks it, and Drained above stands either way.
   if (entry.quickenedMinute) {
     const only = entry.quickenedMinute.restrictTo.map(cap).join(" or ");
     try {
-      if (alreadyQuickened(combatant.actor)) parts.push(`${user} is already Quickened (not stacked)`);
+      if (hasQuickenedBy(combatant.actor, entry.key) || hasQuickenedCondition(combatant.actor)) parts.push(`${user} is already Quickened (not stacked)`);
       else {
         await deps.createEffect(combatant.actor, quickenedMinuteSource({ name: user, abilityName: item.name, abilityKey: entry.key, restrictTo: entry.quickenedMinute.restrictTo, minutes: entry.quickenedMinute.minutes }));
         landed = true;

@@ -9,6 +9,7 @@
  */
 
 import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
+import { permitsCandidate } from "./restricted-quickened-merge.mjs"; // #2960
 import { buildNpcSummonCandidates } from "./npc-summon-vocabulary.mjs";
 import { pendingInfusionRecord } from './two-element-infusion.mjs'; // #2169
 import { applyPendingSpellshape, modificationExecutable, pendingRecord, widenSpellRanges } from './spellshape-pending.mjs';
@@ -155,12 +156,10 @@ export function liveExtraActions(extraActions, { round = 0, turn = 0 } = {}) {
 export function extraActionPermits(extra, candidate) {
   if (!extra || candidate?.cost !== 1) return false;
   if (candidate.posture === 'takeoff' || candidate.posture === 'hover' || candidate.posture === 'land' || candidate.posture === 'landMount') return false; // #2917, #3256, #3643: a Fly is not a Stride
-  // #1967: a named restriction (Chaotic Spawning: Ravenous Bites only) is a second check on the candidate's name;
-  // when `restrictTo` is present too, both must permit.
-  if (Array.isArray(extra.restrictToActions) && extra.restrictToActions.length && !extra.restrictToActions.includes(candidate.name)) return false;
-  if (!Array.isArray(extra.restrictTo) || !extra.restrictTo.length) return true;
-  const kind = candidate.type === 'npcMove' && candidate.kind === 'strike' ? 'strike' : candidate.type;
-  return extra.restrictTo.includes(kind);
+  // #1967: a named restriction (Chaotic Spawning: Ravenous Bites only) is a second check on the candidate's name; when `restrictTo` is
+  // present too, both must permit. #2960: a merged entry carries `permits` (one per source): any one source's own check admits it.
+  if (Array.isArray(extra.permits) && extra.permits.length) return extra.permits.some((p) => permitsCandidate(p, candidate));
+  return permitsCandidate(extra, candidate);
 }
 
 /**

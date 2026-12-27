@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { quickenedMinuteSource, hasQuickenedBy, alreadyQuickened } from "../scripts/quickened-minute.mjs";
+import { quickenedMinuteSource, hasQuickenedBy, hasQuickenedCondition } from "../scripts/quickened-minute.mjs";
 import { isCombatScopedDuration } from "../scripts/combat-scoped-effect.mjs";
 import { conditionItemUuid } from "../scripts/condition-uuid.mjs";
 
@@ -52,20 +52,19 @@ describe("hasQuickenedBy (live shape: itemTypes.effect Array, or a Collection of
   });
 });
 
-describe("alreadyQuickened", () => {
-  it("true for a restricted-Quickened effect of any source (one-shot or recurring)", () => {
-    expect(alreadyQuickened({ itemTypes: { effect: [{ flags: { [MODULE]: { restrictedQuickened: { restrictTo: ["step"], round: 3 } } } }] } })).toBe(true);
-    expect(alreadyQuickened({ itemTypes: { effect: [{ flags: { [MODULE]: { restrictedQuickened: { restrictTo: [], restrictToActions: ["x"], recurring: true } } } }] } })).toBe(true);
-    expect(alreadyQuickened({ itemTypes: { effect: [eff(KEY, { restrictedQuickened: { restrictTo: ["strike", "stride"], recurring: true } })] } })).toBe(true);
+describe("hasQuickenedCondition", () => {
+  it("false for a restricted-Quickened effect of any source: those merge into one extra action (#2960)", () => {
+    expect(hasQuickenedCondition({ itemTypes: { effect: [{ flags: { [MODULE]: { restrictedQuickened: { restrictTo: ["step"], round: 3 } } } }] } })).toBe(false);
+    expect(hasQuickenedCondition({ itemTypes: { effect: [eff(KEY, { restrictedQuickened: { restrictTo: ["strike", "stride"], recurring: true } })] } })).toBe(false);
   });
   it("true for the plain quickened condition, from an Array or a Collection of conditions", () => {
-    expect(alreadyQuickened({ conditions: [{ slug: "quickened" }] })).toBe(true);
-    expect(alreadyQuickened({ conditions: new Map([["id1", { slug: "quickened" }]]) })).toBe(true);
-    expect(alreadyQuickened({ conditions: { bySlug: (s) => (s === "quickened" ? [{ slug: s }] : []), [Symbol.iterator]: () => [][Symbol.iterator]() } })).toBe(true);
+    expect(hasQuickenedCondition({ conditions: [{ slug: "quickened" }] })).toBe(true);
+    expect(hasQuickenedCondition({ conditions: new Map([["id1", { slug: "quickened" }]]) })).toBe(true);
+    expect(hasQuickenedCondition({ conditions: { bySlug: (s) => (s === "quickened" ? [{ slug: s }] : []), [Symbol.iterator]: () => [][Symbol.iterator]() } })).toBe(true);
   });
   it("false for other conditions, other effects, a null actor or an empty one", () => {
-    expect(alreadyQuickened({ conditions: [{ slug: "grabbed" }], itemTypes: { effect: [{ flags: {} }, eff(KEY)] } })).toBe(false);
-    expect(alreadyQuickened(null)).toBe(false);
-    expect(alreadyQuickened({})).toBe(false);
+    expect(hasQuickenedCondition({ conditions: [{ slug: "grabbed" }], itemTypes: { effect: [{ flags: {} }, eff(KEY)] } })).toBe(false);
+    expect(hasQuickenedCondition(null)).toBe(false);
+    expect(hasQuickenedCondition({})).toBe(false);
   });
 });

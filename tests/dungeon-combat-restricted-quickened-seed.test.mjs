@@ -65,10 +65,13 @@ describe('seedRestrictedExtraActions: recurring and named (#1967)', () => {
     expect(seedRestrictedExtraActions(combatWith({ effects: [] }), 'ogre', initAgentTurnState()).extraActions).toEqual([]);
     expect(seedRestrictedExtraActions(combatWith({ effects: [{ slug: 'plain' }] }), 'ogre', initAgentTurnState()).extraActions).toEqual([]);
   });
-  it('two recurring effects seed two entries; a recurring flag beside a one-shot for this round seeds both', () => {
-    expect(seedRestrictedExtraActions(combatWith({ effects: [recurring(), recurring(['Claw'])] }), 'ogre', initAgentTurnState()).extraActions).toHaveLength(2);
+  it('#2960: two recurring effects seed ONE merged entry (one extra action, a permit per source); a recurring flag beside a one-shot for this round merges too', () => {
+    const two = seedRestrictedExtraActions(combatWith({ effects: [recurring(), recurring(['Claw'])] }), 'ogre', initAgentTurnState()).extraActions;
+    expect(two).toHaveLength(1);
+    expect(two[0].permits).toHaveLength(2);
     const mixed = seedRestrictedExtraActions(combatWith({ effects: [recurring(), effect(3)] }), 'ogre', initAgentTurnState());
-    expect(mixed.extraActions.map((e) => e.restrictTo)).toEqual([[], ['step', 'stride']]);
+    expect(mixed.extraActions).toHaveLength(1);
+    expect(mixed.extraActions[0].permits.map((p) => p.restrictTo)).toEqual([[], ['step', 'stride']]);
   });
   it('a one-shot flag still seeds only in its own round, and a recurring flag with recurring false is one-shot', () => {
     expect(seedRestrictedExtraActions(combatWith({ effects: [effect(4)] }), 'ogre', initAgentTurnState()).extraActions).toEqual([]);

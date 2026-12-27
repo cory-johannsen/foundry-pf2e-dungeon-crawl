@@ -13,7 +13,7 @@ import { glideBlocked } from "../scripts/npc-glide.mjs";
 import { hasOffGuard } from "../scripts/npc-own-event.mjs";
 import { takingBleedDamage } from "../scripts/npc-rage.mjs";
 import { isEncumbered } from "../scripts/npc-reactions-ally.mjs";
-import { alreadyQuickened } from "../scripts/quickened-minute.mjs";
+import { hasQuickenedCondition } from "../scripts/quickened-minute.mjs";
 import { conditionFactsOf } from "../scripts/strike-target-riders.mjs";
 
 class Collection extends Map {
@@ -39,7 +39,7 @@ describe("converted sites read the other segment", () => {
     ["hasOffGuard (item)", hasOffGuard, [cond("off-guard")]],
     ["glideBlocked grabbed", glideBlocked, [cond("grabbed")]],
     ["isEncumbered", isEncumbered, [cond("encumbered")]],
-    ["alreadyQuickened", alreadyQuickened, [cond("quickened")]],
+    ["hasQuickenedCondition", hasQuickenedCondition, [cond("quickened")]],
     ["takingBleedDamage", takingBleedDamage, [persistent("bleed")]],
     ["hasPersistentFire", hasPersistentFire, [persistent("fire")]],
     ["hasPersistentDamage (drain)", (a) => hasPersistentDamage(a, "bleed"), [persistent("bleed")]],
