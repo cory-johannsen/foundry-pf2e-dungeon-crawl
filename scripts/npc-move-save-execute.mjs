@@ -10,6 +10,7 @@
  */
 import { setFor } from "./npc-move-save.mjs";
 import { trampleMultiplier, describeTrampleResult, TRAMPLE_OUTCOME_TEXT } from "./npc-trample.mjs";
+import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385, #3849
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -133,9 +134,42 @@ export async function applyMoveStrikeDamage(combat, mover, item, entry, path, de
   return { results, riders, gmNote: lines.join("\n") || null };
 }
 
+/**
+ * #3849: Blood Tide: the ability's own damage line(s) (`entry.damage`, [{ formula, type }]) rolled ONCE and shared by the creatures the walk
+ * reached (`setFor`, `foesOnly` honoured), each rolling its own basic save (`entry.save`) and taking that degree's share. The roller is the core's
+ * shared-damage-and-saves body, injected as `deps.rollSharedDamage(mover, victims, { parts, save, dc, flavor, lead, rollOptions })` ->
+ * `{ results: [{ targetId, outcome, text }], lines }`. The damage carries the `area-damage` option only when the item's own text says so
+ * (`areaDamageOptionsFor({ item })`): a pass-by is not an area. Returns `{ results, riders, gmNote }` like applyMoveSave; a throwing roller is
+ * logged and left to the GM, never thrown.
+ */
+export async function applyMoveDamage(combat, mover, item, entry, path, deps) {
+  if (!entry?.damage) return { results: [], riders: [], gmNote: null };
+  const targets = setFor(entry, combat, mover, path, deps.setOpts ?? {});
+  if (!targets.length) return { results: [], riders: ["no creature affected"], gmNote: null };
+  const area = areaDamageOptionsFor({ item });
+  let shared;
+  try {
+    shared = await deps.rollSharedDamage(mover, targets, {
+      parts: entry.damage.map((d) => ({ formula: d.formula, type: d.type })),
+      save: entry.save.type,
+      dc: entry.save.dc,
+      flavor: "as it passes",
+      lead: item.name,
+      rollOptions: area.length ? area : null,
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3849: ${item.name}'s damage failed:`, err?.message ?? err);
+    return { results: [], riders: [`${targets.length} passed, damage not resolved`], gmNote: `${item.name}: the damage failed (${err?.message}); resolve the damage and the ${entry.save.type} saves by hand for ${targets.map((t) => t.name ?? t.id).join(", ")}` };
+  }
+  const results = shared?.results ?? [];
+  const riders = [results.length ? `${entry.save.type} save: ${results.map((r) => `${deps.nameOf(r.targetId)} ${r.text}`).join(", ")}` : "no creature affected"];
+  return { results, riders, gmNote: (shared?.lines ?? []).join("\n") || null };
+}
+
 export async function finishMoveSave(combat, mover, item, plan, planned, walk, result, here, deps) {
   if (!plan?.moveSave || mover.isDefeated) return result;
-  const apply = plan.moveSave.entry.strikeDamage ? applyMoveStrikeDamage : applyMoveSave;
+  const entry = plan.moveSave.entry;
+  const apply = entry.damage ? applyMoveDamage : entry.strikeDamage ? applyMoveStrikeDamage : applyMoveSave; // #3849: damage rows share one roll
   const done = await apply(combat, mover, item, plan.moveSave.entry, walkedPath(planned.walk.start, planned.walk.waypoint.steps, walk.disrupted, here), deps);
   result.results = done.results;
   result.riders = [...(result.riders ?? []), ...done.riders];
