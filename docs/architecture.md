@@ -4885,6 +4885,7 @@ graph LR
   scripts_room_description_mjs --> scripts_player_choice_mjs
   scripts_room_description_mjs --> scripts_dungeon_runner_mjs
   scripts_room_terrain_regions_mjs --> scripts_room_terrain_mjs
+  scripts_room_terrain_regions_mjs --> scripts_encounter_maps_mjs
   scripts_room_terrain_mjs --> scripts_prng_mjs
   scripts_save_outcome_effects_mjs --> scripts_troop_segments_mjs
   scripts_save_outcome_effects_mjs --> scripts_npc_save_outcome_parse_mjs
