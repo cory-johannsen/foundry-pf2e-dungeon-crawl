@@ -111,7 +111,7 @@ describe("resolveOpponentForTurn stays observed-only; resolveAttackTargetForTurn
     const { combat, attacker, foe } = worldWith({ attackerSenses: SENSES.none });
     expect(resolveOpponentForTurn(combat, attacker, foe.id)).toBeUndefined();
   });
-  it("it resolves through resolveAttackTargetForTurn (Strike and spell attack execution), an unknown id does not", () => {
+  it("it resolves through resolveAttackTargetForTurn (Strike execution), an unknown id does not", () => {
     const { combat, attacker, foe } = worldWith({ attackerSenses: SENSES.none });
     expect(resolveAttackTargetForTurn(combat, attacker, foe.id)?.id).toBe(foe.id);
     expect(resolveAttackTargetForTurn(combat, attacker, "nobody")).toBeUndefined();
