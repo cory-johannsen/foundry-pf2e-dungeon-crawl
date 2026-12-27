@@ -2418,6 +2418,7 @@ graph LR
     scripts_module_roll_marker_mjs["module-roll-marker.mjs"]
     scripts_placement_mjs["placement.mjs"]
     scripts_sound_duration_mjs["sound-duration.mjs"]
+    scripts_sound_layers_mjs["sound-layers.mjs"]
     scripts_sound_marks_mjs["sound-marks.mjs"]
     scripts_sound_slots_mjs["sound-slots.mjs"]
     scripts_sound_tags_mjs["sound-tags.mjs"]
@@ -3694,6 +3695,7 @@ graph LR
   scripts_dungeon_scene_mjs --> scripts_prng_mjs
   scripts_dungeon_scene_mjs --> scripts_corridor_pieces_mjs
   scripts_dungeon_sound_mjs --> scripts_audio_mjs
+  scripts_dungeon_sound_mjs --> scripts_sound_layers_mjs
   scripts_dungeon_sound_mjs --> scripts_sound_slots_mjs
   scripts_dungeon_stairs_mjs --> scripts_dungeon_levels_mjs
   scripts_dungeon_stairs_mjs --> scripts_dungeon_layout_mjs
@@ -4906,6 +4908,8 @@ graph LR
   scripts_smothering_grasp_live_mjs --> scripts_smothering_grasp_mjs
   scripts_smothering_grasp_mjs --> scripts_npc_drain_variants_mjs
   scripts_smothering_grasp_mjs --> scripts_condition_uuid_mjs
+  scripts_sound_layers_mjs --> scripts_sound_slots_mjs
+  scripts_sound_layers_mjs --> scripts_audio_mjs
   scripts_sound_marks_mjs --> scripts_sound_slots_mjs
   scripts_sound_mimicry_controls_mjs --> scripts_sound_mimicry_mjs
   scripts_sound_mimicry_controls_mjs --> scripts_creature_events_mjs
@@ -5134,6 +5138,7 @@ graph LR
   scripts_ui_sound_preview_app_mjs --> scripts_sound_duration_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_ui_sound_library_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_marks_mjs
+  scripts_ui_sound_preview_app_mjs --> scripts_sound_layers_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_tags_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_slots_mjs
   scripts_unarmed_escape_mjs --> scripts_trap_combat_mjs
