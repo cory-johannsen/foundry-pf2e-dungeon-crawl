@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "#2380: reviewed NPC movement abilities whose Stride, Fly or Swim forces a save on the creatures it touches (18 texts, 12 abilities), each pinned to its item's text by descriptionHash (a changed text, DC or name drops its entry). Edit by hand only through a reviewed PR.",
+ "note": "#2380: reviewed NPC movement abilities whose Stride, Fly or Swim forces a save on the creatures it touches (19 texts, 13 abilities), each pinned to its item's text by descriptionHash (a changed text, DC or name drops its entry). Edit by hand only through a reviewed PR.",
  "entries": [
   {
    "key": "move-save|heavy-stride|clay-effigy",
@@ -1009,6 +1009,65 @@
     "name": "Flying Wheel",
     "cost": 2,
     "descriptionHash": "1e5bcc0adc2cd5"
+   }
+  },
+  {
+   "key": "move-save|blood-tide|tide-giant",
+   "name": "Blood Tide",
+   "descriptionHash": "110cc69f9c6a16",
+   "cost": 2,
+   "set": "passby",
+   "setParams": {
+    "feet": 10
+   },
+   "foesOnly": true,
+   "move": {
+    "modes": [
+     "swim"
+    ],
+    "speedFactor": 1,
+    "repeat": 1,
+    "repeatWhen": {
+     "cloakActive": 2
+    },
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "reflex",
+    "dc": 24,
+    "traits": []
+   },
+   "damage": [
+    {
+     "formula": "2d8",
+     "type": "piercing"
+    },
+    {
+     "formula": "2d6",
+     "type": "bleed"
+    }
+   ],
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "none": true
+    },
+    "criticalFailure": {
+     "none": true
+    }
+   },
+   "aiOffered": true,
+   "reviewer": "#3849 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Tide Giant: Swims, or Swims twice while the cloak of high tide is active (move.repeatWhen, read from actor.rollOptions.all); 2d8 piercing and 2d6 bleed (basic Reflex DC 24) to each enemy the giant moves within 10 feet of during the movement (set passby, foesOnly), once per creature per use (the set is built once from the whole walk). The bleed is damage of type bleed applied at once: the text does not say persistent. The @Damage line carries no options:area-damage, so it is not area damage.",
+   "fixture": {
+    "name": "Blood Tide",
+    "cost": 2,
+    "descriptionHash": "110cc69f9c6a16"
    }
   }
  ]

@@ -3,16 +3,17 @@
  * Choking Swoop, Wailing Dive, Burning Rush, Rainbow Flight, Awful Approach, Captivating Dance, Whilring Slice, Ravenous Void,
  * Keelhaul, Flying Wheel). The pure part: the reviewed table (data/npc-move-save-abilities.json) pinned per item by
  * `descriptionHash`, its validator, loader and matcher, the parse-shaped move descriptor, and the four sets of affected creatures
- * (path, adjacent, seen, near) built from the walked path. No Foundry imports; the Foundry-dependent checks (line of sight,
+ * (path, adjacent, seen, near, plus #3849's passby) built from the walked path. No Foundry imports; the Foundry-dependent checks (line of sight,
  * living, breathing) are injected. The executor is npc-move-save-execute.mjs. Shaped like npc-strike-save.mjs.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { affectedCreaturesAlongPath } from "./npc-move-parse.mjs";
 import { sizeAtMost } from "./npc-trample.mjs";
+import { cloakActive } from "./cloak-of-high-tide.mjs"; // #3849
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const SETS = Object.freeze(["path", "adjacent", "seen", "near", "trample"]);
+export const SETS = Object.freeze(["path", "adjacent", "seen", "near", "trample", "passby"]);
 export const SAVE_TYPES = Object.freeze(["fortitude", "reflex", "will"]);
 export const DEGREES = Object.freeze(["criticalSuccess", "success", "failure", "criticalFailure"]);
 const MODES = ["land", "fly", "swim"];
@@ -46,12 +47,16 @@ function degreeProblems(d, where) {
 function moveProblems(m) {
   const p = [];
   if (!isObj(m)) return ["move must be an object"];
-  noExtra(m, ["modes", "speedFactor", "repeat", "straightLine", "suppressReactions", "passThroughMaxSize", "overWaterOnly"], "move", p);
+  noExtra(m, ["modes", "speedFactor", "repeat", "straightLine", "suppressReactions", "passThroughMaxSize", "overWaterOnly", "repeatWhen"], "move", p);
   if (!Array.isArray(m.modes) || !m.modes.length || !m.modes.every((x) => MODES.includes(x))) p.push(`move.modes must be a non-empty subset of ${MODES.join("/")}`);
   if (!(typeof m.speedFactor === "number" && m.speedFactor > 0)) p.push("move.speedFactor must be a positive number");
   if (!posInt(m.repeat)) p.push("move.repeat must be a positive integer");
   if (typeof m.straightLine !== "boolean") p.push("move.straightLine must be a boolean");
   if (typeof m.suppressReactions !== "boolean") p.push("move.suppressReactions must be a boolean");
+  // #3849: a state-conditional count, read when the plan is built: `{ cloakActive: N }` is N Moves while the actor's Cloak of High Tide is active.
+  if (m.repeatWhen !== undefined) {
+    if (!isObj(m.repeatWhen) || !posInt(m.repeatWhen.cloakActive) || Object.keys(m.repeatWhen).length !== 1) p.push("move.repeatWhen must be { cloakActive: a positive integer }");
+  }
   if (m.overWaterOnly !== undefined && typeof m.overWaterOnly !== "boolean") p.push("move.overWaterOnly must be a boolean (default false)"); // #3258
   if (m.passThroughMaxSize !== undefined && !SIZES.includes(m.passThroughMaxSize)) p.push(`move.passThroughMaxSize must be one of ${SIZES.join("/")}`);
   return p;
@@ -60,16 +65,29 @@ function moveProblems(m) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "set", "setParams", "requires", "move", "save", "degrees", "strikeDamage", "endStrike", "trample", "rechargeFormula", "gmNotes", "aiOffered", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "set", "setParams", "requires", "move", "save", "degrees", "strikeDamage", "endStrike", "trample", "rechargeFormula", "gmNotes", "aiOffered", "reviewer", "fixture", "foesOnly", "damage"], "entry", p);
   if (!/^move-save\|[a-z0-9-]+\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be move-save|<ability>|<creature>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!Number.isInteger(e.cost) || e.cost < 1 || e.cost > 3) p.push("cost must be 1 to 3");
   if (!SETS.includes(e.set)) p.push(`set must be one of ${SETS.join("/")}`);
-  if (e.set === "near") {
-    if (!isObj(e.setParams) || !posInt(e.setParams.feet)) p.push("a near entry needs setParams.feet");
+  if (e.set === "near" || e.set === "passby") {
+    if (!isObj(e.setParams) || !posInt(e.setParams.feet)) p.push(`a ${e.set} entry needs setParams.feet`);
     else noExtra(e.setParams, ["feet"], "setParams", p);
-  } else if (e.setParams !== undefined) p.push("setParams is only for a near entry");
+  } else if (e.setParams !== undefined) p.push("setParams is only for a near or passby entry");
+  if (e.foesOnly !== undefined && typeof e.foesOnly !== "boolean") p.push("foesOnly must be a boolean");
+  // #3849: the ability's own damage line(s), rolled once and shared, each creature taking its basic-save share.
+  if (e.damage !== undefined) {
+    if (!Array.isArray(e.damage) || !e.damage.length) p.push("damage must be a non-empty array of { formula, type }");
+    else {
+      for (const part of e.damage) {
+        if (!isObj(part) || !/^\d+d\d+(?:[+-]\d+)?$/.test(String(part.formula)) || !isStr(part.type) || !SLUG.test(part.type)) p.push("damage needs { formula (like 2d8), type (a slug) }");
+        else noExtra(part, ["formula", "type"], "damage", p);
+      }
+    }
+    if (e.strikeDamage !== undefined) p.push("damage is not for a strikeDamage entry");
+    if (e.set === "trample") p.push("damage is not for a trample entry");
+  }
   if (e.requires !== undefined && !["living", "breathing"].includes(e.requires)) p.push("requires must be living or breathing");
   p.push(...moveProblems(e.move));
   const s = e.save;
@@ -198,10 +216,11 @@ export function moveSaveDescriptor(combatant, item) {
     return { ...base, plan: { kind: "trample", speedFactor: entry.move.speedFactor, maxSize: t.maxSize, limb: t.limb, save: entry.save.type, dc: entry.save.dc, suppressReactions: false, mode: t.mode, moveSave: { entry } } };
   }
   const m = entry.move;
+  const repeat = m.repeatWhen && cloakActive(combatant?.actor) ? m.repeatWhen.cloakActive : m.repeat; // #3849: the cloak flips only at turn start, so this holds for the whole move
   return {
     ...base,
     plan: {
-      kind: "move", modes: [...m.modes], speedFactor: m.speedFactor, repeat: m.repeat, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: m.straightLine,
+      kind: "move", modes: [...m.modes], speedFactor: m.speedFactor, repeat, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: m.straightLine,
       elevationNote: null, strike: entry.endStrike ? { limbs: [entry.endStrike.limb], timing: "end", optional: true } : null, jump: false, suppressReactions: m.suppressReactions, // #2809: the optional end Strike
       charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, demoralizeOnHit: null,
       strikeDamageBonus: null, passThroughEnemies: false, passThroughMaxSize: m.passThroughMaxSize ?? null, moveSave: { entry },
@@ -271,6 +290,15 @@ export function seenSet(combat, mover, path, opts = {}) {
   return out;
 }
 
+/** #3849: every creature within `opts.feet` of the mover at ANY cell of the walk, the start included (PF2e RAW diagonals), once each. */
+export function passbySet(combat, mover, path, opts = {}) {
+  const cells = walkable(path);
+  if (!mover?.token || !cells.length || !(opts.feet > 0)) return [];
+  const gridSize = opts.gridSize ?? combat?.scene?.grid?.size ?? 100;
+  const gridDistanceFt = opts.gridDistanceFt ?? 5;
+  return applyRequires(affectedCreaturesAlongPath(combat, mover, cells, { feet: opts.feet, gridSize, gridDistanceFt }), opts.requires, opts);
+}
+
 /** Every creature within `opts.feet` of the mover at the LAST cell only (PF2e RAW diagonals, footprint to footprint). */
 export function nearSet(combat, mover, path, opts = {}) {
   const cells = walkable(path);
@@ -280,13 +308,18 @@ export function nearSet(combat, mover, path, opts = {}) {
   return applyRequires(affectedCreaturesAlongPath(combat, mover, [cells[cells.length - 1]], { feet: opts.feet, gridSize, gridDistanceFt }), opts.requires, opts);
 }
 
+/** #3849: `foesOnly` keeps the mover's opponents (`opts.opponentsOf(combat, mover)`); with no such helper it fails closed. */
+function foesOnlyOf(entry, combat, mover, creatures, opts) {
+  if (entry.foesOnly !== true) return creatures;
+  const foes = typeof opts.opponentsOf === "function" ? new Set(Array.from(opts.opponentsOf(combat, mover) ?? []).map((c) => c.id)) : null;
+  return foes ? creatures.filter((c) => foes.has(c.id)) : [];
+}
+
 /** The set of creatures `entry` affects on `path`: dispatches on `entry.set`. A Trample entry has no set here (Trample finds its own). */
 export function setFor(entry, combat, mover, path, opts = {}) {
   if (!entry) return [];
   const o = { ...opts, requires: entry.requires, passThroughMaxSize: entry.move?.passThroughMaxSize, feet: entry.setParams?.feet };
-  if (entry.set === "path") return pathSet(combat, mover, path, o);
-  if (entry.set === "adjacent") return adjacentSet(combat, mover, path, o);
-  if (entry.set === "seen") return seenSet(combat, mover, path, o);
-  if (entry.set === "near") return nearSet(combat, mover, path, o);
-  return [];
+  const sets = { path: pathSet, adjacent: adjacentSet, seen: seenSet, near: nearSet, passby: passbySet };
+  const build = sets[entry.set];
+  return build ? foesOnlyOf(entry, combat, mover, build(combat, mover, path, o), opts) : [];
 }

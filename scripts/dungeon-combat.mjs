@@ -8950,6 +8950,7 @@ function moveSaveDeps(combat, combatant, gridSize, gridDistanceFt) {
     },
     rollDamage: (strike, target) => rollStrikeDamage(strike, { target: { document: target.token }, outcome: "success", createMessage: true }),
     rollBasicSave: (mover, target, type, dc) => rollSaveWithReactions(combat, mover, target, type, dc),
+    rollSharedDamage: (mover, victims, opts) => rollSharedDamageAndSaves(combat, mover, victims, opts), // #3849: Blood Tide's damage line
     applyDamage: (target, scaled, outcome) => target.actor.applyDamage({ damage: scaled, token: target.token, outcome }),
     applyDefeat: applyDefeatIfReducedToZero,
     quiet: withDialogsSuppressed,

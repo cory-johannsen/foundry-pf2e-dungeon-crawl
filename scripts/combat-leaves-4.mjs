@@ -3973,7 +3973,7 @@ export function computeNpcTrampleEntry(combat, combatant, descriptor, base, targ
 
 /** #2380: the injected checks the move-save sets read (line of sight, living, breathing), shared by the offer and the executor. */
 export function moveSaveSetOpts(gridSize, gridDistanceFt) {
-  return { gridSize, gridDistanceFt, hasLineOfSight, isLiving: isLivingActor, doesNotBreathe: actorDoesNotBreathe };
+  return { gridSize, gridDistanceFt, hasLineOfSight, isLiving: isLivingActor, doesNotBreathe: actorDoesNotBreathe, opponentsOf: combatantOpponents }; // #3849: foesOnly
 }
 
 /**

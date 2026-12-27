@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 NPC packs: every carrier of the twelve move-through-save abilities of #2380 (18 items, hash-pinned in the plan), trimmed to the fields the readers use",
+ "source": "pf2e 8.7.2 NPC packs: every carrier of the twelve move-through-save abilities of #2380 (18 items, hash-pinned in the plan) plus Blood Tide of #3849 (the Tide Giant, 19 items), trimmed to the fields the readers use",
  "entries": [
   {
    "actor": "The Disciples",
@@ -456,6 +456,34 @@
      },
      "traits": {
       "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Tide Giant",
+   "name": "Blood Tide",
+   "descriptionHash": "110cc69f9c6a16",
+   "item": {
+    "name": "Blood Tide",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The tide giant Swims, or Swims twice if their cloak of high tide is active. Holding out their trident, they slash those they pass, dealing @Damage[2d8[piercing],2d6[bleed]] damage (@Check[reflex|dc:24|basic] save) to each enemy the giant moves within 10 feet of during their movement. Each creature can be affected only once during a single use of Blood Tide.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "primal",
+       "water"
+      ]
      },
      "frequency": null
     }

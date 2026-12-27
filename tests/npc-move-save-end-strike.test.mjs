@@ -31,7 +31,7 @@ describe("the two Wailing Dive rows", () => {
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     const out = validateMoveSaveTable(raw);
     expect(out.problems).toEqual([]);
-    expect(out.entries).toHaveLength(18);
+    expect(out.entries).toHaveLength(19);
   });
   it("the row's GM note no longer says the module does not plan the Strike", () => {
     for (const h of DIVE) expect(JSON.stringify(rowByHash(h).gmNotes ?? [])).not.toMatch(/does not plan it/);
@@ -39,10 +39,10 @@ describe("the two Wailing Dive rows", () => {
   it("only a string slug is accepted for the limb; other shapes drop the row", () => {
     for (const bad of [{ limb: "Beak" }, { limb: "" }, { limb: 5 }, { limb: "beak or claw" }, {}, "beak", null, { limb: "beak", extra: 1 }]) {
       const out = check((e) => { e.endStrike = bad; });
-      expect(out.entries, JSON.stringify(bad)).toHaveLength(17);
+      expect(out.entries, JSON.stringify(bad)).toHaveLength(18);
       expect(out.problems.join(" "), JSON.stringify(bad)).toMatch(/endStrike/);
     }
-    expect(check((e) => { e.endStrike = { limb: "claw" }; }).entries).toHaveLength(18);
+    expect(check((e) => { e.endStrike = { limb: "claw" }; }).entries).toHaveLength(19);
   });
 });
 

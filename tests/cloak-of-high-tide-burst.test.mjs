@@ -187,12 +187,13 @@ describe('Tine and Tide offers the areas of the cloak state (#3729)', () => {
   });
 });
 
-describe('Blood Tide stays a GM card (#3729)', () => {
-  it('has no row in the basic-burst table or the move-save table: "Swims twice if the cloak is active" is a conditional count the move plan does not take', () => {
+describe('Blood Tide is a move-save row, not a basic-burst row (#3729, #3849)', () => {
+  it('has no row in the basic-burst table; #3849 gives it a move-save row whose Swim count follows the cloak', () => {
     const blood = packItem('Blood Tide');
     expect(basicBurstEntryFor(blood, TABLE)).toBeNull();
-    const moves = load('data/npc-move-save-abilities.json').entries;
-    expect(moves.some((e) => e.name === 'Blood Tide' || e.descriptionHash === '110cc69f9c6a16')).toBe(false);
+    const moves = load('data/npc-move-save-abilities.json').entries.filter((e) => e.name === 'Blood Tide' || e.descriptionHash === '110cc69f9c6a16');
+    expect(moves).toHaveLength(1);
+    expect(moves[0].move.repeatWhen).toEqual({ cloakActive: 2 });
     expect(blood.system.description.value).toMatch(/Swims twice if their cloak of high tide is active/);
   });
 });

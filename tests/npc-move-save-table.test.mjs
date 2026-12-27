@@ -36,13 +36,14 @@ const EXPECT = {
   "1534de18fa1b40": { holder: "Augur", set: "path", save: ["reflex", 16], cost: 2, text: ["blade Strike to each creature whose space they enter", "reflex DC 16", "affected only once"] },
   "0ad9c1e4f5a633": { holder: "Nasurgeth", set: "path", save: ["reflex", 45], cost: 3, text: ["Swimming twice in a straight line", "Huge or smaller creatures", "jaws Strike to each creature", "Swallowed Whole"] },
   "1d4863517a8ec0": { holder: "Bone Ship", set: "trample", save: ["reflex", 43], cost: 3, text: ["Trample (Huge or smaller, hull", "Swims up to double its swim Speed", "dragged under"] },
+  "110cc69f9c6a16": { holder: "Tide Giant", set: "passby", save: ["reflex", 24], cost: 2, text: ["Swims twice if their cloak of high tide is active", "reflex DC 24", "within 10 feet", "affected only once"] },
   "1e5bcc0adc2cd5": { holder: "Ouroboros", set: "trample", save: ["reflex", 45], cost: 2, text: ["Devour Tail", "Fly up to double its Speed", "Huge or smaller, body"] },
 };
 
 describe("the slice of real pf2e 8.7.2 items", () => {
-  it("holds all 18 carriers and each fixture hash is the hash of its text", () => {
-    expect(slice).toHaveLength(18);
-    expect(new Set(slice.map((f) => f.descriptionHash)).size).toBe(18);
+  it("holds all 19 carriers (the 18 of #2380 and Blood Tide of #3849) and each fixture hash is the hash of its text", () => {
+    expect(slice).toHaveLength(19);
+    expect(new Set(slice.map((f) => f.descriptionHash)).size).toBe(19);
     for (const f of slice) expect(descriptionHash(f.item.system.description.value), `${f.actor} ${f.name}`).toBe(f.descriptionHash);
   });
   it("the Augur's item really is spelled Whilring Slice in the pack data", () => {
@@ -51,12 +52,12 @@ describe("the slice of real pf2e 8.7.2 items", () => {
 });
 
 describe("the shipped table", () => {
-  it("validates against its JSON schema and the runtime validator and holds the 18 entries", () => {
+  it("validates against its JSON schema and the runtime validator and holds the 19 entries", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(18);
-    expect(new Set(entries.map((e) => e.key)).size).toBe(18);
+    expect(entries).toHaveLength(19);
+    expect(new Set(entries.map((e) => e.key)).size).toBe(19);
     expect(entries.map((e) => e.descriptionHash).sort()).toEqual(Object.keys(EXPECT).sort());
     for (const e of entries) expect(e.fixture).toEqual({ name: e.name, cost: expect.any(Number), descriptionHash: e.descriptionHash });
   });
@@ -179,8 +180,8 @@ describe("validateMoveSaveTable", () => {
   const good = () => structuredClone(raw.entries.find((e) => e.name === "Heavy Stride"));
   const check = (mutate) => { const e = good(); mutate(e); return validateMoveSaveTable({ entries: [e] }); };
   it("accepts the good entry", () => expect(check(() => {}).problems).toEqual([]));
-  it("rejects a set outside path|adjacent|seen|near|trample, an unknown field and a bad hash", () => {
-    expect(SETS).toEqual(["path", "adjacent", "seen", "near", "trample"]);
+  it("rejects a set outside path|adjacent|seen|near|trample|passby, an unknown field and a bad hash", () => {
+    expect(SETS).toEqual(["path", "adjacent", "seen", "near", "trample", "passby"]);
     expect(check((e) => { e.set = "cone"; }).entries).toHaveLength(0);
     expect(check((e) => { e.surprise = 1; }).entries).toHaveLength(0);
     expect(check((e) => { e.descriptionHash = "xyz"; }).entries).toHaveLength(0);

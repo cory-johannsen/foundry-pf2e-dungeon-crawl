@@ -1162,11 +1162,11 @@ stays a leaf: `onActionSpent` releases an armed `firstActionNextTurn` thrall aft
 
 #2380 adds the move-through-save abilities (Heavy Stride, Devour All, Choking Swoop, Wailing Dive, Burning Rush, Rainbow Flight, Awful Approach,
 Captivating Dance, Whilring Slice, Ravenous Void, Keelhaul, Flying Wheel) in two files that never import `dungeon-combat.mjs` (#2388).
-`npc-move-save.mjs` (reviewed table `data/npc-move-save-abilities.json`, 18 entries pinned per item by `descriptionHash`; schema
-`data/schema/npc-move-save-abilities.schema.json`; imports `npc-prose-table.mjs`, `npc-move-parse.mjs` and `npc-trample.mjs`) holds the
+`npc-move-save.mjs` (reviewed table `data/npc-move-save-abilities.json`, 19 entries pinned per item by `descriptionHash`; schema
+`data/schema/npc-move-save-abilities.schema.json`; imports `npc-prose-table.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs` and `cloak-of-high-tide.mjs`) holds the
 validator, loader, matcher, `moveSaveDescriptor` (a parse-shaped move descriptor, like `shieldWallDescriptor`; `npcMoveDescriptorFor` in
-`combat-leaves-4.mjs` reads it) and the four sets of affected creatures (`pathSet`, `adjacentSet`, `seenSet`, `nearSet`; `setFor` dispatches).
-`npc-move-save-execute.mjs` holds `applyMoveSave` (one save per creature, #915's roller and applier), `applyMoveStrikeDamage` (Whilring Slice,
+`combat-leaves-4.mjs` reads it) and the four sets of affected creatures (`pathSet`, `adjacentSet`, `seenSet`, `nearSet`, and #3849's `passbySet`; `setFor` dispatches and applies `foesOnly`). #3849 adds Blood Tide: the entry fields `foesOnly` and `damage` and `move.repeatWhen` (`{ cloakActive: 2 }`, read from `cloakActive` when `moveSaveDescriptor` builds the plan).
+`npc-move-save-execute.mjs` holds `applyMoveSave` (one save per creature, #915's roller and applier), `applyMoveDamage` (Blood Tide: the entry's own damage line rolled once through the core's `rollSharedDamageAndSaves`, injected as `deps.rollSharedDamage`; imports `area-damage-option.mjs`), `applyMoveStrikeDamage` (Whilring Slice,
 Ravenous Void: one shared Strike roll scaled by each basic Reflex) and `finishMoveSave`, the move executor's one-line rider call in
 `dungeon-combat.mjs`, whose `moveSaveDeps` hands in the core's steps. `movementBlockedEdges` takes a size for `passThroughHostiles`, and
 `trampleBudget` a plan `mode`, so Keelhaul and Flying Wheel Trample at the swim and fly Speed.

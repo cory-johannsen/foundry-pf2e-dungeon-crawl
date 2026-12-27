@@ -43,7 +43,7 @@ describe("the table is loaded on both paths the descriptor is read on", () => {
     const combat = makeCombat(mover, [], { picks: [], actionsRemaining: 3 });
     await executeNpcMoveCandidate(combat, mover, { itemId: "hs1" });
     expect(fetched.some((u) => u.includes("npc-move-save-abilities"))).toBe(true);
-    expect(getMoveSaveTable()).toHaveLength(18);
+    expect(getMoveSaveTable()).toHaveLength(19);
   });
   it("the agent's offer path loads it before it builds the move entries", async () => {
     const mover = makeCombatant({ id: "npc", gx: 0, gy: 1, disposition: -1, action: [heavy()] });
