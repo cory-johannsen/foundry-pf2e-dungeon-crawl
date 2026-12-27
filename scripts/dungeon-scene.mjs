@@ -108,7 +108,7 @@ import { trapFootprintSize } from "./trap-mechanics.mjs";
 import { createSceneTokens } from "./scene-level.mjs";
 import { routineFor } from "./hazard-turn.mjs"; // #3688
 import { placeHazardParts } from "./hazard-part-placement.mjs"; // #3688
-import { createRoomTerrain } from "./room-terrain-regions.mjs"; // #1043
+import { createRoomTerrain, createCorridorTerrain, corridorRubbleInputs } from "./room-terrain-regions.mjs"; // #1043, #3955
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { corridorPieceForOpenings, openingsOf, cellKey, hasBlock2x2 } from "./corridor-pieces.mjs";
 
@@ -2180,6 +2180,12 @@ export async function buildPopulateAndUnlockGraphNode(
       // #823: one openings-based tile plan for the whole corridor (main legs + transit crossings); `mainCells`
       // stays the unfiltered main-leg cell list the #779 trap placement below reads.
       const edgeId = `${sourceId}->${room.id}`;
+      // #3955: corridor rubble, one Region per edge at most, same gate as the room call (terrainVersion + world setting); never throws.
+      await createCorridorTerrain(scene, {
+        enabled: (state.terrainVersion ?? 0) >= 1 && globalThis.game?.settings?.get?.(MODULE_ID, "generateTerrainRegions") !== false,
+        seed: state.seed, edgeId, gridSize: GRID_SIZE,
+        ...corridorRubbleInputs({ corridorSegments, transitCells, doorWall, revealDoorWall }),
+      });
       const edgePlan = corridorEdgeTiles({ corridorSegments, transitCells }, { fullWidth: layoutVersion >= 3 });
       const edgeCells = edgePlan.mainCells;
       // #785: real corridor length for this edge, persisted onto the room it
