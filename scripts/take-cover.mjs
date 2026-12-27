@@ -49,11 +49,29 @@ export function takeCoverEntry(actor, actionsRemaining, combat = combatOf(actor)
   };
 }
 
+const GREATER_PRONE_OPTION = "self:cover-level:greater-prone";
+const excludesGreaterProne = (clause) => clause && typeof clause === "object" && clause.not === GREATER_PRONE_OPTION;
+
+/**
+ * #4078: the rules of the STANDARD copy of a prone Take Cover, without any dependence on the sibling's option. pf2e roll options are actor-wide,
+ * so once the greater-prone copy exists `self:cover-level:greater-prone` is true for the whole actor and every `not self:cover-level:greater-prone`
+ * clause in the standard copy turned it off (a melee attack got no +2 AC; Reflex, Stealth and initiative lost their +2 too). The pack puts that
+ * clause there so the greater-prone effect alone is ranged-only; the standard copy is the +2 half and holds for every attack on its own, so the clause
+ * is removed from its FlatModifiers (an `or` that contains it is always true, so it goes too). The greater-prone copy keeps the pack's predicates.
+ */
+export function withoutGreaterProneExclusion(rules) {
+  return (rules ?? []).map((rule) => {
+    if (rule?.key !== "FlatModifier" || !Array.isArray(rule.predicate)) return rule;
+    const predicate = rule.predicate.filter((clause) => !excludesGreaterProne(clause) && !(Array.isArray(clause?.or) && clause.or.some(excludesGreaterProne)));
+    return { ...rule, predicate };
+  });
+}
+
 /**
  * The creation data for a Take Cover effect: `effectSource` (the pack's Effect: Cover, `toObject()`) with the ChoiceSet baked to the choice whose
  * level is `level`, flagged for the sweep and the watch. Null when the pack effect has no `cover` ChoiceSet or no such level (a drifted pack).
  */
-export function buildTakeCoverSource(effectSource, level, { actorUuid = null, tokenUuid = null, group = null, fromBarrier = false } = {}) {
+export function buildTakeCoverSource(effectSource, level, { actorUuid = null, tokenUuid = null, group = null, fromBarrier = false, pairedWithGreaterProne = false } = {}) {
   const rules = effectSource?.system?.rules ?? [];
   const index = rules.findIndex((r) => r?.key === "ChoiceSet" && r.flag === "cover");
   const value = index >= 0 && Array.isArray(rules[index].choices) ? rules[index].choices.find((c) => c?.value?.level === level)?.value : null;
@@ -61,10 +79,11 @@ export function buildTakeCoverSource(effectSource, level, { actorUuid = null, to
   const baked = selectChoice(effectSource, index, structuredClone(value));
   if (!baked) return null;
   const { _id, ...source } = baked;
+  const standardHalf = pairedWithGreaterProne && level === "standard"; // #4078
   return {
     ...source,
     _stats: { ...source._stats, compendiumSource: COVER_EFFECT_UUID },
-    system: { ...source.system, context: { origin: { actor: actorUuid, token: tokenUuid, item: null, spellcasting: null, rollOptions: [] }, target: null, roll: null } },
+    system: { ...source.system, ...(standardHalf ? { rules: withoutGreaterProneExclusion(source.system?.rules) } : {}), context: { origin: { actor: actorUuid, token: tokenUuid, item: null, spellcasting: null, rollOptions: [] }, target: null, roll: null } },
     flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], agentSelfEffect: true, endsWithCombat: true, [TAKE_COVER_FLAG]: { level, group }, ...(fromBarrier ? { [FROM_BARRIER_SHIELD_FLAG]: true } : {}) } },
   };
 }
@@ -86,7 +105,7 @@ export async function executeTakeCover(combatant, _candidate = {}) {
   const group = `tc-${globalThis.foundry?.utils?.randomID?.() ?? Math.random().toString(36).slice(2, 10)}`;
   // #3984: the cover is tagged (and goes with the Barrier Shield) only when the barrier is the one reason Take Cover was possible: standard cover, and nothing else would have allowed it.
   const fromBarrier = barrierShieldActive(actor) && takeCoverLevel(actor, combat, { ignoreBarrier: true }) === null;
-  const sources = takeCoverLevels(level).map((l) => buildTakeCoverSource(effect.toObject(), l, { actorUuid: actor.uuid ?? null, tokenUuid: combatant.token?.uuid ?? null, group, fromBarrier }));
+  const sources = takeCoverLevels(level).map((l) => buildTakeCoverSource(effect.toObject(), l, { actorUuid: actor.uuid ?? null, tokenUuid: combatant.token?.uuid ?? null, group, fromBarrier, pairedWithGreaterProne: level === "greater-prone" }));
   if (!sources.length || sources.some((src) => !src)) return { performed: false };
   try {
     await actor.createEmbeddedDocuments("Item", sources);
