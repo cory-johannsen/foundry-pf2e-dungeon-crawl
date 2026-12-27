@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "spell-never-offered",
+  "description": "#3924: reviewed single-target save spells an NPC caster is never offered (scripts/spell-never-offered.mjs mirrors this). A row is pinned to the pack spell's text by descriptionHash; a changed text reopens the spell.",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": ["name", "spellUuid", "descriptionHash", "reason", "reviewer"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "spellUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.spells-srd\\.Item\\.[A-Za-z0-9]{16}$" },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "reason": { "type": "string", "minLength": 1 },
+        "reviewer": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

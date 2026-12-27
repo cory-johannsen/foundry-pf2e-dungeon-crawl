@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#3685: reviewed spells a hazard casts with per-degree conditions (the Wheel of Misery's faces 1, 2, 4 and 6). Each row is pinned to the pack spell text by descriptionHash; a changed text disables it. Hashes are computed from the pack by a script, never typed.",
+  "note": "#3685, #3924: reviewed spells with per-degree conditions. #3685: the spells a hazard casts (the Wheel of Misery's Sleep, Paralyze, Blindness, Enfeeble). #3924: 18 single-target save spells an NPC caster casts whose Failure or Critical Failure the parser read as nothing (or wrongly). Each row is pinned to the pack spell text by descriptionHash; a changed text disables it (the legacy parse runs). Hashes are computed from the pack by a script, never typed.",
   "entries": [
     {
       "key": "spell-degree|sleep",
@@ -244,6 +244,1210 @@
       "fixture": {
         "name": "Enfeeble",
         "descriptionHash": "19ea37a9301ad8"
+      }
+    },
+    {
+      "key": "spell-degree|mind-games",
+      "name": "Mind Games",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.29JyWqqZ0thCFr1C",
+      "descriptionHash": "08c422ff9b1b11",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "Critical success: it is unaffected, and YOU (the caster) are Stunned 1 and Mind Games ends. The module applies nothing to the target and nothing to you; apply Stunned 1 to the caster by hand."
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "Unaffected. Each time you Sustain Mind Games it attempts another DC {dc} Will save (Sustain is not tracked by the module)."
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "Each time you Sustain Mind Games it attempts another DC {dc} Will save (Sustain is not tracked by the module)."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 2,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "Each time you Sustain Mind Games it attempts another DC {dc} Will save (Sustain is not tracked by the module)."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Mind Games (rank 2): Critical Success: You are Stunned 1 and the spell ends. | Success: The target is unaffected. | Failure: The target is stunned 1. | Critical Failure: The target is Stunned 2.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note). Sustain: unmodelled (the module has no Sustain); the caster is Stunned 1 on a critical success (no caster-side effect in a row).",
+      "fixture": {
+        "name": "Mind Games",
+        "descriptionHash": "08c422ff9b1b11"
+      }
+    },
+    {
+      "key": "spell-degree|magical-fetters",
+      "name": "Magical Fetters",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.2ZPqcM9wNoVnpwkK",
+      "descriptionHash": "0c8aabb23ec3f3",
+      "save": "reflex",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [
+            {
+              "type": "status",
+              "value": -10,
+              "selectors": [
+                "all-speeds"
+              ],
+              "durationSeconds": 6
+            }
+          ],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 3,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [
+            {
+              "type": "status",
+              "value": -10,
+              "selectors": [
+                "all-speeds"
+              ],
+              "durationSeconds": 60
+            }
+          ],
+          "immuneSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 3,
+              "durationSeconds": 60
+            },
+            {
+              "slug": "slowed",
+              "value": 1,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [
+            {
+              "type": "status",
+              "value": -10,
+              "selectors": [
+                "all-speeds"
+              ],
+              "durationSeconds": 60
+            }
+          ],
+          "immuneSeconds": null
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Magical Fetters (rank 3): Critical Success: The target is unaffected. | Success: The target is Clumsy 1 and takes a –10-foot status penalty to its Speed for 1 round. | Failure: The target is clumsy 3 and takes a –10-foot status penalty to its Speed for 1 minute. | Critical Failure: As failure, but the target is also Slowed 1 for the duration.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Magical Fetters",
+        "descriptionHash": "0c8aabb23ec3f3"
+      }
+    },
+    {
+      "key": "spell-degree|confusion",
+      "name": "Confusion",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.LiGbewa9pO0yjbsY",
+      "descriptionHash": "1a843a19a8c5a9",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "confused",
+              "value": null,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "turnEndSave": {
+            "stat": "will",
+            "reduceRounds": 10
+          }
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "confused",
+              "value": null,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Confusion (rank 4): Critical Success: The target is unaffected. | Success: The target babbles incoherently and is Stunned 1. | Failure: The target is Confused for 1 minute. It can attempt a new save at the end of each of its turns to end the confusion. | Critical Failure: The target is Confused for 1 minute, with no save to end early.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Confusion",
+        "descriptionHash": "1a843a19a8c5a9"
+      }
+    },
+    {
+      "key": "spell-degree|youre-mine",
+      "name": "You're Mine",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.x2LALaHXO7644GQA",
+      "descriptionHash": "192edd564c83f4",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "On its next turn it is Stunned 1 and you partially control it: it takes a single action of YOUR choice (if it has actions left it can act normally). The module applies Stunned 1 only; choose that action by hand."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "controlled",
+              "value": null,
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of You're Mine (rank 5): Critical Success: The target is unaffected. | Success: The target is Stunned 1. | Failure: On the target's next turn, it's Stunned 1 and you partially control it, causing it to take a single action of your choice. If it has actions left, it can act normally. | Critical Failure: The target is Controlled for 1 round.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "You're Mine",
+        "descriptionHash": "192edd564c83f4"
+      }
+    },
+    {
+      "key": "spell-degree|manifestation-of-spirits",
+      "name": "Manifestation of Spirits",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.O1ZLfeOJpHbG9G6B",
+      "descriptionHash": "0debcdb994a553",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 3,
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 3,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 3,
+              "durationSeconds": 60
+            },
+            {
+              "slug": "confused",
+              "value": null,
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Manifestation of Spirits (rank 2): Critical Success: The target is unaffected. | Success: The target believes every spirit it sees is an imminent threat. It's Stupefied 3 for 1 round. | Failure: As success, but the effect lasts 1 minute. | Critical Failure: As failure, and the target becomes Confused for 1 round.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Manifestation of Spirits",
+        "descriptionHash": "0debcdb994a553"
+      }
+    },
+    {
+      "key": "spell-degree|hearts-desire",
+      "name": "Heart's Desire",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.PVXqMko4yGgw90uo",
+      "descriptionHash": "1edcccfac8bced",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It also takes a -2 status penalty to any checks it makes to determine the effects of reactions (not modelled)."
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It can't use reactions for 1 minute (not modelled)."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It can't use reactions for 1 minute, and all spaces are difficult terrain for it (not modelled)."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Heart's Desire (rank 3): Critical Success: The target disbelieves the illusion and is unaffected. | Success: For 1 round, the target is Stupefied 2 and takes a -2 status penalty to any checks it makes to determine the effects of reactions. | Failure: For 1 minute, the target is stupefied 2 and can't use reactions. | Critical Failure: As failure, and all spaces are difficult terrain for the target.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Heart's Desire",
+        "descriptionHash": "1edcccfac8bced"
+      }
+    },
+    {
+      "key": "spell-degree|synesthesia",
+      "name": "Synesthesia",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.OAt2ZEns1gIOCgrn",
+      "descriptionHash": "14dd22e0112a0a",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 3,
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [
+            {
+              "type": "status",
+              "value": -10,
+              "selectors": [
+                "all-speeds"
+              ],
+              "durationSeconds": 6
+            }
+          ],
+          "immuneSeconds": null,
+          "gmNote": "Not modelled: each time it uses a concentrate action it must succeed at a DC 5 flat check or the action fails and is wasted; all creatures and objects are Concealed from it. Both last 1 round."
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 3,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [
+            {
+              "type": "status",
+              "value": -10,
+              "selectors": [
+                "all-speeds"
+              ],
+              "durationSeconds": 60
+            }
+          ],
+          "immuneSeconds": null,
+          "gmNote": "Not modelled: each time it uses a concentrate action it must succeed at a DC 5 flat check or the action fails and is wasted; all creatures and objects are Concealed from it. Both last 1 minute."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 3,
+              "durationSeconds": 60
+            },
+            {
+              "slug": "stunned",
+              "value": 2,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [
+            {
+              "type": "status",
+              "value": -10,
+              "selectors": [
+                "all-speeds"
+              ],
+              "durationSeconds": 60
+            }
+          ],
+          "immuneSeconds": null,
+          "gmNote": "Not modelled: each time it uses a concentrate action it must succeed at a DC 5 flat check or the action fails and is wasted; all creatures and objects are Concealed from it. Both last 1 minute."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Synesthesia (rank 5): Critical Success: The target is unaffected. | Success: The target is affected for 1 round. | Failure: The target is affected for 1 minute. | Critical Failure: As failure, and the target is Stunned 2 as it attempts to process the sensory shifts.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Synesthesia",
+        "descriptionHash": "14dd22e0112a0a"
+      }
+    },
+    {
+      "key": "spell-degree|kiss-the-ring",
+      "name": "Kiss the Ring",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.Rr2JGW2A4MwGpaZU",
+      "descriptionHash": "113365b0720c78",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "frightened",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "frightened",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "Not modelled: on its next turn it must Stride toward you (stopping adjacent), then Drop Prone before any other action; for the spell's duration (1 minute, Sustain is not tracked) it can't use hostile actions against you, and if you use a hostile action against it the spell ends."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "frightened",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "Not modelled: on its next turn it must Stride toward you (stopping adjacent), then Drop Prone before any other action; for the spell's duration (1 minute, Sustain is not tracked) it can't use hostile actions against you; your hostility does not end it."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Kiss the Ring (rank 6): Critical Success: The target is unaffected. | Success: The target is Frightened 1. | Failure: The target is frightened 1. On its next turn, it must Stride in your direction (stopping if its movement brings it adjacent to you), then Drop Prone before using actions to do anything else. The target can't use hostile actions against you for the spell's duration. If you use a hostile action against the target, the spell ends. | Critical Failure: As failure, but hostility doesn't end the effect.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Kiss the Ring",
+        "descriptionHash": "113365b0720c78"
+      }
+    },
+    {
+      "key": "spell-degree|heinous-future",
+      "name": "Heinous Future",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.EX6gTy8s4wNyhOnl",
+      "descriptionHash": "1dbe58f6e92e18",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "slowed",
+              "value": 1,
+              "durationSeconds": 6
+            },
+            {
+              "slug": "stupefied",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "slowed",
+              "value": 1,
+              "durationSeconds": 28800
+            },
+            {
+              "slug": "stupefied",
+              "value": 1,
+              "durationSeconds": 28800
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "The pack text says 'until it next gets eight hours of rest'; the module times it as 28800 s (8 hours), a named approximation: remove both earlier or later if it rests differently."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "slowed",
+              "value": 2,
+              "durationSeconds": 28800
+            },
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": 28800
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "The pack text says both conditions decrease by 1 for each eight hours of rest; the module times both as 28800 s (8 hours) and ends them together, a named approximation: lower them by hand if you prefer the text."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Heinous Future (rank 6): Critical Success: The target is unaffected. | Success: The target is Slowed 1 and Stupefied 1 for 1 round. | Failure: The target is slowed 1 and stupefied 1 until it next gets eight hours of rest. | Critical Failure: The target is Slowed 2 and Stupefied 2, decreasing these conditions by 1 for each eight hours of rest it gets.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Heinous Future",
+        "descriptionHash": "1dbe58f6e92e18"
+      }
+    },
+    {
+      "key": "spell-degree|dominate",
+      "name": "Dominate",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.OsOhx3TGIZ7AhD0P",
+      "descriptionHash": "16f01a1365adc9",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "controlled",
+              "value": null,
+              "durationSeconds": 86400
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "You control it. The pack duration is 'until the next time you make your daily preparations'; the module times it as 86400 s (24 hours), a named approximation. An obviously self-destructive order makes it not act until you give a new order (not modelled).",
+          "turnEndSave": {
+            "stat": "will",
+            "reduceRounds": 14400
+          }
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "controlled",
+              "value": null,
+              "durationSeconds": 86400
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "You control it, with no turn-end save: it gets a new Will save only when you give it a new order against its nature (such as killing its allies), which you roll by hand. Duration modelled as 86400 s (until daily preparations), a named approximation. A self-destructive order makes it not act until a new order (not modelled)."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Dominate (rank 6): Critical Success: The target is unaffected. | Success: The target is Stunned 1 as it fights off your commands. | Failure: You control the target. It gains the Controlled condition, but it can attempt a Will save at the end of each of its turns. On a success, the spell ends. | Critical Failure: As a failure, but the target receives a new save only if you give it a new order that is against its nature, such as killing its allies.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Dominate",
+        "descriptionHash": "16f01a1365adc9"
+      }
+    },
+    {
+      "key": "spell-degree|roaring-applause",
+      "name": "Roaring Applause",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.czO0wbT1i320gcu9",
+      "descriptionHash": "1a930cdc59b41d",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It becomes mildly distracted and applauds while it isn't fully occupied: it can't use reactions (not modelled; Sustain is not tracked, the spell lasts up to 10 minutes)."
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "slowed",
+              "value": 1,
+              "durationSeconds": 600
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It can't use reactions, and its applause has the manipulate trait, which triggers manipulate reactions at the start of its turn (not modelled). Slowed 1 is timed as the spell's 10-minute maximum (Sustain is not tracked)."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "slowed",
+              "value": 1,
+              "durationSeconds": 600
+            },
+            {
+              "slug": "fascinated",
+              "value": null,
+              "durationSeconds": 600
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It can't use reactions, and its applause has the manipulate trait, which triggers manipulate reactions at the start of its turn (not modelled). It is fascinated with you. Both are timed as the spell's 10-minute maximum (Sustain is not tracked)."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Roaring Applause (rank 3): Critical Success: The target is unaffected. | Success: The target becomes mildly distracted and applauds while it isn't fully occupied. It can't use reactions. | Failure: The target applauds you so vigorously that it can't use reactions and is Slowed 1. The applause is so involved that it has the manipulate trait. This triggers reactions based on the manipulate trait at the start of the target's turn. | Critical Failure: As failure, plus the target is so distracted by its vigorous applauding of you that it's Fascinated with you.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Roaring Applause",
+        "descriptionHash": "1a930cdc59b41d"
+      }
+    },
+    {
+      "key": "spell-degree|infectious-comedy",
+      "name": "Infectious Comedy",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.SE3MddYAUyPKABuF",
+      "descriptionHash": "0626ef8fda5373",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It begins giggling and can't use reactions (not modelled). The spread to another creature when you Sustain is not modelled."
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "slowed",
+              "value": 1,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It can't use reactions (not modelled). The spread to another creature when you Sustain is not modelled."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "prone",
+              "value": null,
+              "durationSeconds": null
+            },
+            {
+              "slug": "slowed",
+              "value": 1,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It also can't use actions or reactions for 1 round and only then suffers the failure effect (not modelled: Slowed 1 applies at once). The spread to another creature when you Sustain is not modelled."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Infectious Comedy (rank 5): Critical Success: The target is unaffected. | Success: The target begins giggling and can't use reactions. | Failure: The target is Slowed 1 and can't use reactions. | Critical Failure: The target falls Prone and can't use actions or reactions for 1 round. It then suffers the failure effect.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Infectious Comedy",
+        "descriptionHash": "0626ef8fda5373"
+      }
+    },
+    {
+      "key": "spell-degree|ghoulish-cravings",
+      "name": "Ghoulish Cravings",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.JhRuR7Jj3ViShpq7",
+      "descriptionHash": "1e29c75e642f9f",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 2,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It can't reduce Sickened below 1 until it first consumes raw meat (an Interact bite of a corpse within reach counts); not modelled."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "sickened",
+              "value": 2,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It can't reduce Sickened below 2 until it consumes raw meat; not modelled."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Ghoulish Cravings (rank 2): Critical Success: The target is unaffected. | Success: The target is Sickened 1 by its unbidden hunger. | Failure: The target is Sickened 2 and can't reduce this condition below sickened 1 until it first consumes some raw meat; if the creature doesn't have access to raw meat, it can take a bite out of a corpse within reach as an Interact action. | Critical Failure: As failure, but the target can't reduce the condition below sickened 2 until it consumes raw meat.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Ghoulish Cravings",
+        "descriptionHash": "1e29c75e642f9f"
+      }
+    },
+    {
+      "key": "spell-degree|coral-scourge",
+      "name": "Coral Scourge",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.ZIk1EYbG6l4JuUkO",
+      "descriptionHash": "0ed3f0d21a41d3",
+      "save": "reflex",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It can Interact to scrape the coral off, clumsy to 0 and the spell ends (not modelled)."
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 2,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "Each round at the start of its turn it becomes Clumsy 1 or +1 (max 4): raise it by hand. It can Interact to scrape the coral off, clumsy to 0 and the spell ends. At Clumsy 4 it becomes Paralyzed. None of this is modelled."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 2,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "Each round at the start of its turn it becomes Clumsy 1 or +1 (max 4): raise it by hand. A scrape Interact only reduces clumsy by 1, and clumsy 0 does not end the spell. At Clumsy 4 it becomes Paralyzed. None of this is modelled."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Coral Scourge (rank 3): Critical Success: The target is unaffected. | Success: The target is Clumsy 1. The target can Interact to scrape the coral growths from its body, decreasing the clumsy condition to 0 and ending the spell. | Failure: The target is Clumsy 2. Each round at the beginning of its turn, the target becomes clumsy 1 or increases its clumsy condition by 1, to a maximum of 4. The target can Interact to scrape the coral growths from its body, decreasing the clumsy condition to 0 and ending the spell. If the target's clumsy condition caused by coral scourge reaches 4, the growths spread to cover the target's entire body, and the target becomes Paralyzed. | Critical Failure: As failure, but when the target Interacts to scrape the coral growths from its body, it reduces its clumsy condition by 1, instead of decreasing it to 0, and decreasing the clumsy condition to 0 doesn't end the spell.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Coral Scourge",
+        "descriptionHash": "0ed3f0d21a41d3"
+      }
+    },
+    {
+      "key": "spell-degree|ranages-circle",
+      "name": "Ranage's Circle",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.Pmhlv3fzPTuIhTrT",
+      "descriptionHash": "198292913fa828",
+      "save": "fortitude",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "Unaffected, but the cast made every square adjacent to it difficult terrain for 1 minute (not modelled)."
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "Clumsy lasts until it moves from its current position (not modelled). Every square adjacent to it is difficult terrain for 1 minute (not modelled)."
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 2,
+              "durationSeconds": null
+            },
+            {
+              "slug": "immobilized",
+              "value": null,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "Clumsy lasts until it moves from its current position (not modelled); it can Escape from Immobilized with a check against DC {dc}. Every square adjacent to it is difficult terrain for 1 minute (not modelled)."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 2,
+              "durationSeconds": null
+            },
+            {
+              "slug": "restrained",
+              "value": null,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "Clumsy lasts until it moves from its current position (not modelled); it can Escape from Restrained with a check against DC {dc}. Every square adjacent to it is difficult terrain for 1 minute (not modelled)."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Ranage's Circle (rank 4): Critical Success: The target is unaffected. | Success: The target is Clumsy 1 as their feet are bound within stone. This condition lasts until they move from their current position. | Failure: The target is Clumsy 2 and Immobilized as their legs are encased in rock. The clumsy condition lasts until they move from their current position, and they can Escape from being immobilized with a check against your spell DC. | Critical Failure: The target is clumsy 2 and Restrained as nearly their entire body is covered in basalt. The clumsy condition lasts until they move from their current position, and they can Escape from being restrained with a successful check against your spell DC.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Ranage's Circle",
+        "descriptionHash": "198292913fa828"
+      }
+    },
+    {
+      "key": "spell-degree|unending-tears",
+      "name": "Unending Tears",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.XyVGPPhXO6ThXqAN",
+      "descriptionHash": "01454b20d8a8a7",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "dazzled",
+              "value": null,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "Dazzled until it Interacts to clear its vision (not modelled)."
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "dazzled",
+              "value": null,
+              "durationSeconds": 60
+            },
+            {
+              "slug": "stupefied",
+              "value": 1,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "One ongoing emotion effect on it of your choice, with a lower counteract rank than this spell, is suppressed for the spell's duration (not modelled)."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "dazzled",
+              "value": null,
+              "durationSeconds": 60
+            },
+            {
+              "slug": "stupefied",
+              "value": 1,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "One ongoing emotion effect on it of your choice, with a lower counteract rank than this spell, is suppressed for the spell's duration, and it can't speak for as long as it is stupefied (neither modelled)."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Unending Tears (rank 4): Critical Success: The target is unaffected. | Success: The target is Dazzled until they Interact to clear their vision. | Failure: The target is dazzled and Stupefied 1, and one ongoing emotion effect on them of your choice that has a lower counteract rank than this spell is suppressed for the spell's duration. | Critical Failure: As failure, and the target can't speak for as long as they are stupefied.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Unending Tears",
+        "descriptionHash": "01454b20d8a8a7"
+      }
+    },
+    {
+      "key": "spell-degree|vision-of-beauty",
+      "name": "Vision of Beauty",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.jqb52wy7A0Eqwuzx",
+      "descriptionHash": "03a32bc5dc3a9c",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 1,
+              "durationSeconds": 6
+            },
+            {
+              "slug": "fascinated",
+              "value": null,
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "For 1 round it also moves toward the image by the most direct route, bypassing obvious hazards and enemies, and only THEN is Fascinated (the module applies Fascinated at once); the movement is not modelled."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": 6
+            },
+            {
+              "slug": "fascinated",
+              "value": null,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "For 1 round it also moves toward the image by the most direct route, bypassing obvious hazards and enemies, and only THEN is Fascinated, here for 1 minute (the module applies Fascinated at once); the movement is not modelled."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Vision of Beauty (rank 4): Critical Success: The target is unaffected. | Success: The target is intrigued by the vision, becoming Stupefied 1 for 1 round. | Failure: The target is entranced by the vision, becoming stupefied 1 for 1 round and moving toward the image's location via the most direct route possible for 1 round, bypassing any obvious hazards and enemies in the way. The target is then Fascinated by the illusion for 1 round. | Critical Failure: As failure, except the target is Stupefied 2 and becomes fascinated by the illusion for 1 minute instead of 1 round.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Vision of Beauty",
+        "descriptionHash": "03a32bc5dc3a9c"
+      }
+    },
+    {
+      "key": "spell-degree|hollow-heart",
+      "name": "Hollow Heart",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.k6f5nvSv0XIhbiHj",
+      "descriptionHash": "077e296894cd0e",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It treats no other creature as an ally for 1 round (not modelled; the module applies nothing)."
+        },
+        "failure": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It treats no other creature as an ally for 3 rounds (not modelled; the module applies nothing)."
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "frightened",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "It treats no other creature as an ally for 3 rounds (not modelled). The module applies Frightened 1 only."
+        }
+      },
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Hollow Heart (rank 1): Critical Success: The target is unaffected. | Success: The target treats no other creature as an ally for 1 round. | Failure: The target treats no other creature as an ally for 3 rounds. | Critical Failure: As failure, and the target is Frightened 1 as it realizes it can't rely on anyone but itself.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",
+      "fixture": {
+        "name": "Hollow Heart",
+        "descriptionHash": "077e296894cd0e"
       }
     }
   ]

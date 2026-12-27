@@ -1,0 +1,426 @@
+{
+  "note": "#3924: every spell the NPC caster scope check (isDebuffSpellInScope, pf2e 8.7.2) accepts, and how it is handled: parses (its labelled condition tags carry every degree), row (data/spell-degree-rows.json), never offered (data/spell-never-offered.json). Hashes are computed from the pack text by a script, never typed.",
+  "spells": [
+    {
+      "name": "Abyssal Plague",
+      "uuid": "Compendium.pf2e.spells-srd.Item.vJuaxTd6q11OjGqA",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Achaekek's Clutch",
+      "uuid": "Compendium.pf2e.spells-srd.Item.IT1aaqDBAISlHDUV",
+      "outcome": "never offered",
+      "reason": "The effect is a curse that deals damage when the target gains persistent bleed damage; it is not a condition on the target.",
+      "descriptionHash": "11769b619968ba"
+    },
+    {
+      "name": "Advanced Scurvy",
+      "uuid": "Compendium.pf2e.spells-srd.Item.XEhzFKNTSARsofav",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Albatross Curse",
+      "uuid": "Compendium.pf2e.spells-srd.Item.93SjFTGJUTTmAt6j",
+      "outcome": "never offered",
+      "reason": "The main effect is rolling twice on the target's next Will save; the module has no such effect.",
+      "descriptionHash": "1a84ff405235a4"
+    },
+    {
+      "name": "Amalgamizing Leap",
+      "uuid": "Compendium.pf2e.spells-srd.Item.XB65dUQipPCTNNIY",
+      "outcome": "never offered",
+      "reason": "The main effect is the caster and target fusing and teleporting together; no condition the module can apply models it.",
+      "descriptionHash": "008cf4d5f2b59b"
+    },
+    {
+      "name": "Aromatic Lure",
+      "uuid": "Compendium.pf2e.spells-srd.Item.LX4pCagYLpc9hEji",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Befuddle",
+      "uuid": "Compendium.pf2e.spells-srd.Item.pBevG6bSQOiyflev",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Censure Falsehoods",
+      "uuid": "Compendium.pf2e.spells-srd.Item.guHLRnTL1OBUYh0V",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Charitable Urge",
+      "uuid": "Compendium.pf2e.spells-srd.Item.UirEIHILQgip87qv",
+      "outcome": "never offered",
+      "reason": "The main effect is the target being forced to give an item to the nearest creature; the module has no such effect.",
+      "descriptionHash": "156f6838ba78a7"
+    },
+    {
+      "name": "Charming Push",
+      "uuid": "Compendium.pf2e.spells-srd.Item.KMFRKzNCq7hVNH7H",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Chromatic Ray",
+      "uuid": "Compendium.pf2e.spells-srd.Item.Hb8GdAhP0zBCv3zU",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Confusion",
+      "uuid": "Compendium.pf2e.spells-srd.Item.LiGbewa9pO0yjbsY",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): every degree modelled, no GM note.",
+      "descriptionHash": "1a843a19a8c5a9"
+    },
+    {
+      "name": "Coral Scourge",
+      "uuid": "Compendium.pf2e.spells-srd.Item.ZIk1EYbG6l4JuUkO",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "0ed3f0d21a41d3"
+    },
+    {
+      "name": "Cordyceps Command",
+      "uuid": "Compendium.pf2e.spells-srd.Item.ADwX87fWrpB8cQ5Q",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Cursed Metamorphosis",
+      "uuid": "Compendium.pf2e.spells-srd.Item.dN8QBNuTiaBHCKUe",
+      "outcome": "never offered",
+      "reason": "The main effect is the target becoming a harmless animal (a transformation); no condition the module can apply models it.",
+      "descriptionHash": "055297a55cb8d0"
+    },
+    {
+      "name": "Debilitating Terror",
+      "uuid": "Compendium.pf2e.spells-srd.Item.AzTFMy9E9HQcLNRg",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Defy the Gods",
+      "uuid": "Compendium.pf2e.spells-srd.Item.3ZNuJm5LDA8GkFsH",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Déjà Vu",
+      "uuid": "Compendium.pf2e.spells-srd.Item.rerNA6YZsdxuJYt3",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Divine Plagues",
+      "uuid": "Compendium.pf2e.spells-srd.Item.NkeLctXo9FLGnDhi",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Divinity Leech",
+      "uuid": "Compendium.pf2e.spells-srd.Item.T5Mt4jXFuh14uREv",
+      "outcome": "never offered",
+      "reason": "The main effect counters the target's divine spells (a re-save on each divine spell it casts, healing for the caster); the module has no such effect.",
+      "descriptionHash": "038f1e1f15acd4"
+    },
+    {
+      "name": "Dominate",
+      "uuid": "Compendium.pf2e.spells-srd.Item.OsOhx3TGIZ7AhD0P",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "16f01a1365adc9"
+    },
+    {
+      "name": "Enfeeble",
+      "uuid": "Compendium.pf2e.spells-srd.Item.J7Y7tl0bbdz7TcCc",
+      "outcome": "row",
+      "reason": "Reviewed row from #3685, routed by #3900.",
+      "descriptionHash": "19ea37a9301ad8"
+    },
+    {
+      "name": "Evil Eye",
+      "uuid": "Compendium.pf2e.spells-srd.Item.f45JpY7Ph2cAJGW2",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Expunge Blood",
+      "uuid": "Compendium.pf2e.spells-srd.Item.ZZTLWMXijRDgE66m",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Fear",
+      "uuid": "Compendium.pf2e.spells-srd.Item.4koZzrnMXhhosn0D",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Ghoulish Cravings",
+      "uuid": "Compendium.pf2e.spells-srd.Item.JhRuR7Jj3ViShpq7",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "1e29c75e642f9f"
+    },
+    {
+      "name": "Goblin Pox",
+      "uuid": "Compendium.pf2e.spells-srd.Item.zJQnkKEKbJqGB3iB",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Heart's Desire",
+      "uuid": "Compendium.pf2e.spells-srd.Item.PVXqMko4yGgw90uo",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "1edcccfac8bced"
+    },
+    {
+      "name": "Heinous Future",
+      "uuid": "Compendium.pf2e.spells-srd.Item.EX6gTy8s4wNyhOnl",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "1dbe58f6e92e18"
+    },
+    {
+      "name": "Hollow Heart",
+      "uuid": "Compendium.pf2e.spells-srd.Item.k6f5nvSv0XIhbiHj",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "077e296894cd0e"
+    },
+    {
+      "name": "Infectious Comedy",
+      "uuid": "Compendium.pf2e.spells-srd.Item.SE3MddYAUyPKABuF",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "0626ef8fda5373"
+    },
+    {
+      "name": "Infectious Ennui",
+      "uuid": "Compendium.pf2e.spells-srd.Item.oYBIs8MICYkFwtXD",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Information Overload",
+      "uuid": "Compendium.pf2e.spells-srd.Item.PesUKf0lIt5zRofj",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Internal Insurrection",
+      "uuid": "Compendium.pf2e.spells-srd.Item.RbORUmnwlB8b3mNf",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Invoke the Harrow",
+      "uuid": "Compendium.pf2e.spells-srd.Item.82gDiXTKsCmdIF6Q",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Kiss the Ring",
+      "uuid": "Compendium.pf2e.spells-srd.Item.Rr2JGW2A4MwGpaZU",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "113365b0720c78"
+    },
+    {
+      "name": "Magical Fetters",
+      "uuid": "Compendium.pf2e.spells-srd.Item.2ZPqcM9wNoVnpwkK",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): every degree modelled, no GM note.",
+      "descriptionHash": "0c8aabb23ec3f3"
+    },
+    {
+      "name": "Manifestation of Spirits",
+      "uuid": "Compendium.pf2e.spells-srd.Item.O1ZLfeOJpHbG9G6B",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): every degree modelled, no GM note.",
+      "descriptionHash": "0debcdb994a553"
+    },
+    {
+      "name": "Mariner's Curse",
+      "uuid": "Compendium.pf2e.spells-srd.Item.z2mfh3oPnfYqXflY",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Mask of Terror",
+      "uuid": "Compendium.pf2e.spells-srd.Item.O6VQC1Bs4aSYDa6R",
+      "outcome": "never offered",
+      "reason": "The Will save is made by the creature that attempts a hostile action against the target, not by the target; a cast row would roll the wrong creature's save.",
+      "descriptionHash": "0b65ddadfd9cca"
+    },
+    {
+      "name": "Mind Games",
+      "uuid": "Compendium.pf2e.spells-srd.Item.29JyWqqZ0thCFr1C",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "08c422ff9b1b11"
+    },
+    {
+      "name": "Mycological Malady",
+      "uuid": "Compendium.pf2e.spells-srd.Item.V4jrHiaMh4XuANOP",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Never Mind",
+      "uuid": "Compendium.pf2e.spells-srd.Item.5BbU1V6wGSGbrmRD",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Over the Coals",
+      "uuid": "Compendium.pf2e.spells-srd.Item.PcmFpaHPCReNp1BD",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Paralyze",
+      "uuid": "Compendium.pf2e.spells-srd.Item.DCQHaLrYXMI37dvW",
+      "outcome": "row",
+      "reason": "Reviewed row from #3685, routed by #3900.",
+      "descriptionHash": "122264cbf13397"
+    },
+    {
+      "name": "Puppet Strings",
+      "uuid": "Compendium.pf2e.spells-srd.Item.mBYqtWpvOT4oBm4Q",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Ranage's Circle",
+      "uuid": "Compendium.pf2e.spells-srd.Item.Pmhlv3fzPTuIhTrT",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "198292913fa828"
+    },
+    {
+      "name": "Roaring Applause",
+      "uuid": "Compendium.pf2e.spells-srd.Item.czO0wbT1i320gcu9",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "1a930cdc59b41d"
+    },
+    {
+      "name": "Root in Place",
+      "uuid": "Compendium.pf2e.spells-srd.Item.8TWwiNAX9ZCG7Wh6",
+      "outcome": "never offered",
+      "reason": "The main effect is the target becoming a Large tree (a transformation); no condition the module can apply models it.",
+      "descriptionHash": "0cd8d6b61a1120"
+    },
+    {
+      "name": "Scrounger's Glee",
+      "uuid": "Compendium.pf2e.spells-srd.Item.VNv96dJPi0WXKSFN",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Slow",
+      "uuid": "Compendium.pf2e.spells-srd.Item.WsUwpfmhKrKwoIe3",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Spiritual Anamnesis",
+      "uuid": "Compendium.pf2e.spells-srd.Item.Jli9WBjQZ2MmKJ8y",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Spiritual Epidemic",
+      "uuid": "Compendium.pf2e.spells-srd.Item.MS60WhVifb45qORJ",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Stupefy",
+      "uuid": "Compendium.pf2e.spells-srd.Item.CQb8HtQ1BPeZmu9h",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Synesthesia",
+      "uuid": "Compendium.pf2e.spells-srd.Item.OAt2ZEns1gIOCgrn",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "14dd22e0112a0a"
+    },
+    {
+      "name": "Tanglecurse",
+      "uuid": "Compendium.pf2e.spells-srd.Item.BokwLLK7OjK6ggHs",
+      "outcome": "never offered",
+      "reason": "The effects are terrain and a d4 spore table that picks one of four conditions for the target; the module models neither.",
+      "descriptionHash": "14130188a7ef08"
+    },
+    {
+      "name": "Temporal Distortion",
+      "uuid": "Compendium.pf2e.spells-srd.Item.UbHK19RYbxRXWgWX",
+      "outcome": "never offered",
+      "reason": "A d4 picks which of three conditions applies (or the caster chooses on a 4); the module has no die-picked condition.",
+      "descriptionHash": "18c10762bb2708"
+    },
+    {
+      "name": "Unending Tears",
+      "uuid": "Compendium.pf2e.spells-srd.Item.XyVGPPhXO6ThXqAN",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "01454b20d8a8a7"
+    },
+    {
+      "name": "Unsettling Knowledge",
+      "uuid": "Compendium.pf2e.spells-srd.Item.iAmHJbFN3lOoOkNG",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Unsettling Perspective",
+      "uuid": "Compendium.pf2e.spells-srd.Item.5H4jsbHODdkGhJI7",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Unspeakable Shadow",
+      "uuid": "Compendium.pf2e.spells-srd.Item.hq57j7Nif1zuQ2Ab",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Vision of Beauty",
+      "uuid": "Compendium.pf2e.spells-srd.Item.jqb52wy7A0Eqwuzx",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "03a32bc5dc3a9c"
+    },
+    {
+      "name": "Waking Nightmare",
+      "uuid": "Compendium.pf2e.spells-srd.Item.DU5daB09xwfE1y38",
+      "outcome": "parses",
+      "reason": "Every Failure and Critical Failure paragraph that names a condition or duration parses to a labelled condition tag."
+    },
+    {
+      "name": "Wilding Word",
+      "uuid": "Compendium.pf2e.spells-srd.Item.GdN5YQE47gd79k7X",
+      "outcome": "never offered",
+      "reason": "The conditions apply each time the target damages the caster, not when the spell is cast; the parse reads Sickened 1 for the failure, which is wrong.",
+      "descriptionHash": "149d616b8b6432"
+    },
+    {
+      "name": "You're Mine",
+      "uuid": "Compendium.pf2e.spells-srd.Item.x2LALaHXO7644GQA",
+      "outcome": "row",
+      "reason": "Reviewed row (#3924): modelled conditions per degree, with a GM note for what the module does not model.",
+      "descriptionHash": "192edd564c83f4"
+    }
+  ]
+}

@@ -29,6 +29,7 @@ import { refreshTokenFilter } from "./curse.mjs";
 import { immunitySourceKey, readActorImmunity } from "./npc-ability-immunity-record.mjs";
 import { timedEffectDuration } from "./save-outcome-effects.mjs";
 import { escalate, extendMarkEffect } from "./sustained-effects.mjs";
+import { isNeverOffered } from "./spell-never-offered.mjs"; // #3924
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { troopHasCondition, troopConditionValue } from "./troop-segments.mjs"; // #3480
 import { formRestrictsStrike } from "./form-state.mjs";
@@ -700,6 +701,7 @@ export function isAttackSpellInScope(spell) {
  * meaningful subset of narratively-varied debuff spells, by design.
  */
 export function isDebuffSpellInScope(spell) {
+  if (isNeverOffered(spell)) return false; // #3924: a reviewed never-offered spell (data/spell-never-offered.json); a changed text reopens it
   const system = spell.system ?? {};
   if (system.area != null) return false;
   if ((system.target?.value ?? "") !== "1 creature") return false;

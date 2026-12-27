@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "note": "#3924: single-target save spells that pass the scope check but whose main effect is not a condition the module can apply, so an NPC caster never offers them (no slot is spent on nothing). Each row is pinned to the pack spell text by descriptionHash; a changed text reopens the spell. Hashes are computed from the pack by a script, never typed.",
+  "entries": [
+    {
+      "name": "Wilding Word",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.GdN5YQE47gd79k7X",
+      "descriptionHash": "149d616b8b6432",
+      "reason": "The conditions apply each time the target damages the caster, not when the spell is cast; the parse reads Sickened 1 for the failure, which is wrong.",
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Wilding Word (rank 1): Critical Success: The target is unaffected. | Success: When the target attempts an attack roll or skill check that would harm you, it takes a -2 status penalty to its roll. | Failure: As success, but the target also becomes Sickened 1 each time it damages you. | Critical Failure: As failure, but the sickened value is 2.. The conditions apply each time the target damages the caster, not when the spell is cast; the parse reads Sickened 1 for the failure, which is wrong."
+    },
+    {
+      "name": "Root in Place",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.8TWwiNAX9ZCG7Wh6",
+      "descriptionHash": "0cd8d6b61a1120",
+      "reason": "The main effect is the target becoming a Large tree (a transformation); no condition the module can apply models it.",
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Root in Place (rank 5): Critical Success: The target is unaffected. | Success: The target is Slowed 1 and Immobilized until the end of its next turn. | Failure: The target's body stiffens, becoming a Large adult tree (as one with plants) for 1 minute. The target can attempt another save at the end of each of its turns. | Critical Failure: As failure, except the target is a tree for 1 hour and can't attempt additional saves.. The main effect is the target becoming a Large tree (a transformation); no condition the module can apply models it."
+    },
+    {
+      "name": "Cursed Metamorphosis",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.dN8QBNuTiaBHCKUe",
+      "descriptionHash": "055297a55cb8d0",
+      "reason": "The main effect is the target becoming a harmless animal (a transformation); no condition the module can apply models it.",
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Cursed Metamorphosis (rank 6): Critical Success: The target is unaffected. | Success: The target's body gains minor features of the harmless animal. Its insides churn as they partially transform, causing it to be Sickened 1. When it recovers from the sickened condition, its features revert to normal. | Failure: The target transforms for 1 minute but keeps its mind. If it spends all its actions on its turn concentrating on its original form, it can attempt a @Check[will] save to end the effect immediately. | Critical Failure: The target is transformed into the chosen harmless animal, body and mind, for an unlimited duration.. The main effect is the target becoming a harmless animal (a transformation); no condition the module can apply models it."
+    },
+    {
+      "name": "Amalgamizing Leap",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.XB65dUQipPCTNNIY",
+      "descriptionHash": "008cf4d5f2b59b",
+      "reason": "The main effect is the caster and target fusing and teleporting together; no condition the module can apply models it.",
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Amalgamizing Leap (rank 8): Critical Success: The target is unaffected, but you're instantly transported to the chosen space. | Success: You and a piece of the target are transported to the chosen location, fused together. The target becomes Enfeebled 1, and you gain 20 temporary Hit Points until the end of your next turn. | Failure: You and the target creature vanish from your current locations and reappear in the chosen space fused together until the end of your next turn. While fused together, you also gain the following effects. | Critical Failure: As failure, except the target also becomes Sickened 1.. The main effect is the caster and target fusing and teleporting together; no condition the module can apply models it."
+    },
+    {
+      "name": "Albatross Curse",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.93SjFTGJUTTmAt6j",
+      "descriptionHash": "1a84ff405235a4",
+      "reason": "The main effect is rolling twice on the target's next Will save; the module has no such effect.",
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Albatross Curse (rank 2): Critical Success: The target is unaffected. | Success: The guilt of slaughtering a bird of good fortune weighs on the target's mind. The target is Stupefied 1 for 1 round. | Failure: The albatross hangs around a cord from the target's neck (or closest equivalent) for 1 minute, cursing them for their transgression. During this time, the target must roll twice and take the worse result on their next Will save, after which the albatross disappears. | Critical Failure: As failure, but the duration is 1 hour.. The main effect is rolling twice on the target's next Will save; the module has no such effect."
+    },
+    {
+      "name": "Charitable Urge",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.UirEIHILQgip87qv",
+      "descriptionHash": "156f6838ba78a7",
+      "reason": "The main effect is the target being forced to give an item to the nearest creature; the module has no such effect.",
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Charitable Urge (rank 2): Critical Success: The target is unaffected. | Success: The target is Stunned 1 as it wrestles with the urge. | Failure: On its next turn, before it does anything else, the target must present the nearest creature with an item in its possession; the target chooses which item to give, and if the only item it has is one that it's currently using to defend itself, such as a weapon during a combat encounter, it can choose to be stunned for 1 round instead of giving up the item. This might require the target to Interact to retrieve an item or move to reach the nearest creature, and passing the item off requires an Interact action as normal. | Critical Failure: As failure, except the duration is 4 rounds, and the target must repeat the effects of a failure on each of its turns. At the end of each of its turns, the target can attempt a new Will save to reduce the remaining duration by 1 round, ending the effects entirely on a critical success.. The main effect is the target being forced to give an item to the nearest creature; the module has no such effect."
+    },
+    {
+      "name": "Tanglecurse",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.BokwLLK7OjK6ggHs",
+      "descriptionHash": "14130188a7ef08",
+      "reason": "The effects are terrain and a d4 spore table that picks one of four conditions for the target; the module models neither.",
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Tanglecurse (rank 6): Critical Success: The target is unaffected. | Success: A fungal bloom springs up from the ground in a @Template[type:emanation|distance:5] around the target. This area is difficult terrain for creatures that enter the area. The target treats all terrain as difficult terrain since this swath of fungus moves with them as they do, transforming into a tangle of spores and floating tendrils if the target flies or a thick swath of stringy floating algae if the target swims. This effect ends after 1 minute or as soon as the curse is lifted, whichever comes first. | Failure: As success, but the fungal bloom increases to 10 feet. It persists until the curse is lifted. In addition, the target is also affected by the spores exuded by the fungal bloom—roll [[/r 1d4]] and consult the results below to see how the spores affect them. This affect reactivates automatically every 24 hours, replacing the previous result. | Critical Failure: As failure, but the emanation increases to 15 feet, and the condition value caused by the spores increases to 2.. The effects are terrain and a d4 spore table that picks one of four conditions for the target; the module models neither."
+    },
+    {
+      "name": "Divinity Leech",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.T5Mt4jXFuh14uREv",
+      "descriptionHash": "038f1e1f15acd4",
+      "reason": "The main effect counters the target's divine spells (a re-save on each divine spell it casts, healing for the caster); the module has no such effect.",
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Divinity Leech (rank 9): Critical Success: The target is unaffected. | Success: Each target of the divine spell has an outcome one degree of success better than the result it rolled. | Failure: The divine spell is lost and target is Stunned 1. | Critical Failure: As failure, but the target is Stunned for 1 round.. The main effect counters the target's divine spells (a re-save on each divine spell it casts, healing for the caster); the module has no such effect."
+    },
+    {
+      "name": "Achaekek's Clutch",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.IT1aaqDBAISlHDUV",
+      "descriptionHash": "11769b619968ba",
+      "reason": "The effect is a curse that deals damage when the target gains persistent bleed damage; it is not a condition on the target.",
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Achaekek's Clutch (rank 4): Critical Success: The target is unaffected. | Success: The target is marked by Achaekek's symbol. For 1 minute, the first time per round that the target gains Persistent Bleed Damage, they immediately take that amount of slashing damage as the mantis claws grow off the symbol and rake them. | Failure: As success, but the curse has an unlimited duration. | Critical Failure: As failure, but the DC on the target's flat check to remove persistent bleed damage increases to 20 (15 with particularly effective assistance).. The effect is a curse that deals damage when the target gains persistent bleed damage; it is not a condition on the target."
+    },
+    {
+      "name": "Temporal Distortion",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.UbHK19RYbxRXWgWX",
+      "descriptionHash": "18c10762bb2708",
+      "reason": "A d4 picks which of three conditions applies (or the caster chooses on a 4); the module has no die-picked condition.",
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Temporal Distortion (rank 1): Critical Success: The target is unaffected. | Success: The target is either Clumsy 1, Enfeebled 1, or Stupefied 1 for 1 round, depending on the result of the d4. | Failure: The target is either clumsy 1, enfeebled 1, or stupefied 1 for 4 rounds, depending on the result of the d4. | Critical Failure: As failure, but the time warp is stronger, increasing the condition's effects but making it run its course faster. The condition's value is 3, and the condition lasts for 2 rounds.. A d4 picks which of three conditions applies (or the caster chooses on a 4); the module has no die-picked condition."
+    },
+    {
+      "name": "Mask of Terror",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.O6VQC1Bs4aSYDa6R",
+      "descriptionHash": "0b65ddadfd9cca",
+      "reason": "The Will save is made by the creature that attempts a hostile action against the target, not by the target; a cast row would roll the wrong creature's save.",
+      "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Mask of Terror (rank 7): Success: The creature is unaffected. | Failure: The creature becomes Frightened 2 before using its action. | Critical Failure: The creature becomes frightened 2, and its action fails and is wasted.. The Will save is made by the creature that attempts a hostile action against the target, not by the target; a cast row would roll the wrong creature's save."
+    }
+  ]
+}
