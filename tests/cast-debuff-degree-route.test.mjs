@@ -55,6 +55,8 @@ function board({ spellDoc = mageSpell("Paralyze"), outcome = "failure", dc = 20,
     rollSaveWithReactions: vi.fn(async () => outcome),
     applyDegree: ENDED_BY_CORE.applyDegree,
     getImmunityUntil: getNpcAbilityImmunityUntil,
+    markHeld: vi.fn(async () => {}), // #3988: Ranage's Circle's hold writes the Escape marker; the whole-board whisper count is about notes, not the marker
+    heldMarker: () => null,
   };
   const post = vi.fn();
   const whisper = vi.fn();
@@ -405,7 +407,7 @@ describe("the wiring in dungeon-combat.mjs (#3900)", () => {
     expect(iToggle).toBeGreaterThan(iReturn);
     expect(iSave).toBeGreaterThan(iReturn);
   });
-  it("SPELL_DEGREE_CORE keeps its four members", () => {
-    expect(Object.keys(SPELL_DEGREE_CORE).sort()).toEqual(["applyDegree", "castSpellEntry", "getImmunityUntil", "rollSaveWithReactions"]);
+  it("SPELL_DEGREE_CORE keeps its members (#3988: markHeld and heldMarker join the four)", () => {
+    expect(Object.keys(SPELL_DEGREE_CORE).sort()).toEqual(["applyDegree", "castSpellEntry", "getImmunityUntil", "heldMarker", "markHeld", "rollSaveWithReactions"]);
   });
 });

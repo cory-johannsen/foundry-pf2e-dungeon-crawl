@@ -205,6 +205,32 @@ describe("validateSpellDegreeTable rejects a malformed table (#3685)", () => {
     expect(bad((e) => { e.degrees.success.turnEndSave = { stat: "will", reduceRounds: 1 }; })).toMatch(/turnEndSave.*timed condition/); // Enfeeble's success lasts until the actor's next turn, no seconds
     expect(bad((e) => { e.degrees.criticalSuccess.turnEndSave = { stat: "will", reduceRounds: 1 }; })).toMatch(/turnEndSave/); // a none degree
   });
+  it("#3988: a degree's hold is exactly { condition: immobilized|restrained, subject: non-empty } on a degree that applies that condition; the validator and the schema agree", () => {
+    const ranage = () => structuredClone(RAW().entries.find((e) => e.name === "Ranage's Circle"));
+    const badR = (mutate) => { const e = ranage(); mutate(e); return validateSpellDegreeTable(table(e)).join("|"); };
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA());
+    const schemaOk = (mutate) => { const raw = RAW(); mutate(raw.entries.find((e) => e.name === "Ranage's Circle")); return validate(raw); };
+    const cases = [
+      ["a condition that is not a hold", (e) => { e.degrees.failure.hold = { condition: "grabbed", subject: "the stone" }; }, /hold/],
+      ["an extra key (escapeDc is the cast's, never stored)", (e) => { e.degrees.failure.hold.escapeDc = 20; }, /hold/],
+      ["a hold of a condition the degree does not apply", (e) => { e.degrees.failure.hold = { condition: "restrained", subject: "the stone" }; }, /hold.*applies|hold.*condition/],
+      ["a hold on a none degree", (e) => { e.degrees.criticalSuccess.hold = { condition: "immobilized", subject: "the stone" }; }, /hold/],
+      ["an empty subject", (e) => { e.degrees.failure.hold.subject = "  "; }, /hold/],
+      ["a missing subject", (e) => { delete e.degrees.failure.hold.subject; }, /hold/],
+      ["a non-object hold", (e) => { e.degrees.failure.hold = "immobilized"; }, /hold/],
+    ];
+    expect(badR(() => {})).toBe("");
+    expect(schemaOk(() => {})).toBe(true);
+    for (const [why, mutate, re] of cases) {
+      expect(badR(mutate), `validator: ${why}`).toMatch(re);
+      if (!/does not apply|none degree/.test(why)) expect(schemaOk(mutate), `schema: ${why}`).toBe(false);
+    }
+    expect(degreeRowProblems({ none: false, conditions: [{ slug: "immobilized", value: null, durationSeconds: null }], penalties: [], immuneSeconds: null, hold: { condition: "immobilized", subject: "x" } }, "d").join("|")).toMatch(/unknown degree field hold/);
+  });
+  it("#3988: Ranage's Circle is the only shipped row with a hold, and only its failure and critical failure carry one", () => {
+    const holds = RAW().entries.flatMap((e) => Object.entries(e.degrees).filter(([, d]) => d.hold).map(([k, d]) => `${e.name}|${k}|${d.hold.condition}|${d.hold.subject}`));
+    expect([...holds].sort()).toEqual(["Ranage's Circle|criticalFailure|restrained|the basalt", "Ranage's Circle|failure|immobilized|the stone"]);
+  });
   it("#3799: the schema accepts turnEndSave on a degree and rejects a malformed one; the shared degree validator is not widened", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA());
     const withSave = (turnEndSave) => { const raw = RAW(); raw.entries[1].degrees.criticalFailure.turnEndSave = turnEndSave; return validate(raw); };

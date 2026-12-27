@@ -1847,12 +1847,13 @@ export function mistMarkerOf(tokenOrCombatant) {
   return doc?.getFlag?.(MODULE_ID, SOLIDIFY_MARKER) ?? null;
 }
 
-/** Frees a creature from Solidify Mist: removes Immobilized and the marker. */
+/** Frees a creature from Solidify Mist: removes Immobilized (#3988: or Restrained, when the marker says that is what holds it) and the marker. */
 export async function freeFromMist(combat, tokenOrCombatant) {
   const token = tokenOrCombatant?.token ?? tokenOrCombatant;
   const doc = token?.document ?? token;
   const actor = tokenOrCombatant?.actor ?? doc?.actor;
-  await actor?.decreaseCondition?.("immobilized", { forceRemove: true });
+  const held = doc?.getFlag?.(MODULE_ID, SOLIDIFY_MARKER)?.condition === "restrained" ? "restrained" : "immobilized";
+  await actor?.decreaseCondition?.(held, { forceRemove: true });
   await doc?.unsetFlag?.(MODULE_ID, SOLIDIFY_MARKER);
 }
 
