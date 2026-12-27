@@ -2364,6 +2364,8 @@ graph LR
     scripts_trick_shot_mjs["trick-shot.mjs"]
     scripts_trigger_region_behavior_mjs["trigger-region-behavior.mjs"]
     scripts_trigger_rune_mjs["trigger-rune.mjs"]
+    scripts_trigger_timed_live_mjs["trigger-timed-live.mjs"]
+    scripts_trigger_timed_self_effects_mjs["trigger-timed-self-effects.mjs"]
     scripts_triggering_damage_type_mjs["triggering-damage-type.mjs"]
     scripts_troop_combatants_mjs["troop-combatants.mjs"]
     scripts_troop_cover_mjs["troop-cover.mjs"]
@@ -3376,6 +3378,7 @@ graph LR
   scripts_dropped_weapon_mjs --> scripts_firearm_state_mjs
   scripts_dropped_weapon_mjs --> scripts_module_actor_folder_mjs
   scripts_dropped_weapon_mjs --> scripts_scene_level_mjs
+  scripts_dungeon_combat_mjs --> scripts_trigger_timed_live_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_coupled_conditions_mjs
   scripts_dungeon_combat_mjs --> scripts_technology_control_combat_mjs
   scripts_dungeon_combat_mjs --> scripts_breath_multi_damage_mjs
@@ -5261,6 +5264,13 @@ graph LR
   scripts_trick_shot_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_trick_shot_mjs --> scripts_area_damage_option_mjs
   scripts_trigger_region_behavior_mjs --> scripts_trigger_rune_mjs
+  scripts_trigger_timed_live_mjs --> scripts_combat_leaves_mjs
+  scripts_trigger_timed_live_mjs --> scripts_npc_initiative_actions_mjs
+  scripts_trigger_timed_live_mjs --> scripts_trigger_timed_self_effects_mjs
+  scripts_trigger_timed_self_effects_mjs --> scripts_frequency_refill_mjs
+  scripts_trigger_timed_self_effects_mjs --> scripts_feat_effect_choices_mjs
+  scripts_trigger_timed_self_effects_mjs --> scripts_firearm_state_mjs
+  scripts_trigger_timed_self_effects_mjs --> scripts_force_hostility_mjs
   scripts_triggering_damage_type_mjs --> scripts_npc_prose_table_mjs
   scripts_triggering_damage_type_mjs --> scripts_linked_effect_mjs
   scripts_troop_cover_mjs --> scripts_troop_segments_mjs
