@@ -61,6 +61,7 @@ export const REACTION_DECISION_TIMEOUT_MS = 5000;
  *    { relation: "self" }` answers it, only for the reactor itself).
  *  - `allyMoveEnd` (#3626): an ally of the reactor ended a move action
  *    adjacent to it (a row with `subject: { relation: "ally" }`).
+ *  - `allyRaisesShield` (#3983): an adjacent ally of the reactor Raised a Shield (Shield Wall).
  *  - `allyAttacked` / `attackedInReach` / `reactorHit`: an attack roll
  *    resolved (#961) -- against one of the reactor's allies, by a creature
  *    within the reactor's reach, or hitting the reactor.
@@ -79,6 +80,8 @@ export const REACTION_TRIGGERS = Object.freeze([
   "chariotDestroyed",
   // #3626: an agent-controlled ally of the reactor just ended a module-driven move action adjacent to it (Sythi: Nervous Retreat; see ally-move-reactions.mjs).
   "allyMoveEnd",
+  // #3983: an adjacent ally just Raised a Shield (the character feat Shield Wall; its def lives in shield-wall.mjs, which builds the options).
+  "allyRaisesShield",
   "allyAttacked",
   "attackedInReach",
   // #1403: a creature in reach uses an action to Strike or attempt a skill check.

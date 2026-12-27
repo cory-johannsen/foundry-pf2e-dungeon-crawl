@@ -530,6 +530,7 @@ const GROUPS = [
         "scripts/defensive-advance.mjs",
         "scripts/devoted-guardian.mjs", // #2586
         "scripts/token-destination.mjs", // #2586
+        "scripts/shield-wall.mjs", // #3983
         "scripts/battle-medicine.mjs", // #2588
         "scripts/no-cause-for-alarm.mjs", // #2589
         "scripts/fated-duel.mjs", // #2175
