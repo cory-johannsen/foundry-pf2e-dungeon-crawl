@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { battleFormGuardRefuses } from "./battle-form.mjs";
 import { parseFeatRequirements, actorHasEffectSlug } from "./marked-target-requirements.mjs";
 import { energyTypesTakenWithin } from "./damage-types-taken.mjs";
 import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
@@ -2970,6 +2971,7 @@ export async function executeSelfEffectFeat(combatant, candidate) {
   if (choiceConfig) {
     if (isUnsafeChoiceEffect(source.system?.rules, source.system?.duration, choiceConfig)) return { performed: false };
     if (choiceConfig.requiresRaging && !actorIsRaging(actor)) return { performed: false };
+    if (battleFormGuardRefuses(actor, choiceConfig, combatant.token?.document ?? combatant.token ?? actor.getActiveTokens?.()?.[0]?.document ?? actor.token)) return { performed: false }; // #3316
     if (choiceConfig.requiresFeatRequirements) {
       // #3315/#3317: re-check the feat's Requirements at execution; only the reviewed hasEffect and energyDamageTakenLastMinute predicates are evaluated here, anything else fails closed.
       const requirements = parseFeatRequirements(item.system?.description?.value);

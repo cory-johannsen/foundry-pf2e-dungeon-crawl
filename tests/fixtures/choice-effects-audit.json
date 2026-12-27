@@ -9,8 +9,8 @@
    "spell-effects": 161
   },
   "byStatus": {
-   "allowed": 27,
-   "candidate: list": 15,
+   "allowed": 29,
+   "candidate: list": 13,
    "candidate: query": 9,
    "out of scope": 594
   },
@@ -9509,9 +9509,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "2 options",
-   "allowlistOnly": true,
+   "status": "allowed",
+   "reason": "spirit-guide-form is on the AI choice-effect allowlist",
+   "allowlistOnly": false,
    "needsNarrowing": false
   },
   {
@@ -10945,9 +10945,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "2 options",
-   "allowlistOnly": true,
+   "status": "allowed",
+   "reason": "worm-form is on the AI choice-effect allowlist",
+   "allowlistOnly": false,
    "needsNarrowing": false
   },
   {

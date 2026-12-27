@@ -13,6 +13,7 @@
  * #1972 adds onlyFly?, shareSpaces? (true), giggles?: { dc } and originalFootprint?: { gw, gh }.
  */
 import { isAttackCandidate } from "./agent-candidates.mjs";
+import { battleFormRestricts, spiritGuideBlocks } from "./battle-form.mjs"; // #3316
 import { strikeReplaced } from "./form-strikes.mjs";
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 
@@ -253,10 +254,17 @@ const RESTRICTION_NOTE = Object.freeze({ "cast-spell": "cannot cast spells", "ac
 /** And as the reason an execution is refused (#1554): "in a form that cannot <this>". */
 const RESTRICTION_REFUSAL = Object.freeze({ "cast-spell": "cast spells", "activate-item": "activate items", "manipulate-action": "use attack or manipulate actions" });
 
+/** #3316: the restrictions in force on `actor`: its module form record's, plus the system battle form's (no spells without canCast). */
+function restrictsOf(actor) {
+  const own = currentForm(actor)?.restricts;
+  const battle = battleFormRestricts(actor);
+  return battle.length ? [...new Set([...(Array.isArray(own) ? own : []), ...battle])] : own;
+}
+
 /** The line the reasoning model sees while a form restricts what the creature can do, or null. */
 export function formNote(actor) {
   const form = currentForm(actor);
-  const restricts = form?.restricts;
+  const restricts = restrictsOf(actor);
   if (!Array.isArray(restricts) || !restricts.length) return null;
   const parts = [];
   const both = restricts.includes("melee-attack") && restricts.includes("ranged-attack");
@@ -264,7 +272,7 @@ export function formNote(actor) {
   else if (restricts.includes("melee-attack")) parts.push("cannot make melee Strikes");
   else if (restricts.includes("ranged-attack")) parts.push("cannot make ranged Strikes");
   for (const r of Object.keys(RESTRICTION_NOTE)) if (restricts.includes(r)) parts.push(RESTRICTION_NOTE[r]);
-  return parts.length ? `in ${form.name ?? form.slug}: ${parts.join(", ")}` : null;
+  return parts.length ? `in ${form?.name ?? form?.slug ?? "a battle form"}: ${parts.join(", ")}` : null;
 }
 
 /**
@@ -322,15 +330,16 @@ export function formRestrictionOf(candidate, itemOf = () => null) {
 /** Whether the actor's current form forbids `candidate` (the #1554 restrictions; Strikes by
  * melee/ranged stay with `formRestrictsStrike`). */
 export function formDropsCandidate(actor, candidate, itemOf = () => null) {
-  const restricts = currentForm(actor)?.restricts;
+  if (spiritGuideBlocks(actor, candidate)) return true; // #3316
+  const restricts = restrictsOf(actor);
   if (!Array.isArray(restricts) || !restricts.length) return false;
   return formRestrictionOf(candidate, itemOf).some((r) => restricts.includes(r));
 }
 
 /** `candidates` without what the actor's current form forbids; the same array when nothing is. */
 export function dropFormRestricted(candidates, actor) {
-  const restricts = currentForm(actor)?.restricts;
-  if (!Array.isArray(restricts) || !restricts.length) return candidates;
+  const restricts = restrictsOf(actor);
+  if (!(Array.isArray(restricts) && restricts.length) && !candidates.some((c) => spiritGuideBlocks(actor, c))) return candidates;
   const itemOf = (id) => (id ? actor.items?.get?.(id) ?? null : null);
   const kept = candidates.filter((c) => !formDropsCandidate(actor, c, itemOf));
   return kept.length === candidates.length ? candidates : kept;
@@ -339,7 +348,8 @@ export function dropFormRestricted(candidates, actor) {
 /** Why a candidate chosen before the form began can no longer run ("in a form that cannot
  * <what>"), or null. The execution-time twin of `dropFormRestricted`. */
 export function formExecutionRefusal(actor, candidate, itemOf = () => null) {
-  const restricts = currentForm(actor)?.restricts;
+  if (spiritGuideBlocks(actor, candidate)) return "in a form that cannot use the archetype's other actions"; // #3316
+  const restricts = restrictsOf(actor);
   if (!Array.isArray(restricts) || !restricts.length) return null;
   const hit = formRestrictionOf(candidate, itemOf).find((r) => restricts.includes(r));
   return hit ? `in a form that cannot ${RESTRICTION_REFUSAL[hit]}` : null;
