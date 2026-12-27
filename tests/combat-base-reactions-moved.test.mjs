@@ -44,22 +44,20 @@ const EXPORTED = [
 ];
 /** The moved names the core still uses: imported back into it. */
 // #2728 PR 7: names the moved PR 7 code was the core's only user of are no longer imported back into the core (the new module imports them from here).
+// #2728 PR 8: names that only the PR 8 code used are no longer imported back into the core (the new module imports them from here): withCoverBonus, applyOtherTriggeredReactions, resolveShieldBlockForHit, runPassiveEquipmentRiders, demoralizeOnHitDeps.
 const IMPORT_BACK = [
-  "nextAgentTimerGeneration",
-  "applyConditionWithReactions", "rollNpcAbilitySaveDetailed", "rollSaveWithReactions",
-  "resolvePlayerShieldBlock", "answerSaveReaction", "CONSUME_SOUL_CORE", "CHANGE_CHARACTERS_CORE",
-  "mistEscapeDeps", "withSaveCover", "withCoverBonus",
-  "applyOtherTriggeredReactions", "resolveShieldBlockForHit", "runPassiveEquipmentRiders", "fatedDuelDeps", "PISTOL_CORE",
-  "executeForcedMoveOutcome", "demoralizeOnHitDeps", "executeStrikeWithOnHit", "applyNpcAfterStrikeUse", "applyNpcMarkedTarget",
-  "applyManeuverOutcome", "executeManeuverCandidate", "runKineticJunctionStep", "OSTENTATIOUS_RELOAD_CORE",
-  "requestSoulConfirm", "executeNpcSummonCandidate", "executeDismissSummonCandidate",
+  "nextAgentTimerGeneration", "applyConditionWithReactions", "rollNpcAbilitySaveDetailed", "rollSaveWithReactions",
+  "resolvePlayerShieldBlock", "answerSaveReaction", "CONSUME_SOUL_CORE", "CHANGE_CHARACTERS_CORE", "mistEscapeDeps",
+  "withSaveCover", "fatedDuelDeps", "PISTOL_CORE", "executeForcedMoveOutcome", "executeStrikeWithOnHit",
+  "applyNpcAfterStrikeUse", "applyNpcMarkedTarget", "applyManeuverOutcome", "executeManeuverCandidate", "runKineticJunctionStep",
+  "OSTENTATIOUS_RELOAD_CORE", "requestSoulConfirm", "executeNpcSummonCandidate", "executeDismissSummonCandidate",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each). */
 const LETS = [
   "agentTimerGenerationSeq", "kineticJunctionOverride", "kineticJunctionRaw", "coverFallbackLogged", "summonRemovalDepth",
 ];
 /** Deferred to later PRs of the series: they stay in the core. */
-const DEFERRED = ["setSpellshapeDeps", "spellshapeDeps"]; // #2728 PR 5: setOwnEventDeps / ownEventDepsOverride moved
+const DEFERRED = []; // #2728 PR 8: setSpellshapeDeps / spellshapeDeps moved to combat-strike-executors.mjs
 const SEAMS = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAllyProtectionBody", "executeAttackTriggeredReaction", "interceptSpellCasting", "armAgentTimeout", "computeNpcSelfEntries", "executeNpcSelfCandidate"];
 
 const names = (src) => new Set(parseSymbols(src).filter((s) => s.kind !== "statement").map((s) => s.name));

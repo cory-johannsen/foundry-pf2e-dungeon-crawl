@@ -20,7 +20,7 @@ const CLASSES = {
   'foundry-api.mjs': [['heal', 1, 'healAndClearConditions']],
   'share-life.mjs': [['put-back+damage', 1, 'host put back to its half (records its share)'], ['deals-damage', 1, "the guardian's share of the damage (records it)"], ['deals-damage', 1, "#2827: the guardian's remainder from the seam (records it through recordDamageTakenFor)"]],
   'curse-hooks.mjs': [['death', 1, 'killActor (#2763): a failed wasting-curse rest save at Drained 5 kills the creature']],
-  'dungeon-combat.mjs': [['death', 1, 'Pull Apart critical failure: the creature dies'], ['death', 1, 'killCombatant (Drain Soul / Trap Soul)']],
+  'combat-strike-executors.mjs': [['death', 1, 'Pull Apart critical failure: the creature dies'], ['death', 1, 'killCombatant (Drain Soul / Trap Soul)']], // #2728 PR 8: both moved here from dungeon-combat.mjs
   'combat-ability-reactions.mjs': [['death', 1, 'Black Apoxia stage 4 killTarget']], // #2728 PR 4: moved here with its host table
 };
 const WRITE = /"system\.attributes\.hp\.value"\s*:/g;

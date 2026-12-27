@@ -44,19 +44,17 @@ const EXPORTED = [
 ];
 /** The moved names the core still uses: imported back into it. */
 // #2728 PR 7: names the moved PR 7 code was the core's only user of are no longer imported back into the core (the new module imports them from here).
+// #2728 PR 8: names that only the PR 8 code used are no longer imported back into the core (the new module imports them from here): resolveAllyProtection, drainBloodRiderDeps.
 const IMPORT_BACK = [
-  "rollNpcAbilitySave",
-  "resolveAllyProtection", "armyDeps",
-  "MIMICRY_CORE", "ONGOING_CORE", "ENDED_BY_CORE", "BLINDHEIM_CORE",
-  "drainBloodRiderDeps", "afflictionDeps", "FLYER_CORE", "applyNpcAbilityDegree",
-  "HOARD_DIVE_CORE", "executePostMoveSave", "hatCore", "CHAOTIC_CORE", "applyNpcAreaSaveCondition", "applyNpcChooseOne",
-  "applyNpcAreaHeal", "BLAST_PARITY_CORE",
-  "executeAreaMoveCandidate", "executeSolidifyMistCandidate",
+  "rollNpcAbilitySave", "armyDeps", "MIMICRY_CORE", "ONGOING_CORE", "ENDED_BY_CORE", "BLINDHEIM_CORE", "afflictionDeps",
+  "FLYER_CORE", "applyNpcAbilityDegree", "HOARD_DIVE_CORE", "executePostMoveSave", "hatCore", "CHAOTIC_CORE",
+  "applyNpcAreaSaveCondition", "applyNpcChooseOne", "applyNpcAreaHeal", "BLAST_PARITY_CORE", "executeAreaMoveCandidate",
+  "executeSolidifyMistCandidate",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each). */
 const LETS = ["inChampionReaction"];
 /** Deferred to later PRs of the series: they stay in the core. */
-const DEFERRED = ["setSpellshapeDeps", "spellshapeDeps"]; // #2728 PR 5: setOwnEventDeps / ownEventDepsOverride moved
+const DEFERRED = []; // #2728 PR 8: setSpellshapeDeps / spellshapeDeps moved to combat-strike-executors.mjs
 const SEAMS = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAllyProtectionBody", "executeAttackTriggeredReaction", "interceptSpellCasting", "armAgentTimeout", "computeNpcSelfEntries", "executeNpcSelfCandidate"];
 
 const names = (src) => new Set(parseSymbols(src).filter((s) => s.kind !== "statement").map((s) => s.name));

@@ -11,9 +11,11 @@ const withText = (re) => lines.map((l, i) => ({ l, n: i + 1 })).filter(({ l }) =
 describe("dungeon-combat.mjs carries only the Chaotic Spell call-through lines", () => {
   it("every line of the feature carries the #2163 marker or is one of the named edits (13 lines in all)", () => {
     const marked = withText(/#2163/);
-    // 2 imports (#2728 PR 4: the import splits across the core and combat-ability-reactions.mjs), 3 ready-list `damageTypes`, 1 effect branch, 1 CORE doc line, 3 damage-seam lines
-    expect(marked).toHaveLength(10);
-    expect(withText(/^import \{ shapeDamageRoll, applyChaoticEffect \} from "\.\/chaotic-spell\.mjs"/)).toHaveLength(1);
+    // 3 imports (#2728 PR 4: the import splits across the core and combat-ability-reactions.mjs; #2728 PR 8: applyChaoticEffect's import moves with its caller to combat-strike-executors.mjs), 3 ready-list `damageTypes`, 1 effect branch, 1 CORE doc line, 3 damage-seam lines
+    expect(marked).toHaveLength(11); // #2728 PR 8: 10 -> 11, the one import line became two
+    expect(withText(/^import \{ shapeDamageRoll \} from "\.\/chaotic-spell\.mjs"/)).toHaveLength(1); // #2728 PR 8: was `{ shapeDamageRoll, applyChaoticEffect }`
+    expect(withText(/^import \{ applyChaoticEffect \} from "\.\/chaotic-spell\.mjs"/)).toHaveLength(1); // #2728 PR 8: moved with its caller
+    expect(withText(/^import \{[^}]*\} from "\.\/chaotic-spell\.mjs"/)).toHaveLength(3); // any spelling: three imports in all (core, ability reactions, strike executors)
     expect(withText(/^import \{ rollChaoticD6, createChaoticSpeedEffect, applyChaoticPersistent \} from "\.\/chaotic-spell\.mjs"/)).toHaveLength(1);
     expect(withText(/damageTypes: spellDamageTypes\(spell\), \/\/ #2163/)).toHaveLength(3);
     expect(withText(/if \(cast\.chaotic\) await applyChaoticEffect\(/)).toHaveLength(1);
