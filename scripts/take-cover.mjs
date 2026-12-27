@@ -14,6 +14,7 @@
 import { takeCoverLevel, takeCoverLevels, MODULE_ID, TAKE_COVER_FLAG } from "./take-cover-level.mjs";
 import { selectChoice } from "./feat-effect-choices.mjs";
 import { COVER_EFFECT_UUID } from "./combat-primitives.mjs";
+import { barrierShieldActive, FROM_BARRIER_SHIELD_FLAG } from "./barrier-shield.mjs"; // #3984
 import { SELF_EFFECT_EXECUTORS } from "./combat-leaves-2.mjs";
 
 export const TAKE_COVER_ID = "take-cover";
@@ -52,7 +53,7 @@ export function takeCoverEntry(actor, actionsRemaining, combat = combatOf(actor)
  * The creation data for a Take Cover effect: `effectSource` (the pack's Effect: Cover, `toObject()`) with the ChoiceSet baked to the choice whose
  * level is `level`, flagged for the sweep and the watch. Null when the pack effect has no `cover` ChoiceSet or no such level (a drifted pack).
  */
-export function buildTakeCoverSource(effectSource, level, { actorUuid = null, tokenUuid = null, group = null } = {}) {
+export function buildTakeCoverSource(effectSource, level, { actorUuid = null, tokenUuid = null, group = null, fromBarrier = false } = {}) {
   const rules = effectSource?.system?.rules ?? [];
   const index = rules.findIndex((r) => r?.key === "ChoiceSet" && r.flag === "cover");
   const value = index >= 0 && Array.isArray(rules[index].choices) ? rules[index].choices.find((c) => c?.value?.level === level)?.value : null;
@@ -64,7 +65,7 @@ export function buildTakeCoverSource(effectSource, level, { actorUuid = null, to
     ...source,
     _stats: { ...source._stats, compendiumSource: COVER_EFFECT_UUID },
     system: { ...source.system, context: { origin: { actor: actorUuid, token: tokenUuid, item: null, spellcasting: null, rollOptions: [] }, target: null, roll: null } },
-    flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], agentSelfEffect: true, endsWithCombat: true, [TAKE_COVER_FLAG]: { level, group } } },
+    flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], agentSelfEffect: true, endsWithCombat: true, [TAKE_COVER_FLAG]: { level, group }, ...(fromBarrier ? { [FROM_BARRIER_SHIELD_FLAG]: true } : {}) } },
   };
 }
 
@@ -83,7 +84,9 @@ export async function executeTakeCover(combatant, _candidate = {}) {
   if (typeof effect?.toObject !== "function") return { performed: false };
   // A prone creature gets two effects (takeCoverLevels), tagged with one group id so the watch and the refusal see them as one Take Cover.
   const group = `tc-${globalThis.foundry?.utils?.randomID?.() ?? Math.random().toString(36).slice(2, 10)}`;
-  const sources = takeCoverLevels(level).map((l) => buildTakeCoverSource(effect.toObject(), l, { actorUuid: actor.uuid ?? null, tokenUuid: combatant.token?.uuid ?? null, group }));
+  // #3984: the cover is tagged (and goes with the Barrier Shield) only when the barrier is the one reason Take Cover was possible: standard cover, and nothing else would have allowed it.
+  const fromBarrier = barrierShieldActive(actor) && takeCoverLevel(actor, combat, { ignoreBarrier: true }) === null;
+  const sources = takeCoverLevels(level).map((l) => buildTakeCoverSource(effect.toObject(), l, { actorUuid: actor.uuid ?? null, tokenUuid: combatant.token?.uuid ?? null, group, fromBarrier }));
   if (!sources.length || sources.some((src) => !src)) return { performed: false };
   try {
     await actor.createEmbeddedDocuments("Item", sources);

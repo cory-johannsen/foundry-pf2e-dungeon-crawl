@@ -4,6 +4,7 @@
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
 import { battleFormGuardRefuses } from "./battle-form.mjs";
+import { barrierShieldActive } from "./barrier-shield.mjs"; // #3984
 import { actorIsDeafened, createCopiesOnEachSegment, deleteOnEachSegment, isTroop, troopConditionValue, troopConditions, troopHasCondition } from "./troop-segments.mjs"; // #3445, #3491
 import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
@@ -506,6 +507,7 @@ export function collectDefensiveReactionOptions(combat, reactor, attacker, trigg
     if (def.kind === "damageReduction") {
       const shield = reactor.actor.attributes?.shield;
       if (!shield?.raised || shield.broken || shield.destroyed) continue;
+      if (barrierShieldActive(reactor.actor)) continue; // #3984: Shield modified into a Barrier Shield: "You can't use the Shield Block reaction"
       ctx.shieldHardness = shield.hardness ?? 0;
       ctx.shieldName = shield.name ?? "shield";
     }
