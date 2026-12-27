@@ -274,6 +274,7 @@ const GROUPS = [
         "scripts/escape-map.mjs", // #3161
         "scripts/unarmed-escape.mjs", // #2968
         "scripts/quickened-minute.mjs", // #2739
+        "scripts/restricted-quickened-merge.mjs", // #2960
         "scripts/last-strike-followups.mjs", // #2792, #2794, #2795
         "scripts/blood-target.mjs", // #2368
         "scripts/effect-trait-immunity.mjs", // #3122

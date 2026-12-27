@@ -42,17 +42,23 @@ describe("applyBloodDrain with quickenedMinute", () => {
     expect(r.text).toMatch(/Chupacabra is Quickened for 1 minute \(Strike or Stride only\)/);
     expect(r).not.toHaveProperty("gmNote");
   });
-  it("does not stack: a user already holding a restricted Quickened (any source) or the Quickened condition gets no second effect, and Drained still applies", async () => {
-    for (const quickened of ["restricted", "condition"]) {
-      const w = world(SUCK, { quickened });
-      const r = await w.go();
-      expect(w.created, quickened).toEqual([]);
-      expect(w.deps.createEffect, quickened).not.toHaveBeenCalled();
-      expect(w.deps.applyUntilHealed, quickened).toHaveBeenCalledTimes(1);
-      expect(r.text, quickened).toMatch(/Hero is Drained 1 until it is healed/);
-      expect(r.text, quickened).toMatch(/already Quickened \(not stacked\)/);
-      expect(r.tone, quickened).toBe("success");
-    }
+  it("another restricted Quickened no longer blocks it (#2960: one shared extra action): the second effect is created and Drained applies", async () => {
+    const w = world(SUCK, { quickened: "restricted" });
+    const r = await w.go();
+    expect(w.created).toHaveLength(1);
+    expect(w.deps.applyUntilHealed).toHaveBeenCalledTimes(1);
+    expect(r.text).toMatch(/Chupacabra is Quickened for 1 minute \(Strike or Stride only\)/);
+    expect(r.text).not.toMatch(/not stacked/);
+    expect(w.actor.itemTypes.effect.filter((e) => e.flags[MODULE].restrictedQuickened)).toHaveLength(2);
+  });
+  it("a real Quickened condition (not modelled) still blocks only the Quickened, and Drained still applies", async () => {
+    const w = world(SUCK, { quickened: "condition" });
+    const r = await w.go();
+    expect(w.created).toEqual([]);
+    expect(w.deps.createEffect).not.toHaveBeenCalled();
+    expect(w.deps.applyUntilHealed).toHaveBeenCalledTimes(1);
+    expect(r.text).toMatch(/already Quickened \(not stacked\)/);
+    expect(r.tone).toBe("success");
   });
   it("a second use while the effect exists adds nothing (the effect is the guard)", async () => {
     const w = world(SUCK);
@@ -67,7 +73,7 @@ describe("applyBloodDrain with quickenedMinute", () => {
     expect(r.gmNote).toMatch(/Quickened could not be applied.*boom.*Strike or Stride/);
     expect(r.tone).toBe("success");
   });
-  it("a missing alreadyQuickened/createEffect read never throws; the victim is still drained", async () => {
+  it("a missing quickened-condition/createEffect read never throws; the victim is still drained", async () => {
     const w = world(SUCK);
     w.combatant.actor = null;
     await expect(w.go()).resolves.toMatchObject({ performed: true });

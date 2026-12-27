@@ -687,9 +687,9 @@ Escape rolls the best of the creature's unarmed Strike, Acrobatics and Athletics
 #2739 adds Suck Blood and Chupar (two `bloodDrain` entries, `requires: "heldGrabbed"`, no save or damage, with the new `quickenedMinute` field the validator
 fences to `["strike","stride"]` and 1 minute): `quickened-minute.mjs` (pure; imports `hear-and-understand.mjs`'s `restrictedQuickenedSource`) builds the recurring
 restricted-Quickened effect with a 1-minute world-time duration (not combat-scoped, so the combat-end sweep leaves it) and holds the two reads
-`hasQuickenedBy` (the offer guard `npc-grab-save.mjs` calls: not offered while the ability's own effect lasts) and `alreadyQuickened` (the named limit
-`npc-blood-drain-apply.mjs` calls: Quickened from another source is not stacked, Drained still applies); the extra action itself is the existing
-`seedRestrictedExtraActions` seeding of #1967, so `dungeon-combat.mjs` is untouched.
+`hasQuickenedBy` (the offer guard `npc-grab-save.mjs` calls: not offered while the ability's own effect lasts) and `hasQuickenedCondition` (the named limit
+`npc-blood-drain-apply.mjs` calls: a real Quickened condition, which the module does not seed, still blocks the grant, Drained still applies); the extra action itself is the existing
+`seedRestrictedExtraActions` seeding of #1967, so `dungeon-combat.mjs` is untouched. #2960: `restricted-quickened-merge.mjs` (pure leaf, imports nothing) merges a turn's seeds into one extra action with a per-source `permits` list (`mergeExtraActionSeeds`, called by `seedRestrictedExtraActions`) and holds the per-source check (`permitsCandidate`, called by `extraActionPermits` in `agent-candidates.mjs`, so the offer and the spend read a merged entry alike), so another restricted Quickened no longer blocks Suck Blood.
 #2792, #2794 and #2795 add Blood Draw, Devour and Taste Blood (`ability: "lastStrikeFollowup"`, `requires: "lastStrike"`, `lastStrike { limb, damaged }`, one `followup`
 object per entry; Natbakh's Drain Dreams #2793 stays with the event-history table): `last-strike-followups.mjs` (pure, imports nothing) holds the validator, matcher,
 offer rule, offer text, the three executors (`applyLastStrikeFollowup`), Devour's flagged one-minute effect with `devourBonusFor` / `devourModifiers`, and Taste Blood's

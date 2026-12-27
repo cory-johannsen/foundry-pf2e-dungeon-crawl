@@ -109,6 +109,7 @@ import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 import { hasFlySpeed } from "./fly-speed.mjs"; // #3696
 import { traceTimedHook } from "./timed-hook-trace.mjs"; // #3696
+import { mergeExtraActionSeeds } from "./restricted-quickened-merge.mjs"; // #2960
 import { placeToken } from "./scripted-move.mjs"; // #3820
 
 /** #2778: the combatant flag a GM sets to mark a party member AI-controlled on a scene with no module run (the run list is the store
@@ -2080,7 +2081,8 @@ export function seedRestrictedExtraActions(combat, combatantId, turnState) {
     });
   }
   if (!seeded.length) return turnState;
-  return { ...turnState, extraActions: [...(turnState.extraActions ?? []), ...seeded] };
+  // #2960: several sources are ONE extra action (Quickened: any single action allowed by any of the effects); one source is unchanged.
+  return { ...turnState, extraActions: [...(turnState.extraActions ?? []), ...mergeExtraActionSeeds(seeded)] };
 }
 
 /** Corrects `token`'s own stored position to its nearest grid cell if it
