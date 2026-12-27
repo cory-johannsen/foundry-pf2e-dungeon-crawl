@@ -29,6 +29,7 @@
  */
 
 import { firearmFacts } from "./firearm-state.mjs";
+import { spellFirstDamageType } from "./spellstrike.mjs"; // #3337
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -305,6 +306,8 @@ function resolvedCastSpell({ candidate, executionResult, actor }) {
  *    `lastAction: null`), so it always means "the most recent action was to Cast a Spell".
  *  - `cantrip`: true / false from the spell (`isCantrip` or the `cantrip` trait), or null when the spell cannot be read (never counted as a non-cantrip).
  *  - `rank`: the spell's rank (`spell.rank`, else `system.level.value`) as a number, or null when unreadable. For a cantrip it is the heightened rank.
+ *  - `types` (#3337): the damage types the spell could deal (`spellFirstDamageType(spell).all`), present only when there is at least one, so a spell that
+ *    deals no damage, or an unreadable one, keeps the plain {cantrip, rank} record. Energy Ward and Bespell Strikes read it (cast-derived-choices.mjs).
  * Never mutates; null stays null.
  */
 export function markLastActionSpellCast({ lastAction, candidate, executionResult, actor }) {
@@ -314,7 +317,8 @@ export function markLastActionSpellCast({ lastAction, candidate, executionResult
   const { spell } = cast;
   const rankValue = Number(spell?.rank ?? spell?.system?.level?.value);
   const cantrip = spell ? spell.isCantrip === true || (spell.system?.traits?.value ?? []).includes("cantrip") : null;
-  return { ...lastAction, spellCast: { cantrip, rank: Number.isFinite(rankValue) ? rankValue : null } };
+  const types = spell ? spellFirstDamageType(spell).all : [];
+  return { ...lastAction, spellCast: { cantrip, rank: Number.isFinite(rankValue) ? rankValue : null, ...(types.length ? { types } : {}) } };
 }
 
 /** #3213: `lastAction` (the record `recordLastAction` just wrote for `candidate`) with `divineSlotCast: true` when that action was a

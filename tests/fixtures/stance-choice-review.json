@@ -1,10 +1,12 @@
 {
-  "note": "#3205-#3209 (stances) and #3210-#3212 (action feats): reviewed routes for the feats #3147 found hidden by a ChoiceSet (pf2e 8.7.2 pack text). tests/stance-choice-review.test.mjs keeps this and CHOICE_EFFECT_ALLOWLIST (keyed by the feat's item slug) in agreement. #3334: the four several-free-picks feats (group multi-pick). Inventive Offensive, the fifth feat of that ticket, was done under #3360 (group weapon-traits). route: allow = on the list, off = deliberately not. #3335: the five one-unresolvable-ChoiceSet feats (group unresolvable-choice-set).",
+  "note": "#3205-#3209 (stances) and #3210-#3212 (action feats): reviewed routes for the feats #3147 found hidden by a ChoiceSet (pf2e 8.7.2 pack text). tests/stance-choice-review.test.mjs keeps this and CHOICE_EFFECT_ALLOWLIST (keyed by the feat's item slug) in agreement. #3334: the four several-free-picks feats (group multi-pick). Inventive Offensive, the fifth feat of that ticket, was done under #3360 (group weapon-traits). route: allow = on the list, off = deliberately not. #3335: the five one-unresolvable-ChoiceSet feats (group unresolvable-choice-set). #3337: Energy Ward and Bespell Strikes (group cast-spell-derived): ChoiceSets derived from the most recent cast's stamp.",
   "rows": [
     {
       "issue": 3207,
       "name": "Masquerade of Seasons Stance",
-      "featSlugs": ["masquerade-of-seasons-stance"],
+      "featSlugs": [
+        "masquerade-of-seasons-stance"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "Choose water, fire, void or cold: resistance 5 (half level from 12th) to that trait, no downside; all four legal, the agent picks against the enemies' damage."
@@ -12,7 +14,9 @@
     {
       "issue": 3208,
       "name": "Thermal Nimbus",
-      "featSlugs": ["thermal-nimbus"],
+      "featSlugs": [
+        "thermal-nimbus"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "Choose cold or fire: resistance to that damage for the creature and allies in its kinetic aura; with no kinetic aura it does nothing, a harmless offer."
@@ -20,16 +24,23 @@
     {
       "issue": 3209,
       "name": "Twinned Defense (Fighter, Swashbuckler)",
-      "featSlugs": ["twinned-defense-fighter", "twinned-defense-swashbuckler"],
+      "featSlugs": [
+        "twinned-defense-fighter",
+        "twinned-defense-swashbuckler"
+      ],
       "route": "allow",
       "choicesFrom": "parryBonus",
-      "allowedValues": [1],
+      "allowedValues": [
+        1
+      ],
       "reason": "#3320: the offer is computed from the live weapons (`choicesFrom: parryBonus`): value 2 (Yes, +2) when either wielded weapon has the parry trait, else value 1 (No, +1, also the fallback `allowedValues` for an unreadable actor). Entering needs two melee weapons, one in each hand (data/stance-requirements.json rows already exist, #3124)."
     },
     {
       "issue": 3205,
       "name": "Assume Earth's Mantle",
-      "featSlugs": ["assume-earths-mantle"],
+      "featSlugs": [
+        "assume-earths-mantle"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "Three options chosen by size predicates (tiny; small or medium; gte self:size 3), exactly one legal for any actor; testPredicate now compares the numeric self:size:<n> roll option (live-verified for tiny to large) and drops the ChoiceSet when it is unreadable."
@@ -37,198 +48,334 @@
     {
       "issue": 3206,
       "name": "Fane's Fourberie",
-      "featSlugs": ["fanes-fourberie"],
+      "featSlugs": [
+        "fanes-fourberie"
+      ],
       "route": "off",
       "allowedValues": null,
       "reason": "the effect has no rules beyond the dagger-or-dart choice and matters only for a creature holding playing cards; for any other NPC the stance would waste an action"
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Animalistic Brutality",
-      "featSlugs": ["animalistic-brutality"],
+      "featSlugs": [
+        "animalistic-brutality"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "All five traits (backswing, forceful, parry, razing, sweep) are legal for the unarmed attack from bestial rage; rage-trait, so offered only while raging; the effect lasts until you stop raging."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Crash Against Me",
-      "featSlugs": ["crash-against-me"],
+      "featSlugs": [
+        "crash-against-me"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "Resistance equal to level to the chosen physical type; the options are already filtered by the actor's skin-hard-as-horn:* roll options (an actor with none gets none)."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Elemental Assault",
-      "featSlugs": ["elemental-assault"],
+      "featSlugs": [
+        "elemental-assault"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "Once per day: electricity (air), bludgeoning (earth), fire or cold (water); the Dualborn predicate already filters to the heritage's element."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Extravagant Parry",
-      "featSlugs": ["extravagant-parry"],
+      "featSlugs": [
+        "extravagant-parry"
+      ],
       "route": "allow",
       "choicesFrom": "parryBonus",
-      "allowedValues": [1],
+      "allowedValues": [
+        1
+      ],
       "reason": "#3320: computed from the live hands and weapons (`choicesFrom: parryBonus`): value 2 (+2) with a free hand or a parry-trait weapon, else value 1 (+1, also the fallback `allowedValues` for an unreadable actor). The value is a number."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Fulminating Shot",
-      "featSlugs": ["fulminating-shot"],
+      "featSlugs": [
+        "fulminating-shot"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "Choose acid, cold, electricity or fire: extra damage of that type on the next firearm or crossbow hit this turn; all four legal."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Dueling Parry",
-      "featSlugs": ["dueling-parry"],
+      "featSlugs": [
+        "dueling-parry"
+      ],
       "route": "allow",
-      "allowedValues": ["no"],
+      "allowedValues": [
+        "no"
+      ],
       "reason": "Shared Effect: Parry on its \"no\" choice; the feat's own two AdjustModifier rules (slug parry-bonus) raise the +1 to +2 while a hand is free and to 0 with none, read live as 2 / 0 (#3331). \"yes\" (the parry-weapon +2) is never offered."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Twin Parry",
-      "featSlugs": ["twin-parry"],
+      "featSlugs": [
+        "twin-parry"
+      ],
       "route": "allow",
       "choicesFrom": "parryBonus",
-      "allowedValues": ["no"],
+      "allowedValues": [
+        "no"
+      ],
       "reason": "Shared Effect: Parry (no/yes behind a weapon-parry predicate): #3320: computed from the wielded weapons (`choicesFrom: parryBonus`): \"yes\" (+2) when either has the parry trait, else \"no\" (+1, also the fallback `allowedValues` for an unreadable actor)."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Precious Ammunition",
-      "featSlugs": ["precious-ammunition"],
+      "featSlugs": [
+        "precious-ammunition"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "Cold iron and silver, plus adamantine from level 14 (the pack's gte self:level 14 predicate, which testPredicate now compares from the numeric self:level:<n> roll option); an actor whose level is unreadable drops the ChoiceSet."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Renewed Vigor",
-      "featSlugs": ["renewed-vigor"],
+      "featSlugs": [
+        "renewed-vigor"
+      ],
       "route": "allow",
-      "allowedValues": [2],
+      "allowedValues": [
+        2
+      ],
       "reason": "The value is the divisor of the temporary HP (half level plus Con): 2 is always correct, 1 (level plus Con) needs an attack action this turn, so it is never offered; rage-trait, offered only while raging; lasts until the rage ends. The value is a number."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Turn Aside Ambient Magic",
-      "featSlugs": ["turn-aside-ambient-magic"],
+      "featSlugs": [
+        "turn-aside-ambient-magic"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "Choose acid, cold, electricity, fire or sonic: resistance equal to half your level to that damage until the start of your next turn; all five legal."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Blade of the Heart",
-      "featSlugs": ["blade-of-the-heart"],
+      "featSlugs": [
+        "blade-of-the-heart"
+      ],
       "route": "off",
       "allowedValues": null,
       "reason": "needs a willing adjacent ally and a Starlit Sentinel weapon; the GM adjudicates the first use per ally."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Furious Finish",
-      "featSlugs": ["furious-finish"],
+      "featSlugs": [
+        "furious-finish"
+      ],
       "route": "sequence",
       "allowedValues": null,
       "reason": "runs as a Strike sequence (#3318): the bonus is the rounds left in Rage, read from the live Rage effect when the feat is used, and after the Strike Rage ends and Fatigued applies until rest."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Guided by the Stars",
-      "featSlugs": ["guided-by-the-stars"],
+      "featSlugs": [
+        "guided-by-the-stars"
+      ],
       "route": "off",
       "allowedValues": null,
       "reason": "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Living Fortification",
-      "featSlugs": ["living-fortification"],
+      "featSlugs": [
+        "living-fortification"
+      ],
       "route": "off",
       "allowedValues": null,
       "reason": "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Recall Under Pressure",
-      "featSlugs": ["recall-under-pressure"],
+      "featSlugs": [
+        "recall-under-pressure"
+      ],
       "route": "off",
       "allowedValues": null,
       "reason": "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively. Recall Under Pressure also needs a harrow draw."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Invoke Defense",
-      "featSlugs": ["invoke-defense"],
+      "featSlugs": [
+        "invoke-defense"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "Resistance equal to half your level to bludgeoning, piercing or slashing for the duration of the spirit trance; all three are legal, the feat text allows each. Offered only while the actor carries the Enter Spirit Trance effect (hasEffect requirement, #3315)."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Invoke Movement",
-      "featSlugs": ["invoke-movement"],
+      "featSlugs": [
+        "invoke-movement"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "A Speed in burrow, climb, fly or swim for the duration of the spirit trance; all four are legal, the feat text allows each, and the pack's own rule elements set the value (base Speed, half for burrow). Offered only while the actor carries the Enter Spirit Trance effect (hasEffect requirement, #3315)."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Kinetic Aura (Channel Elements)",
-      "featSlugs": ["channel-elements"],
+      "featSlugs": [
+        "channel-elements"
+      ],
       "route": "off",
       "allowedValues": null,
       "reason": "needs the kinetic gate state and the free impulse."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Null Field",
-      "featSlugs": ["null-field"],
+      "featSlugs": [
+        "null-field"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "Resistance equal to half your level to one energy type for 1 minute; the pack lists eight energy types, and the offer narrows to the types recorded as taken within the last minute (world time, applied damage above 0). Offered only while overflowing and an energy hit is recorded (hasEffect and energyDamageTakenLastMinute requirements, #3317)."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Spirit Guide Form",
-      "featSlugs": ["spirit-guide-form"],
+      "featSlugs": [
+        "spirit-guide-form"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "Claws or jaws (the feat text: an unarmed melee attack of the spirit guide's type, the only attack you can Strike with); the pack's own rule elements replace the Strikes and set +29, resistance 10 and incorporeal. Not offered while any battle form is active, and the archetype's other actions are dropped while it lasts (#3316)."
     },
     {
       "issue": null,
-      "trackers": [3210, 3211, 3212],
+      "trackers": [
+        3210,
+        3211,
+        3212
+      ],
       "name": "Worm Form",
-      "featSlugs": ["worm-form"],
+      "featSlugs": [
+        "worm-form"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "Purple worm or hybrid (the feat text); the pack's BattleForm rule elements replace the statistics and Strikes, and only the hybrid keeps spellcasting (canCast). Offered only when the Huge 4x4 block fits at the token (no wall between its squares, no other token, inside the scene), not while any battle form is active, and it ends with the combat since the AI never Dismisses it (#3316)."
@@ -236,9 +383,13 @@
     {
       "issue": null,
       "group": "owned-item",
-      "trackers": [3213],
+      "trackers": [
+        3213
+      ],
       "name": "Ghost Strike",
-      "featSlugs": ["ghost-strike"],
+      "featSlugs": [
+        "ghost-strike"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "The chosen melee weapon (the pack predicate is item:melee) gains the ghost touch rune for 10 minutes, once per day; no downside. The level-10 second weapon stays one (applyChoice takes one pick)."
@@ -246,9 +397,13 @@
     {
       "issue": null,
       "group": "owned-item",
-      "trackers": [3213],
+      "trackers": [
+        3213
+      ],
       "name": "Starlit Transformation",
-      "featSlugs": ["starlit-transformation"],
+      "featSlugs": [
+        "starlit-transformation"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "The chosen weapon gets a +1 status bonus to damage for 10 minutes, once per hour; the bolts-of-starlight Strike option is a toggleable roll option that is off by default, so nothing changes unasked."
@@ -256,9 +411,13 @@
     {
       "issue": null,
       "group": "owned-item",
-      "trackers": [3213],
+      "trackers": [
+        3213
+      ],
       "name": "Prayer-Touched Weapon",
-      "featSlugs": ["prayer-touched-weapon"],
+      "featSlugs": [
+        "prayer-touched-weapon"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "A weapon being wielded deals an extra 1d6 vitality damage until the end of the turn, once per turn; offered only when the latest action was a non-cantrip divine slot cast (requiresDivineSlotCast plus lastAction.divineSlotCast), and only for held or worn weapons (equippedOnly)."
@@ -266,9 +425,13 @@
     {
       "issue": null,
       "group": "owned-item",
-      "trackers": [3213],
+      "trackers": [
+        3213
+      ],
       "name": "Tail Toxin",
-      "featSlugs": ["tail-toxin"],
+      "featSlugs": [
+        "tail-toxin"
+      ],
       "route": "allow",
       "allowedValues": null,
       "reason": "Persistent poison damage equal to level on the next hit with a wielded piercing or slashing weapon, once per day; the pack predicate limits the choice to slashing or piercing, equippedOnly to held or worn. Persistent poison does not stack, so repeat hits inside the effect's duration add nothing."
@@ -276,9 +439,13 @@
     {
       "issue": null,
       "group": "owned-item",
-      "trackers": [3213],
+      "trackers": [
+        3213
+      ],
       "name": "Poison Weapon",
-      "featSlugs": ["poison-weapon"],
+      "featSlugs": [
+        "poison-weapon"
+      ],
       "route": "off",
       "allowedValues": null,
       "reason": "needs a prepared simple injury poison (daily preparation equal to level); the module does not model poison items, so offering it would grant 1d4, 2d4 or 4d4 poison damage the creature never prepared"
@@ -286,19 +453,46 @@
     {
       "issue": null,
       "group": "weapon-traits",
-      "trackers": [3360],
+      "trackers": [
+        3360
+      ],
       "name": "Inventive Offensive",
-      "featSlugs": ["inventive-offensive"],
+      "featSlugs": [
+        "inventive-offensive"
+      ],
       "route": "allow",
-      "allowedValues": {"inventiveOffensiveFirstTrait": ["deadly-d6", "disarm", "shove", "trip", "versatile-b", "versatile-p", "versatile-s"], "inventiveOffensiveSecondTrait": ["deadly-d6", "disarm", "shove", "trip", "versatile-b", "versatile-p", "versatile-s"]},
+      "allowedValues": {
+        "inventiveOffensiveFirstTrait": [
+          "deadly-d6",
+          "disarm",
+          "shove",
+          "trip",
+          "versatile-b",
+          "versatile-p",
+          "versatile-s"
+        ],
+        "inventiveOffensiveSecondTrait": [
+          "deadly-d6",
+          "disarm",
+          "shove",
+          "trip",
+          "versatile-b",
+          "versatile-p",
+          "versatile-s"
+        ]
+      },
       "reason": "Adds one trait (two at legendary Crafting, never for an NPC) to a held melee weapon until it deals damage, it is unwielded or the encounter ends. The pack does not stop a trait the weapon already has, the text does, so the trait lists are filtered per weapon (dropWeaponTraits); the ending is scripts/inventive-offensive.mjs. The AI offer (#3611) stays under the cap of eight: weaponPick \"primary\" collapses the weapons to the held melee weapon with the highest average damage, nonlethal is not offered, and at legendary Crafting traitPreference ranks the pairs and the first eight are offered. A feat over the cap with no weaponPick still offers nothing."
     },
     {
       "issue": null,
       "group": "npc-skill-rank",
-      "trackers": [3348],
+      "trackers": [
+        3348
+      ],
       "name": "Sacred Defense",
-      "featSlugs": ["sacred-defense"],
+      "featSlugs": [
+        "sacred-defense"
+      ],
       "route": "sequence",
       "allowedValues": null,
       "reason": "runs as a Religion-check sequence (#3338): the check is DC 30 (the better of DC 30 and DC 40 for expected temporary HP at legendary Religion), the degree picks both of the effect's choices (5 or 10 temporary HP, 15 or 25 at DC 40), a failure applies nothing and a critical failure locks the feat for a day."
@@ -306,9 +500,13 @@
     {
       "issue": null,
       "group": "npc-skill-rank",
-      "trackers": [3348],
+      "trackers": [
+        3348
+      ],
       "name": "Memory of Skill",
-      "featSlugs": ["memory-of-skill"],
+      "featSlugs": [
+        "memory-of-skill"
+      ],
       "route": "off",
       "allowedValues": null,
       "reason": "every skill choice is lte, none proven for an NPC, so nothing is offered; stays excluded"
@@ -474,6 +672,42 @@
       "requiresLastActionCast": true,
       "nonCantrip": true,
       "reason": "Pack text: \"Requirements: Your most recent action was to cast a non-cantrip spell. ... Until the end of your turn, one wielded weapon or unarmed attack you have deals an extra 1d6 spirit damage and gains the divine trait, if it didn't have it already.\" requiresLastActionCast with nonCantrip: a cantrip, or a cast whose spell cannot be read, does not qualify, and any later action clears it. The ChoiceSet is attacks (a Strike slug); weaponPick primary keeps the ready Strike with the highest average damage."
+    },
+    {
+      "issue": null,
+      "group": "cast-spell-derived",
+      "trackers": [
+        3337
+      ],
+      "name": "Energy Ward",
+      "featSlugs": [
+        "energy-ward"
+      ],
+      "route": "allow",
+      "allowedValues": null,
+      "choicesFrom": "castRank",
+      "requiresLastActionCast": true,
+      "nonCantrip": true,
+      "dealtEnergy": true,
+      "reason": "Pack text: \"Frequency once per turn. Requirements: Your most recent action was to cast a non-cantrip spell that dealt energy damage. You convert energy from the last spell you cast into a protective ward. Until the start of your next turn, you gain resistance to one type of energy (acid, cold, electricity, fire, force, sonic, vitality, or void) equal to 4 + the rank of the spell.\" The effect has two ChoiceSets: the energy type (eight strings) and the rank (numbers 1-10), and a Resistance of 4 + the rank. choicesFrom castRank fixes the rank set to the rank of the most recent cast (lastAction.spellCast.rank, #3335 stamp) and leaves all eight types legal: the text does not tie the type to the spell's type, so it is a free pick (the specifier's call, flagged for the owner). requiresLastActionCast + nonCantrip + dealtEnergy: only straight after a non-cantrip cast whose spell could deal an energy type (lastAction.spellCast.types, written beside rank and cantrip); an old stamp (rank null) or an unreadable cantrip fact offers nothing. Per-turn frequency: pf2e refills it at the start of the turn. Named limit: the stamp's rank is the rank of the spell item the agent cast, so a spell heightened by slot is only as heightened as that item."
+    },
+    {
+      "issue": null,
+      "group": "cast-spell-derived",
+      "trackers": [
+        3337
+      ],
+      "name": "Bespell Strikes",
+      "featSlugs": [
+        "bespell-strikes"
+      ],
+      "route": "allow",
+      "allowedValues": null,
+      "choicesFrom": "castInstead",
+      "weaponPick": "primary",
+      "requiresLastActionCast": true,
+      "nonCantrip": true,
+      "reason": "Pack text: \"Frequency once per turn. Requirements: Your most recent action was to cast a non-cantrip spell. You siphon spell energy into one weapon you're wielding or into one of your unarmed attacks. Until the end of your turn, the weapon or unarmed attack deals an extra 1d6 force damage and gains the trait of your tradition if it didn't have it already. If the spell dealt a different type of damage, the Strike deals this type of damage instead (or one type of your choice if the spell could deal multiple types of damage).\" The effect's ChoiceSets are attacks (a Strike slug) and the string \"damageTypes\" (CONFIG.PF2E.damageTypes; the resolver table now reads that string). choicesFrom castInstead limits the damage type to the spell's own types without force when it has another one, else force (also for a spell that dealt no damage); unlike Arcane Cascade, force is not kept beside a different type. weaponPick primary keeps the ready Strike with the highest average damage. requiresLastActionCast + nonCantrip: a cantrip, an unreadable spell or a later action does not qualify. Named limits: the extra damage is the pack effect's DamageDice of the picked type (the system's own sense of the picked type); the tradition trait is the pack's own AdjustStrike predicates."
     }
   ]
 }

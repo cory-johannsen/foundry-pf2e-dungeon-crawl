@@ -13,12 +13,16 @@
  *   the wielded firearms (group `firearm`) with no round loaded that one Interact can reload (a multi-action reload is not offered).
  * - `skillGain` (#3335, Memory of Skill): `skillGains`, per-skill modifier gain of one proficiency rank step (`skillGainsFor`); restrictChoices keeps the best.
  *
+ * - `castRank` / `castInstead` (#3337, Energy Ward / Bespell Strikes): `castRank` or `insteadTypes` from the turn state's `lastAction.spellCast`
+ *   (cast-derived-choices.mjs `castDerivedCtx`); no stamp, nothing.
+ *
  * Never imports dungeon-combat.mjs or the combat leaves (#2388). Never throws: an unreadable fact is left out of the context.
  */
 import { ammoLoaded, isLoadable, wieldedWeapons } from "./firearm-state.mjs";
 import { reloadsWithOneInteract } from "./combat-primitives.mjs";
 import { submergedAt } from "./submerged-regions.mjs";
 import { walksOnWater } from "./water-walking.mjs";
+import { castDerivedCtx } from "./cast-derived-choices.mjs"; // #3337
 
 export const MINERAL_DEPOSITS_ATTACKS = Object.freeze(["claw", "jaws", "tail"]);
 const toArray = (v) => (Array.isArray(v) ? v : v instanceof Set ? [...v] : v && typeof v[Symbol.iterator] === "function" ? [...v] : []);
@@ -86,7 +90,7 @@ export function skillGainsFor(actor) {
 }
 
 /** The extra `restrictChoices` context for `config.choicesFrom` (see the file comment); `{}` for any other entry. */
-export function multiPickCtx(actor, config, { combat = null, waterActionThisTurn = false } = {}) {
+export function multiPickCtx(actor, config, { combat = null, waterActionThisTurn = false, turnState = null } = {}) {
   try {
     switch (config?.choicesFrom) {
       case "ownedUnarmed":
@@ -99,6 +103,9 @@ export function multiPickCtx(actor, config, { combat = null, waterActionThisTurn
         return { skillGains: skillGainsFor(actor) };
       case "unloadedFirearm":
         return { reloadableFirearms: reloadableFirearmIds(actor) };
+      case "castRank":
+      case "castInstead":
+        return castDerivedCtx(config, turnState);
       default:
         return {};
     }

@@ -17,7 +17,9 @@ const traitRows = record.rows.filter((r) => r.group === "weapon-traits");
 const multiRows = record.rows.filter((r) => r.group === "multi-pick");
 // #3335: the five one-unresolvable-ChoiceSet feats carry `group: "unresolvable-choice-set"`.
 const unresolvableRows = record.rows.filter((r) => r.group === "unresolvable-choice-set");
-const rows = record.rows.filter((r) => r.group !== "owned-item" && r.group !== "npc-skill-rank" && r.group !== "weapon-traits" && r.group !== "multi-pick" && r.group !== "unresolvable-choice-set");
+// #3337: Energy Ward and Bespell Strikes carry `group: "cast-spell-derived"`.
+const castRows = record.rows.filter((r) => r.group === "cast-spell-derived");
+const rows = record.rows.filter((r) => r.group !== "owned-item" && r.group !== "npc-skill-rank" && r.group !== "weapon-traits" && r.group !== "multi-pick" && r.group !== "unresolvable-choice-set" && r.group !== "cast-spell-derived");
 const ROUTES = ["allow", "off", "sequence"]; // #3318: "sequence" = the feat runs as a reviewed strike sequence (feat-action-overrides.mjs), not the choice-effect route
 const ALLOWED_ACTION_FEATS = ["animalistic-brutality", "crash-against-me", "dueling-parry", "elemental-assault", "extravagant-parry", "fulminating-shot", "invoke-defense", "invoke-movement", "null-field", "precious-ammunition", "renewed-vigor", "spirit-guide-form", "turn-aside-ambient-magic", "twin-parry", "worm-form"];
 const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "guided-by-the-stars", "living-fortification", "recall-under-pressure"];
@@ -269,5 +271,40 @@ describe("unresolvable-ChoiceSet review rows (#3335)", () => {
   });
   it("the stance and action-feat checks ignore these rows", () => {
     for (const r of unresolvableRows) expect(rows).not.toContain(r);
+  });
+});
+
+// #3337: Energy Ward and Bespell Strikes. Energy Ablation (the third feat of the ticket) is a spellshape: see the plan's Corrections section.
+describe("cast-spell-derived review rows (#3337)", () => {
+  it("has exactly Energy Ward and Bespell Strikes, each an `allow` row tracked by #3337 with an allow-list entry and the pack text in its reason", () => {
+    expect(castRows.flatMap((r) => r.featSlugs).sort()).toEqual(["bespell-strikes", "energy-ward"]);
+    for (const r of castRows) {
+      expect(r.issue, r.name).toBeNull();
+      expect(r.trackers, r.name).toEqual([3337]);
+      expect(r.route, r.name).toBe("allow");
+      expect(r.reason, r.name).toContain("Pack text:");
+      for (const s of r.featSlugs) expect(CHOICE_EFFECT_ALLOWLIST[s], s).toBeTruthy();
+    }
+  });
+  it("each row's allowedValues, choicesFrom, weaponPick and cast gates equal the allow-list entry", () => {
+    for (const r of castRows) {
+      const entry = CHOICE_EFFECT_ALLOWLIST[r.featSlugs[0]];
+      expect(entry.allowedChoices ?? null, r.name).toEqual(r.allowedValues);
+      expect(entry.choicesFrom, r.name).toBe(r.choicesFrom);
+      expect(entry.weaponPick, r.name).toBe(r.weaponPick);
+      expect(entry.requiresLastActionCast ?? false, r.name).toBe(r.requiresLastActionCast ?? false);
+      expect(entry.nonCantrip ?? false, r.name).toBe(r.nonCantrip ?? false);
+      expect(entry.dealtEnergy ?? false, r.name).toBe(r.dealtEnergy ?? false);
+    }
+    expect(CHOICE_EFFECT_ALLOWLIST["energy-ward"].choicesFrom).toBe("castRank");
+    expect(CHOICE_EFFECT_ALLOWLIST["bespell-strikes"].choicesFrom).toBe("castInstead");
+  });
+  it("the named limits are in the rows (the free energy type; force not kept beside a different type)", () => {
+    const reason = (slug) => castRows.find((r) => r.featSlugs.includes(slug)).reason;
+    expect(reason("energy-ward")).toContain("free pick");
+    expect(reason("bespell-strikes")).toContain("force is not kept");
+  });
+  it("the stance and action-feat checks ignore these rows", () => {
+    for (const r of castRows) expect(rows).not.toContain(r);
   });
 });
