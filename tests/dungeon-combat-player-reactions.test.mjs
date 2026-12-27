@@ -437,6 +437,7 @@ const SCANNED = [
   "scripts/combat-base-reactions.mjs", // #2728 PR 3: applyOtherTriggeredReactions and resolveShieldBlockForHit moved here
   "scripts/combat-spell-executors.mjs", // #2728 PR 5: one ally-protection site (rollAndApplyStrikeAtVariantMarked) moved here
   "scripts/combat-strike-reactions.mjs", // #2728 PR 6: walkWithMoveReactions moved here
+  "scripts/combat-death-and-movement.mjs", // #2728 PR 7: two of the three stride-end sites moved here
   "scripts/check-roll-install.mjs",
   "scripts/spell-intercept.mjs",
   ...readdirSync("scripts").filter((f) => /^reaction-intercept.*\.mjs$/.test(f)).map((f) => `scripts/${f}`),
@@ -445,8 +446,8 @@ const EXPECTED_SITES = [
   "scripts/combat-base-reactions.mjs :: applyOtherTriggeredReactions",
   "scripts/combat-base-reactions.mjs :: resolveShieldBlockForHit",
   "scripts/combat-strike-reactions.mjs :: walkWithMoveReactions", // #2728 PR 6: moved from dungeon-combat.mjs
-  "scripts/dungeon-combat.mjs :: <stride-end>",
-  "scripts/dungeon-combat.mjs :: <stride-end>",
+  "scripts/combat-death-and-movement.mjs :: <stride-end>", // #2728 PR 7: moved from dungeon-combat.mjs
+  "scripts/combat-death-and-movement.mjs :: <stride-end>", // #2728 PR 7: moved from dungeon-combat.mjs
   "scripts/dungeon-combat.mjs :: <stride-end>", // #1880: Nightwave Springing Reload's Leap (AI-origin, awaited)
   "scripts/dungeon-combat.mjs :: <ally-protection>",
   "scripts/dungeon-combat.mjs :: <ally-protection>",
@@ -483,7 +484,7 @@ describe("allowPlayers ratchet (#1386)", () => {
     expect(siteList()).toEqual(EXPECTED_SITES);
   });
   it("no synchronous hook module mentions allowPlayers at all", () => {
-    for (const f of SCANNED.filter((f) => f !== "scripts/dungeon-combat.mjs" && f !== "scripts/combat-leaves-4.mjs" && f !== "scripts/combat-base-reactions.mjs" && f !== "scripts/combat-spell-executors.mjs" && f !== "scripts/combat-strike-reactions.mjs")) {
+    for (const f of SCANNED.filter((f) => f !== "scripts/dungeon-combat.mjs" && f !== "scripts/combat-leaves-4.mjs" && f !== "scripts/combat-base-reactions.mjs" && f !== "scripts/combat-spell-executors.mjs" && f !== "scripts/combat-strike-reactions.mjs" && f !== "scripts/combat-death-and-movement.mjs")) {
       expect(readFileSync(f, "utf8")).not.toMatch(/allowPlayers/);
     }
   });

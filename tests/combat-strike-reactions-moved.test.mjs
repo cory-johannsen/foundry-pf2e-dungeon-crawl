@@ -40,13 +40,14 @@ const EXPORTED = [
   "explodeFirearm",
 ];
 /** The moved names the core still uses: imported back into it. */
+// #2728 PR 7: names the moved PR 7 code was the core's only user of are no longer imported back into the core (the new module imports them from here).
 const IMPORT_BACK = [
-  "executeAllyProtectionBody", "interceptSpellCasting", "resolveProximityTurnReactions", "executeCounterStrikeReaction",
-  "rollAndApplyStrikeAtVariant", "resolveStrikeReactions", "INFESTED_SHADOW_CORE", "walkWithMoveReactions",
-  "castDualHealAndApply", "executeDeathReaction", "TRICK_SHOT_CORE", "executeHeldStrike", "applyCarryRider", "applyPathDamage",
+  "executeAllyProtectionBody", "interceptSpellCasting", "executeCounterStrikeReaction",
+  "rollAndApplyStrikeAtVariant", "INFESTED_SHADOW_CORE",
+  "castDualHealAndApply", "TRICK_SHOT_CORE", "executeHeldStrike", "applyCarryRider", "applyPathDamage",
   "npcStrikeSeries", "executeStrikeAgainstGrabbed", "executeExtendedReachStrike", "executeTwoTargetStrikes",
   "executeEachInReach", "executeStrikePlusSelfBuff", "executeStrikeWithBleedOnDamage", "executeCastThenStrike",
-  "currentTimedStrikeSeam", "applyNpcReleaseCorpse", "applyNpcCorpseMoveBlast", "executeTargetedStrikeFeat",
+  "applyNpcReleaseCorpse", "applyNpcCorpseMoveBlast", "executeTargetedStrikeFeat",
   "RELOAD_COMPOSITION_CORE", "executeMisfireFeat", "SHOT_FEAT_CORE", "CALLED_SHOT_CORE", "executeLunge", "executeTwinFeint",
   "castDebuffSpellAndApplyCondition", "castMultiStrikeBundleAndApply", "castHealSpellAndApply", "castDualAreaAndApply",
   "castTargetCountSpellAndApply",
@@ -58,6 +59,8 @@ const DEFERRED = ["setSpellshapeDeps", "spellshapeDeps"];
 const SEAMS = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAllyProtectionBody", "executeAttackTriggeredReaction", "interceptSpellCasting", "armAgentTimeout", "computeNpcSelfEntries", "executeNpcSelfCandidate"];
 
 const SEAMS_MOVED = ["executeAllyProtectionBody", "interceptSpellCasting"];
+// #2728 PR 7: these three moved on to combat-death-and-movement.mjs (so they are in neither this module nor the core any more).
+const SEAMS_PR7 = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAttackTriggeredReaction"];
 const names = (src) => new Set(parseSymbols(src).filter((s) => s.kind !== "statement").map((s) => s.name));
 /** Column-0 statements that declare nothing, except the module's own `export { ... };` footer (it runs nothing). */
 const statements = (src) => {
@@ -99,7 +102,7 @@ describe("combat-strike-reactions.mjs: where the moved code lives (#2728 PR 6)",
     const inMod = names(modSrc);
     const inCore = names(coreSrc);
     expect(SEAMS_MOVED.filter((n) => !inMod.has(n) || inCore.has(n))).toEqual([]);
-    expect(SEAMS.filter((n) => !SEAMS_MOVED.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
+    expect(SEAMS.filter((n) => !SEAMS_MOVED.includes(n) && !SEAMS_PR7.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
     for (const n of SEAMS) expect(coreSrc).toContain(`registerSeam("${n}", ${n});`);
     expect(modSrc).not.toMatch(/registerSeam\(/);
   });

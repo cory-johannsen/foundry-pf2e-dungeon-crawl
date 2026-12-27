@@ -33,9 +33,10 @@ const EXPORTED = [
   "castChainSpellAndApplySaves", "WALL_OF_FIRE_CORE", "SPELL_DEGREE_CORE",
 ];
 /** The moved names the core still uses: imported back into it. */
+// #2728 PR 7: names the moved PR 7 code was the core's only user of are no longer imported back into the core (the new module imports them from here).
 const IMPORT_BACK = [
   "DIABOLIC_IMPALEMENT_CORE", "applyBasicSaveDamage", "costScaledDeps", "FALSE_FOE_CORE",
-  "executeFreeTriggerAbility", "ownEventDeps", "sustainDepsFor", "UNLEASH_PSYCHE_CORE",
+  "ownEventDeps", "sustainDepsFor", "UNLEASH_PSYCHE_CORE",
   "finishDamageBy", "runDispellingStrikeRider", "WALL_OF_FIRE_CORE", "rollSharedDamageAndSaves",
   "executeConstrictLike", "executeLastActionFollowUp", "executeLastActionDispel",
   "applyRedirectedSpell", "castSpellEntry",
