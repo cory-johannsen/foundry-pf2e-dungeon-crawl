@@ -3891,6 +3891,7 @@ graph LR
   scripts_feat_action_shapes_mjs --> scripts_spellshape_state_mjs
   scripts_feat_action_shapes_mjs --> scripts_feat_action_allowlist_mjs
   scripts_feat_effect_choices_mjs --> scripts_choice_resolvers_mjs
+  scripts_feat_effect_choices_mjs --> scripts_battle_form_mjs
   scripts_feint_off_guard_effect_mjs --> scripts_combat_scoped_effect_mjs
   scripts_fire_sources_mjs --> scripts_magical_darkness_mjs
   scripts_fire_sources_mjs --> scripts_spells_in_play_mjs
