@@ -2,8 +2,8 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats with an archetype or mythic trait and no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998)",
  "counts": {
   "override": 3,
-  "partial": 197,
-  "unsupported": 402,
+  "partial": 195,
+  "unsupported": 404,
   "mythicPointExcluded": 41
  },
  "entries": [
@@ -164,27 +164,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> Your last action was a successful frenzied claw or spinning talon Strike.</p>\n<hr />\n<p>You twist your claw, breaking off a piece in your target. The shard deals @Damage[1d6[persistent,bleed]] damage. This increases to 2d6 if your unarmed attacks deal three weapon damage dice, such as under a greater striking rune, and 3d6 if they deal four weapon damage dice.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set",
-   "spendsMythicPoints": false
-  },
-  {
-   "name": "Aether Blast",
-   "slug": "aether-blast",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "archetype",
-    "concentrate",
-    "force",
-    "magical",
-    "manipulate"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You are overflowing.</p><hr /><p>You channel some of the raw magical energy in your internal nexus into a devastating blast. You direct the blast at one creature within 30 feet, dealing @Damage[(floor(@actor.level/4))d12[force]] damage with a @Check[reflex|against:class-spell|basic] save against your nexus DC. The force damage increases by 1d12 at 8th level and every 4 levels thereafter. You are no longer overflowing.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set",
    "spendsMythicPoints": false
@@ -2158,27 +2137,6 @@
    "spendsMythicPoints": false
   },
   {
-   "name": "Aether Beam",
-   "slug": "aether-beam",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "archetype",
-    "concentrate",
-    "force",
-    "magical",
-    "manipulate"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You are overflowing.</p><hr /><p>You can open your internal nexus, unleashing a destructive beam of magical energy that emanates from your hand, eyes, or chest. You fire a beam that deals @Damage[((floor(@actor.level/2)*2)-2)d6[force]|options:area-damage] damage in a @Template[type:line|distance:60] and pushes back anyone who stands within. Each creature in the area must attempt a @Check[reflex|against:class-spell|basic] save against your nexus DC. A creature that fails is also pushed back 10 feet (20 feet on a critical failure). The damage increases by 2d6 at 10th level and every 2 levels thereafter. You are no longer overflowing.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set",
-   "spendsMythicPoints": false
-  },
-  {
    "name": "Antler Rush",
    "slug": "antler-rush",
    "pack": "pf2e.feats-srd",
@@ -3140,7 +3098,7 @@
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> You are overflowing.</p><hr /><p>Lashing forward, your weapon becomes an extension of your nexus, washing your enemies in a torrent of magical fury. Make a melee Strike. Regardless of the result, you create a @Template[type:cone|distance:30] of magical energy dealing @Damage[(floor(@actor.level/2))d6[force]|options:area-damage] damage with a @Check[fortitude|against:class-spell|basic] save against your nexus DC. You choose the cone's direction, but its first square must be a square in the target of your strike's space. A creature that critically fails the save is also knocked @UUID[Compendium.pf2e.conditionitems.Item]{Prone}. The force damage increases by 1d6 at 8th level and every 2 levels thereafter. You are no longer overflowing.</p>",
    "outcome": "partial",
-   "reason": "requirement outside the closed set",
+   "reason": "unmodeled rider text",
    "spendsMythicPoints": false
   },
   {
@@ -5068,6 +5026,27 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> Your nimbus is active.</p><hr /><p>You transfer a portion of your divine spark to an ally, temporarily dimming your nimbus to encase an ally in a barrier of light that repels attackers. Select a willing creature within the bright light of your nimbus. You surround the target in a protective barrier of light; this is a @Template[type:emanation|distance:10] centered on the target. This barrier lasts for 1 minute, or until you Dismiss it. While the Aegis of the Innocent is active, the area of your nimbus is halved.</p>\n<p>The target gains a +1 status bonus to AC. Any enemy within the barrier, or entering the barrier, must attempt a @Check[fortitude|against:class-spell|options:area-effect,damaging-effect] saving throw against your class DC or your spell DC. A creature needs to attempt this save only once each round.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item]{Effect: Aegis for the Innocent}</p><hr /><p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature becomes @UUID[Compendium.pf2e.conditionitems.Item]{Dazzled} for 1 round and treats the space within the barrier as difficult terrain.</p>\n<p><strong>Failure</strong> The creature becomes dazzled for 1 minute, is pushed 10 feet, and treats the space within the barrier as difficult terrain. If a creature would be pushed into a solid barrier or another creature, it stops at that point and takes @Damage[2d6[bludgeoning]|options:area-damage] damage.</p>\n<p><strong>Critical Failure</strong> As failure, but the creature is also @UUID[Compendium.pf2e.conditionitems.Item]{Blinded} for 1 round.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence",
+   "spendsMythicPoints": false
+  },
+  {
+   "name": "Aether Blast",
+   "slug": "aether-blast",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "archetype",
+    "concentrate",
+    "force",
+    "magical",
+    "manipulate"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You are overflowing.</p><hr /><p>You channel some of the raw magical energy in your internal nexus into a devastating blast. You direct the blast at one creature within 30 feet, dealing @Damage[(floor(@actor.level/4))d12[force]] damage with a @Check[reflex|against:class-spell|basic] save against your nexus DC. The force damage increases by 1d12 at 8th level and every 4 levels thereafter. You are no longer overflowing.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence",
    "spendsMythicPoints": false
@@ -8411,6 +8390,27 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p>You ignite a small portion of powder in a rapid, inefficient burn, creating a hazy cloud. You create a cloud of smoke in a @Template[type:emanation|distance:5] centered on your innovation, which lasts for 1 minute. All creatures and objects within the smoke become @UUID[Compendium.pf2e.conditionitems.Item]{Concealed}, and those outside the smoke become concealed to those within.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence",
+   "spendsMythicPoints": false
+  },
+  {
+   "name": "Aether Beam",
+   "slug": "aether-beam",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "archetype",
+    "concentrate",
+    "force",
+    "magical",
+    "manipulate"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You are overflowing.</p><hr /><p>You can open your internal nexus, unleashing a destructive beam of magical energy that emanates from your hand, eyes, or chest. You fire a beam that deals @Damage[((floor(@actor.level/2)*2)-2)d6[force]|options:area-damage] damage in a @Template[type:line|distance:60] and pushes back anyone who stands within. Each creature in the area must attempt a @Check[reflex|against:class-spell|basic] save against your nexus DC. A creature that fails is also pushed back 10 feet (20 feet on a critical failure). The damage increases by 2d6 at 10th level and every 2 levels thereafter. You are no longer overflowing.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence",
    "spendsMythicPoints": false
