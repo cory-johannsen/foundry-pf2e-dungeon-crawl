@@ -114,6 +114,7 @@ const GROUPS = [
         "scripts/combat-leaves-2.mjs",
         "scripts/combat-leaves-3.mjs",
         "scripts/combat-leaves-4.mjs",
+        "scripts/combat-seams.mjs", // #2728
         "scripts/agent-candidates.mjs",
         "scripts/stride-refusal.mjs", // #3710
         "scripts/immobilized-candidates.mjs", // #3828

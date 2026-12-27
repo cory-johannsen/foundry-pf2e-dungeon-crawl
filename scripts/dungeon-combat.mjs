@@ -1653,6 +1653,16 @@ import { clearFlag } from "./clear-flag.mjs"; // #3517
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 import { areaEffectOptionsFor } from "./area-effect-option.mjs"; // #4005
 import { sequenceStrikeFields } from "./sequence-strike-fields.mjs"; // #3163
+import { registerSeam, seam } from "./combat-seams.mjs"; // #2728
+// #2728: the eight seams that cut the recursive group (scripts/combat-seams.mjs). Registered first, before any load-time statement below can call one; function declarations hoist.
+registerSeam("applyDefeatIfReducedToZero", applyDefeatIfReducedToZero);
+registerSeam("strideByPosture", strideByPosture);
+registerSeam("executeAllyProtectionBody", executeAllyProtectionBody);
+registerSeam("executeAttackTriggeredReaction", executeAttackTriggeredReaction);
+registerSeam("interceptSpellCasting", interceptSpellCasting);
+registerSeam("armAgentTimeout", armAgentTimeout);
+registerSeam("computeNpcSelfEntries", computeNpcSelfEntries);
+registerSeam("executeNpcSelfCandidate", executeNpcSelfCandidate);
 export {
   finishPendingInitiative,
   forceStartPendingInitiative,
@@ -2659,7 +2669,7 @@ export async function runAgentDecisionLoop(
     fetchCandidates = fetchCombatCandidates,
     getPending = getPendingAgentTurn,
     applyDecision = applyAgentDecision,
-    armTimeout = armAgentTimeout,
+    armTimeout = seam.armAgentTimeout,
     makeSetupTimer = createSetupTimer,
   } = {},
 ) {
@@ -2886,7 +2896,7 @@ export async function executeInvokingReaction(combat, option, deps = {}) {
   const { reactor, def, ctx = {} } = option ?? {};
   try {
     if (def?.kind === "escapeMove") {
-      return await executeEscapeMove(combat, reactor, ctx.subject, def, { strideByPosture: deps.strideByPosture ?? strideByPosture });
+      return await executeEscapeMove(combat, reactor, ctx.subject, def, { "strideByPosture": deps.strideByPosture ?? seam.strideByPosture });
     }
     if (def?.kind === "burrowAway") return await executeCrumble(combat, reactor, ctx.item);
     if (def?.kind === "counteractEffect") {
@@ -3320,7 +3330,7 @@ export async function executeCounterStrikeReaction(combat, chosen, attacker, dec
   }
   if (riders.shiftFirst) {
     try {
-      const stride = deps.strideByPosture ?? strideByPosture;
+      const stride = deps.strideByPosture ?? seam.strideByPosture;
       const moved = await stride(combat, reactor, "approach", attacker, { maxSquares: 1, suppressReactions: true });
       notes.push(moved === "moved" ? `${reactor.name} shifts toward ${attacker?.name ?? "the attacker"}.` : `${reactor.name} could not shift (${moved}).`);
     } catch (err) {
@@ -3636,7 +3646,7 @@ export async function executeSaveDamageReaction(combat, chosen, attacker, decisi
       dealt = scaled.total ?? null;
       const protection = await resolveAllyProtection(combat, reactor, attacker, { incomingDamage: Number(scaled.total) || 0 });
       await applyDamageWithProtection(attacker.actor, { damage: scaled, token: attacker.token, outcome }, protection);
-      await applyDefeatIfReducedToZero(attacker);
+      await seam.applyDefeatIfReducedToZero(attacker);
     }
     await postReactionChat(
       reactor,
@@ -3692,7 +3702,7 @@ export async function executeSaveEffectWithDamageReaction(combat, chosen, target
       dealt = damage?.total ?? null;
       const protection = await resolveAllyProtection(combat, reactor, target, { incomingDamage: Number(damage?.total) || 0 });
       await applyDamageWithProtection(target.actor, { damage, token: target.token, outcome }, protection);
-      await applyDefeatIfReducedToZero(target);
+      await seam.applyDefeatIfReducedToZero(target);
     }
     const applied = [];
     if (offGuard && !target.isDefeated) {
@@ -3784,7 +3794,7 @@ export async function executeStrideStrikeReaction(combat, chosen, attacker, deci
  * actually moved: with no Speed or no legal square it is simply not used.
  * Returns `{ moved }`. Never throws.
  */
-export async function executeEscapeMove(combat, reactor, attacker, def, { strideByPosture: strideFn = strideByPosture } = {}) {
+export async function executeEscapeMove(combat, reactor, attacker, def, { "strideByPosture": strideFn = seam.strideByPosture } = {}) {
   try {
     const move = def.move;
     const speeds = moverSpeedsOf(reactor.actor);
@@ -3822,7 +3832,7 @@ async function applyOtherTriggeredReactions(combat, attacker, target, attackMess
     const ran = await resolveReactions(
       combat,
       { trigger: "attackedInReach", mover: attacker, options },
-      (chosen, decision) => executeAttackTriggeredReaction(combat, chosen, attacker, decision),
+      (chosen, decision) => seam.executeAttackTriggeredReaction(combat, chosen, attacker, decision),
     );
     return ran.find((r) => r.result?.turnedToMiss)?.result.newOutcome ?? outcome;
   } catch (err) {
@@ -3929,7 +3939,7 @@ async function executeIronCommand(combat, chosen, attacker, decision, level) {
         const roll = new DamageRollClass(`${dice}d6[mental]`);
         await roll.evaluate();
         await attacker.actor.applyDamage({ damage: roll, token: attacker.token });
-        await applyDefeatIfReducedToZero(attacker);
+        await seam.applyDefeatIfReducedToZero(attacker);
         notes.push(`${attacker.name} refuses (${outcome.source}) and takes ${roll.total} mental damage (${dice}d6, no save).`);
       } catch (err) {
         console.error(`${MODULE_ID} | #1030: Iron Command mental damage failed:`, err?.message ?? err);
@@ -4036,7 +4046,7 @@ export async function executeLiberatingStep(combat, chosen, attacker, target, de
     notes.push(`${target.name} has no Speed to Step with.`);
   } else {
     try {
-      const strideFn = deps.strideFn ?? strideByPosture;
+      const strideFn = deps.strideFn ?? seam.strideByPosture;
       const result = await strideFn(combat, target, "retreat", attacker, { maxSquares: 1, suppressReactions: true });
       notes.push(result === "moved" || result === "disrupted" ? `${target.name} Steps away.` : `${target.name} has no legal square to Step to and stays put.`);
     } catch (err) {
@@ -4157,7 +4167,7 @@ export async function executeAllyProtection(combat, chosen, attacker, target, de
   const outer = inChampionReaction;
   inChampionReaction = true;
   try {
-    return await executeAllyProtectionBody(combat, chosen, attacker, target, decision);
+    return await seam.executeAllyProtectionBody(combat, chosen, attacker, target, decision);
   } finally {
     inChampionReaction = outer;
   }
@@ -4271,7 +4281,7 @@ function aegisAfterStep(combat, reactor, attacker, ctx, def) {
       applyDamage: async (roll, outcome) => {
         const protection = await resolveAllyProtection(combat, reactor, attacker, { incomingDamage: Number(roll?.total) || 0 });
         await applyDamageWithProtection(attacker.actor, { damage: roll, token: attacker.token, outcome }, protection);
-        await applyDefeatIfReducedToZero(attacker);
+        await seam.applyDefeatIfReducedToZero(attacker);
       },
     });
     await postReactionChat(reactor, attacker, def, `${attacker.name}: ${result.note}`);
@@ -4378,7 +4388,7 @@ async function executeElectricReflexesReaction(combat, chosen, attacker, decisio
         const roll = new DamageRollClass(formula);
         await roll.evaluate();
         await t.actor.applyDamage({ damage: roll, token: t.token });
-        await applyDefeatIfReducedToZero(t);
+        await seam.applyDefeatIfReducedToZero(t);
         return roll.total;
       },
     },
@@ -4783,7 +4793,7 @@ export async function requestSoulConfirm(combat, combatant, candidate, { rationa
     // That write bumped the counter (superseding any earlier fallback timer);
     // this watcher both guards the heuristic and resolves the card's timeout.
     noteAgentPhase(combat, combatant.id, "decision");
-    armAgentTimeout(combat, combatant);
+    seam.armAgentTimeout(combat, combatant);
     return { confirmPending: true, confirmId };
   } catch (err) {
     console.error(`${MODULE_ID} | #1188: the soul-ability confirmation failed; the ability is not used this turn:`, err?.message);
@@ -5579,7 +5589,7 @@ export async function applyFallToCombatant(combat, target, fall) {
   const roll = new DamageRollClass(`${fall.damage}[${fall.damageType}]`);
   await roll.evaluate();
   await target.actor.applyDamage({ damage: roll, token: target.token });
-  await applyDefeatIfReducedToZero(target);
+  await seam.applyDefeatIfReducedToZero(target);
   if (fall.prone) await applyConditionWithReactions(combat, target, { slug: "prone", value: null, durationSeconds: null });
 }
 
@@ -6073,7 +6083,7 @@ async function executeOtherDeathReaction(combat, chosen, decision) {
   await markReactionUsed(combat, reactor.id, combat.round);
   const deps = {
     applyNpcSelfHeal,
-    strideTowards: (c, r, s) => strideByPosture(c, r, "approach", s),
+    strideTowards: (c, r, s) => seam.strideByPosture(c, r, "approach", s),
     castHeal: castDualHealAndApply,
     applyCondition: applyNpcAbilityCondition,
     whisperGm: whisperGmContent,
@@ -6382,7 +6392,7 @@ export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc
   if (options.spell) {
     const intercepted =
       options.intercepted ??
-      (await interceptSpellCasting(combat ?? caster?.combat ?? globalThis.game?.combat ?? null, caster, [target], options.spell, dc, {
+      (await seam.interceptSpellCasting(combat ?? caster?.combat ?? globalThis.game?.combat ?? null, caster, [target], options.spell, dc, {
         requiresSave: true,
         autoRedirect: false,
         tradition: options.tradition,
@@ -6702,7 +6712,7 @@ export function mistEscapeDeps() {
       return out?.performed === true;
     },
     endForm: async (actor, reason) => endForm(actor, await proseDeps(), { reason }),
-    defeat: (combatant) => applyDefeatIfReducedToZero(combatant),
+    defeat: (combatant) => seam.applyDefeatIfReducedToZero(combatant),
     now: () => game.time?.worldTime ?? 0,
     announce: (html) => ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML?.(html) ?? html}</p>` }),
   };
@@ -10582,7 +10592,7 @@ async function runPassiveEquipmentRiders(combat, combatant, target, outcome, str
       shieldBlocked,
       reachSquares: strike ? actionReachSquares(strike, combat?.scene?.grid?.distance ?? 5) : MELEE_REACH_SQUARES,
       distanceSquares: chebyshevSquares,
-      applyDefeat: applyDefeatIfReducedToZero,
+      applyDefeat: seam.applyDefeatIfReducedToZero,
     });
     if (lines?.length && report) report.equipment = [...(report.equipment ?? []), ...lines];
   } catch (err) {
@@ -10774,7 +10784,7 @@ async function rollAndApplyStrikeAtVariantMarked(
                 outcome,
                 ...(shieldBlock ? { shieldBlockRequest: true } : {}),
               }, protection));
-              await applyDefeatIfReducedToZero(target);
+              await seam.applyDefeatIfReducedToZero(target);
               await finishDamageBy(combat, tracked, outcome); // #1699
             });
           }
@@ -10870,7 +10880,7 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker
       ...(iwrBypass ? { pf2edcIwr: iwrBypass } : {}), // #3329: the one-shot immunity-only key the applyDamage wrapper consumes (reaction-intercept.mjs)
       ...(rollOptions ? { rollOptions: new Set(rollOptions) } : {}), // #3248: e.g. ["area-damage"] so an area-damage weakness applies; #3249: pf2e wants a Set (it calls .has at 0 HP)
     }));
-    await applyDefeatIfReducedToZero(target);
+    await seam.applyDefeatIfReducedToZero(target);
     if (attacker) await finishDamageBy(null, tracked, outcome);
   });
 }
@@ -12110,7 +12120,7 @@ async function applyBaseManeuverOutcome(slug, combat, combatant, target, outcome
       const roll = new DamageRollClass("1d6[bludgeoning]");
       await roll.evaluate();
       await target.actor.applyDamage({ damage: roll, token: target.token });
-      await applyDefeatIfReducedToZero(target);
+      await seam.applyDefeatIfReducedToZero(target);
       return `target is Prone and takes ${roll.total} bludgeoning damage`;
     }
     if (hit) return "target is Prone";
@@ -12200,7 +12210,7 @@ async function applyManeuverRiders(combat, combatant, target, slug, outcome, ski
         const roll = new DamageRollClass(`${mod}[bludgeoning]`);
         await roll.evaluate();
         await target.actor.applyDamage({ damage: roll, token: target.token });
-        await applyDefeatIfReducedToZero(target);
+        await seam.applyDefeatIfReducedToZero(target);
         notes.push(`${feat}: ${roll.total} bludgeoning damage`);
       } else if (rider.type === "slyDisarmOffGuard") {
         // "Off-Guard against the next attack you make before the end of
@@ -14100,7 +14110,7 @@ async function skipUnperformedFeat(combat, combatant, candidate, rationale = nul
       (rationale ? `<p><em>${esc(rationale)}</em></p>` : ""),
   );
   noteAgentPhase(combat, combatant.id, "decision");
-  armAgentTimeout(combat, combatant);
+  seam.armAgentTimeout(combat, combatant);
   return getPendingAgentTurn(combat);
 }
 
@@ -14433,7 +14443,7 @@ const INFESTED_SHADOW_CORE = Object.freeze({ combatantOpponents, pf2eDistanceFee
 const CONSUME_SOUL_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, npcStrikeActions, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, applyNpcSelfHeal, postNpcSelfUsage }); // #2832
 const WORD_OF_ADVICE_CORE = Object.freeze({ combatantAllies, actorHasCondition, detectableOpponents, pf2eDistanceFeet, npcStrikeActions, inStrikeReach, bestMoveMode, strideByPosture, npcStrikeSeries, applyMoveBonusDamage, afterDamage: applyDefeatIfReducedToZero, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits });
 /** #1949: the core collaborators ally-reaction-grants.mjs gets (it never imports this file, #2388). */
-const ALLY_REACTION_GRANT_CORE = Object.freeze({ combatantAllies, actorHasCondition, actorIsSilenced, detectableOpponents, pf2eDistanceFeet, npcStrikeActions, inStrikeReach, getReactionUsed, markReactionUsed, hearsAndUnderstands, strideByPosture, npcStrikeSeries, statusModifier, actionItemSlug, featGatingTraits , allyAbilityEntries: computeNpcSelfEntries, runAllyAbility: executeNpcSelfCandidate, rankAbilities: (found) => buildNpcSelfVocabulary({ npcSelfEntries: found }) }); // #3735
+const ALLY_REACTION_GRANT_CORE = Object.freeze({ combatantAllies, actorHasCondition, actorIsSilenced, detectableOpponents, pf2eDistanceFeet, npcStrikeActions, inStrikeReach, getReactionUsed, markReactionUsed, hearsAndUnderstands, strideByPosture, npcStrikeSeries, statusModifier, actionItemSlug, featGatingTraits , allyAbilityEntries: seam.computeNpcSelfEntries, runAllyAbility: seam.executeNpcSelfCandidate, rankAbilities: (found) => buildNpcSelfVocabulary({ npcSelfEntries: found }) }); // #3735
 /** #2846: the core collaborators npc-area-degree-execute.mjs gets (it never imports this file, #2388). */
 /** #2382: the core collaborators npc-ended-by-execute.mjs gets (it never imports this file, #2388). */
 export const ENDED_BY_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, computeConePlacements, combatantAllies, getAgentTurnState, lastActionSatisfies, rollTotal: rollDiceTotal, applyFall: applyFallToCombatant, loseAirDeps: () => ({ startSuffocating: (c) => startSuffocating({ combatant: c, item: null, target: c, dc: null }, null), announce: (html) => ChatMessage.create({ content: html }) }), interactCard: postInteractCard });
@@ -15837,7 +15847,7 @@ async function afflictionDeps(combat) {
       const roll = new DamageRollClass(`${formula}[${type}]`);
       await roll.evaluate();
       await target.actor.applyDamage({ damage: roll, token: target.token });
-      await applyDefeatIfReducedToZero(target);
+      await seam.applyDefeatIfReducedToZero(target);
     },
     post: (html) => ChatMessage.create({ content: html }),
     whisper: whisperGmContent,
@@ -15850,7 +15860,7 @@ async function afflictionDeps(combat) {
         return "dying";
       }
       await target.actor.update({ "system.attributes.hp.value": 0 });
-      await applyDefeatIfReducedToZero(target);
+      await seam.applyDefeatIfReducedToZero(target);
       return "defeated";
     },
   };
@@ -16858,7 +16868,7 @@ export async function applyAgentDecision(
       if (hold.confirmPending) return null;
       if (hold.excluded) {
         noteAgentPhase(combat, combatant.id, "decision");
-        armAgentTimeout(combat, combatant);
+        seam.armAgentTimeout(combat, combatant);
         return getPendingAgentTurn(combat);
       }
     }
@@ -17073,6 +17083,6 @@ export async function applyAgentDecision(
   // Actions remain — re-arm the timeout for the next decision rather than
   // leaving this turn permanently unwatched after one action.
   noteAgentPhase(combat, combatant.id, "decision");
-  armAgentTimeout(combat, combatant);
+  seam.armAgentTimeout(combat, combatant);
   return getPendingAgentTurn(combat);
 }

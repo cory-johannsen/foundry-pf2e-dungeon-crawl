@@ -43,3 +43,21 @@ New `scripts/combat-seams.mjs` and `scripts/combat-state.mjs`, plus one new modu
 ## Deployment impact
 
 World reload for each PR (module code under `scripts/`).
+
+## Amendment (PR 1, #2728 Task 1 result, supersedes the greedy seven above)
+
+Task 1 computed the true minimum cut from the tool's data (`components(symbolDeps(...))`, exact search over each component's feedback vertex sets). The greedy seven is **not** used. The cut is **eight seams**, one set per strongly connected component, and the three components are disjoint SCCs (the 8- and 3-symbol components do not overlap the 69-symbol one; they are separate cycles that each need their own seam):
+
+| Component | Seams | In-group call sites rewritten to `seam.<name>` |
+|---|---|---|
+| 69 symbols | `applyDefeatIfReducedToZero` (14), `strideByPosture` (5 value sites; the two `strideByPosture:` destructuring keys stay as written but are quoted so the identifier scan does not count a property name as a reference), `executeAllyProtectionBody` (1), `executeAttackTriggeredReaction` (1), `interceptSpellCasting` (1) | 22 |
+| 8 symbols | `armAgentTimeout` | 5 |
+| 3 symbols | `computeNpcSelfEntries`, `executeNpcSelfCandidate` | 1 line each, both members of the frozen `ALLY_REACTION_GRANT_CORE` |
+
+- **`ALLY_REACTION_GRANT_CORE` is a frozen const object, not a function, so it is not itself a seam (verbatim-safe rule).** Its two function members are seamed by value: `allyAbilityEntries: seam.computeNpcSelfEntries, runAllyAbility: seam.executeNpcSelfCandidate`. The object stays frozen and in place; the wrapper is a stable function, safe to read at load. The functions' own references to the const (the other half of that cycle) stay direct.
+- Values passed by reference inside the group (`applyDefeat: applyDefeatIfReducedToZero`, `armTimeout = armAgentTimeout`, the `?? strideByPosture` defaults) become `seam.<name>` values; the stable wrapper makes this safe even when read before registration.
+- After the rewrite the tool reports no component above one symbol (guard: `tests/combat-recursive-group.test.mjs`).
+- The group is a chain of about 23 layers, so Task 4 extracts by **layer ranges** (several adjacent layers per PR, subject to the stop rule), not one layer per PR.
+- **Shared state for Task 3** (replaces "`spellshapeDeps` moves"): `moduleSaveRollDepth`, `moduleConditionDepth` and `timedStrikeSeam` span bands and move into `combat-state.mjs` behind enter/leave accessors (never a get/set pair, none spans an `await`); `spellshapeDeps` is single-band and stays with its band.
+- **The hook baseline was vacuous** (`hooksRegisteredOnLoad` is `[]` for the core, which registers no hooks at load). It is replaced by a registration-order load test: with the four injecting modules mocked, each seam is registered exactly once and before `registerTurnStartFeatDeps`, `setTrapSaveCover`, `installInstantBackup` and `installAllyReactions`.
+- Source-pin reality: 43 test files pin a one-line shape of `dungeon-combat.mjs`, 74 read it more broadly; every PR runs all 74.
