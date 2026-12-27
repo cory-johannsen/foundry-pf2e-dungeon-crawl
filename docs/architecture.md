@@ -2228,6 +2228,7 @@ graph LR
     scripts_paired_shots_mjs["paired-shots.mjs"]
     scripts_panic_the_dead_hooks_mjs["panic-the-dead-hooks.mjs"]
     scripts_panic_the_dead_mjs["panic-the-dead.mjs"]
+    scripts_parry_bonus_mjs["parry-bonus.mjs"]
     scripts_pc_corpses_mjs["pc-corpses.mjs"]
     scripts_pending_damagers_mjs["pending-damagers.mjs"]
     scripts_penetrating_fire_mjs["penetrating-fire.mjs"]
@@ -2767,6 +2768,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_self_effect_summary_mjs
   scripts_combat_leaves_2_mjs --> scripts_marked_toggle_effects_mjs
   scripts_combat_leaves_2_mjs --> scripts_arcane_cascade_type_mjs
+  scripts_combat_leaves_2_mjs --> scripts_parry_bonus_mjs
   scripts_combat_leaves_2_mjs --> scripts_feat_effect_choices_mjs
   scripts_combat_leaves_2_mjs --> scripts_feat_action_shapes_mjs
   scripts_combat_leaves_2_mjs --> scripts_spellshape_state_mjs
@@ -4849,6 +4851,7 @@ graph LR
   scripts_panic_the_dead_mjs --> scripts_save_speaker_combatant_mjs
   scripts_panic_the_dead_mjs --> scripts_npc_prose_table_mjs
   scripts_panic_the_dead_mjs --> scripts_troop_segments_mjs
+  scripts_parry_bonus_mjs --> scripts_firearm_state_mjs
   scripts_pc_corpses_mjs --> scripts_corpses_mjs
   scripts_pc_corpses_mjs --> scripts_troop_segments_mjs
   scripts_penetrating_fire_mjs --> scripts_firearm_state_mjs
