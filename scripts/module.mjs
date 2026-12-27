@@ -10,6 +10,8 @@ import { setHazardCastCore } from "./hazard-turn-runtime.mjs"; // #3449
 import { loadSpellDegreeTable } from "./spell-degree-cast.mjs"; // #3685
 import { clearAllForcedActions, setForcedActionsCore, startTurnDancing } from "./forced-actions.mjs"; // #3450
 import { markReactionUsed } from "./combat-leaves.mjs"; // #3450
+import { applyMisfire, getReactionUsed } from "./combat-leaves.mjs"; // #2734: the misfire button calls applyMisfire only (it offers Instant Backup itself)
+import { installPlayerMisfireButton, registerMisfireSocket } from "./player-misfire-button.mjs"; // #2734
 import { isExcludedFromAutoPlay } from "./combat-leaves.mjs"; // #3450
 import { nearestOpponent } from "./combat-leaves-4.mjs"; // #3450
 import { getAgentTurnState, setAgentTurnState } from "./combat-leaves-2.mjs"; // #3450
@@ -1016,6 +1018,22 @@ setHazardAfflictionCore(HAZARD_AFFLICTION_CORE.afflictions); // #3446: a hazard 
 installHazardActionTrigger(); // #3446: Continuous Barrage's GM button for a player character's action
 setHazardFloodAfflictionCore(HAZARD_AFFLICTION_CORE.afflictions); installHazardFloodExposure(); // #3606: the Perilous Flash Flood's filth fever button
 Hooks.once("ready", () => safeRegister("installHazardChannelsButton", () => installHazardChannelsButton())); // #3757: the Lava Flume Tube card's "set the channels" button
+
+/** #2734: the "Firearm misfired" button on a Gunslinger's firearm Strike card. Every dep reads `game` lazily (nothing at load); the click runs on the active GM client, a player's click is relayed to it. */
+const PLAYER_MISFIRE_DEPS = {
+  getCombat: () => (game.combat && isModuleCombat(game.combat) ? game.combat : null),
+  isGm: () => game.users?.activeGM?.isSelf === true,
+  canUse: (actor) => game.user?.isGM === true || actor?.testUserPermission?.(game.user, "OWNER") === true,
+  ownsActor: (actor, user) => user?.isGM === true || actor?.testUserPermission?.(user, "OWNER") === true,
+  getMessage: (id) => game.messages?.get(id),
+  getUser: (id) => game.users?.get(id),
+  getReactionUsed,
+  applyMisfire,
+  relay: (msg) => game.socket.emit(`module.${MODULE_ID}`, msg),
+  say: (content, { combatant } = {}) => ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML(content)}</p>`, speaker: ChatMessage.getSpeaker({ token: combatant?.token }) }),
+};
+safeRegister("installPlayerMisfireButton", () => installPlayerMisfireButton(Hooks, PLAYER_MISFIRE_DEPS)); // #2734
+Hooks.once("ready", () => safeRegister("registerMisfireSocket", () => registerMisfireSocket(game.socket, PLAYER_MISFIRE_DEPS))); // #2734: the GM-side receiver
 setForcedActionsCore({ stepToward, nearestOpponent, getTurnState: getAgentTurnState, setTurnState: setAgentTurnState, isActiveGm: isActiveGmClient, isModuleCombat, isPlayerTurn: (c) => isExcludedFromAutoPlay(c, partyActorIds()) || controlledTurnMode(c.combat, c) === "gm", whisper: whisperGMEscaped, markReactionUsed }); // #3450: the Dance of Death's dancing (a player character or a GM-driven creature gets a card, an AI creature Strides)
 setHazardSaveCore({ rollSave: ENDED_BY_CORE.rollSave, applyDegree: ENDED_BY_CORE.applyDegree, applyBasicSaveDamage, getImmunityUntil: getNpcAbilityImmunityUntil }); // #3251: a routine step's own save
 setHazardReactionCore({ saveCore: getHazardSaveCore(), markReactionUsed }); // #3452: Lockdown Protocol runs the routine's eruption step through the same save core and spends the hazard's reaction
