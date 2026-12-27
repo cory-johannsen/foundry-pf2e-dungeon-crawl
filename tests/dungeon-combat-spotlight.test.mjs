@@ -181,10 +181,12 @@ describe("previousSpotlightEffects (pure over the scene's actors' effects)", () 
 });
 
 describe.each(SHAPES)("the real turn builder offers the Phantasm's Spotlight (%s shape)", (_n, live) => {
-  it("one free (cost 0) entry per ally within 50 ft; not the phantasm itself, not an ally at 55 ft, not an enemy", async () => {
+  it("one free (cost 0) entry per creature within 50 ft; not the phantasm itself, not one at 55 ft; an enemy is listed tagged hostileTarget (#2726)", async () => {
     const s = setup({ live, allies: [{ id: "a", gx: 3 }, { id: "far", gx: 12 }, { id: "foe", gx: 4, disposition: 1 }] });
     const entries = offered(await pending(s));
-    expect(entries.map((e) => [e.targetId, e.cost, e.family])).toEqual([["a", 0, "allyEffectSingle"]]);
+    expect(entries.map((e) => [e.targetId, e.cost, e.family]).sort()).toEqual([["a", 0, "allyEffectSingle"], ["foe", 0, "allyEffectSingle"]]);
+    expect(entries.find((e) => e.targetId === "foe").hostileTarget).toBe(true); // #2726: legal and visible, never picked by the AI
+    expect(entries.find((e) => e.targetId === "a").hostileTarget).toBeUndefined();
     expect(entries[0].summary).toMatch(/Effect: Spotlight|buffs a/i);
   });
   it("an ally exactly 50 ft away is in range, one at 55 ft is not", async () => {

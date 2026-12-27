@@ -2148,6 +2148,8 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
         ...(entry.stakes ? { stakes: entry.stakes } : {}),
         // #1188: a dying-PC target needs the GM's confirmation card first.
         ...(entry.needsConfirm ? { needsConfirm: true } : {}),
+        // #2726: a buff whose target is an opponent (Spotlight on an enemy): legal and visible, never chosen by the AI.
+        ...(entry.hostileTarget ? { hostileTarget: true } : {}),
         ...(entry.frequencyLabel ? { frequencyLabel: entry.frequencyLabel } : {}),
         // #1747: a self ability that makes one Strike first (Defensive Slam); targetId is its Strike target.
         ...(entry.afterStrike ? { afterStrike: true } : {}),
@@ -2222,6 +2224,12 @@ function capSlots(cap) {
   };
 }
 
+/** #2726: the self vocabulary as the reasoning model is shown it: an entry tagged `hostileTarget` (a buff on an enemy) stays legal and visible to a GM but is
+ * never offered to the AI, so a creature with only enemies in range spends no action on it. */
+export function modelFacingSelfVocabulary(vocabulary = []) {
+  return vocabulary.filter((v) => !v?.hostileTarget);
+}
+
 /**
  * #934: validates the combined once-per-turn picks against
  * `npcSelfVocabulary`, ignoring any pick whose `type` isn't 'npcSelf'. A
@@ -2237,7 +2245,7 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
     if (!pick || typeof pick !== 'object' || pick.type !== 'npcSelf') continue;
     // #981: a self entry (targetId null) takes any pick of its slug; a
     // single-ally buff only the pick naming that ally.
-    for (const match of npcSelfVocabulary.filter((v) => v.slug === pick.slug && (v.targetId == null || v.targetId === pick.targetId))) {
+    for (const match of npcSelfVocabulary.filter((v) => v.slug === pick.slug && !v.hostileTarget && (v.targetId == null || v.targetId === pick.targetId))) { // #2726: the AI never picks a buff on an enemy
       if (pick.itemId !== undefined && pick.itemId !== match.itemId) continue;
       const id = `npcSelf:${match.itemId}${match.effect ? `:${match.effect}` : ''}${match.targetId ? `:${match.targetId}` : ''}${match.point ? `:${match.point.x},${match.point.y}` : ''}${match.formSlug ? `:form:${match.formSlug}` : ''}${match.holderId ? `:holder:${match.holderId}` : ''}${match.effectId ? `:effectId:${match.effectId}` : ''}${match.fireId ? `:fire:${match.fireId}` : ''}${match.itemRefId ? `:item:${match.lootTokenId}:${match.itemRefId}` : ''}${Number.isInteger(match.modeIndex) ? `:mode:${match.modeIndex}` : ''}${Number.isInteger(match.damageActions) ? `:actions:${match.damageActions}` : ''}`; // #3877: one candidate per mode and action count
       if (seen.has(id)) continue;

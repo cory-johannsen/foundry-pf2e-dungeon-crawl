@@ -56,13 +56,15 @@ const noExtra = (o, allowed, where, p) => {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "rangeFeet", "targetFilter", "filters", "effectUuid", "choices", "tempHp", "heal", "immunityWindow", "requirements", "oncePerRound", "replacesPrevious", "includeSelf", "endsWhenNotAdjacent", "whileAdjacent", "onceEachRound", "note", "effectTraits", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "rangeFeet", "targetFilter", "filters", "effectUuid", "choices", "tempHp", "heal", "immunityWindow", "requirements", "audience", "oncePerRound", "replacesPrevious", "includeSelf", "endsWhenNotAdjacent", "whileAdjacent", "onceEachRound", "note", "effectTraits", "reviewer", "fixture"], "entry", p);
   // #2270: the infantry itself is a legal target (Raise Defenses: "the troop or an adjacent creature"); the effect ends when the pair is no longer adjacent.
   if (e.includeSelf !== undefined && e.includeSelf !== true) p.push("includeSelf must be true when present (omit it otherwise)");
   if (e.endsWhenNotAdjacent !== undefined && e.endsWhenNotAdjacent !== true) p.push("endsWhenNotAdjacent must be true when present (omit it otherwise)");
   // #3224: the bonus applies only WHILE the user is adjacent and can act (the effect stays for its duration), so it can never also end for good when the pair separates.
   if (e.whileAdjacent !== undefined && e.whileAdjacent !== true) p.push("whileAdjacent must be true when present (omit it otherwise)");
   if (e.whileAdjacent === true && e.endsWhenNotAdjacent !== undefined) p.push("whileAdjacent and endsWhenNotAdjacent are mutually exclusive (one keeps the effect and toggles the bonus, the other removes the effect)");
+  // #2726: "all" adds the standing opponents to the target pool (Spotlight: "a target other than itself": any creature); only a text that allows any creature may carry it.
+  if (e.audience !== undefined && !(e.audience === "all" && e.targetFilter === "creature")) p.push('audience must be "all" and only with targetFilter "creature" when present (omit it for allies only)');
   if (e.onceEachRound !== undefined && e.onceEachRound !== true) p.push("onceEachRound must be true when present (omit it otherwise)");
   if (e.note !== undefined && !isStr(e.note)) p.push("note must be a non-empty string when present (appended to the usage card text)");
   if (!/^ally-single\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be ally-single|<slug>");
@@ -234,6 +236,7 @@ export function descriptorFromSingleEntry(entry, item = null) {
   if (entry.heal) params.heal = { ...entry.heal };
   if (entry.immunityWindow) params.immunityWindow = { ...entry.immunityWindow };
   if (entry.effectTraits) params.effectTraits = [...entry.effectTraits]; // #3122
+  if (entry.audience) params.audience = entry.audience; // #2726
   if (entry.includeSelf) params.includeSelf = true; // #2270
   if (entry.endsWhenNotAdjacent) params.endsWhenNotAdjacent = true; // #2270
   if (entry.whileAdjacent) params.whileAdjacent = true; // #3224
