@@ -2267,6 +2267,7 @@ graph LR
     scripts_scripted_move_mjs["scripted-move.mjs"]
     scripts_self_effect_denylist_mjs["self-effect-denylist.mjs"]
     scripts_self_effect_summary_mjs["self-effect-summary.mjs"]
+    scripts_sequence_strike_fields_mjs["sequence-strike-fields.mjs"]
     scripts_setup_timing_mjs["setup-timing.mjs"]
     scripts_shadow_chain_runtime_mjs["shadow-chain-runtime.mjs"]
     scripts_shadow_chain_mjs["shadow-chain.mjs"]
@@ -2772,6 +2773,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_marked_toggle_effects_mjs
   scripts_combat_leaves_2_mjs --> scripts_arcane_cascade_type_mjs
   scripts_combat_leaves_2_mjs --> scripts_parry_bonus_mjs
+  scripts_combat_leaves_2_mjs --> scripts_sequence_strike_fields_mjs
   scripts_combat_leaves_2_mjs --> scripts_feat_effect_choices_mjs
   scripts_combat_leaves_2_mjs --> scripts_feat_action_shapes_mjs
   scripts_combat_leaves_2_mjs --> scripts_spellshape_state_mjs
@@ -2889,6 +2891,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_cover_calc_mjs
   scripts_combat_leaves_3_mjs --> scripts_effect_trait_immunity_mjs
   scripts_combat_leaves_3_mjs --> scripts_extra_reaction_mjs
+  scripts_combat_leaves_3_mjs --> scripts_sequence_strike_fields_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_3_mjs --> scripts_offered_options_log_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_scoped_effect_mjs
@@ -3687,6 +3690,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_clear_flag_mjs
   scripts_dungeon_combat_mjs --> scripts_area_damage_option_mjs
   scripts_dungeon_combat_mjs --> scripts_area_effect_option_mjs
+  scripts_dungeon_combat_mjs --> scripts_sequence_strike_fields_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_agent_service_client_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_time_of_day_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_trap_combat_mjs
@@ -4959,6 +4963,9 @@ graph LR
   scripts_scratch_rewards_mjs --> scripts_encounter_loot_mjs
   scripts_scratch_rewards_mjs --> scripts_force_loot_mjs
   scripts_scratch_rewards_mjs --> scripts_treasure_mjs
+  scripts_sequence_strike_fields_mjs --> scripts_combat_primitives_mjs
+  scripts_sequence_strike_fields_mjs --> scripts_combat_leaves_mjs
+  scripts_sequence_strike_fields_mjs --> scripts_firearm_state_mjs
   scripts_set_loot_dialog_mjs --> scripts_encounter_loot_mjs
   scripts_set_loot_dialog_mjs --> scripts_force_hostility_mjs
   scripts_set_loot_dialog_mjs --> scripts_force_loot_mjs
