@@ -11,6 +11,7 @@
  */
 import { alchemicalBombOf, ammoLoaded, blackPowderCount, bombDamageType, firearmFunctional, isRangedFirearm, maxRangeFeet, misfireRulePinned, persistentDiceForBombLevel, wieldedWeapons } from "./firearm-state.mjs";
 import { conditionItemUuid } from "./condition-uuid.mjs";
+import { RELOAD_COMPOSITION_KINDS } from "./reload-composition-feats.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const SMOKE_ZONE_NAME = "Smoke Curtain";
@@ -28,8 +29,9 @@ export function shotFeatRequirements(feat, parsed) {
   // #2276: Paired Shots' "two weapons, each of which ..." is outside the closed set too; paired-shots.mjs checks it.
   // #2277: Ostentatious Reload's "wielding two one-handed firearms" parses to a `wielding` predicate nothing can evaluate; ostentatiousPair checks it.
   // #2284: Siegebreaker's and Blast Tackle's "wielding a firearm that has the kickback or scatter trait, or a two-handed crossbow" parses to a `wielding` predicate nothing can evaluate; siegebreakerWeapons checks it.
+  // #3164: Clear a Path's and Spinning Crush's "wielding a two-handed firearm or ... / a loaded firearm or loaded crossbow" parse to a `wielding` predicate nothing can evaluate; the reload-composition leaf checks them.
   // #2251: Trick Shot's "wielding a loaded crossbow or firearm" parses to a `wielding` predicate nothing can evaluate; trickShotWeapons checks it.
-  return SHOT_FEAT_KINDS.has(feat?.kind) || feat?.kind === "pairedShots" || feat?.kind === "ostentatiousReload" || feat?.kind === "trickShot" || feat?.kind === "siegebreaker" || feat?.kind === "blastTackle" ? [] : parsed;
+  return SHOT_FEAT_KINDS.has(feat?.kind) || feat?.kind === "pairedShots" || feat?.kind === "ostentatiousReload" || feat?.kind === "trickShot" || RELOAD_COMPOSITION_KINDS.has(feat?.kind) || feat?.kind === "siegebreaker" || feat?.kind === "blastTackle" ? [] : parsed;
 }
 
 /**

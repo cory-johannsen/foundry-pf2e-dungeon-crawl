@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { FEAT_ALLOWLIST } from "../scripts/feat-action-allowlist.mjs";
 import { FEAT_ACTION_OVERRIDES } from "../scripts/feat-action-overrides.mjs";
+import { GUNSLINGER_FEATS } from "../scripts/firearm-state.mjs";
 
 // #3148: the empty magusGunslinger allowlist is recorded as correct. Every audited feat has one review row (outcome, route, reason),
 // and a feat that later classifies "parses" must be on the allowlist while nothing else is.
@@ -9,8 +10,8 @@ const read = (f) => JSON.parse(readFileSync(new URL(`./fixtures/${f}`, import.me
 const AUDIT = read("magus-gunslinger-feat-audit.json");
 const REVIEW = read("magus-gunslinger-review.json");
 const ROUTES = ["reaction-or-initiative", "strike-sequence", "reload-composition", "strike-rider", "tracked-state", "magus-recharge-or-special", "choice-effect", "handled-elsewhere"];
-// The spec's group sizes (9+13+7+4+8+7+1; #3163 moved five of the 13 strike-sequence feats to handled) and Spellstrike, which the audit calls unsupported by shape but scripts/spellstrike.mjs handles.
-const GROUP_SIZES = { "reaction-or-initiative": 9, "strike-sequence": 8, "reload-composition": 7, "strike-rider": 4, "tracked-state": 8, "magus-recharge-or-special": 7, "choice-effect": 1, "handled-elsewhere": 1 };
+// The spec's group sizes (9+13+7+4+8+7+1; #3163 moved five of the 13 strike-sequence feats to handled; #3164 moved three of the seven reload-composition feats) and Spellstrike, which the audit calls unsupported by shape but scripts/spellstrike.mjs handles.
+const GROUP_SIZES = { "reaction-or-initiative": 9, "strike-sequence": 8, "reload-composition": 4, "strike-rider": 4, "tracked-state": 8, "magus-recharge-or-special": 7, "choice-effect": 1, "handled-elsewhere": 1 };
 
 /** Problem lines for a review against an audit (pure, so a synthetic audit can prove the ratchet). */
 export function reviewProblems(audit, review, allowlist) {
@@ -42,10 +43,10 @@ describe("Magus and Gunslinger review record (#3148)", () => {
   it("the shipped record has no problem lines", () => {
     expect(reviewProblems(AUDIT, REVIEW, FEAT_ALLOWLIST.magusGunslinger)).toEqual([]);
   });
-  it("covers all 88 audited feats, 43 handled and 45 not offered, none parsing", () => {
+  it("covers all 88 audited feats, 46 handled and 42 not offered, none parsing", () => {
     expect(REVIEW.entries).toHaveLength(88);
-    expect(REVIEW.entries.filter((r) => r.outcome === "handled")).toHaveLength(43);
-    expect(REVIEW.entries.filter((r) => r.outcome === "not offered")).toHaveLength(45);
+    expect(REVIEW.entries.filter((r) => r.outcome === "handled")).toHaveLength(46);
+    expect(REVIEW.entries.filter((r) => r.outcome === "not offered")).toHaveLength(42);
     expect(AUDIT.entries.filter((e) => e.outcome === "parses")).toHaveLength(0);
     expect([...FEAT_ALLOWLIST.magusGunslinger]).toEqual([]);
   });
@@ -97,6 +98,32 @@ describe("the 13 Strike-sequence feats (#3163)", () => {
     for (const slug of NEVER_OFFERED_SEQUENCE) {
       expect(row(slug)).toMatchObject({ outcome: "not offered", route: "strike-sequence" });
       expect(FEAT_ACTION_OVERRIDES.has(slug), slug).toBe(false);
+    }
+  });
+});
+
+// #3164: the seven reload-composition feats: three modelled as gunslinger kinds, four recorded as never offered, each with a reason.
+const MODELLED_RELOAD = { "clear-a-path": "clearAPath", "raconteurs-reload": "raconteursReload", "spinning-crush": "spinningCrush" };
+const NEVER_OFFERED_RELOAD = ["covered-reload", "thoughtful-reload", "quick-draw", "black-powder-boost"];
+describe("the seven reload-composition feats (#3164)", () => {
+  const row = (slug) => REVIEW.entries.find((r) => r.slug === slug);
+  it("each of the seven has an outcome and a reason", () => {
+    for (const slug of [...Object.keys(MODELLED_RELOAD), ...NEVER_OFFERED_RELOAD]) {
+      expect(row(slug), slug).toBeTruthy();
+      expect(["handled", "not offered"]).toContain(row(slug).outcome);
+      expect(row(slug).reason.trim().length, slug).toBeGreaterThan(20);
+    }
+  });
+  it("the three modelled feats are handled as gunslinger kinds, and the kind is shipped", () => {
+    for (const [slug, kind] of Object.entries(MODELLED_RELOAD)) {
+      expect(row(slug)).toMatchObject({ outcome: "handled", shape: `gunslinger:${kind}` });
+      expect(GUNSLINGER_FEATS.get(slug)?.kind, slug).toBe(kind);
+    }
+  });
+  it("the four never-offered feats stay on the reload-composition route and have no gunslinger entry", () => {
+    for (const slug of NEVER_OFFERED_RELOAD) {
+      expect(row(slug)).toMatchObject({ outcome: "not offered", route: "reload-composition" });
+      expect(GUNSLINGER_FEATS.has(slug), slug).toBe(false);
     }
   });
 });

@@ -125,6 +125,7 @@ import { blastTackleSummary, landSpeedFeet, siegebreakerSummary, siegebreakerWea
 import { trickShotDice, trickShotLevelOf, trickShotSummary, trickShotWeapons } from "./trick-shot.mjs"; // #2251
 import { easyDcForLevel } from "./skill-challenge-mechanics.mjs"; // #2251
 import { bothLoaded, ostentatiousOffer, ostentatiousSummary } from "./ostentatious-reload.mjs"; // #2277
+import { RELOAD_COMPOSITION_KINDS, reloadCompositionOffers } from "./reload-composition-feats.mjs"; // #3164
 import { alchemicalBombOf, twinShotPair, HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, ammoLoaded, blackPowderCount, findGunslingerFeat, firearmFunctional, handsOf, isLoadable, isRangedFirearm, loadedRounds, maxRangeFeet, misfireRulePinned, penetratingFirePairs, rangeIncrementFeet, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { isSpellstrikeCharged, recordOathInvoked, recordSpellstrikeCharge } from "./agent-feature-state.mjs";
 import { bestRecallSkill, recallDcOf } from "./npc-check-recall.mjs"; // #3266
@@ -1618,6 +1619,13 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
           ...make("ostentatiousReload", slug, first, null, { id: null }, ostentatiousSummary({ itemName: item.name, weaponNames: offer.weapons.map((w) => w.name), bothLoaded: bothLoaded(offer.weapons) })),
           targetId: null, secondWeaponId: second.id,
         });
+      } else if (RELOAD_COMPOSITION_KINDS.has(feat.kind)) {
+        // #3164: Clear a Path, Raconteur's Reload, Spinning Crush; the leaf names the (weapon, foe) offers and their summaries.
+        const offers = reloadCompositionOffers(feat.kind, { actor, itemName: item.name, foes, ctx });
+        for (const { weapon, foe, summary } of offers) {
+          const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
+          entries.push(make(feat.kind, slug, weapon, null, foe ?? { id: null }, summary));
+        }
       } else if (feat.kind === "headshot") {
         // #1879: a firearm or crossbow Strike at a target this Gunslinger damaged with the same weapon in the last
         // minute, that is not headless and is not in its 1-day immunity; the save needs a class DC to roll against.

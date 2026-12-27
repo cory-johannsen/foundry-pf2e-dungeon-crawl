@@ -14,7 +14,7 @@
    "name": "Black Powder Boost",
    "outcome": "not offered",
    "route": "reload-composition",
-   "reason": "an Interact or reload combined with another action"
+   "reason": "Jumps farther by firing a firearm; the module has no jump-distance model, so the Leap cannot be sized"
   },
   {
    "slug": "blast-lock",
@@ -93,9 +93,10 @@
   {
    "slug": "clear-a-path",
    "name": "Clear a Path",
-   "outcome": "not offered",
-   "route": "reload-composition",
-   "reason": "an Interact or reload combined with another action"
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:clearAPath",
+   "reason": "handled by gunslinger:clearAPath"
   },
   {
    "slug": "cover-fire",
@@ -110,7 +111,7 @@
    "name": "Covered Reload",
    "outcome": "not offered",
    "route": "reload-composition",
-   "reason": "an Interact or reload combined with another action"
+   "reason": "Hide or Take Cover, then reload: the module has no Hide executor and none for Take Cover, so the first half cannot run; recorded as never offered"
   },
   {
    "slug": "dance-of-thunder",
@@ -352,14 +353,15 @@
    "name": "Quick Draw",
    "outcome": "not offered",
    "route": "reload-composition",
-   "reason": "an Interact or reload combined with another action"
+   "reason": "Draws a weapon and Strikes in one action; the module keeps no NPC weapon-draw state, and the feat is shared with the Ranger and Rogue"
   },
   {
    "slug": "raconteurs-reload",
    "name": "Raconteur's Reload",
-   "outcome": "not offered",
-   "route": "reload-composition",
-   "reason": "an Interact or reload combined with another action"
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:raconteursReload",
+   "reason": "handled by gunslinger:raconteursReload"
   },
   {
    "slug": "rapid-recharge",
@@ -507,9 +509,10 @@
   {
    "slug": "spinning-crush",
    "name": "Spinning Crush",
-   "outcome": "not offered",
-   "route": "reload-composition",
-   "reason": "an Interact or reload combined with another action"
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:spinningCrush",
+   "reason": "handled by gunslinger:spinningCrush"
   },
   {
    "slug": "split-spellstrike",
@@ -567,7 +570,7 @@
    "name": "Thoughtful Reload",
    "outcome": "not offered",
    "route": "reload-composition",
-   "reason": "an Interact or reload combined with another action"
+   "reason": "Recall Knowledge has no result the module can use, so only the plain reload remains, and the Reload action already offers that"
   },
   {
    "slug": "touch-and-go",

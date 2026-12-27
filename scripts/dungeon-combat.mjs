@@ -624,6 +624,7 @@ import { executeBlastTackle, executeSiegebreaker } from "./siegebreaker.mjs"; //
 import { executeCalledShot } from "./called-shot.mjs"; // #2281
 import { executeTrickShot, trickShotObjectsOf } from "./trick-shot.mjs"; // #2251
 import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
+import { RELOAD_COMPOSITION_KINDS, executeReloadCompositionFeat } from "./reload-composition-feats.mjs"; // #3164
 import { battleFormOfferFor, executeBattleFormSpell } from "./battle-form-spells.mjs"; // #3958
 import { loadSmokeTable } from "./smoke-cone.mjs"; // #2418
 import { recordSmoke, runSmokeBlast, runSmokeTurnEnd } from "./smoke-cone-execute.mjs"; // #2418
@@ -939,6 +940,7 @@ import {
   isAirborne,
   fireStrikeDescriptor,
   circumstanceModifier,
+  itemModifier, // #3164
   statusModifier,
   strikeTone,
   SAVE_OUTCOME_TEXT,
@@ -7524,6 +7526,7 @@ async function buildPendingAgentTurn(combat, timer) {
       featureCtx: featureContextFor(combat, combatant, turnState),
       gridDistanceFt,
       demoralizeImmune: (o) => immuneToDemoralize(o.actor) || (globalThis.game?.time?.worldTime ?? 0) < getDemoralizeImmunityUntil(combat, combatant.id, o.id),
+      adjacentAllies: (rawAllies ?? []).filter((a) => a?.token && combatant.token && tokensAdjacent(combatant, a, gridSize)).length, // #3164: Spinning Crush hits allies too
       coverFireSpent: coverFireSpent(combatant.actor, combat.round), // #1878: once per round
       coverInputFor: (o) => coverInputFor(combat, combatant, o), // #2283: Penetrating Fire reads the cover between the shooter and a foe
       trickShotObjects: (rangeFeet) => trickShotObjectsOf(combat, combatant, rangeFeet, TRICK_SHOT_CORE), // #2251: barrels and `explosive` Regions in sight and range
@@ -9038,7 +9041,7 @@ export async function applyCarryRider(combat, combatant, item, entry) {
  * `victims` empty -> no roll. Returns `{ results: [{ targetId, outcome,
  * text }], lines }`; a failed roll yields a hand-resolution line.
  */
-async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, dc, flavor, lead = "Damage", rollOptions = null }) {
+async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, dc, flavor, lead = "Damage", rollOptions = null, area = null }) {
   const results = [];
   const lines = [];
   if (!victims.length) return { results, lines };
@@ -9074,7 +9077,7 @@ async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, d
           lines.push(`${victim.name}: no ${save} save -- resolve by hand`);
           continue;
         }
-        const outcome = await rollSaveWithReactions(combat, mover, victim, save, dc);
+        const outcome = await rollSaveWithReactions(combat, mover, victim, save, dc, area ? { area } : {}); // #3164: Spinning Crush's save carries area-effect
         if (!outcome) {
           lines.push(`${victim.name}: no save result -- resolve by hand`);
           continue;
@@ -14380,6 +14383,21 @@ const HOARD_DIVE_CORE = Object.freeze({ rollSaveWithReactions, pushTokenStraight
 /** #2277: the core collaborators ostentatious-reload.mjs gets (it never imports this file, #2388). */
 const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
 
+/** #3164: the core collaborators reload-composition-feats.mjs gets (it never imports this file, #2388): the Shove and Demoralize run through the module's own maneuver check and outcome. */
+const RELOAD_COMPOSITION_CORE = Object.freeze({
+  reloadOneInteract, spendFirearmRound, resolveOpponentForTurn, hasLineOfSight, chebyshevSquares, pf2eDistanceFeet, getAgentTurnState,
+  mapModifier: computeManeuverMapModifier, itemModifier, rollSharedDamageAndSaves, classDcOf, pushTokenAway,
+  shove: async (combat, combatant, target, modifiers) => {
+    const outcome = await withDialogsSuppressed(() => runManeuverCheck("shove", combatant, target, { modifiers }));
+    return outcome ? { outcome, text: await applyManeuverOutcome("shove", combat, combatant, target, outcome) } : null;
+  },
+  demoralize: async (combat, combatant, target) => {
+    if (immuneToDemoralize(target.actor) || (game.time?.worldTime ?? 0) < getDemoralizeImmunityUntil(combat, combatant.id, target.id)) return "immune";
+    const outcome = await withDialogsSuppressed(() => runManeuverCheck("demoralize", combatant, target, {}));
+    return outcome ? { outcome, text: await applyManeuverOutcome("demoralize", combat, combatant, target, outcome, MANEUVER_DEFS.demoralize?.skill) } : null;
+  },
+});
+
 /** #3958: the core collaborators battle-form-spells.mjs gets (it never imports this file, #2388); the globals are read at call time. */
 const BATTLE_FORM_SPELL_CORE = Object.freeze({ castSpellEntry, fromUuid: (uuid) => fromUuid(uuid), user: () => game.user });
 
@@ -15182,6 +15200,7 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
   if (!now) return noop;
   const kind = now.feat.kind;
   if (kind === "ostentatiousReload") return executeOstentatiousReload(combat, combatant, candidate, now, OSTENTATIOUS_RELOAD_CORE); // #2277: no target
+  if (RELOAD_COMPOSITION_KINDS.has(kind)) return executeReloadCompositionFeat(combat, combatant, candidate, now, RELOAD_COMPOSITION_CORE); // #3164: Clear a Path, Raconteur's Reload, Spinning Crush
   if (kind === "trickShot") return executeTrickShot(combat, combatant, candidate, now, TRICK_SHOT_CORE); // #2251: the Strike is at an object, no target
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
