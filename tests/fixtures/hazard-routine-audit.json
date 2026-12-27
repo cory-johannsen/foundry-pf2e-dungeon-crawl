@@ -103,6 +103,13 @@
    "outsideHazardsPack": "revenge-of-the-runelords-bestiary",
    "decision": "entered",
    "reason": "capability I (#3452): self-repair, deactivate and reset (the heal step, hazard-reset.mjs) with the Chromatic Eruption (a 20-foot emanation, a 1d4-rolled type, requires less than maximum Hit Points) and the takesDamage reactions Lockdown Protocol and Energy Immunity; it is outside the hazards pack (Revenge of the Runelords bestiary), so the module never spawns it and a GM-placed one joins the combat (#3061)"
+  },
+  {
+   "name": "Blood Drain",
+   "descriptionHash": "1ed711f7edbd7a",
+   "outsideHazardsPack": "shades-of-blood-bestiary",
+   "decision": "entered",
+   "reason": "#2749: a Fortitude DC 26 basic save by every living creature in the hazard's room (hazardArea, with the new living filter that leaves out a construct, an undead and a spirit): 2d6+8 void by degree, drained +1 on a failure or critical failure. The Drain Blood reaction (entersRoom, areaSave) has its own row in hazard-reactions.json; the 1-minute deactivation and 1-hour reset stay with the GM."
   }
  ]
 }

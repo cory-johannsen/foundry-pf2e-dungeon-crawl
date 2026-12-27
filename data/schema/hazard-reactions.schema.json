@@ -31,7 +31,8 @@
           "required": ["kind"],
           "additionalProperties": false,
           "properties": {
-            "kind": { "enum": ["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave", "forcedActions", "lockdown", "energyImmunity"] },
+            "kind": { "enum": ["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave", "forcedActions", "lockdown", "energyImmunity", "areaSave"] },
+            "save": { "type": "object" },
             "degrees": {
               "type": "object",
               "required": ["criticalSuccess", "success", "failure", "criticalFailure"],

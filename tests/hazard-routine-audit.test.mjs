@@ -48,7 +48,7 @@ describe("hazard routine audit after #3251", () => {
     expect(pack).toHaveLength(16);
     expect(pack.filter((a) => a.decision === "entered").map((a) => a.name).sort()).toEqual(["Confounding Betrayal", "Dance Of Death", "Drowning Pit", "Flensing Blades", "Gravehall Trap", "Lava Flume Tube", "Malevolent Mannequins", "Poisoned Dart Gallery", "Quicksand", "Spinning Blade Pillar", "Telekinetic Swarm Trap", "Wheel Of Misery"]);
     // #3452: the one hazard outside the pack (Revenge of the Runelords bestiary): entered, named and with its pack recorded
-    expect(audit.filter((a) => a.outsideHazardsPack)).toEqual([expect.objectContaining({ name: "Aethusa's Prison", decision: "entered", outsideHazardsPack: "revenge-of-the-runelords-bestiary" })]);
+    expect(audit.filter((a) => a.outsideHazardsPack)).toEqual([expect.objectContaining({ name: "Aethusa's Prison", decision: "entered", outsideHazardsPack: "revenge-of-the-runelords-bestiary" }), expect.objectContaining({ name: "Blood Drain", decision: "entered", outsideHazardsPack: "shades-of-blood-bestiary" })]); // #2749
     expect(audit.filter((a) => a.decision === "gmCard")).toHaveLength(4);
     for (const a of audit.filter((x) => x.decision === "gmCard")) expect(a.reason.length, a.name).toBeGreaterThan(20);
   });
