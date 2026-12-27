@@ -2955,6 +2955,9 @@ export function computeManeuverMapModifier(actor, slug, mapIncrement) {
   });
 }
 
+/** #3339: executors for self-effect offers with no actor item behind them (Take Cover, a basic action), keyed by the offer's `itemId`; take-cover.mjs registers its own (this module cannot import it: its level read goes through combat-leaves-3). */
+export const SELF_EFFECT_EXECUTORS = new Map();
+
 /** #910: applies a self-effect action (stance/Rage) the way the installed
  * PF2e system's own chat-card button does (ChatLogPF2e#onClickApplyEffect,
  * a UI handler with no public API): the linked effect's source merged
@@ -2965,6 +2968,8 @@ export function computeManeuverMapModifier(actor, slug, mapIncrement) {
  * frequency spent (mirroring createUseActionMessage), so a failed creation
  * leaves no side effects. Returns `{ performed, attacks }`. */
 export async function executeSelfEffectFeat(combatant, candidate) {
+  const extension = SELF_EFFECT_EXECUTORS.get(candidate?.itemId); // #3339
+  if (extension) return extension(combatant, candidate);
   const actor = combatant.actor;
   const item = findFeatItem(actor, candidate.itemId);
   const uuid = item?.system?.selfEffect?.uuid;
