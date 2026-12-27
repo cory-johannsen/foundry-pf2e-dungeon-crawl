@@ -67,8 +67,10 @@ describe("createRoomTerrain", () => {
       const a = { ...args({ roomId: `m${i}`, faces: ["north", "south", "east", "west"] }), registeredTypes: ok };
       await createRoomTerrain(s, a);
       if (!s.createEmbeddedDocuments.mock.calls.length) continue;
-      expect(s.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
-      const regions = s.createEmbeddedDocuments.mock.calls[0][1];
+      // #3955: a chasm adds its outline walls as a second, Wall-typed call; the Regions are still ONE call
+      const regionCalls = s.createEmbeddedDocuments.mock.calls.filter((c) => c[0] === "Region");
+      expect(regionCalls).toHaveLength(1);
+      const regions = regionCalls[0][1];
       if (regions.length >= 2) multi++;
       for (const r of regions.filter((x) => ["chasm", "stone"].includes(x.behaviors[0].system.kind))) {
         for (const sh of r.shapes) {

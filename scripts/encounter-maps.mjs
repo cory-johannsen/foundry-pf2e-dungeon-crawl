@@ -200,6 +200,61 @@ export function buildZoneWallData(map, { gridSize = 64, moduleId = "pf2e-dungeon
   return out;
 }
 
+/**
+ * #3955: Wall creation data (pixels) for one generated chasm zone: one wall per MERGED outline edge. The outline is the
+ * boundary of the zone's cell set (a cell edge with no zone cell on the other side, so a hole in the zone gets its own
+ * outline too); collinear runs are joined into one wall, so a rectangular chasm is four walls. Movement stops (NORMAL);
+ * sight, light and sound pass (NONE: a chasm is an open drop, unlike buildZoneWallData's solid-art walls); no door.
+ * `zone.cells` are `[gx, gy]` pairs (planner output) or `{ gx, gy }`. Enums are Foundry 14's CONST.EDGE_SENSE_TYPES /
+ * WALL_MOVEMENT_TYPES / WALL_DOOR_TYPES / WALL_DOOR_STATES, read at call time (this module stays Foundry-free, so a missing
+ * CONST falls back to their values 20 / 0 / 0 / 0). Pure; `[]` for a zone with no cells. Each wall carries
+ * `{ roomId, zoneIndex }` in the module's `generatedTerrainWall` flag so a re-run can find and replace them.
+ */
+export function buildChasmWallData(zone, { gridSize = 100, moduleId = "pf2e-dungeon-crawl", roomId = null, zoneIndex = 0 } = {}) {
+  const cells = (Array.isArray(zone?.cells) ? zone.cells : []).map((c) => (Array.isArray(c) ? c : [c.gx, c.gy]));
+  if (!cells.length) return [];
+  const set = new Set(cells.map(([x, y]) => `${x},${y}`));
+  const has = (x, y) => set.has(`${x},${y}`);
+  const C = globalThis.CONST;
+  const move = C?.WALL_MOVEMENT_TYPES?.NORMAL ?? 20;
+  const none = C?.EDGE_SENSE_TYPES?.NONE ?? 0;
+  const door = C?.WALL_DOOR_TYPES?.NONE ?? 0;
+  const ds = C?.WALL_DOOR_STATES?.CLOSED ?? 0;
+  // unit boundary edges grouped by their line: horizontal "y" -> [x starts], vertical "x" -> [y starts]
+  const horizontal = new Map();
+  const vertical = new Map();
+  const add = (map, line, at) => (map.get(line) ?? map.set(line, []).get(line)).push(at);
+  for (const [x, y] of cells) {
+    if (!has(x, y - 1)) add(horizontal, y, x);
+    if (!has(x, y + 1)) add(horizontal, y + 1, x);
+    if (!has(x - 1, y)) add(vertical, x, y);
+    if (!has(x + 1, y)) add(vertical, x + 1, y);
+  }
+  const out = [];
+  const runs = (map, emit) => {
+    for (const [line, starts] of [...map].sort((a, b) => a[0] - b[0])) {
+      starts.sort((a, b) => a - b);
+      let from = starts[0];
+      let prev = starts[0];
+      for (const at of starts.slice(1)) {
+        if (at === prev + 1) { prev = at; continue; }
+        emit(line, from, prev + 1);
+        from = at;
+        prev = at;
+      }
+      emit(line, from, prev + 1);
+    }
+  };
+  const wall = (x1, y1, x2, y2) => ({
+    c: [x1 * gridSize, y1 * gridSize, x2 * gridSize, y2 * gridSize],
+    move, sight: none, light: none, sound: none, door, ds,
+    flags: { [moduleId]: { generatedTerrainWall: { roomId, zoneIndex } } },
+  });
+  runs(horizontal, (y, x1, x2) => out.push(wall(x1, y, x2, y)));
+  runs(vertical, (x, y1, y2) => out.push(wall(x, y1, x, y2)));
+  return out;
+}
+
 export function mapsForEnvironment(catalogue, env) {
   return (Array.isArray(catalogue) ? catalogue : []).filter((m) => m.environments.includes(env));
 }
