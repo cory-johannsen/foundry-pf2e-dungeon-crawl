@@ -15,8 +15,8 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 const SPELLS = Object.freeze(["calm"]);
-/** The compendium uuid each table spell is read from: the one the item's own text links (`@UUID[Compendium.pf2e.spells-srd.Item.Calm]`). */
-export const INITIATIVE_SPELL_UUIDS = Object.freeze({ calm: "Compendium.pf2e.spells-srd.Item.Calm" });
+/** The compendium uuid each table spell is read from, BY ID (#2268; the item's own text links it by name, which only the slug-index fallback resolves). */
+export const INITIATIVE_SPELL_UUIDS = Object.freeze({ calm: "Compendium.pf2e.spells-srd.Item.b515AZlB0sridKSq" });
 /** Items worth a table lookup: only a creature carrying one pays for the table load. */
 export const INITIATIVE_SPELL_NAME = /^Diplomatic Solution\b/i;
 const RANK_RULES = Object.freeze(["halfLevelUp"]);

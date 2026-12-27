@@ -205,7 +205,8 @@ describe('loadSpellOutcomeSupport (#1105, run at ready)', () => {
   it('loads the reviewed table, wires the grammar and warms Charm and Sleep so Draxie Dust is offered', async () => {
     const table = JSON.parse(readFileSync(new URL('../data/npc-spell-equivalents.json', import.meta.url), 'utf8'));
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => table }));
-    globalThis.fromUuid = vi.fn(async (uuid) => spellFixture[uuid.split('.').pop().toLowerCase()] ?? null);
+    // #2268: the module asks by ID (a compendium uuid resolves by document _id only, #2088), so the stand-in resolves by the fixture's own _id, not by name
+    globalThis.fromUuid = vi.fn(async (uuid) => Object.values(spellFixture).find((sp) => uuid.endsWith(`.${sp._id}`)) ?? null);
     globalThis.game = { packs: new Map() };
     expect(parseSaveAbility(draxie())).toBeNull();
     await loadSpellOutcomeSupport({ parse });

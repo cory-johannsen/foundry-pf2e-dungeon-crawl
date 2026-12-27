@@ -17,6 +17,7 @@
 import { hashText } from "./text-hash.mjs";
 import { conditionItemUuid } from "./condition-uuid.mjs";
 import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
+import { SPELL_UUID_RE, loadSpellUuidMap } from "./spell-uuid.mjs"; // #2268
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const SPELL_PACK = "pf2e.spells-srd";
@@ -137,6 +138,7 @@ export function validateSpellEquivalentEntry(entry) {
   const problems = [];
   if (!SLUG_RE.test(String(entry.slug))) problems.push(`${where}: slug must be kebab-case`);
   if (!isStr(entry.name)) problems.push(`${where}: name required`);
+  if (!SPELL_UUID_RE.test(String(entry.spellUuid))) problems.push(`${where}: spellUuid must be a Compendium.pf2e.spells-srd spell link by id`); // #2268
   if (!isStr(entry.book)) problems.push(`${where}: book required`);
   if (!HASH_RE.test(String(entry.textHash))) problems.push(`${where}: textHash must be 14 hex digits`);
   if (!isStr(entry.reviewedText)) problems.push(`${where}: reviewedText required`);
@@ -436,7 +438,9 @@ export async function loadSpellOutcomeSupport({ parse = null, getDocument = null
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const equivalents = loadSpellEquivalents(await res.json());
     configureSpellOutcome({ equivalents });
-    await warmSpellOutcomes(equivalents.map((e) => ({ slug: e.slug, spellUuid: `Compendium.pf2e.spells-srd.Item.${e.name}` })));
+    const spellPack = globalThis.game?.packs?.get?.(SPELL_PACK);
+    await loadSpellUuidMap({ getIndex: typeof spellPack?.getIndex === "function" ? (o) => spellPack.getIndex(o) : undefined }); // #2268: name -> id for the random table's links
+    await warmSpellOutcomes(equivalents.map((e) => ({ slug: e.slug, spellUuid: e.spellUuid })));
   } catch (err) {
     console.warn(`${MODULE_ID} | #1105: spell-outcome support unavailable:`, err?.message ?? err);
   }
