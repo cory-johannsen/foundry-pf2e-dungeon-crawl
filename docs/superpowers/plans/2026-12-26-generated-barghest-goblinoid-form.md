@@ -78,3 +78,10 @@
 - Found beyond the spec: no `scripts/` code reads the flag (only the data row does), so the existing offer test covers the read side; the match must use name plus hash through `matchProseEntry`, not the name.
 - Left to code reads at implementation: Task 1's seed source and whether #2012's hook already exists.
 - Types: `pickGoblinoid`, `setGeneratedFormFlags` are named the same in every task.
+
+## Corrections found in Task 1
+
+- **No seeded random source reaches placement.** `generateEncounter`/`generateForces` seed with `freshSeed()` (`Date.now` plus `Math.random`), and a dungeon's own `seed` is not forwarded to `generateEncounter`; so "a seeded dungeon regenerates the same barghests" cannot hold at any layer. The pick is a pure hash `pickGoblinoid(seed, key)` (it consumes no RNG stream), `seed` = the encounter id in `extraFlags` (fallback `dungeonSlot`), `key` = creature name plus its ordinal among same-named placed rows (token ids are random and unused).
+- **Signature:** `setGeneratedFormFlags(scene, placed, deps)` (takes the scene like `pairGuardians`, to read tokens back), not `(placed, deps)`.
+- **#2012 hook exists:** the call sits beside `pairGuardians` in `spawnEncounterTokens`; `pairGuardians` only pairs Bond guardians and does not cover barghests.
+- **One reviewed row** (`change-shape|greater-barghest`) matches both the Barghest and the Greater Barghest by hash; the Monster Core barghest shares the item name but not the hash.
