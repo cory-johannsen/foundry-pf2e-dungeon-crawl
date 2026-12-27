@@ -439,6 +439,7 @@ const SCANNED = [
   "scripts/combat-strike-reactions.mjs", // #2728 PR 6: walkWithMoveReactions moved here
   "scripts/combat-death-and-movement.mjs", // #2728 PR 7: two of the three stride-end sites moved here
   "scripts/combat-strike-executors.mjs", // #2728 PR 8: two of the three ally-protection sites moved here
+  "scripts/combat-npc-abilities.mjs", // #2728 PR 9: the Nightwave stride-end site moved here
   "scripts/check-roll-install.mjs",
   "scripts/spell-intercept.mjs",
   ...readdirSync("scripts").filter((f) => /^reaction-intercept.*\.mjs$/.test(f)).map((f) => `scripts/${f}`),
@@ -449,7 +450,7 @@ const EXPECTED_SITES = [
   "scripts/combat-strike-reactions.mjs :: walkWithMoveReactions", // #2728 PR 6: moved from dungeon-combat.mjs
   "scripts/combat-death-and-movement.mjs :: <stride-end>", // #2728 PR 7: moved from dungeon-combat.mjs
   "scripts/combat-death-and-movement.mjs :: <stride-end>", // #2728 PR 7: moved from dungeon-combat.mjs
-  "scripts/dungeon-combat.mjs :: <stride-end>", // #1880: Nightwave Springing Reload's Leap (AI-origin, awaited)
+  "scripts/combat-npc-abilities.mjs :: <stride-end>", // #1880: Nightwave Springing Reload's Leap (AI-origin, awaited); #2728 PR 9 moved it here from dungeon-combat.mjs
   "scripts/combat-strike-executors.mjs :: <ally-protection>", // #2728 PR 8: moved from dungeon-combat.mjs
   "scripts/combat-strike-executors.mjs :: <ally-protection>", // #2728 PR 8: moved from dungeon-combat.mjs
   "scripts/combat-spell-executors.mjs :: <ally-protection>", // #1718: executeTwoUnarmedStrikes' combined damage (AI-origin, awaited); one of the three sites, rollAndApplyStrikeAtVariantMarked's, moved here in #2728 PR 5
@@ -485,7 +486,7 @@ describe("allowPlayers ratchet (#1386)", () => {
     expect(siteList()).toEqual(EXPECTED_SITES);
   });
   it("no synchronous hook module mentions allowPlayers at all", () => {
-    for (const f of SCANNED.filter((f) => f !== "scripts/dungeon-combat.mjs" && f !== "scripts/combat-leaves-4.mjs" && f !== "scripts/combat-base-reactions.mjs" && f !== "scripts/combat-spell-executors.mjs" && f !== "scripts/combat-strike-reactions.mjs" && f !== "scripts/combat-death-and-movement.mjs" && f !== "scripts/combat-strike-executors.mjs")) {
+    for (const f of SCANNED.filter((f) => f !== "scripts/dungeon-combat.mjs" && f !== "scripts/combat-leaves-4.mjs" && f !== "scripts/combat-base-reactions.mjs" && f !== "scripts/combat-spell-executors.mjs" && f !== "scripts/combat-strike-reactions.mjs" && f !== "scripts/combat-death-and-movement.mjs" && f !== "scripts/combat-strike-executors.mjs" && f !== "scripts/combat-npc-abilities.mjs")) {
       expect(readFileSync(f, "utf8")).not.toMatch(/allowPlayers/);
     }
   });

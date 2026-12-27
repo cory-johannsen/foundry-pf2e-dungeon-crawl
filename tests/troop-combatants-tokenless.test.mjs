@@ -179,7 +179,7 @@ describe("source pins (tokenId audit)", () => {
     "combat-primitives.mjs": [/combatantForTokenId\(game\.combat, tokenId\)/],
     "combat-leaves-4.mjs": [/tokenIds\.push\(\.\.\.combatantTokenIds\(combatant\)\)/, /const swallower = combatantForTokenId\(combat, tokenId\)/, /message\.speaker\?\.token \?\? combatantTokenId\(/],
     "prose-zones.mjs": [/for \(const id of combatantTokenIds\(combatant\)\)/],
-    "dungeon-combat.mjs": [/combatantTokenIds\(x\)\.includes\(card\.tokenId\)/],
+    "combat-npc-abilities.mjs": [/combatantTokenIds\(x\)\.includes\(card\.tokenId\)/], // #2728 PR 9: moved here from dungeon-combat.mjs (executeNpcAbilityCandidate)
     "combat-base-reactions.mjs": [/otherNpcCombatants\.flatMap\(\(c\) => combatantTokenIds\(c\)\)/, /emptyDefeatedTokenIds\.push\(\.\.\.combatantTokenIds\(combatant\)\)/], // #2728 PR 3: resolveCombatInner moved here
   };
   for (const [file, pins] of Object.entries(LOOKUPS)) {

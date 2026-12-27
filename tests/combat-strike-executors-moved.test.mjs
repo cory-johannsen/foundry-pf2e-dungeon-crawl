@@ -33,15 +33,12 @@ const EXPORTED = [
   "castBreathWeaponAndApplyDamage", "applyDevastatingEmanation",
 ];
 /** The moved names the core still uses: imported back into it. */
+// #2728 PR 9: names that only the PR 9 code used are no longer imported back into the core (the new module imports them from here): maybeRunDeathReactionAfterSystemDefeat, THREE_RANGED_CORE, rollAndApplyStrikeMarked, rollAndApplyDamage, applyAllHitRider, applyBasicSaveDamagePlusCriticalDeath, applySpellshapeEffects, castTierScalingAreaSpellAndApplySavesMarked, castAutoHitAreaSpellAndApplyDamageMarked, killCombatant, executeTwoUnarmedStrikes, executeSequenceFeat, PENETRATING_FIRE_CORE, PAIRED_SHOTS_CORE, applySelfEffects.
 const IMPORT_BACK = [
-  "maybeRunDeathReactionAfterSystemDefeat", "applyManualStrikeDamage", "WORD_OF_ADVICE_CORE", "AREA_DEGREE_CORE",
-  "BASIC_BURST_CORE", "THREE_RANGED_CORE", "rollAndApplyStrikeMarked", "RECHARGE_FEAT_CORE", "rollAndApplyDamage",
+  "applyManualStrikeDamage", "WORD_OF_ADVICE_CORE", "AREA_DEGREE_CORE", "BASIC_BURST_CORE", "RECHARGE_FEAT_CORE",
   "executeNpcTrample", "executeStrideStrikes", "moveSaveDeps", "executeNpcMoveStrike", "castBreathWeaponAndApplyDamage",
-  "applyAllHitRider", "applyBasicSaveDamagePlusCriticalDeath", "strikeSaveCore", "executeEquipmentStrike",
-  "executeSingleRollMultiAC", "executeRend", "executeStrikeWithAreaSave", "applySpellshapeEffects",
-  "castTierScalingAreaSpellAndApplySavesMarked", "castAutoHitAreaSpellAndApplyDamageMarked", "killCombatant", "SMOKE_CORE",
-  "applyNpcCheckHeal", "executeTwoUnarmedStrikes", "executeSequenceFeat", "applyDevastatingEmanation", "PENETRATING_FIRE_CORE",
-  "PAIRED_SHOTS_CORE", "applySelfEffects",
+  "strikeSaveCore", "executeEquipmentStrike", "executeSingleRollMultiAC", "executeRend", "executeStrikeWithAreaSave",
+  "SMOKE_CORE", "applyNpcCheckHeal", "applyDevastatingEmanation",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): spellshapeDeps (with setSpellshapeDeps and applySpellshapeEffects, its only readers/writers). */
 const LETS = ["spellshapeDeps"];
