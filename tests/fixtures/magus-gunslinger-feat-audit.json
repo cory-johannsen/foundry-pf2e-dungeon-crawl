@@ -2,9 +2,9 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 43,
-  "partial": 17,
-  "unsupported": 28
+  "override": 46,
+  "partial": 15,
+  "unsupported": 27
  },
  "entries": [
   {
@@ -44,6 +44,23 @@
    "outcome": "override",
    "reason": null,
    "shape": "spellstrike:cascadingRay"
+  },
+  {
+   "name": "Clear a Path",
+   "slug": "clear-a-path",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a two-handed firearm or two-handed crossbow.</p><hr /><p>You push outward with your weapon to clear some space before quickly reloading a fresh round. You make an Athletics check to @UUID[Compendium.pf2e.actionspf2e.Item]{Shove} an opponent within your reach using your weapon, then Interact to reload. For this Shove, you don't need a free hand, and you add the weapon's item bonus on attack rolls (if any) to the Athletics check. If your last action or activity this round included a ranged Strike with the weapon, use the same multiple attack penalty as the last Strike you attempted with the weapon for the Shove; the Shove still counts toward your multiple attack penalty on further attacks.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "gunslinger:clearAPath"
   },
   {
    "name": "Cover Fire",
@@ -170,6 +187,23 @@
    "outcome": "override",
    "reason": null,
    "shape": "gunslinger:pistolTwirl"
+  },
+  {
+   "name": "Raconteur's Reload",
+   "slug": "raconteurs-reload",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your rapid or forceful words draw the enemy's attention away from your hands long enough to chamber another bullet. Interact to reload and then attempt a Deception check to [[/act create-a-diversion variant=distracting-words]]{Create a Diversion} or an Intimidation check to [[/act demoralize]].</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "gunslinger:raconteursReload"
   },
   {
    "name": "Reloading Strike",
@@ -747,6 +781,23 @@
    "shape": "spellstrike:spellSwipe"
   },
   {
+   "name": "Spinning Crush",
+   "slug": "spinning-crush",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm or loaded crossbow.</p><hr /><p>You go into a vicious spin, smashing your weapon into those nearby and increasing your momentum by firing. All creatures adjacent to you take @Damage[(4d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{4d6 bludgeoning damage plus your Strength modifier}; this increases to @Damage[(6d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{6d6} if your firearm has a striking rune, @Damage[(8d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{8d6} if it has a greater striking rune, and @Damage[(10d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{10d6} if it has a major striking rune. This ability does not apply other effects that increase damage with your firearm Strikes such as weapon specialization. Creatures affected by this attack must attempt a @Check[reflex|against:gunslinger|basic|options:area-effect,forced-movement] save. A creature that fails its save is also pushed 10 feet directly away from you.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "gunslinger:spinningCrush"
+  },
+  {
    "name": "Whirlwind Spell",
    "slug": "whirlwind-spell",
    "pack": "pf2e.feats-srd",
@@ -844,22 +895,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm and you or an adjacent ally are taking persistent bleed damage.</p>\n<hr />\n<p>You use the smoking barrel of your firearm to sear shut a bleeding wound. Make a Strike with your firearm. You then press the heated barrel to the wounds of you or an ally within reach that is taking persistent bleed damage, giving an immediate flat check to end the bleed with the lower DC for particularly effective assistance.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Clear a Path",
-   "slug": "clear-a-path",
-   "pack": "pf2e.actionspf2e",
-   "type": "action",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a two-handed firearm or two-handed crossbow.</p><hr /><p>You push outward with your weapon to clear some space before quickly reloading a fresh round. You make an Athletics check to @UUID[Compendium.pf2e.actionspf2e.Item]{Shove} an opponent within your reach using your weapon, then Interact to reload. For this Shove, you don't need a free hand, and you add the weapon's item bonus on attack rolls (if any) to the Athletics check. If your last action or activity this round included a ranged Strike with the weapon, use the same multiple attack penalty as the last Strike you attempted with the weapon for the Shove; the Shove still counts toward your multiple attack penalty on further attacks.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -1032,22 +1067,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> Your @UUID[Compendium.pf2e.actionspf2e.Item]{Spellstrike} is charged, and you're wielding a one-handed weapon in the sword group.</p><hr /><p>Honed through 10,000 battles, your sword's mere light can shatter ambitions and break armies. Make a melee Spellstrike with a sword, with a spell that isn't a cantrip or focus spell. Countless copies of your sword, made of light, fall around you, dealing damage equal to double the spell's rank to each creature within a @Template[type:emanation|distance:10] of the target, excluding you and the target of the Spellstrike. The damage is of the same type dealt by your sword Strike and is treated as cold iron and silver.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Spinning Crush",
-   "slug": "spinning-crush",
-   "pack": "pf2e.actionspf2e",
-   "type": "action",
-   "actionType": "action",
-   "actions": 3,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm or loaded crossbow.</p><hr /><p>You go into a vicious spin, smashing your weapon into those nearby and increasing your momentum by firing. All creatures adjacent to you take @Damage[(4d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{4d6 bludgeoning damage plus your Strength modifier}; this increases to @Damage[(6d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{6d6} if your firearm has a striking rune, @Damage[(8d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{8d6} if it has a greater striking rune, and @Damage[(10d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{10d6} if it has a major striking rune. This ability does not apply other effects that increase damage with your firearm Strikes such as weapon specialization. Creatures affected by this attack must attempt a @Check[reflex|against:gunslinger|basic|options:area-effect,forced-movement] save. A creature that fails its save is also pushed 10 feet directly away from you.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -1342,22 +1361,6 @@
    "description": "<p>You draw your weapon and attack with the same motion. You Interact to draw a weapon, then Strike with that weapon.</p>",
    "outcome": "unsupported",
    "reason": "no plain 'Make a Strike.' sentence"
-  },
-  {
-   "name": "Raconteur's Reload",
-   "slug": "raconteurs-reload",
-   "pack": "pf2e.actionspf2e",
-   "type": "action",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p>Your rapid or forceful words draw the enemy's attention away from your hands long enough to chamber another bullet. Interact to reload and then attempt a Deception check to [[/act create-a-diversion variant=distracting-words]]{Create a Diversion} or an Intimidation check to [[/act demoralize]].</p>",
-   "outcome": "unsupported",
-   "reason": "no 'Choose a target within N feet.' sentence"
   },
   {
    "name": "Ricochet Shot",

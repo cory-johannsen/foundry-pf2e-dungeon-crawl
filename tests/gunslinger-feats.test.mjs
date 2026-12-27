@@ -22,11 +22,11 @@ const real = (slug, over = {}) => {
 beforeEach(() => installGlobals());
 afterEach(() => vi.restoreAllMocks());
 
-const SLUGS = ["reloading-strike", "running-reload", "phalanx-breaker", "warning-shot", "risky-reload", "final-shot", "scatter-blast", "pistol-twirl", "cover-fire", "snipers-aim", "vital-shot", "headshot", "twin-shot-knockdown", "nightwave-springing-reload", "smoke-curtain", "alchemical-shot", "penetrating-fire", "paired-shots", "called-shot", "ostentatious-reload", "trick-shot", "siegebreaker", "blast-tackle"]; // #2284 adds siegebreaker and blast-tackle; // #1876 adds three, #1877 one, #1878 one, #1879 four, #1880 one, #2285 two, #2283 one, #2276 one, #2281 one, #2277 one, #2251 one
+const SLUGS = ["reloading-strike", "running-reload", "phalanx-breaker", "warning-shot", "risky-reload", "final-shot", "scatter-blast", "pistol-twirl", "cover-fire", "snipers-aim", "vital-shot", "headshot", "twin-shot-knockdown", "nightwave-springing-reload", "smoke-curtain", "alchemical-shot", "penetrating-fire", "paired-shots", "called-shot", "ostentatious-reload", "trick-shot", "siegebreaker", "blast-tackle", "clear-a-path", "raconteurs-reload", "spinning-crush"]; // #2284 adds siegebreaker and blast-tackle; // #1876 adds three, #1877 one, #1878 one, #1879 four, #1880 one, #2285 two, #2283 one, #2276 one, #2281 one, #2277 one, #2251 one
 const PISTOL_ROUNDS = "rounds-flintlock-pistol";
 
 describe("GUNSLINGER_FEATS table and findGunslingerFeat", () => {
-  it("pins the twenty-three reviewed feats, each to its own kind", () => {
+  it("pins the twenty-six reviewed feats, each to its own kind", () => {
     expect([...GUNSLINGER_FEATS.keys()].sort()).toEqual([...SLUGS].sort());
     expect(GUNSLINGER_FEATS.get("reloading-strike").kind).toBe("reloadingStrike");
     expect(GUNSLINGER_FEATS.get("running-reload").kind).toBe("runningReload");
@@ -42,12 +42,15 @@ describe("GUNSLINGER_FEATS table and findGunslingerFeat", () => {
     expect(GUNSLINGER_FEATS.get("headshot").kind).toBe("headshot");
     expect(GUNSLINGER_FEATS.get("twin-shot-knockdown").kind).toBe("twinShotKnockdown");
     expect(GUNSLINGER_FEATS.get("nightwave-springing-reload").kind).toBe("nightwaveSpringingReload"); // #1880
+    expect(GUNSLINGER_FEATS.get("clear-a-path").kind).toBe("clearAPath"); // #3164
+    expect(GUNSLINGER_FEATS.get("raconteurs-reload").kind).toBe("raconteursReload");
+    expect(GUNSLINGER_FEATS.get("spinning-crush").kind).toBe("spinningCrush");
   });
   it.each(SLUGS)("%s matches its real pf2e 8.7.2 item text", (slug) => {
     const entry = findGunslingerFeat(real(slug));
     expect(entry).toBe(GUNSLINGER_FEATS.get(slug));
     expect(entry.verifiedText.length).toBeGreaterThan(0);
-    expect(entry.reviewer).toMatch(/#1390|#1876|#1877|#1878|#1879|#1880|#2285|#2283|#2276|#2281|#2277|#2251|#2284/);
+    expect(entry.reviewer).toMatch(/#1390|#1876|#1877|#1878|#1879|#1880|#2285|#2283|#2276|#2281|#2277|#2251|#2284|#3164/);
   });
   it("a one-word text change disables the entry and warns once, naming the feat", () => {
     const item = real("phalanx-breaker");
@@ -70,7 +73,8 @@ describe("GUNSLINGER_FEATS table and findGunslingerFeat", () => {
     expect(rows[0]).toMatchObject({ slug: "alchemical-shot", kind: "alchemicalShot" }); // #2285: sorts before cover-fire
     expect(rows[1]).toMatchObject({ slug: "blast-tackle", kind: "blastTackle" }); // #2284: sorts before called-shot
     expect(rows[2]).toMatchObject({ slug: "called-shot", kind: "calledShot" }); // #2281: sorts before cover-fire
-    expect(rows[3]).toMatchObject({ slug: "cover-fire", kind: "coverFire" });
+    expect(rows[3]).toMatchObject({ slug: "clear-a-path", kind: "clearAPath" }); // #3164: sorts before cover-fire
+    expect(rows[4]).toMatchObject({ slug: "cover-fire", kind: "coverFire" });
     expect(rows.find((r) => r.slug === "phalanx-breaker")).toMatchObject({ kind: "phalanxBreaker" });
     expect(rows.every((r) => r.verifiedTextCount > 0 && r.reviewer)).toBe(true);
   });

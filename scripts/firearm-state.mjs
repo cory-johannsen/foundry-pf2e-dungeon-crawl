@@ -599,6 +599,50 @@ export const GUNSLINGER_FEATS = new Map([
       reviewer: "#2277 planner, read against pf2e 8.7.2 ostentatious-reload",
     },
   ],
+  // #3164: the reload-composition feats modelled as their own kinds (reload-composition-feats.mjs). Covered Reload is not offered: the
+  // module has no Hide executor (and none for Take Cover). Clear a Path and Spinning Crush's Requirements parse to a `wielding`
+  // predicate nothing can evaluate; the leaf checks them (shotFeatRequirements bypasses the generic check).
+  [
+    "clear-a-path",
+    {
+      kind: "clearAPath",
+      verifiedText: [
+        "You're wielding a two-handed firearm or two-handed crossbow.",
+        "You make an Athletics check to",
+        "an opponent within your reach using your weapon, then Interact to reload.",
+        "you don't need a free hand, and you add the weapon's item bonus on attack rolls (if any) to the Athletics check.",
+        "If your last action or activity this round included a ranged Strike with the weapon, use the same multiple attack penalty as the last Strike you attempted with the weapon for the Shove; the Shove still counts toward your multiple attack penalty on further attacks.",
+      ],
+      reviewer: "#3164 worker, read against pf2e 8.7.2 clear-a-path",
+    },
+  ],
+  [
+    "raconteurs-reload",
+    {
+      kind: "raconteursReload",
+      verifiedText: [
+        "Interact to reload and then attempt a Deception check to",
+        "or an Intimidation check to",
+      ],
+      reviewer: "#3164 worker, read against pf2e 8.7.2 raconteurs-reload (Demoralize only; no Create a Diversion executor)",
+    },
+  ],
+  [
+    "spinning-crush",
+    {
+      kind: "spinningCrush",
+      verifiedText: [
+        "You're wielding a loaded firearm or loaded crossbow.",
+        "All creatures adjacent to you take",
+        "if your firearm has a striking rune,",
+        "if it has a greater striking rune, and",
+        "if it has a major striking rune. This ability does not apply other effects that increase damage with your firearm Strikes such as weapon specialization.",
+        "Creatures affected by this attack must attempt a",
+        "save. A creature that fails its save is also pushed 10 feet directly away from you.",
+      ],
+      reviewer: "#3164 worker, read against pf2e 8.7.2 spinning-crush",
+    },
+  ],
   // #2251: Trick Shot. A Strike at an object, against an easy DC for the Gunslinger's level; on a success the object (a barrel cover
   // item or an `explosive` Scene Marker Region) explodes in a 20-foot burst (trick-shot.mjs). Dislodge Object has no trackable
   // result and is not offered. The text has no misfire, so the entry is not gated on the owner-pinned misfire rule. The reviewer

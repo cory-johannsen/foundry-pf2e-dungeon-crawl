@@ -2,16 +2,17 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 43, partial: 17, unsupported: 28
+Counts: override: 46, partial: 15, unsupported: 27
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (43)
+## override (46)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Rapid Recharge | rapid-recharge | free |  | shape: spellstrike:rapidRecharge |
 | Cascading Ray | cascading-ray | 1 |  | shape: spellstrike:cascadingRay |
+| Clear a Path | clear-a-path | 1 |  | shape: gunslinger:clearAPath |
 | Cover Fire | cover-fire | 1 |  | shape: gunslinger:coverFire |
 | Finish The Job | finish-the-job | 1 |  | shape: sequence |
 | Maelstrom Flow | maelstrom-flow | 1 |  | shape: spellstrike:maelstromFlow |
@@ -19,6 +20,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Nightwave Springing Reload | nightwave-springing-reload | 1 |  | shape: gunslinger:nightwaveSpringingReload |
 | Ostentatious Reload | ostentatious-reload | 1 |  | shape: gunslinger:ostentatiousReload |
 | Pistol Twirl | pistol-twirl | 1 |  | shape: gunslinger:pistolTwirl |
+| Raconteur's Reload | raconteurs-reload | 1 |  | shape: gunslinger:raconteursReload |
 | Reloading Strike | reloading-strike | 1 |  | shape: gunslinger:reloadingStrike |
 | Risky Reload | risky-reload | 1 |  | shape: gunslinger:riskyReload |
 | Running Reload | running-reload | 1 |  | shape: gunslinger:runningReload |
@@ -52,9 +54,10 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Dispelling Spellstrike | dispelling-spellstrike | 3 |  | shape: spellstrike:dispelling |
 | Final Shot | final-shot | 3 |  | shape: gunslinger:finalShot |
 | Spell Swipe | spell-swipe | 3 |  | shape: spellstrike:spellSwipe |
+| Spinning Crush | spinning-crush | 3 |  | shape: gunslinger:spinningCrush |
 | Whirlwind Spell | whirlwind-spell | 3 |  | shape: spellstrike:whirlwind |
 
-## partial (17)
+## partial (15)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -63,7 +66,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Bullet and a Broadside | bullet-and-a-broadside | 1 |  | requirement outside the closed set |
 | Bullet Split | bullet-split | 1 |  | requirement outside the closed set |
 | Cauterize | cauterize | 1 |  | requirement outside the closed set |
-| Clear a Path | clear-a-path | 1 |  | requirement outside the closed set |
 | Seize an Advantage | seize-an-advantage | 1 |  | requirement outside the closed set |
 | Shattering Shot | shattering-shot | 1 |  | requirement outside the closed set |
 | Surface Tension | surface-tension | 1 |  | requirement outside the closed set |
@@ -74,9 +76,8 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Recharging Flurry | recharging-flurry | 2 |  | requirement outside the closed set |
 | Spell Crash | spell-crash | 2 |  | requirement outside the closed set |
 | Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
-| Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 
-## unsupported (28)
+## unsupported (27)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -97,7 +98,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Ghost Shot | ghost-shot | 1 |  | no plain 'Make a Strike.' sentence |
 | Pistolero's Challenge | pistoleros-challenge | 1 |  | no 'Choose a target within N feet.' sentence |
 | Quick Draw | quick-draw | 1 |  | no plain 'Make a Strike.' sentence |
-| Raconteur's Reload | raconteurs-reload | 1 |  | no 'Choose a target within N feet.' sentence |
 | Ricochet Shot | ricochet-shot | 1 |  | no plain 'Make a Strike.' sentence |
 | Running Recharge | running-recharge | 1 |  | no 'Choose a target within N feet.' sentence |
 | Thoughtful Reload | thoughtful-reload | 1 |  | no 'Choose a target within N feet.' sentence |

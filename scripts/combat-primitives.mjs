@@ -2719,6 +2719,13 @@ export function circumstanceModifier(slug, label, value) {
   return new Modifier({ slug, label, modifier: value, type: "circumstance" });
 }
 
+/** #3164: a pf2e item Modifier for a one-roll bonus (Clear a Path's weapon item bonus on the Athletics check), or null when the system class is unavailable. */
+export function itemModifier(slug, label, value) {
+  const Modifier = game.pf2e?.Modifier;
+  if (typeof Modifier !== "function" || !value) return null;
+  return new Modifier({ slug, label, modifier: value, type: "item" });
+}
+
 /** #1949: a pf2e status Modifier for a one-roll attack bonus (I Am the Law!'s +2 status bonus), or null when the system class is unavailable. */
 export function statusModifier(slug, label, value) {
   const Modifier = game.pf2e?.Modifier;
