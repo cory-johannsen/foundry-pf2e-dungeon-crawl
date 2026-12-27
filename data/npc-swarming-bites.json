@@ -1358,6 +1358,59 @@
         "name": "Swarming Bites",
         "descriptionHash": "1bdf491066de9e"
       }
+    },
+    {
+      "key": "swarming-bites|skin-beetle-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "1971e2467c2f7a",
+      "cost": 1,
+      "heldBy": [
+        "Skin Beetle Swarm"
+      ],
+      "damage": {
+        "formula": "5d6",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 23
+      },
+      "degrees": {
+        "failure": {
+          "damage": {
+            "formula": "1d4",
+            "type": "bleed"
+          },
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "damage": {
+            "formula": "1d4",
+            "type": "bleed"
+          },
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1
+            }
+          ]
+        }
+      },
+      "gmNote": "Skin Beetle Swarm: the Clumsy 1 lasts only as long as the creature is taking bleed damage; the module applies it without an end, so remove it when the bleed stops.",
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight.",
+        "The text says plain bleed damage (not persistent), so it is dealt once; the Clumsy that is tied to \"taking bleed damage\" cannot be timed by the module and is removed by the GM (the row whispers a note once per cast)."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 5d6 piercing (basic Reflex DC 23); a creature that fails the saving throw also takes 1d4 bleed (plain bleed in the pack text, immediate damage on a failure or critical failure, as written) and is Clumsy 1 as long as it's taking bleed damage (applied without a duration; the bleed-linked end is a GM note). Carried by: Skin Beetle Swarm (gatewalkers-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "1971e2467c2f7a"
+      }
     }
   ]
 }
