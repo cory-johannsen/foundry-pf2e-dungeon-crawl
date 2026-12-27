@@ -2364,6 +2364,7 @@ graph LR
     scripts_troop_defence_hooks_mjs["troop-defence-hooks.mjs"]
     scripts_troop_defence_mjs["troop-defence.mjs"]
     scripts_troop_effect_verdicts_mjs["troop-effect-verdicts.mjs"]
+    scripts_troop_flankable_mjs["troop-flankable.mjs"]
     scripts_troop_movement_mjs["troop-movement.mjs"]
     scripts_troop_segments_mjs["troop-segments.mjs"]
     scripts_tumble_through_mjs["tumble-through.mjs"]
@@ -4454,6 +4455,7 @@ graph LR
   scripts_module_mjs --> scripts_hazard_reactions_mjs
   scripts_module_mjs --> scripts_hazard_reaction_runtime_mjs
   scripts_module_mjs --> scripts_flanking_indicator_mjs
+  scripts_module_mjs --> scripts_troop_flankable_mjs
   scripts_module_mjs --> scripts_aura_overlay_mjs
   scripts_module_mjs --> scripts_air_counter_mjs
   scripts_module_mjs --> scripts_cover_indicator_mjs
