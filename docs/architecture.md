@@ -618,7 +618,7 @@ bleed on every damage path and regain it when the effect ends; the old `flags.iw
 other effects) and `sweepEngorgedRules`, which `module.mjs` imports and runs at ready through `safeRegister` (active GM only) to add that rule to an effect made before it
 existed, the reviewed Blood Spray table `data/npc-blood-spray.json` (schema `data/schema/npc-blood-spray.schema.json`,
 pinned by `descriptionHash` and the holder's name) and the Blood Spray offer and executor (a `bloodSpray` family `dungeon-combat.mjs` offers beside the cost-scaled
-area save and dispatches in `executeNpcSelfCandidate`, through the same deps bag); `drain-decay.mjs` (no imports) holds the `Drained decays hourly` marker and the
+area save and dispatches in `executeNpcSelfCandidate`, through the same deps bag); `npc-condition-expiry.mjs` (no imports, #2727; imported by `dungeon-combat.mjs`, `module.mjs` and `blindheim-light.mjs`) is the combat-free expiry store: the actor flag `npcConditionExpiry` is written by `applyConditionWithReactions` when no combat holds the target and swept on `updateWorldTime` and at `ready`; `drain-decay.mjs` (no imports) holds the `Drained decays hourly` marker and the
 `updateWorldTime` hook `module.mjs` registers through `safeRegister` beside the until-healed pair; `drain-blood-riders.mjs` (imports `npc-heal-records.mjs`,
 `npc-own-state.mjs`, `npc-prose-table.mjs`, `blood-engorged.mjs` and `drain-decay.mjs`) builds the three deps `npc-drain-variants-apply.mjs` takes
 (`growBerries`, `createEngorged`, `markDrainDecay`), spread into the variant deps in `dungeon-combat.mjs`.

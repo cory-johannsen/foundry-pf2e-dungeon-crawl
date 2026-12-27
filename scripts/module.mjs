@@ -295,6 +295,7 @@ import { registerTakeCoverHooks } from "./take-cover-watch.mjs"; // #3339
 import { registerFatedDuelHooks } from "./fated-duel-hooks.mjs"; // #2175
 import { registerUntilHealedHooks } from "./until-healed.mjs"; // #2367
 import { registerDrainDecayHooks } from "./drain-decay.mjs"; // #2746
+import { registerConditionExpiryHooks } from "./npc-condition-expiry.mjs"; // #2727
 import { registerAfflictionClock } from "./affliction-clock.mjs"; // #3562
 import { registerNaturalInvisibilityHooks } from "./natural-invisibility.mjs"; // #2874
 import { registerIsolationHooks } from "./isolating-lash.mjs"; // #2758
@@ -1481,6 +1482,7 @@ safeRegister("registerUntilHealedHooks", () => registerUntilHealedHooks(Hooks));
 safeRegister("registerIsolationHooks", () => registerIsolationHooks(Hooks)); // #2758: Isolating Lash's detection pairs end with the window or the target's defeat
 safeRegister("registerNaturalInvisibilityHooks", () => registerNaturalInvisibilityHooks(Hooks)); // #2874: a poltergeist is Invisible in combat, Frighten reveals it, its next turn hides it again
 safeRegister("registerDrainDecayHooks", () => registerDrainDecayHooks(Hooks)); // #2746: the Strangleroot's Drained decreases by 1 per hour (updateWorldTime, active GM only)
+safeRegister("registerConditionExpiryHooks", () => registerConditionExpiryHooks(Hooks, { whisper: whisperGmContent })); // #2727: a timed NPC-ability condition outside a combat ends on the world clock (updateWorldTime and ready, active GM only)
 safeRegister("registerAfflictionClock", () => registerAfflictionClock(Hooks, { afflictionDeps: HAZARD_AFFLICTION_CORE.afflictions })); // #3562: hour- and day-scale afflictions advance out of combat (updateWorldTime, active GM only)
 safeRegister("registerSuspendHooks", () => registerSuspendHooks(Hooks)); // #2766: Suspend Soul's HP and dying guards on every client (the revert and the expiry sweep are active GM only)
 Hooks.once("ready", () => safeRegister("installSuspendHealingWrapper", () => installSuspendHealingWrapper({ whisper: whisperGmContent, rollSave: async (actor, dc) => { const r = await rollSkillAgainstDc(actor, "will", dc); return r ? { outcome: r.degree } : null; } }))); // #2766: a magical heal on a suspended creature rolls a new Will save

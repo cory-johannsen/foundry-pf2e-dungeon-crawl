@@ -218,6 +218,7 @@ import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
+import { recordExpiryOutsideCombat } from "./npc-condition-expiry.mjs"; // #2727
 import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfirmResolvedContent, SOUL_CONFIRM_FAMILIES } from "./soul-confirm.mjs"; // #1188; #2144
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
@@ -6610,7 +6611,9 @@ export async function applyConditionWithReactions(combat, target, condition, { s
     // #1784: a condition that carries a `sourceFamily` is also flagged with the applying creature's
     // actor id, so a later use can tell "drained by THIS creature's gaze" from another Drained.
     const tagged = condition.sourceFamily && source?.actor?.id ? { ...condition, sourceActorId: source.actor.id } : condition;
-    return await applyNpcAbilityCondition(target.actor, tagged);
+    const applied = await applyNpcAbilityCondition(target.actor, tagged);
+    await recordExpiryOutsideCombat(combat, target, tagged, applied, { source: source?.name ?? null }); // #2727: no combat holds the target: the actor store ends it on the world clock
+    return applied;
   } finally {
     moduleConditionDepth--;
   }

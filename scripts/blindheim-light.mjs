@@ -19,6 +19,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { combatantForToken } from "./troop-combatants.mjs"; // #3495
+import { hasConditionExpiry } from "./npc-condition-expiry.mjs"; // #2727
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG = "blindheimLight";
@@ -292,7 +293,9 @@ async function applyEffect({ combat, blind, item, creature, condition, effect, e
     } else {
       const result = await core.applyConditionWithReactions(combat ?? null, creature, condition, { source: blind });
       status = result === "negated" ? `${effect.slug} (negated)` : result ? effect.slug : `${effect.slug} (already at least that)`;
-      gmNote = `${nameOf(creature)}: ${effect.label}${result === true ? ` -- no combat tracks the duration; remove ${cap(effect.slug)} by hand when it ends` : ""}.`;
+      // #2727: with no combat holding the creature the world-clock store ends it; the by-hand note stays for a duration it cannot express
+      const ends = result === true ? (hasConditionExpiry(creature.actor, effect.slug) ? " -- ends on its own when the world clock reaches it" : ` -- no combat tracks the duration; remove ${cap(effect.slug)} by hand when it ends`) : "";
+      gmNote = `${nameOf(creature)}: ${effect.label}${ends}.`;
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #2271: applying ${effect.slug} to ${nameOf(creature)} failed:`, err?.message ?? err);
