@@ -1937,6 +1937,7 @@ graph LR
     scripts_combat_rewards_mjs["combat-rewards.mjs"]
     scripts_combat_scoped_effect_mjs["combat-scoped-effect.mjs"]
     scripts_combat_seams_mjs["combat-seams.mjs"]
+    scripts_combat_self_and_casts_mjs["combat-self-and-casts.mjs"]
     scripts_combat_spell_executors_mjs["combat-spell-executors.mjs"]
     scripts_combat_state_mjs["combat-state.mjs"]
     scripts_combat_strike_executors_mjs["combat-strike-executors.mjs"]
@@ -3540,6 +3541,125 @@ graph LR
   scripts_combat_primitives_mjs --> scripts_troop_combatants_mjs
   scripts_combat_primitives_mjs --> scripts_frequency_refill_mjs
   scripts_combat_rewards_mjs --> scripts_encounter_roster_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_module_roll_marker_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_unsettling_movement_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_unsettling_movement_hooks_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_corpselight_hooks_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_agent_candidates_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_event_history_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_fungal_possession_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_choose_one_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_own_state_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_own_state_apply_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_nearby_creature_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_spell_weapon_riders_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_drain_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_strike_save_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_move_save_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_move_save_execute_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_optional_end_strike_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_powerful_dive_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_strike_save_execute_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_scripted_move_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_hat_toss_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_grab_save_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_corpse_heal_effect_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_strike_target_riders_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_attach_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_mandible_frenzy_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_blood_engorged_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_suspend_soul_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_brand_of_impenitent_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_swarming_bites_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_pleroma_spheres_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_giant_ant_army_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_bond_lifecycle_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_marked_target_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_gated_self_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_cast_with_ability_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_cast_with_ability_runtime_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_check_abilities_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_fire_abilities_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_carry_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_dispelling_spellstrike_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_self_parse_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_pc_corpses_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_corpse_table_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_timed_self_state_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_inhabit_body_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_corpses_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_breath_hooks_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_save_outcome_effects_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_save_outcome_hooks_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_sustained_effects_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_prose_table_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_afflictions_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_ability_memory_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_stolen_items_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_prose_execute_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_rage_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_ally_area_table_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_ally_single_table_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_rage_execute_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_summon_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_area_move_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_dungeon_sound_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_sound_slots_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_dungeon_strike_riders_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_dungeon_critical_deck_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_self_effect_summary_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_feint_off_guard_effect_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_sustaining_steel_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_meteoric_spellstrike_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_spellstrike_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_agent_feature_state_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_kinetic_state_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_kinetic_aura_unlock_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_roll_for_actor_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_elemental_blast_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_reactions_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_save_speaker_combatant_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_vool_stake_pick_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_combat_glide_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_rocketing_strafe_pistol_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_spellstrike_recharge_feats_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_smoke_cone_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_smoke_cone_execute_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_wall_of_fire_execute_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_diabolic_impalement_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_treasure_dive_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_glide_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_two_strike_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_word_of_advice_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_infested_shadow_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_consume_soul_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_ally_reaction_grants_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_sound_mimicry_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_false_foe_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_ended_by_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_ended_by_execute_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_ongoing_execute_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_area_degree_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_area_degree_execute_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_basic_burst_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_npc_basic_burst_execute_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_change_characters_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_change_characters_logic_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_blindheim_light_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_combat_primitives_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_combat_leaves_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_combat_leaves_2_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_combat_leaves_3_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_combat_leaves_4_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_troop_combatants_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_combat_base_reactions_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_combat_ability_reactions_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_combat_spell_executors_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_combat_strike_reactions_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_combat_death_and_movement_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_combat_strike_executors_mjs
+  scripts_combat_self_and_casts_mjs --> scripts_combat_npc_abilities_mjs
   scripts_combat_spell_executors_mjs --> scripts_technology_control_combat_mjs
   scripts_combat_spell_executors_mjs --> scripts_offered_options_log_mjs
   scripts_combat_spell_executors_mjs --> scripts_icy_protection_mjs
@@ -3814,10 +3934,6 @@ graph LR
   scripts_dropped_weapon_mjs --> scripts_module_actor_folder_mjs
   scripts_dropped_weapon_mjs --> scripts_scene_level_mjs
   scripts_dungeon_combat_mjs --> scripts_technology_control_combat_mjs
-  scripts_dungeon_combat_mjs --> scripts_module_roll_marker_mjs
-  scripts_dungeon_combat_mjs --> scripts_unsettling_movement_mjs
-  scripts_dungeon_combat_mjs --> scripts_unsettling_movement_hooks_mjs
-  scripts_dungeon_combat_mjs --> scripts_corpselight_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_stride_refusal_mjs
   scripts_dungeon_combat_mjs --> scripts_mist_escape_mjs
   scripts_dungeon_combat_mjs --> scripts_mist_escape_runtime_mjs
@@ -3860,39 +3976,27 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_save_mjs
   scripts_dungeon_combat_mjs --> scripts_spells_in_play_turn_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_move_save_execute_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_optional_end_strike_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_powerful_dive_mjs
   scripts_dungeon_combat_mjs --> scripts_flyer_takeoff_mjs
   scripts_dungeon_combat_mjs --> scripts_flyer_fall_mjs
   scripts_dungeon_combat_mjs --> scripts_mount_land_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_strike_save_execute_mjs
-  scripts_dungeon_combat_mjs --> scripts_scripted_move_mjs
   scripts_dungeon_combat_mjs --> scripts_hat_toss_mjs
   scripts_dungeon_combat_mjs --> scripts_controlled_creature_mjs
   scripts_dungeon_combat_mjs --> scripts_controlled_creature_turn_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_corpse_heal_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_strike_target_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_grab_limb_holds_mjs
   scripts_dungeon_combat_mjs --> scripts_attach_rider_mjs
   scripts_dungeon_combat_mjs --> scripts_escape_grab_mjs
   scripts_dungeon_combat_mjs --> scripts_escape_crit_fail_reaction_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_attach_mjs
-  scripts_dungeon_combat_mjs --> scripts_mandible_frenzy_mjs
-  scripts_dungeon_combat_mjs --> scripts_blood_engorged_mjs
   scripts_dungeon_combat_mjs --> scripts_suspend_soul_mjs
-  scripts_dungeon_combat_mjs --> scripts_brand_of_impenitent_mjs
-  scripts_dungeon_combat_mjs --> scripts_swarming_bites_mjs
   scripts_dungeon_combat_mjs --> scripts_pleroma_spheres_mjs
-  scripts_dungeon_combat_mjs --> scripts_giant_ant_army_mjs
   scripts_dungeon_combat_mjs --> scripts_bond_lifecycle_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_gated_self_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_gated_self_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_cast_with_ability_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_cast_with_ability_runtime_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_fire_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
@@ -3916,7 +4020,6 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_counteract_targets_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_innate_cast_mjs
   scripts_dungeon_combat_mjs --> scripts_strike_equipment_riders_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_self_parse_mjs
   scripts_dungeon_combat_mjs --> scripts_hear_and_understand_mjs
   scripts_dungeon_combat_mjs --> scripts_combatant_transform_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_corpse_targeting_parse_mjs
@@ -3924,8 +4027,6 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_area_heal_mjs
   scripts_dungeon_combat_mjs --> scripts_soul_confirm_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_dying_abilities_mjs
-  scripts_dungeon_combat_mjs --> scripts_pc_corpses_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_corpse_table_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_timed_self_state_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_suspended_effects_mjs
   scripts_dungeon_combat_mjs --> scripts_inhabit_body_mjs
@@ -3959,10 +4060,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_stolen_items_mjs
   scripts_dungeon_combat_mjs --> scripts_light_of_avarice_retch_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_prose_execute_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_rage_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_table_mjs
   scripts_dungeon_combat_mjs --> scripts_inline_dc_bonus_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_ally_single_table_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_rage_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_aura_source_mjs
   scripts_dungeon_combat_mjs --> scripts_fire_sources_mjs
@@ -3974,7 +4073,6 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_trigger_rune_mjs
   scripts_dungeon_combat_mjs --> scripts_area_move_mjs
   scripts_dungeon_combat_mjs --> scripts_dungeon_sound_mjs
-  scripts_dungeon_combat_mjs --> scripts_sound_slots_mjs
   scripts_dungeon_combat_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_dungeon_critical_deck_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_service_client_mjs
@@ -3985,13 +4083,11 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_self_effect_denylist_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_action_display_mjs
   scripts_dungeon_combat_mjs --> scripts_ui_ai_decision_details_mjs
-  scripts_dungeon_combat_mjs --> scripts_self_effect_summary_mjs
   scripts_dungeon_combat_mjs --> scripts_targeted_feat_actions_mjs
   scripts_dungeon_combat_mjs --> scripts_marked_toggle_effects_mjs
   scripts_dungeon_combat_mjs --> scripts_marked_target_requirements_mjs
   scripts_dungeon_combat_mjs --> scripts_feat_requirement_predicates_mjs
   scripts_dungeon_combat_mjs --> scripts_cover_fire_mjs
-  scripts_dungeon_combat_mjs --> scripts_feint_off_guard_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_sustaining_steel_mjs
   scripts_dungeon_combat_mjs --> scripts_devoted_guardian_mjs
   scripts_dungeon_combat_mjs --> scripts_guardian_defenses_mjs
@@ -4003,7 +4099,6 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_mountain_stance_mjs
   scripts_dungeon_combat_mjs --> scripts_toss_move_mjs
   scripts_dungeon_combat_mjs --> scripts_maelstrom_flow_mjs
-  scripts_dungeon_combat_mjs --> scripts_meteoric_spellstrike_mjs
   scripts_dungeon_combat_mjs --> scripts_spellstrike_mjs
   scripts_dungeon_combat_mjs --> scripts_leap_move_mjs
   scripts_dungeon_combat_mjs --> scripts_firearm_state_mjs
@@ -4017,8 +4112,6 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_feat_action_sequences_mjs
   scripts_dungeon_combat_mjs --> scripts_antagonize_mjs
   scripts_dungeon_combat_mjs --> scripts_clear_as_air_feat_mjs
-  scripts_dungeon_combat_mjs --> scripts_kinetic_aura_unlock_mjs
-  scripts_dungeon_combat_mjs --> scripts_roll_for_actor_mjs
   scripts_dungeon_combat_mjs --> scripts_kinetic_overflow_mjs
   scripts_dungeon_combat_mjs --> scripts_fresh_produce_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_elemental_blast_mjs
@@ -4032,7 +4125,6 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_character_reaction_feats_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_opportune_dodge_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_saves_mjs
-  scripts_dungeon_combat_mjs --> scripts_save_speaker_combatant_mjs
   scripts_dungeon_combat_mjs --> scripts_player_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_other_death_mjs
   scripts_dungeon_combat_mjs --> scripts_ostovite_chariot_mjs
@@ -4041,38 +4133,21 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_ambush_mjs
   scripts_dungeon_combat_mjs --> scripts_prng_mjs
   scripts_dungeon_combat_mjs --> scripts_flurry_of_blows_logic_mjs
-  scripts_dungeon_combat_mjs --> scripts_combat_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_rocketing_strafe_pistol_mjs
   scripts_dungeon_combat_mjs --> scripts_stat_block_firearm_mjs
   scripts_dungeon_combat_mjs --> scripts_trick_shot_mjs
   scripts_dungeon_combat_mjs --> scripts_spellstrike_recharge_feats_mjs
   scripts_dungeon_combat_mjs --> scripts_battle_form_spells_mjs
-  scripts_dungeon_combat_mjs --> scripts_smoke_cone_mjs
   scripts_dungeon_combat_mjs --> scripts_smoke_cone_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_wall_of_fire_execute_mjs
-  scripts_dungeon_combat_mjs --> scripts_diabolic_impalement_mjs
-  scripts_dungeon_combat_mjs --> scripts_treasure_dive_mjs
   scripts_dungeon_combat_mjs --> scripts_dropped_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_instant_backup_mjs
   scripts_dungeon_combat_mjs --> scripts_gunslinger_ally_reactions_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_two_strike_mjs
-  scripts_dungeon_combat_mjs --> scripts_word_of_advice_mjs
-  scripts_dungeon_combat_mjs --> scripts_infested_shadow_mjs
-  scripts_dungeon_combat_mjs --> scripts_consume_soul_mjs
-  scripts_dungeon_combat_mjs --> scripts_ally_reaction_grants_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_dungeon_combat_mjs --> scripts_sound_mimicry_mjs
-  scripts_dungeon_combat_mjs --> scripts_false_foe_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ended_by_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ended_by_execute_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_ongoing_execute_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_area_degree_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_area_degree_execute_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_basic_burst_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_basic_burst_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_change_characters_mjs
-  scripts_dungeon_combat_mjs --> scripts_change_characters_logic_mjs
   scripts_dungeon_combat_mjs --> scripts_blindheim_light_mjs
   scripts_dungeon_combat_mjs --> scripts_enemy_choice_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_heal_mjs
@@ -4084,7 +4159,6 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_combat_leaves_2_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_leaves_3_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_leaves_4_mjs
-  scripts_dungeon_combat_mjs --> scripts_troop_combatants_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_seams_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_base_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_ability_reactions_mjs
@@ -4093,6 +4167,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_combat_death_and_movement_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_strike_executors_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_npc_abilities_mjs
+  scripts_dungeon_combat_mjs --> scripts_combat_self_and_casts_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_agent_service_client_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_time_of_day_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_trap_combat_mjs
