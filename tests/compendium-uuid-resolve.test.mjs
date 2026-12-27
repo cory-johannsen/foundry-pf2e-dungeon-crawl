@@ -100,3 +100,33 @@ describe.skipIf(check.missing)("code-side uuid constants (#2088)", () => {
     expect(grants).toContain(OFF_GUARD_UUID);
   });
 });
+
+// #2268: the two code-built call sites and the hardcoded constant are ids too (the data scan above cannot see `scripts/`).
+describe.skipIf(check.missing)("code-built spell uuids are ids that exist in the pack (#2268)", () => {
+  it("INITIATIVE_SPELL_UUIDS and parseSpellEffectEntry's id output name real spells-srd documents", async () => {
+    if (!check.ok) throw new Error(check.reason);
+    const { INITIATIVE_SPELL_UUIDS } = await import("../scripts/npc-initiative-spells.mjs");
+    const { parseSpellEffectEntry } = await import("../scripts/npc-random-table.mjs");
+    const { buildSpellUuidMap, resetSpellUuidMap } = await import("../scripts/spell-uuid.mjs");
+    const ids = new Set();
+    const walk = (d) => {
+      for (const n of readdirSync(d)) {
+        const p = path.join(d, n);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (n.endsWith(".json")) { try { const j = JSON.parse(readFileSync(p, "utf8")); if (j._id && j.name) ids.add(`${j._id}|${j.name}`); } catch { /* not a document */ } }
+      }
+    };
+    walk(path.join(check.packsDir, "spells"));
+    const rows = [...ids].map((s) => ({ _id: s.split("|")[0], name: s.split("|").slice(1).join("|") }));
+    const bad = [];
+    for (const uuid of Object.values(INITIATIVE_SPELL_UUIDS)) if (!UUID_RE.test(uuid) || !rows.some((r) => uuid.endsWith(`.${r._id}`))) bad.push(uuid);
+    buildSpellUuidMap(rows);
+    try {
+      const out = parseSpellEffectEntry("<li>takes the effects of the @UUID[Compendium.pf2e.spells-srd.Item.Charm]{Charm} spell</li>");
+      if (!UUID_RE.test(out.spellUuid) || !rows.some((r) => out.spellUuid.endsWith(`.${r._id}`))) bad.push(out.spellUuid);
+    } finally {
+      resetSpellUuidMap();
+    }
+    expect(bad).toEqual([]);
+  });
+});

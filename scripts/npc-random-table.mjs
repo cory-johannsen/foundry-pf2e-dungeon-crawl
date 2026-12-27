@@ -9,6 +9,7 @@
  */
 
 import { spellSlugOf, isSpellOutcomeResolved, resolveConfigured, setSpellOutcomeResolution } from "./npc-spell-outcome.mjs";
+import { spellUuidFor } from "./spell-uuid.mjs"; // #2268
 
 const RANDOM_ROLL_RE = /Roll\s*\[\[\/r\s*1d(\d+)\]\]\s*to determine the effect/gi;
 const SPELL_ENTRY_RE =
@@ -48,6 +49,8 @@ export function hasSpellEffect(spellName) {
   return spellEffectNames.has(spellEffectItemName(name).toLowerCase()) || spellEffectNames.has(name);
 }
 
+const ID_LINK_RE = /^[A-Za-z0-9]{16}$/;
+
 /** "takes the effects of the <spell> spell" -> a `spellEffect` degree, or
  * null when the entry is not that form. A link carrying only a compiled id
  * (no readable name) cannot be resolved by name and stays unresolvable. */
@@ -64,7 +67,7 @@ export function parseSpellEffectEntry(entryHtml) {
   return {
     kind: "spellEffect",
     spellName,
-    spellUuid: `Compendium.pf2e.spells-srd.Item.${m[1]}`,
+    spellUuid: ID_LINK_RE.test(m[1]) ? `Compendium.pf2e.spells-srd.Item.${m[1]}` : (spellUuidFor(m[1]) ?? `Compendium.pf2e.spells-srd.Item.${m[1]}`), // #2268: an id link passes through; a name-style link becomes the id-based uuid once the map is built (until then, or for an unknown name, today's name-style uuid)
     resolve: viaPack ? "pack" : "compendium",
     slug,
     resolvable: readable && (viaPack || isSpellOutcomeResolved(slug)),

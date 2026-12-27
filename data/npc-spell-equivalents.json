@@ -4,6 +4,7 @@
   "entries": [
     {
       "slug": "charm",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.vLA0q0WOK2YPuJs6",
       "name": "Charm",
       "book": "Pathfinder Player Core (pf2e 8.7.2, spells-srd)",
       "baseRank": 1,
@@ -36,6 +37,7 @@
     },
     {
       "slug": "sleep",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.o4lRVTwSxnOOn5vl",
       "name": "Sleep",
       "book": "Pathfinder Player Core (pf2e 8.7.2, spells-srd)",
       "baseRank": 1,
@@ -62,6 +64,7 @@
     },
     {
       "slug": "calm",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.b515AZlB0sridKSq",
       "name": "Calm",
       "book": "Pathfinder Player Core (pf2e 8.7.2, spells-srd)",
       "baseRank": 2,
@@ -109,6 +112,7 @@
     },
     {
       "slug": "dominate",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.OsOhx3TGIZ7AhD0P",
       "name": "Dominate",
       "book": "Pathfinder Player Core (pf2e 8.7.2, spells-srd)",
       "baseRank": 6,

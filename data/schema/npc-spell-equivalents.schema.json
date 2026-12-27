@@ -84,12 +84,13 @@
     },
     "entry": {
       "type": "object",
-      "required": ["slug", "name", "book", "textHash", "reviewedText", "failure", "heightened"],
+      "required": ["slug", "name", "spellUuid", "book", "textHash", "reviewedText", "failure", "heightened"],
       "additionalProperties": false,
       "dependencies": { "success": ["degreesHash"], "criticalFailure": ["degreesHash"] },
       "properties": {
         "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
         "name": { "type": "string", "minLength": 1 },
+        "spellUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.spells-srd\\.Item\\.[A-Za-z0-9]{16}$" },
         "book": { "type": "string", "minLength": 1 },
         "baseRank": { "type": "integer", "minimum": 1, "maximum": 10 },
         "textHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
