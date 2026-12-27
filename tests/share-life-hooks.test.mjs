@@ -107,7 +107,7 @@ const hp = (a) => ({ value: a.system.attributes.hp.value, temp: a.system.attribu
 
 describe("registerBondHooks registers the Share Life pair", () => {
   it("adds preUpdateActor and updateActor beside the three bond hooks and the #2360 guardian-defense hooks", () => {
-    expect(Object.keys(hooks.reg).sort()).toEqual(["createItem", "createRegion", "deleteCombatant", "deleteItem", "deleteToken", "preUpdateActor", "updateActor", "updateCombatant", "updateItem", "updateToken"]);
+    expect(Object.keys(hooks.reg).sort()).toEqual(["createItem", "createMeasuredTemplate", "createRegion", "deleteCombatant", "deleteItem", "deleteToken", "preUpdateActor", "updateActor", "updateCombatant", "updateItem", "updateToken"]);
   });
 });
 

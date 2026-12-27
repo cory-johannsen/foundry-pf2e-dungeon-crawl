@@ -8510,7 +8510,7 @@ async function applyNpcEruptionPush(combat, combatant, item, live) {
   const lines = [];
   for (const r of eruption.results ?? []) {
     const target = combatantById(combat, r.targetId);
-    if (!target) continue;
+    if (!target || isHiddenBondedGuardian(target)) continue; // #2857: a hidden guardian travels with its host, it is never pushed on its own
     const success = r.outcome === "success" || r.outcome === "criticalSuccess";
     const feet = success ? live.entry.push.successFeet : live.entry.push.feet;
     try {
@@ -9307,7 +9307,7 @@ async function executeFireThenUse(combat, combatant, item, thenUse) {
   try {
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const targets = detectableOpponents(combat, combatant).filter((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= read.distanceFeet);
+    const targets = withBondedGuardians(detectableOpponents(combat, combatant), combat).filter((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= read.distanceFeet); // #2857: the hidden guardian takes the Eruption with its host
     const damageType = breathDamageType(eruption, combatant.actor, read.damageType);
     const outcomes = targets.length
       ? await castBreathWeaponAndApplyDamage(combat, combatant, targets, eruption.id, read.formula, damageType, read.save, read.dc, null)

@@ -15,6 +15,10 @@
  *  - Areas. The hidden guardian is dropped from targeting (#2011), so `withBondedGuardians` adds it back to an area's set whenever
  *    its bonded host is in it; the guardian then rolls its own save as any target. A Region a player placed (the system's own
  *    targeting, which the module cannot change) whispers the GM instead (`onRegionCreated`).
+ *  - #2857, the remaining paths. INCLUDED through `withBondedGuardians`: foeAreaDamage (Manipulate Flames; the guardian's own persistent fire decides) and
+ *    the Elemental Eruption of Overflowing Tide (its save and damage; the PUSH moves the host only, "moves with its host"). A player-placed MeasuredTemplate
+ *    whispers the GM once (`onTemplateCreated`). Already covering the hidden guardian, pinned by tests: the trap area scan, the area-move scans, ally-buff
+ *    areas and the hear-command pool. Not changed: other forced-movement abilities.
  *
  * Imports only bond.mjs, and never dungeon-combat.mjs (#2388).
  */
@@ -335,6 +339,7 @@ export function registerGuardianDefenseHooks(hooks = globalThis.Hooks, deps = {}
   hooks.on("updateCombatant", () => run());
   hooks.on("deleteCombatant", () => run());
   hooks.on("createRegion", (region, _options, userId) => onRegionCreated(region, _options, userId));
+  hooks.on("createMeasuredTemplate", (template, _options, userId) => onTemplateCreated(template, _options, userId)); // #2857
 }
 
 // ---- area effects ------------------------------------------------------------------------------------------------------------
@@ -412,5 +417,49 @@ export async function onRegionCreated(region, _options, userId, deps = {}) {
     if (note) await (deps.whisper ?? defaultWhisper)(`<p><strong>Guardian Defenses:</strong> ${esc(note)}</p>`);
   } catch (err) {
     console.error(`${TAG} the player-placed area note failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * #2857: the GM note for a MeasuredTemplate a player placed (`document`: `x`, `y`, `parent` = the scene) that contains a bonded host's token centre. The shape is
+ * the canvas object's own (`canvas.templates.get(id).shape.contains(dx, dy)`, template-local pixels: the same read computeAreaPlacements makes); a template with no
+ * readable shape is not guessed at (null). Null when no bonded host is inside.
+ */
+export function templateAreaNote(template, scene) {
+  try {
+    const shape = globalThis.canvas?.templates?.get?.(template?.id)?.shape;
+    if (typeof shape?.contains !== "function" || !scene || !Number.isFinite(template.x) || !Number.isFinite(template.y)) return null;
+    const grid = scene.grid?.size ?? 100;
+    const lines = [];
+    for (const host of tokensOf(scene)) {
+      if (!host.actor || isDowned(host)) continue;
+      const guardians = guardiansBondedTo(scene, host.id).filter((g) => !isDowned(g));
+      if (!guardians.length) continue;
+      const cx = host.x + ((host.width ?? 1) * grid) / 2;
+      const cy = host.y + ((host.height ?? 1) * grid) / 2;
+      if (shape.contains(cx - template.x, cy - template.y) !== true) continue;
+      lines.push(`${guardians.map(nameOfToken).join(", ")} (bonded to ${nameOfToken(host)})`);
+    }
+    if (!lines.length) return null;
+    return `A placed template: the guardian is also in the area, ${lines.join("; ")}. Area effects apply to both the guardian and its host: apply it to the guardian by hand.`;
+  } catch {
+    return null;
+  }
+}
+
+/** `createMeasuredTemplate`: the active GM client whispers once (deduped for WHISPER_DEDUPE_MS) for a template a player (not a GM) placed over a bonded host. Never throws. */
+export async function onTemplateCreated(template, _options, userId, deps = {}) {
+  try {
+    const game = globalThis.game;
+    if (!game?.users?.activeGM?.isSelf || !template) return;
+    if (game.users.get?.(userId)?.isGM !== false) return;
+    const scene = template.parent;
+    const note = templateAreaNote(template, scene);
+    if (!note) return;
+    const html = `<p><strong>Guardian Defenses:</strong> ${esc(note)}</p>`;
+    if (isRepeat(`template:${scene?.id ?? ""}`, html)) return;
+    await (deps.whisper ?? defaultWhisper)(html);
+  } catch (err) {
+    console.error(`${TAG} the player-placed template note failed:`, err?.message ?? err);
   }
 }
