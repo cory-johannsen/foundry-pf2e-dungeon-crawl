@@ -1296,6 +1296,68 @@
         "name": "Swarming Bites",
         "descriptionHash": "1283a85d396f68"
       }
+    },
+    {
+      "key": "swarming-bites|young-bloodseeker-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "1bdf491066de9e",
+      "cost": 1,
+      "heldBy": [
+        "Young Bloodseeker Swarm"
+      ],
+      "damage": [
+        {
+          "formula": "1d8",
+          "type": "piercing"
+        },
+        {
+          "formula": "1",
+          "type": "bleed"
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 20
+      },
+      "degrees": {
+        "success": {
+          "conditions": [
+            {
+              "slug": "drained",
+              "value": 1,
+              "untilHealed": true
+            }
+          ]
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "drained",
+              "value": 1,
+              "untilHealed": true
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "drained",
+              "value": 1,
+              "untilHealed": true
+            }
+          ]
+        }
+      },
+      "tempHpFromDamage": true,
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight.",
+        "The temporary Hit Points are the Hit Points the victims really lost, summed over them; a creature that took no damage (a critical success, or a hit fully absorbed) is not made Drained."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 1d8 piercing (basic Reflex DC 20) and 1 bleed (one roll); the swarm gains temporary Hit Points equal to the damage dealt; a creature that takes damage from the swarm is Drained 1 until it receives healing (any save degree, but only a creature that really lost Hit Points). Carried by: Young Bloodseeker Swarm (pfs-season-1-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "1bdf491066de9e"
+      }
     }
   ]
 }

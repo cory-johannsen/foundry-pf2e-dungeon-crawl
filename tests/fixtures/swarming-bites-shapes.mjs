@@ -86,4 +86,10 @@ export const BATCHES = [
       { slug: "apocalypse-ant-swarm", heldBy: ["Apocalypse Ant Swarm"], read: "each enemy takes 7d8 piercing (basic Fortitude DC 39); a creature that fails its save becomes Clumsy 1 for 1 round (1 minute on a critical failure); the flat DC 5 lost-action rider is a GM note", row: { cost: 1, damage: piercing("7d8"), save: { type: "fortitude", dc: 39 }, degrees: { failure: { conditions: [{ slug: "clumsy", value: 1, durationSeconds: R }] }, criticalFailure: { conditions: [{ slug: "clumsy", value: 1, durationSeconds: 60 }] } }, gmNote: ANT_NOTE("Apocalypse Ant Swarm") }, limitations: ["The lost-action rider (flat DC 5 on a concentrate or manipulate action) is not modelled: the row applies the damage and the Clumsy and whispers the rest to the GM once per cast."] },
     ],
   },
+  {
+    shape: "Young Bloodseeker (temporary Hit Points, Drained until healed)",
+    rows: [
+      { slug: "young-bloodseeker-swarm", heldBy: ["Young Bloodseeker Swarm"], read: "each enemy takes 1d8 piercing (basic Reflex DC 20) and 1 bleed (one roll); the swarm gains temporary Hit Points equal to the damage dealt; a creature that takes damage from the swarm is Drained 1 until it receives healing (any save degree, but only a creature that really lost Hit Points)", row: { cost: 1, damage: [piercing("1d8"), { formula: "1", type: "bleed" }], save: reflex(20), tempHpFromDamage: true, degrees: { success: { conditions: [{ slug: "drained", value: 1, untilHealed: true }] }, failure: { conditions: [{ slug: "drained", value: 1, untilHealed: true }] }, criticalFailure: { conditions: [{ slug: "drained", value: 1, untilHealed: true }] } } }, limitations: ["The temporary Hit Points are the Hit Points the victims really lost, summed over them; a creature that took no damage (a critical success, or a hit fully absorbed) is not made Drained."] },
+    ],
+  },
 ];
