@@ -113,15 +113,19 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     allowDays: false,
     requiresRaging: false,
     endsWithCombat: false,
-    allowedChoices: Object.freeze([1]),
-    note: "constant Twin Parry: +1 circumstance AC while wielding two melee weapons (the +2 needs a parry weapon, never chosen)",
+    allowedChoices: Object.freeze([1]), // #3320: the fallback when the actor cannot be read
+    choicesFrom: "parryBonus",
+    parryFeat: "twinned-defense",
+    note: "Twin Parry: +1 circumstance AC while wielding two melee weapons, +2 if either weapon has the parry trait (chosen from the wielded weapons)",
   }),
   "twinned-defense-swashbuckler": Object.freeze({
     allowDays: false,
     requiresRaging: false,
     endsWithCombat: false,
-    allowedChoices: Object.freeze([1]),
-    note: "constant Twin Parry: +1 circumstance AC while wielding two melee weapons (the +2 needs a parry weapon, never chosen)",
+    allowedChoices: Object.freeze([1]), // #3320: the fallback when the actor cannot be read
+    choicesFrom: "parryBonus",
+    parryFeat: "twinned-defense",
+    note: "Twin Parry: +1 circumstance AC while wielding two melee weapons, +2 if either weapon has the parry trait (chosen from the wielded weapons)",
   }),
   // #3210, #3211, #3212: reviewed action feats (docs/superpowers/specs/2026-12-20-action-feat-choice-allowlists-design.md; record in
   // tests/fixtures/stance-choice-review.json). Keys are the feat/action ITEM slugs. Usage limits (frequency, once per rage) stay with the
@@ -150,8 +154,10 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     allowDays: false,
     requiresRaging: false,
     endsWithCombat: false,
-    allowedChoices: Object.freeze([1]),
-    note: "+1 circumstance bonus to AC until your next turn (the +2 needs a free hand or a parry weapon, never chosen); a miss against you gives panache",
+    allowedChoices: Object.freeze([1]), // #3320: the fallback when the actor cannot be read
+    choicesFrom: "parryBonus",
+    parryFeat: "extravagant-parry",
+    note: "+1 circumstance bonus to AC until your next turn, +2 with a free hand or a parry weapon (chosen from the live hands and weapons); a miss against you gives panache",
   }),
   "fulminating-shot": Object.freeze({
     allowDays: false,
@@ -167,8 +173,10 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     allowDays: false,
     requiresRaging: false,
     endsWithCombat: false,
-    allowedChoices: Object.freeze(["no"]),
-    note: "+1 circumstance bonus to AC until your next turn while you wield two melee weapons (the +2 needs a parry-trait weapon, never chosen)",
+    allowedChoices: Object.freeze(["no"]), // #3320: the fallback when the actor cannot be read
+    choicesFrom: "parryBonus",
+    parryFeat: "twin-parry",
+    note: "+1 circumstance bonus to AC until your next turn while you wield two melee weapons, +2 if either has the parry trait (chosen from the wielded weapons)",
   }),
   "dueling-parry": Object.freeze({
     allowDays: false,
@@ -311,6 +319,13 @@ export const restrictChoices = (options, config, ctx = null) => {
     if (ctx && ctx.setCount > 1) return [];
     const types = Array.isArray(ctx?.takenTypes) ? ctx.takenTypes : [];
     return options.filter((o) => types.includes(o.value));
+  }
+  // #3320: `choicesFrom: "parryBonus"` keeps the one option for the +2 (`ctx.parryBonus` 2: the number 2 or "yes") or the +1
+  // (the number 1 or "no") that the options carry; no computed bonus falls back to `allowedChoices` (+1).
+  if (config?.choicesFrom === "parryBonus" && (ctx?.parryBonus === 1 || ctx?.parryBonus === 2)) {
+    if (ctx.setCount > 1) return [];
+    const wanted = ctx.parryBonus === 2 ? [2, "yes"] : [1, "no"];
+    return options.filter((o) => wanted.includes(o.value));
   }
   if (config?.choicesFrom === "lastSpellCast") {
     if (ctx && ctx.setCount > 1) return [];

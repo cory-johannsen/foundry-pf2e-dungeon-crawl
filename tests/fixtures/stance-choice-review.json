@@ -22,8 +22,9 @@
       "name": "Twinned Defense (Fighter, Swashbuckler)",
       "featSlugs": ["twinned-defense-fighter", "twinned-defense-swashbuckler"],
       "route": "allow",
+      "choicesFrom": "parryBonus",
       "allowedValues": [1],
-      "reason": "Value 1 (No) is Twin Parry's +1 circumstance AC and always correct; value 2 (Yes) is +2 only with a parry weapon, so it is never offered. Entering needs two melee weapons, one in each hand (data/stance-requirements.json rows already exist, #3124)."
+      "reason": "#3320: the offer is computed from the live weapons (`choicesFrom: parryBonus`): value 2 (Yes, +2) when either wielded weapon has the parry trait, else value 1 (No, +1, also the fallback `allowedValues` for an unreadable actor). Entering needs two melee weapons, one in each hand (data/stance-requirements.json rows already exist, #3124)."
     },
     {
       "issue": 3205,
@@ -74,8 +75,9 @@
       "name": "Extravagant Parry",
       "featSlugs": ["extravagant-parry"],
       "route": "allow",
+      "choicesFrom": "parryBonus",
       "allowedValues": [1],
-      "reason": "Value 1 (No) is the +1 circumstance AC and always correct; value 2 (Yes) is +2 only with a free hand or a parry weapon, so it is never offered. The value is a number."
+      "reason": "#3320: computed from the live hands and weapons (`choicesFrom: parryBonus`): value 2 (+2) with a free hand or a parry-trait weapon, else value 1 (+1, also the fallback `allowedValues` for an unreadable actor). The value is a number."
     },
     {
       "issue": null,
@@ -101,8 +103,9 @@
       "name": "Twin Parry",
       "featSlugs": ["twin-parry"],
       "route": "allow",
+      "choicesFrom": "parryBonus",
       "allowedValues": ["no"],
-      "reason": "Shared Effect: Parry (no/yes behind a weapon-parry predicate): \"no\" is the always-correct +1 circumstance AC; \"yes\" is +2 only with a parry-trait weapon, so it is never offered."
+      "reason": "Shared Effect: Parry (no/yes behind a weapon-parry predicate): #3320: computed from the wielded weapons (`choicesFrom: parryBonus`): \"yes\" (+2) when either has the parry trait, else \"no\" (+1, also the fallback `allowedValues` for an unreadable actor)."
     },
     {
       "issue": null,

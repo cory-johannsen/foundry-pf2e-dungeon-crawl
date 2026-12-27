@@ -69,6 +69,12 @@ describe("stance choice review record", () => {
     expect(CHOICE_EFFECT_ALLOWLIST["furious-finish"]).toBeUndefined();
     expect(FEAT_ACTION_OVERRIDES.has("furious-finish")).toBe(true);
   });
+  it("the four parry rows (#3320) carry `choicesFrom: parryBonus`, matching the allow-list, with the +1 fallback as allowedValues", () => {
+    const parry = rows.filter((r) => r.choicesFrom === "parryBonus");
+    expect(parry.flatMap((r) => r.featSlugs).sort()).toEqual(["extravagant-parry", "twin-parry", "twinned-defense-fighter", "twinned-defense-swashbuckler"]);
+    for (const r of parry) for (const s of r.featSlugs) expect(CHOICE_EFFECT_ALLOWLIST[s].choicesFrom, s).toBe("parryBonus");
+    expect(rows.find((r) => r.featSlugs.includes("dueling-parry")).choicesFrom).toBeUndefined();
+  });
   it("the reasons are the spec's text, verbatim", () => {
     const reason = (slug) => rows.find((r) => r.featSlugs.includes(slug)).reason;
     for (const [slug, text] of Object.entries(OFF_REASONS)) expect(reason(slug), slug).toBe(text);
