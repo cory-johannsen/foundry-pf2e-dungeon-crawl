@@ -2594,6 +2594,7 @@ graph LR
   scripts_arcane_shroud_mjs --> scripts_sustaining_steel_mjs
   scripts_area_move_mjs --> scripts_unarmed_escape_mjs
   scripts_area_move_mjs --> scripts_escape_map_mjs
+  scripts_area_move_mjs --> scripts_bond_mjs
   scripts_art_module_migration_mjs --> scripts_art_module_mjs
   scripts_attach_record_mjs --> scripts_force_hostility_mjs
   scripts_attach_record_mjs --> scripts_area_move_mjs
