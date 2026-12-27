@@ -362,8 +362,9 @@ describe("the core and its wiring (#3685)", () => {
     for (const v of Object.values(SPELL_DEGREE_CORE)) expect(typeof v).toBe("function");
     const lines = src("dungeon-combat.mjs").split("\n").filter((l) => /SPELL_DEGREE_CORE/.test(l) && !MODULE_LIST_STATEMENT.test(l)); // #2728 PR 5: not the core's import-back / re-export statements
     expect(lines).toEqual([
-      "  const routed = await castDebuffViaDegreeRow(SPELL_DEGREE_CORE, combatant, target, spellId, entryId, { save }); // #3900: a spell with a reviewed row casts through it", // #3900: the one place an NPC caster's debuff cast hands the core over
+      // #2728 PR 6: the declaration (combat-spell-executors.mjs) now precedes the one call (combat-strike-reactions.mjs) in the concatenated series text
       "export const SPELL_DEGREE_CORE = Object.freeze({ castSpellEntry, rollSaveWithReactions, applyDegree: applyNpcAbilityDegree, getImmunityUntil: getNpcAbilityImmunityUntil, markHeld: (victim, marker) => (victim.token?.document ?? victim.token)?.setFlag?.(MODULE_ID, SOLIDIFY_MARKER, marker), heldMarker: (victim) => (victim.token?.document ?? victim.token)?.getFlag?.(MODULE_ID, SOLIDIFY_MARKER) ?? null }); // #3988: the Escape marker of a row\'s hold; #3685: the core collaborators spell-degree-cast.mjs gets (it never imports this file, #2388)",
+      "  const routed = await castDebuffViaDegreeRow(SPELL_DEGREE_CORE, combatant, target, spellId, entryId, { save }); // #3900: a spell with a reviewed row casts through it", // #3900: the one place an NPC caster's debuff cast hands the core over
     ]);
     expect(src("dungeon-combat.mjs")).not.toMatch(/^import .*spell-degree-(cast|rows)/m);
   });

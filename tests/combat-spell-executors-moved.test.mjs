@@ -34,12 +34,12 @@ const EXPORTED = [
 ];
 /** The moved names the core still uses: imported back into it. */
 const IMPORT_BACK = [
-  "DIABOLIC_IMPALEMENT_CORE", "auraSaveDeps", "applyBasicSaveDamage", "costScaledDeps", "FALSE_FOE_CORE",
-  "executeFreeTriggerAbility", "ownEventDeps", "sustainDepsFor", "UNLEASH_PSYCHE_CORE", "spellInterceptDeps", "detonateBlast",
-  "finishDamageBy", "runDispellingStrikeRider", "WALL_OF_FIRE_CORE", "rollSharedDamageAndSaves", "emitOwnSpellCast",
-  "executeConstrictLike", "executeLastActionFollowUp", "executeLastActionDispel", "rollAndApplyStrikeAtVariantMarked",
-  "applyRedirectedSpell", "castSpellEntry", "SPELL_DEGREE_CORE", "castHealSpellAndApplyMarked", "castDualHealAndApplyMarked",
-  "castDualAreaAndApplyMarked", "castTargetCountSpellAndApplyMarked", "executePointAreaSave", "applyNpcEventHistory",
+  "DIABOLIC_IMPALEMENT_CORE", "applyBasicSaveDamage", "costScaledDeps", "FALSE_FOE_CORE",
+  "executeFreeTriggerAbility", "ownEventDeps", "sustainDepsFor", "UNLEASH_PSYCHE_CORE",
+  "finishDamageBy", "runDispellingStrikeRider", "WALL_OF_FIRE_CORE", "rollSharedDamageAndSaves",
+  "executeConstrictLike", "executeLastActionFollowUp", "executeLastActionDispel",
+  "applyRedirectedSpell", "castSpellEntry",
+  "applyNpcEventHistory",
   "applyNpcNearbyCreature", "applyAuraBasicDamage", "castChainSpellAndApplySaves", "castBuffSpellAndApply",
   "BATTLE_FORM_SPELL_CORE",
 ];

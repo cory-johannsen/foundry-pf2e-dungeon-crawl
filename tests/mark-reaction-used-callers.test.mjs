@@ -13,11 +13,8 @@ const SCRIPTS = fileURLToPath(new URL("../scripts/", import.meta.url));
 const CALLERS = [];
 CALLERS.push(
   ...[
-    ["executeCounterStrikeReaction"],
     ["executeStrideStrikeReaction"], // #1898 Opportune Dodge
     ["executeFastSwallowReaction"],
-    ["executeAllyProtectionBody"],
-    ["executeDeathReaction"],
     ["executeOtherDeathReaction"],
     ["executeCoordinatedChargeReaction"],
   ].map(([fn, sound = "none"]) => ({ file: "dungeon-combat.mjs", fn, sound })),
@@ -32,6 +29,10 @@ CALLERS.push(
   // #2388: moved to combat-leaves-4.mjs
   { file: "combat-leaves-4.mjs", fn: "executeAcBonusReaction", sound: "none" },
   { file: "combat-leaves-4.mjs", fn: "commitSaveRerollReaction", sound: "none" },
+  // #2728 PR 6: moved to combat-strike-reactions.mjs
+  { file: "combat-strike-reactions.mjs", fn: "executeCounterStrikeReaction", sound: "none" },
+  { file: "combat-strike-reactions.mjs", fn: "executeAllyProtectionBody", sound: "none" },
+  { file: "combat-strike-reactions.mjs", fn: "executeDeathReaction", sound: "none" },
   // #2728 PR 5: moved to combat-spell-executors.mjs
   { file: "combat-spell-executors.mjs", fn: "spellInterceptDeps", sound: "none" }, // passes the function itself through `deps`
   // #2728 PR 4: moved to combat-ability-reactions.mjs

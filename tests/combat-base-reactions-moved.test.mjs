@@ -44,8 +44,8 @@ const EXPORTED = [
 ];
 /** The moved names the core still uses: imported back into it. */
 const IMPORT_BACK = [
-  "nextAgentTimerGeneration", "executeShoveReaction", "executeInvokingReaction", "resolveDarknessReactions",
-  "applyConditionWithReactions", "rollNpcAbilitySaveDetailed", "rollSaveWithReactions", "executeIronCommand",
+  "nextAgentTimerGeneration", "resolveDarknessReactions",
+  "applyConditionWithReactions", "rollNpcAbilitySaveDetailed", "rollSaveWithReactions",
   "resolvePlayerShieldBlock", "answerSaveReaction", "CONSUME_SOUL_CORE", "CHANGE_CHARACTERS_CORE", "applyFallToCombatant",
   "resolveDarknessAfterWalk", "crumbleAtDamageSeam", "mistEscapeDeps", "withSaveCover", "withCoverBonus",
   "applyOtherTriggeredReactions", "resolveShieldBlockForHit", "runPassiveEquipmentRiders", "fatedDuelDeps", "PISTOL_CORE",

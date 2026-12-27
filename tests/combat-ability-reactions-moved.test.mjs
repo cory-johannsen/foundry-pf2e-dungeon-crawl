@@ -44,8 +44,8 @@ const EXPORTED = [
 ];
 /** The moved names the core still uses: imported back into it. */
 const IMPORT_BACK = [
-  "rollStealthInitiativeAndDetect", "executeSaveConditionReaction", "executeSaveDamageReaction", "rollNpcAbilitySave",
-  "executeSaveEffectWithDamageReaction", "executeLiberatingStep", "aegisAfterStep", "resolveAllyProtection", "armyDeps",
+  "rollStealthInitiativeAndDetect", "executeSaveDamageReaction", "rollNpcAbilitySave",
+  "executeSaveEffectWithDamageReaction", "resolveAllyProtection", "armyDeps",
   "MIMICRY_CORE", "ONGOING_CORE", "ENDED_BY_CORE", "BLINDHEIM_CORE", "resolveAuraEntryReactions",
   "drainBloodRiderDeps", "afflictionDeps", "FLYER_CORE", "applyNpcAbilityDegree",
   "HOARD_DIVE_CORE", "executePostMoveSave", "hatCore", "CHAOTIC_CORE", "applyNpcAreaSaveCondition", "applyNpcChooseOne",
