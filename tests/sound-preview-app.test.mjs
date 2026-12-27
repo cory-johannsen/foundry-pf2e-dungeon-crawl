@@ -551,7 +551,7 @@ describe("sample durations in the window (#3857)", () => {
 
   it("the template has an empty duration element for each pool row and each candidate row, and the lang key", () => {
     const els = hbs.match(/<small class="pf2edc-sound-preview__duration" data-sound-path="\{\{this\.path\}\}" title="\{\{localize "PF2EDC\.SoundPreview\.Duration"\}\}"><\/small>/g) ?? [];
-    expect(els).toHaveLength(2);
+    expect(els).toHaveLength(3); // pool rows, candidate rows and (#3922) layer rows
     const pool = hbs.slice(hbs.indexOf("__pool"), hbs.indexOf("packMissing"));
     const cands = hbs.slice(hbs.indexOf("__candidates"));
     expect(pool).toContain("__duration");
@@ -743,5 +743,150 @@ describe("the Library tab (#3920)", () => {
     for (const g of ["door", "strike", "creature", "spell", "heal", "trap", "reaction", "cast", "condition", "other"]) expect(lang[`PF2EDC.SoundLibrary.Group.${g}`], g).toBeTruthy();
     for (const m of ["override", "default", "shortlist", "pattern"]) expect(lang[`PF2EDC.SoundLibrary.Mark.${m}`], m).toBeTruthy();
     for (const k of ["TabSlots", "TabLibrary", "PickSlotFirst"]) expect(lang[`PF2EDC.SoundLibrary.${k}`], k).toBeTruthy();
+  });
+});
+
+describe("layers in the window (#3922)", () => {
+  const L = (n) => `modules/psfx/fake/${n}.ogg`;
+  let layersStored;
+  const setupLayers = () => {
+    setup();
+    layersStored = {};
+    const base = globalThis.game.settings.get;
+    globalThis.game.settings.get = vi.fn((m, k) => (k === "soundLayers" ? layersStored : base(m, k)));
+    globalThis.game.settings.set = set = vi.fn(async (_m, k, v) => {
+      if (k === "soundTags") storedTags = v;
+      else if (k === "soundLayers") layersStored = v;
+      else stored = v;
+    });
+  };
+  const A = SoundPreviewApp.DEFAULT_OPTIONS.actions;
+  const row = (slotValue, layerValue, path) => ({ closest: () => ({ querySelector: (sel) => ({ value: sel.includes("library-slot") ? slotValue : layerValue }) }), dataset: { soundPath: path } });
+
+  it("addLayer makes a new layer holding the file (defaults offset 0, volume 0.7), up to 4", async () => {
+    setupLayers();
+    const app = new SoundPreviewApp();
+    app.render = vi.fn();
+    await act("addLayer", app, { slot: "heal", soundPath: L("a") });
+    expect(layersStored).toEqual({ heal: [{ pool: [L("a")], offsetMs: 0, volume: 0.7 }] });
+    for (const n of ["b", "c", "d", "e"]) await act("addLayer", app, { slot: "heal", soundPath: L(n) });
+    expect(layersStored.heal).toHaveLength(4);
+    expect(layersStored.heal.map((l) => l.pool[0])).toEqual([L("a"), L("b"), L("c"), L("d")]);
+  });
+  it("refuses a disallowed path, an unknown slot and a non-GM", async () => {
+    setupLayers();
+    const app = new SoundPreviewApp();
+    await act("addLayer", app, { slot: "heal", soundPath: "modules/other/x.ogg" });
+    await act("addLayer", app, { slot: "nope", soundPath: L("a") });
+    isGM = false;
+    await act("addLayer", app, { slot: "heal", soundPath: L("a") });
+    await act("removeLayer", app, { slot: "heal", layer: "1" });
+    expect(set).not.toHaveBeenCalled();
+  });
+  it("setLayerField sets the offset and volume, clamped by validation; garbage changes nothing", async () => {
+    setupLayers();
+    layersStored = { heal: [{ pool: [L("a")], offsetMs: 0, volume: 0.7 }] };
+    const app = new SoundPreviewApp();
+    app.render = vi.fn();
+    await A.setLayerField.call(app, {}, { dataset: { slot: "heal", layer: "1", field: "offsetMs" }, value: "9999" });
+    expect(layersStored.heal[0].offsetMs).toBe(2000);
+    await A.setLayerField.call(app, {}, { dataset: { slot: "heal", layer: "1", field: "volume" }, value: "0.4" });
+    expect(layersStored.heal[0].volume).toBe(0.4);
+    set.mockClear();
+    await A.setLayerField.call(app, {}, { dataset: { slot: "heal", layer: "1", field: "volume" }, value: "loud" });
+    await A.setLayerField.call(app, {}, { dataset: { slot: "heal", layer: "1", field: "pool" }, value: "1" });
+    await A.setLayerField.call(app, {}, { dataset: { slot: "heal", layer: "7", field: "volume" }, value: "0.5" });
+    expect(set).not.toHaveBeenCalled();
+  });
+  it("removeFromLayer drops one file, the layer when it was the last, the slot when it was the last layer", async () => {
+    setupLayers();
+    layersStored = { heal: [{ pool: [L("a"), L("b")], offsetMs: 0, volume: 0.7 }, { pool: [L("c")], offsetMs: 0, volume: 0.7 }] };
+    const app = new SoundPreviewApp();
+    app.render = vi.fn();
+    await act("removeFromLayer", app, { slot: "heal", layer: "1", soundPath: L("a") });
+    expect(layersStored.heal[0].pool).toEqual([L("b")]);
+    await act("removeFromLayer", app, { slot: "heal", layer: "2", soundPath: L("c") });
+    expect(layersStored.heal).toHaveLength(1);
+    await act("removeLayer", app, { slot: "heal", layer: "1" });
+    expect(layersStored).toEqual({});
+  });
+  it("Reset slot and Clear all clear the layers too", async () => {
+    setupLayers();
+    stored = { heal: [L("a")] };
+    layersStored = { heal: [{ pool: [L("b")], offsetMs: 0, volume: 0.7 }], doorOpen: [{ pool: [L("c")], offsetMs: 0, volume: 0.7 }] };
+    const app = new SoundPreviewApp();
+    app.render = vi.fn();
+    await act("resetSlot", app, { slot: "heal" });
+    expect(stored).toEqual({});
+    expect(layersStored).toEqual({ doorOpen: [{ pool: [L("c")], offsetMs: 0, volume: 0.7 }] });
+    await act("clearAll", app, {});
+    expect(layersStored).toEqual({});
+  });
+  it("the Library's Add as layer: a new layer, or into an existing one; refused for a missing layer, a full set and no slot", async () => {
+    setupLayers();
+    const app = new SoundPreviewApp();
+    app.render = vi.fn();
+    await A.addAsLayer.call(app, {}, row("heal", "new", L("a")));
+    expect(layersStored.heal).toHaveLength(1);
+    await A.addAsLayer.call(app, {}, row("heal", "1", L("b")));
+    await A.addAsLayer.call(app, {}, row("heal", "1", L("b"))); // a duplicate changes nothing
+    expect(layersStored.heal[0].pool).toEqual([L("a"), L("b")]);
+    set.mockClear();
+    await A.addAsLayer.call(app, {}, row("heal", "3", L("c"))); // no third layer yet
+    expect(set).not.toHaveBeenCalled();
+    for (const n of ["d", "e", "f"]) await A.addAsLayer.call(app, {}, row("heal", "new", L(n)));
+    set.mockClear();
+    await A.addAsLayer.call(app, {}, row("heal", "new", L("g"))); // a fifth is refused
+    expect(set).not.toHaveBeenCalled();
+    expect(layersStored.heal).toHaveLength(4);
+    await A.addAsLayer.call(app, {}, row("", "new", L("h")));
+    expect(set).not.toHaveBeenCalled();
+    expect(globalThis.ui.notifications.warn).toHaveBeenCalled();
+  });
+  it("_prepareContext lists each slot's layers with pool rows; the Library row marks a layered file", async () => {
+    setupLayers();
+    layersStored = { heal: [{ pool: [L("a")], offsetMs: 250, volume: 0.5 }] };
+    setBrowseForTests(async (f) => (f === "modules/psfx" ? { files: [L("a")], dirs: [] } : { files: [], dirs: [] }));
+    const app = new SoundPreviewApp();
+    app.render = vi.fn();
+    const ctx = await app._prepareContext();
+    const heal = ctx.sounds.find((r) => r.key === "heal");
+    expect(heal.layers).toEqual([{ slot: "heal", number: 1, offsetMs: 250, volume: 0.5, poolRows: [{ path: L("a"), name: "a.ogg", slot: "heal", layer: 1 }] }]);
+    expect(heal.canAddLayer).toBe(true);
+    expect(heal.resettable).toBe(true);
+    await A.showTab.call(app, {}, { dataset: { tab: "library" } });
+    await app._prepareContext();
+    for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+    await A.toggleFolder.call(app, {}, { dataset: { folder: "modules/psfx" } });
+    const lib = await app._prepareContext();
+    const r = lib.library.packs.find((p) => p.pack === "psfx").folders[0].rows[0];
+    expect(r.markList.find((m) => m.kind === "layer").slotText).toBe("heal (layer 1)");
+    expect(lib.library.layerOptions.map((o) => o.value)).toEqual(["new", "1", "2", "3", "4"]);
+  });
+  it("Export overrides carries a `layers` key only when there are layers (an old export is unchanged)", async () => {
+    setupLayers();
+    const save = vi.fn();
+    globalThis.foundry.utils = { saveDataToFile: save };
+    stored = { heal: [L("a")] };
+    await act("exportOverrides", new SoundPreviewApp(), {});
+    expect(JSON.parse(save.mock.calls[0][0])).toEqual({ heal: [L("a")] });
+    layersStored = { heal: [{ pool: [L("b")], offsetMs: 0, volume: 0.7 }] };
+    await act("exportOverrides", new SoundPreviewApp(), {});
+    expect(JSON.parse(save.mock.calls[1][0])).toEqual({ heal: [L("a")], layers: layersStored });
+    delete globalThis.foundry.utils;
+  });
+  it("the templates carry the layers section (read-only fields for a non-GM), the add-as-layer buttons and the lang keys", () => {
+    const rd = (u) => readFileSync(fileURLToPath(new URL(u, import.meta.url)), "utf8");
+    const hbs = rd("../templates/sound-preview.hbs");
+    for (const a of ['data-action="removeLayer"', 'data-action="removeFromLayer"', 'data-action="addLayer"', 'data-role="layer-field"']) expect(hbs).toContain(a);
+    expect(hbs).toMatch(/\{\{#unless @root\.isGM\}\} disabled\{\{\/unless\}\}/);
+    expect(hbs).toContain("pf2edc-sound-preview__layers");
+    const part = rd("../templates/partials/sound-sample-row.hbs");
+    expect(part).toContain('data-action="addAsLayer"');
+    expect(part).toContain('data-role="library-layer"');
+    const lang = JSON.parse(rd("../lang/en.json"));
+    const keys = [...(hbs + part).matchAll(/localize "(PF2EDC\.SoundLayers\.[A-Za-z]+)"/g)].map((m) => m[1]);
+    expect(keys.length).toBeGreaterThan(0);
+    for (const k of new Set([...keys, "PF2EDC.SoundLayers.NewLayer", "PF2EDC.SoundLibrary.Mark.layer"])) expect(lang[k], k).toBeTruthy();
   });
 });

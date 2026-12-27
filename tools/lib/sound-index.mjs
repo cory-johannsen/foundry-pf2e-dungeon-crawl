@@ -75,7 +75,9 @@ const SOURCES = ["default", "shortlist", "pattern"];
 function bullet(name, fileTags, slots, derived) {
   // #2784: the tags slot is always written, empty when the file has no tags, so the owner sees where to type.
   let line = `- ${name}${SEP}tags: ${(fileTags ?? []).join(", ")}`;
-  if (slots?.length) line += ` · override: ${slots.join(", ")}`;
+  // #3922: a layered use reads `slot (layer N)` inside the override mark.
+  const overrideList = [...(slots ?? []), ...(derived?.layers ?? [])];
+  if (overrideList.length) line += ` · override: ${overrideList.join(", ")}`;
   for (const source of SOURCES) {
     const list = derived?.[source] ?? [];
     if (list.length) line += ` · ${source}: ${list.map((slot) => (derived.replaced?.includes(slot) ? `${slot} (replaced)` : slot)).join(", ")}`;

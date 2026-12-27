@@ -204,3 +204,15 @@ describe("the row budget and the slot picker", () => {
     expect(groups[0].options.map((o) => o.key)).toEqual(["doorOpen", "doorLock"]);
   });
 });
+
+describe("layered files in the Library (#3922)", () => {
+  it("a file in a saved layer is marked `layer`, counts as assigned, and the mark agrees with derivedMarks", () => {
+    const layers = { doorOpen: [{ pool: ["modules/fake-pack/magic/zap.ogg"] }] };
+    const out = filterLibrary(lib(), { tags, overrides: {}, layers, tables, openFolders: new Set(["modules/fake-pack/magic"]) });
+    const zap = out.packs[0].folders.find((x) => x.folder.endsWith("/magic")).rows[0];
+    expect(zap.markList).toEqual([{ kind: "layer", labelKey: "PF2EDC.SoundLibrary.Mark.layer", slotText: "doorOpen (layer 1)" }]);
+    expect(zap.marks.layers).toEqual(derivedMarks(zap.path, { layers, tables }).layers);
+    const un = filterLibrary(lib(), { tags, overrides: {}, layers, tables, unassignedOnly: true, openFolders: new Set(["modules/fake-pack/magic"]) });
+    expect(un.packs).toEqual([]);
+  });
+});

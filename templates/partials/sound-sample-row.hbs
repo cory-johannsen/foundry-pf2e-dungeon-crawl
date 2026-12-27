@@ -15,5 +15,9 @@
     </select>
     <button type="button" data-action="assignUse" data-sound-path="{{this.path}}">{{localize "PF2EDC.SoundPreview.UseThis"}}</button>
     <button type="button" data-action="assignAdd" data-sound-path="{{this.path}}">{{localize "PF2EDC.SoundPreview.AddToPool"}}</button>
+    <select data-role="library-layer" aria-label="{{localize "PF2EDC.SoundLayers.Layer"}}">
+      {{#each layerOptions}}<option value="{{this.value}}">{{this.label}}</option>{{/each}}
+    </select>
+    <button type="button" data-action="addAsLayer" data-sound-path="{{this.path}}">{{localize "PF2EDC.SoundLayers.AddAsLayer"}}</button>
   {{/if}}
 </li>

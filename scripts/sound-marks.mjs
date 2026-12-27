@@ -7,14 +7,25 @@ const BUNDLE_PREFIX = "modules/gAudioBundle-";
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 export const REAL_TABLES = { defaults: SLOT_DEFAULTS, shortlist: SHORTLIST, matches: shortlistFileMatches, offered: () => true };
 
+/** #3922: `slot (layer N)` for each saved layer (`{ slot: [{ pool }] }`) whose pool holds `gamePath`, sorted. */
+function layerMarks(gamePath, layers) {
+  const out = [];
+  for (const [slot, list] of Object.entries(layers ?? {})) {
+    (Array.isArray(list) ? list : []).forEach((layer, i) => {
+      if ((layer?.pool ?? []).includes(gamePath)) out.push(`${slot} (layer ${i + 1})`);
+    });
+  }
+  return out.sort(cmp);
+}
+
 /**
  * `gamePath` (`modules/<id>/<relative path>`) -> `{ default, shortlist, pattern, replaced }`, each a sorted list of slot keys:
  * `default` the file is in the slot's default pool; `shortlist` the preview picker offers it for the slot from one of its shortlisted folders (PSFX-style, no name
  * filter; `tables.offered`); `pattern` it is under a bundle folder and its name fits the slot's pattern (the module's own `shortlistFileMatches`, which also
- * drops whoosh-family names from hit slots); `replaced` the slots among those whose pool the owner's `overrides` replace.
+ * drops whoosh-family names from hit slots); `replaced` the slots among those whose pool the owner's `overrides` replace; `layers` (#3922) the `slot (layer N)` entries of the owner's saved layers holding the file.
  */
-export function derivedMarks(gamePath, { overrides = {}, tables = REAL_TABLES } = {}) {
-  const out = { default: [], shortlist: [], pattern: [], replaced: [] };
+export function derivedMarks(gamePath, { overrides = {}, layers = {}, tables = REAL_TABLES } = {}) {
+  const out = { default: [], shortlist: [], pattern: [], replaced: [], layers: layerMarks(gamePath, layers) };
   for (const [slot, pool] of Object.entries(tables.defaults ?? {})) if ((pool ?? []).includes(gamePath)) out.default.push(slot);
   for (const [slot, folders] of Object.entries(tables.shortlist ?? {})) {
     if (!(folders ?? []).some((f) => gamePath.startsWith(`${f}/`) && tables.offered(f, gamePath)) || !tables.matches(slot, gamePath)) continue;

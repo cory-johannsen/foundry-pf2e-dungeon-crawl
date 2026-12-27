@@ -26,6 +26,7 @@
  *     failed disable attempt), right after the trapTriggered flag is set.
  */
 import { playSound } from "./audio.mjs";
+import { getSoundLayers, playLayers } from "./sound-layers.mjs"; // #3922
 import {
   SLOT_DEFAULTS,
   validateOverrides,
@@ -275,6 +276,14 @@ export function getSoundOverrides() {
   }
 }
 
+/** #3922: the slot's extra layers, started after the base sound without waiting for them (the base is never delayed); never throws. */
+function fireLayers(slotKey, opts) {
+  try {
+    const layers = getSoundLayers()[slotKey];
+    if (layers?.length) playLayers(slotKey, layers, { exists, rng: rngFn, broadcast: opts?.broadcast ?? true }).catch(() => {});
+  } catch { /* a layer failure never costs the base sound */ }
+}
+
 /** Resolve `slotKey`'s pool and play the pick. Never throws; resolves true when a sound was played (#2236), else false/undefined. The promise is only for tests and the reaction fallback (an all-bundled pool plays synchronously). */
 async function playSlot(slotKey, opts) {
   if (!slotKey) return false;
@@ -283,6 +292,7 @@ async function playSlot(slotKey, opts) {
     const pool = getSoundOverrides()[slotKey] ?? SLOT_DEFAULTS[slotKey];
     if (pool?.length && pool.every((p) => p.startsWith(`${SOUND_DIR}/`))) {
       playSound(pool[Math.min(pool.length - 1, Math.floor(rngFn() * pool.length))], opts);
+      fireLayers(slotKey, opts);
       return true;
     }
     const path = await resolveSlot(slotKey, {
@@ -294,6 +304,7 @@ async function playSlot(slotKey, opts) {
     });
     if (!path) return false;
     playSound(path, opts);
+    fireLayers(slotKey, opts);
     return true;
   } catch (e) {
     console.warn(`${MODULE_LOG} | #2120: playing slot ${slotKey} failed`, e);

@@ -75,7 +75,10 @@ export async function runSoundIndex({ dataDir, outDir, modules, slotKeys = Objec
   // What this tool last wrote: tells a markdown edit from a json edit (both sides are editable).
   const basePath = join(outDir, ".sound-index.base.json");
   const jsonFile = parseJsonFile(await read(tagsPath), "sound-tags.json");
-  const overrides = parseJsonFile(await read(join(outDir, "sound-overrides.json")), "sound-overrides.json") ?? {};
+  // #3922: the window's export is the flat { slot: pool } map, plus an optional top-level `layers` key ({ slot: [{ pool, offsetMs, volume }] }); an export without it reads as before.
+  const exported = parseJsonFile(await read(join(outDir, "sound-overrides.json")), "sound-overrides.json") ?? {};
+  const { layers: exportedLayers, ...overrides } = exported && typeof exported === "object" && !Array.isArray(exported) ? exported : {};
+  const layers = exportedLayers && typeof exportedLayers === "object" && !Array.isArray(exportedLayers) ? exportedLayers : {};
   const markdown = await read(mdPath);
   const parsed = markdown == null ? { tags: {}, problems: [] } : parseIndex(markdown);
   const baseFile = parseJsonFile(await read(basePath), ".sound-index.base.json");
@@ -106,7 +109,7 @@ export async function runSoundIndex({ dataDir, outDir, modules, slotKeys = Objec
   await write(tagsPath, `${JSON.stringify({ version: 1, packs: merged }, null, 2)}\n`);
   await write(basePath, `${JSON.stringify({ version: 1, packs: merged })}\n`);
   const offered = makeOffered(packs);
-  await write(mdPath, renderIndex({ slotKeys, packs, tags: present, overrides, missing, unparsed: parsed.problems, derive: (gamePath) => derivedMarks(gamePath, { overrides, tables: { ...REAL_TABLES, offered } }) }));
+  await write(mdPath, renderIndex({ slotKeys, packs, tags: present, overrides, missing, unparsed: parsed.problems, derive: (gamePath) => derivedMarks(gamePath, { overrides, layers, tables: { ...REAL_TABLES, offered } }) }));
   const count = (t) => Object.values(t).reduce((n, m) => n + Object.keys(m).length, 0);
   // What the CLI prints: warnings, then each unreadable line with its line number (in the file as you edited it) and hint.
   const output = [...warnings.map((w) => `warning: ${w}`), ...parsed.problems.map((p) => `sound-index.md line ${p.line}: ${p.hint ?? "could not parse"}; kept under "Unparsed lines": ${p.text}`)];

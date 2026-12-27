@@ -19,7 +19,7 @@
           <button type="button" data-action="toggleFolder" data-folder="{{this.folder}}" aria-expanded="{{this.open}}">{{this.folder}} ({{this.count}})</button>
           {{#if this.open}}
             <ul>
-              {{#each this.rows}}{{> "modules/pf2e-dungeon-crawl/templates/partials/sound-sample-row.hbs" this canAssign=@root.library.canAssign slots=@root.library.slotGroups}}{{/each}}
+              {{#each this.rows}}{{> "modules/pf2e-dungeon-crawl/templates/partials/sound-sample-row.hbs" this canAssign=@root.library.canAssign slots=@root.library.slotGroups layerOptions=@root.library.layerOptions}}{{/each}}
             </ul>
             {{#if this.hidden}}<p class="pf2edc-sound-library__more">{{localize "PF2EDC.SoundLibrary.MoreRows"}} ({{this.hidden}})</p>{{/if}}
           {{/if}}

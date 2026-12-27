@@ -117,19 +117,19 @@ function overriddenSlots(overrides, path) {
 
 /** The marks as the row shows them: override (the saved pools), then the module's own default, shortlist and pattern. */
 function markList(marks, override) {
-  return [["override", override], ["default", marks.default], ["shortlist", marks.shortlist], ["pattern", marks.pattern]]
+  return [["override", override], ["layer", marks.layers ?? []], ["default", marks.default], ["shortlist", marks.shortlist], ["pattern", marks.pattern]]
     .filter(([, slots]) => slots.length)
     .map(([kind, slots]) => ({ kind, labelKey: `PF2EDC.SoundLibrary.Mark.${kind}`, slotText: slots.join(", ") }));
 }
 
-const hasMark = (marks, override) => marks.default.length > 0 || marks.shortlist.length > 0 || marks.pattern.length > 0 || override.length > 0;
+const hasMark = (marks, override) => marks.default.length > 0 || marks.shortlist.length > 0 || marks.pattern.length > 0 || override.length > 0 || (marks.layers ?? []).length > 0;
 
 /**
  * The library as the window shows it: filtered by `query` (file or folder substring), `tag` and `unassignedOnly`
  * (no default/shortlist/pattern mark and in no saved pool); a folder lists its rows only when open (in `openFolders`)
  * or when a query matched it. Row: `{ path, name, tags, marks, override }`.
  */
-export function filterLibrary(library, { query = "", tag = "", unassignedOnly = false, tags = {}, overrides = {}, tables, openFolders = new Set() } = {}) {
+export function filterLibrary(library, { query = "", tag = "", unassignedOnly = false, tags = {}, overrides = {}, layers = {}, tables, openFolders = new Set() } = {}) {
   const q = String(query ?? "").trim().toLowerCase();
   const packs = [];
   let budget = MAX_ROWS_RENDERED;
@@ -143,7 +143,7 @@ export function filterLibrary(library, { query = "", tag = "", unassignedOnly = 
         if (q && !folderHit && !file.name.toLowerCase().includes(q)) continue;
         const fileTags = tagsOfPath(tags, file.path);
         if (tag && !fileTags.includes(tag)) continue;
-        const marks = derivedMarks(decode(file.path), { overrides, tables });
+        const marks = derivedMarks(decode(file.path), { overrides, layers, tables });
         const override = overriddenSlots(overrides, file.path);
         if (unassignedOnly && hasMark(marks, override)) continue;
         count++;

@@ -68,6 +68,30 @@ describe("derived marks from the module's own tables (end to end)", () => {
     expect(line("fake clip.ogg")).toContain("shortlist: heal (replaced)");
     expect(line("fake clip.ogg")).not.toContain("override:");
   });
+  it("an export with a `layers` key marks a layered file `override: slot (layer N)`; the slot map beside it still reads as overrides (#3922)", async () => {
+    touch(HEAL.id, `${HEAL.rest}/fake clip.ogg`);
+    touch(HEAL.id, `${HEAL.rest}/fake other.ogg`);
+    touch(HEAL.id, `${HEAL.rest}/fake third.ogg`);
+    const at = (n) => `modules/${HEAL.id}/${HEAL.rest}/${n}`;
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(join(outDir, "sound-overrides.json"), JSON.stringify({
+      heal: [at("fake other.ogg")],
+      layers: { heal: [{ pool: [at("fake clip.ogg")], offsetMs: 0, volume: 0.5 }, { pool: [at("fake clip.ogg"), at("fake third.ogg")], offsetMs: 100, volume: 0.7 }] },
+    }));
+    await run([HEAL.id]);
+    expect(line("fake other.ogg")).toContain("· override: heal");
+    expect(line("fake clip.ogg")).toContain("· override: heal (layer 1), heal (layer 2)");
+    expect(line("fake third.ogg")).toContain("· override: heal (layer 2)");
+    expect(line("fake other.ogg")).not.toContain("layer");
+  });
+  it("an old export without `layers`, and a malformed `layers`, read as before (#3922)", async () => {
+    touch(HEAL.id, `${HEAL.rest}/fake clip.ogg`);
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(join(outDir, "sound-overrides.json"), JSON.stringify({ heal: [`modules/${HEAL.id}/${HEAL.rest}/fake clip.ogg`], layers: "junk" }));
+    await run([HEAL.id]);
+    expect(line("fake clip.ogg")).toContain("· override: heal");
+    expect(line("fake clip.ogg")).not.toContain("layer");
+  });
   it("without a sound-overrides.json no file is marked as an override", async () => {
     touch(HEAL.id, `${HEAL.rest}/fake clip.ogg`);
     await run([HEAL.id]);
