@@ -2257,6 +2257,7 @@ graph LR
     scripts_sound_mimicry_mjs["sound-mimicry.mjs"]
     scripts_spell_degree_cast_mjs["spell-degree-cast.mjs"]
     scripts_spell_intercept_mjs["spell-intercept.mjs"]
+    scripts_spell_never_offered_mjs["spell-never-offered.mjs"]
     scripts_spell_region_mjs["spell-region.mjs"]
     scripts_spells_in_play_turn_mjs["spells-in-play-turn.mjs"]
     scripts_spells_in_play_mjs["spells-in-play.mjs"]
@@ -3130,6 +3131,7 @@ graph LR
   scripts_combat_primitives_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_combat_primitives_mjs --> scripts_save_outcome_effects_mjs
   scripts_combat_primitives_mjs --> scripts_sustained_effects_mjs
+  scripts_combat_primitives_mjs --> scripts_spell_never_offered_mjs
   scripts_combat_primitives_mjs --> scripts_npc_prose_table_mjs
   scripts_combat_primitives_mjs --> scripts_troop_segments_mjs
   scripts_combat_primitives_mjs --> scripts_form_state_mjs
@@ -4165,6 +4167,7 @@ graph LR
   scripts_module_off_guard_effect_mjs --> scripts_condition_uuid_mjs
   scripts_module_off_guard_effect_mjs --> scripts_incoming_attack_lifecycle_mjs
   scripts_module_off_guard_effect_mjs --> scripts_troop_segments_mjs
+  scripts_module_mjs --> scripts_spell_never_offered_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
   scripts_module_mjs --> scripts_hazard_sheet_hint_mjs
@@ -4937,6 +4940,7 @@ graph LR
   scripts_spell_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_spell_intercept_mjs --> scripts_counteract_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_spells_mjs
+  scripts_spell_never_offered_mjs --> scripts_npc_prose_table_mjs
   scripts_spells_in_play_turn_mjs --> scripts_combat_primitives_mjs
   scripts_spells_in_play_turn_mjs --> scripts_fire_sources_mjs
   scripts_spells_in_play_turn_mjs --> scripts_sustained_effects_mjs
