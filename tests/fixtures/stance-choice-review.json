@@ -208,9 +208,9 @@
       "trackers": [3210, 3211, 3212],
       "name": "Null Field",
       "featSlugs": ["null-field"],
-      "route": "off",
+      "route": "allow",
       "allowedValues": null,
-      "reason": "needs the energy types the creature took in the last minute, which is not recorded."
+      "reason": "Resistance equal to half your level to one energy type for 1 minute; the pack lists eight energy types, and the offer narrows to the types recorded as taken within the last minute (world time, applied damage above 0). Offered only while overflowing and an energy hit is recorded (hasEffect and energyDamageTakenLastMinute requirements, #3317)."
     },
     {
       "issue": null,
