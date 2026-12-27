@@ -303,7 +303,7 @@ async function buildPendingAgentTurn(combat, timer) {
   }));
   const featVocabulary = buildFeatVocabulary({
     selfEffectEntries: await timer.time("selfEffect", () =>
-      computeSelfEffectVocabularyEntries(combatant.actor, turnState.actionsRemaining),
+      computeSelfEffectVocabularyEntries(combatant.actor, turnState.actionsRemaining, { turnState }), // #4083: the cast context is this build's own turn state
     ),
     compositeEntries: timer.time("compositeFeats", () =>
       computeCompositeVocabularyEntries(
