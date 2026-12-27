@@ -71,6 +71,7 @@
 .pf2edc-sound-library ul { list-style: none; padding-left: 1rem; margin: 0.2rem 0; }
 .pf2edc-sound-sample-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; overflow-wrap: anywhere; }
 .pf2edc-sound-sample-row__name { flex: 1; min-width: 8rem; }
+.pf2edc-sound-name__hint { opacity: 0.6; margin-left: 0.35rem; }
 .pf2edc-sound-preview__pool li > span,
 .pf2edc-sound-preview__candidates li > span { flex: 1; min-width: 0; }
 
