@@ -236,3 +236,41 @@ describe("the old pair stands down during the seam call and stays the fallback",
     expect(isSeamInFlight(w.hostActor)).toBe(false);
   });
 });
+
+// #4071: the seam used to call DamageRoll#alter(0.5, 0) on EVERY applyDamage before it looked for a bond; on a live roll with no instances alter() rebuilds the roll
+// and pf2e's DamageRoll.parse logs 'Failed to parse damage formula ""' / '{}' (12 console errors on 3 Strikes, live 0.134.655). The bond is now looked up first and the
+// roll is only altered for a host that has a live guardian; a roll with no formula is never altered.
+describe("#4071: no alter() and no parse unless the host has a live bonded guardian", () => {
+  it("a host with no bond (no guardians, a released bond, a defeated guardian): the roll's alter() is never called", async () => {
+    for (const make of [() => makeScene({ guardians: [] }), () => makeScene({ guardians: [{ bond: { hostTokenId: "hostTok", state: "released" } }] }), () => makeScene({ guardians: [{ hp: 0 }] })]) {
+      const w = make();
+      const r = roll(20);
+      await hit(w, { damage: r });
+      expect(r.alter).not.toHaveBeenCalled();
+      expect(w.hostActor.calls[0].damage).toBe(r);
+    }
+  });
+  it("a non-GM client never alters the roll either", async () => {
+    const w = makeScene();
+    const r = roll(20);
+    await hit(w, { damage: r }, { isActiveGm: () => false });
+    expect(r.alter).not.toHaveBeenCalled();
+  });
+  it("a roll with an empty formula (no instances) is not altered even for a bonded host: the original gets it unchanged", async () => {
+    for (const extra of [{ formula: "" }, { formula: "{}" }, { instances: [] }]) { // each signal alone, as a live roll may carry only one
+      const w = makeScene();
+      const r = { ...roll(20), ...extra };
+      await hit(w, { damage: r });
+      expect(r.alter).not.toHaveBeenCalled();
+      expect(w.hostActor.calls[0].damage).toBe(r);
+    }
+  });
+  it("the bonded case is unchanged: 20 fire vs resistance 5 gives the host 5 and the guardian 10 (alter called once)", async () => {
+    const w = makeScene({ host: { iwr: { resistance: 5 } } });
+    const r = { ...roll(20), formula: "20[fire]", instances: [{}] };
+    await hit(w, { damage: r });
+    expect(r.alter).toHaveBeenCalledTimes(1);
+    expect(hpv(w.hostActor)).toBe(95);
+    expect(hpv(w.guardians[0])).toBe(90);
+  });
+});

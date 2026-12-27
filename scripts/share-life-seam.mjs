@@ -26,6 +26,12 @@ const hpTotal = (actor) => {
   return (isNum(hp?.value) ? hp.value : 0) + (isNum(hp?.temp) ? hp.temp : 0);
 };
 
+/** #4071: false for a roll whose formula is empty (`""`, `{}`) or that lists no instances; a double with neither field is taken as having terms. */
+const hasDamageTerms = (damage) => {
+  if (typeof damage.formula === "string" && ["", "{}"].includes(damage.formula.trim())) return false;
+  return !(Array.isArray(damage.instances) && damage.instances.length === 0);
+};
+
 /** `{ args, remainder, total }` for a positive damage call the seam halves, or null (healing, zero, an unreadable shape). Pure. */
 export function planHalving(args) {
   const damage = args?.damage;
@@ -43,6 +49,8 @@ export function planHalving(args) {
     return { args: { ...args, damage: half }, remainder: Math.trunc(total) - half, total };
   }
   if (typeof damage.alter !== "function") return null;
+  // #4071: a roll with no formula or no instances is never altered (alter() rebuilds it and pf2e's DamageRoll.parse logs 'Failed to parse damage formula')
+  if (!hasDamageTerms(damage)) return null;
   const halved = damage.alter(0.5, 0);
   if (!halved || !isNum(halved.total)) return null;
   return { args: { ...args, damage: halved }, remainder: Math.max(0, Math.trunc(total - halved.total)), total };
@@ -60,8 +68,10 @@ export async function shareLifeApplyDamage(actor, args, callOriginal, deps = {})
   let found = null;
   try {
     if (actor && (deps.isActiveGm ?? (() => isActiveGm(deps)))()) {
-      plan = planHalving(args);
-      found = plan && plan.remainder > 0 ? findGuardian(actor, { guardiansBondedTo, ...deps }) : null;
+      // #4071: the bond is looked up FIRST; the roll is only read and altered for a host with a live guardian (every other applyDamage is passed straight through)
+      found = findGuardian(actor, { guardiansBondedTo, ...deps });
+      plan = found ? planHalving(args) : null;
+      if (!plan || plan.remainder <= 0) found = null;
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #2827: reading the Share Life bond failed, applying the damage as is:`, err?.message ?? err);
