@@ -117,6 +117,15 @@ export async function writeCorpseRecord(combatant) {
   }
 }
 
+/** #1938: true when the token's body vanished (Crimson Shroud, #1747: `vanishOnDefeat` sets the token flag `vanished` to true). Never throws. */
+export function isVanished(token) {
+  try {
+    return token?.getFlag?.(MODULE_ID, "vanished") === true;
+  } catch {
+    return false;
+  }
+}
+
 /** The token's corpse record, or `null` when absent or malformed. */
 export function readCorpseRecord(token) {
   const record = token?.getFlag?.(MODULE_ID, FLAG);
@@ -164,6 +173,7 @@ export function corpsesNear(
     if (record.pc && !includePcs) continue;
     if (record.destroyed) continue; // #1685: Extract Bones leaves nothing to use
     if (record.husk) continue; // #1674: a vermlek crawled out of it; nothing is left to use
+    if (isVanished(token)) continue; // #1938: the body vanished (Crimson Shroud), leaving only its gear
     if (!allowNonFlesh && (record.traits ?? []).some((t) => NON_FLESH_TRAITS.has(t))) continue;
     if (minSize) {
       const have = SIZE_ORDER.indexOf(record.size);
