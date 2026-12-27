@@ -2647,6 +2647,7 @@ graph LR
   scripts_blindheim_light_mjs --> scripts_npc_prose_table_mjs
   scripts_blindheim_light_mjs --> scripts_troop_combatants_mjs
   scripts_blindheim_light_mjs --> scripts_npc_condition_expiry_mjs
+  scripts_blindheim_light_mjs --> scripts_token_destination_mjs
   scripts_blood_engorged_mjs --> scripts_npc_prose_table_mjs
   scripts_blood_engorged_mjs --> scripts_combat_primitives_mjs
   scripts_blood_engorged_mjs --> scripts_mandible_frenzy_mjs
@@ -4606,6 +4607,7 @@ graph LR
   scripts_npc_aura_enter_mjs --> scripts_npc_aura_save_mjs
   scripts_npc_aura_enter_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_npc_aura_enter_mjs --> scripts_troop_combatants_mjs
+  scripts_npc_aura_enter_mjs --> scripts_token_destination_mjs
   scripts_npc_aura_linked_abilities_mjs --> scripts_damage_link_options_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
@@ -4954,6 +4956,7 @@ graph LR
   scripts_pleroma_spheres_mjs --> scripts_effect_trait_immunity_mjs
   scripts_pleroma_spheres_mjs --> scripts_damage_wrapper_state_mjs
   scripts_pleroma_spheres_mjs --> scripts_scripted_move_mjs
+  scripts_pleroma_spheres_mjs --> scripts_token_destination_mjs
   scripts_prose_zones_mjs --> scripts_aura_linked_save_mjs
   scripts_prose_zones_mjs --> scripts_trigger_rune_mjs
   scripts_prose_zones_mjs --> scripts_zone_effect_region_behavior_mjs
@@ -5169,6 +5172,7 @@ graph LR
   scripts_submerged_regions_mjs --> scripts_save_outcome_effects_mjs
   scripts_submerged_regions_mjs --> scripts_npc_ability_parse_mjs
   scripts_submerged_regions_mjs --> scripts_water_walking_mjs
+  scripts_submerged_regions_mjs --> scripts_token_destination_mjs
   scripts_suspend_soul_mjs --> scripts_npc_prose_table_mjs
   scripts_suspend_soul_mjs --> scripts_combat_primitives_mjs
   scripts_sustained_effects_dialog_mjs --> scripts_sustained_effects_mjs
