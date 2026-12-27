@@ -15,6 +15,10 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
 import { readPackDocs } from "./lib/pf2e-pack-docs.mjs";
+import { sluggify } from "./lib/choice-effect-classify.mjs";
+
+/** The system slug: a live compiled pack carries `system.slug`; the checkout JSON does not (#2182, as #2700). */
+const slugOf = (doc) => doc?.system?.slug ?? sluggify(doc?.name);
 
 const isToggle = (r) => r?.key === "RollOption" && r.toggleable === true;
 
@@ -60,7 +64,7 @@ export function auditToggleMarkedEffects(effects) {
     else if (hasSub) { classification = "unsupported"; reason = "toggle has suboptions"; }
     else if (actions.length !== 1) { classification = "unsupported"; reason = `${actions.length} distinct actions`; }
     rows.push({
-      slug: eff.system?.slug ?? null,
+      slug: slugOf(eff),
       markSlug: marks[0].slug ?? null,
       toggles: toggles.map((t) => ({ option: t.option, domain: t.domain ?? null })),
       actions,
@@ -69,6 +73,21 @@ export function auditToggleMarkedEffects(effects) {
     });
   }
   return rows;
+}
+
+/** The fixture document (rows plus the kept effects' rules) for a list of feat-effect documents. */
+export function buildToggleAudit(effects) {
+  const rows = auditToggleMarkedEffects(effects).sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
+  const kept = new Set(rows.map((r) => r.slug));
+  return {
+    generatedFrom: "pf2e feat-effects pack",
+    totalEffects: effects.length,
+    rows,
+    effects: effects
+      .filter((e) => kept.has(slugOf(e)))
+      .map((e) => ({ slug: slugOf(e), rules: e.system.rules }))
+      .sort((a, b) => a.slug.localeCompare(b.slug)),
+  };
 }
 
 async function main() {
@@ -80,17 +99,8 @@ async function main() {
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-  const rows = auditToggleMarkedEffects(effects).sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
-  const kept = new Set(rows.map((r) => r.slug));
-  const out = {
-    generatedFrom: "pf2e feat-effects pack",
-    totalEffects: effects.length,
-    rows,
-    effects: effects
-      .filter((e) => kept.has(e.system?.slug))
-      .map((e) => ({ slug: e.system.slug, rules: e.system.rules }))
-      .sort((a, b) => a.slug.localeCompare(b.slug)),
-  };
+  const out = buildToggleAudit(effects);
+  const rows = out.rows;
   const dest = resolve(fileURLToPath(new URL("../tests/fixtures/marked-toggle-audit.json", import.meta.url)));
   writeFileSync(dest, JSON.stringify(out, null, 2) + "\n");
   const tbl = rows.filter((r) => r.classification === "table").length;
