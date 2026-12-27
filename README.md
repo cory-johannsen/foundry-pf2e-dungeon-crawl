@@ -918,6 +918,20 @@ Regions behaves exactly as before; generated dungeons do not place any.
   untouched. The module draws no overlay; Foundry's Regions layer shows the
   zones to the GM, and the Region visibility setting decides what players see.
   The Region is saved with the scene like any other, so it needs no migration.
+- **Chasm outline walls in generated dungeons stop fliers too (#4008).** A generated
+  chasm is ringed by movement-blocking walls (flag `generatedTerrainWall`; sight,
+  light and sound pass). Walkers cannot cross, which is the point, but a flying or
+  levitating token is stopped as well, because a Foundry wall blocks every
+  movement action except the scripted `displace`. This departs from the rules as
+  written, where a chasm is a fall hazard for creatures that are not flying; it
+  is a named limit the owner approved for 1.0 (spec decision, 2026-12-26). The AI
+  paths around these walls like any wall and never plans a flight over a chasm.
+  **GM override:** move a flier across with the scripted move (`displace`), which
+  skips walls, or delete the wall. A hand-drawn `chasm` Region (above) is not a
+  wall and stays open to flyers. A live experiment (#4008) found no wall-side fix:
+  Foundry levels are discrete floors keyed by the token's `level` id, and a token's
+  `level` does not change with its elevation, so a level-bound wall cannot tell a
+  flier at elevation 30 from a walker.
 - Difficult terrain also comes from PF2e's own *Environment Feature* behavior and
   Foundry's *Modify Movement Cost* behavior; the highest applies. Flyers,
   swimmers and burrowers ignore it, and a creature that ignores difficult
