@@ -1,8 +1,8 @@
 {
-  "offeredCount": 240,
-  "notOfferedCount": 504,
+  "offeredCount": 241,
+  "notOfferedCount": 503,
   "familyCounts": {
-    "allyEffectArea": 27,
+    "allyEffectArea": 28,
     "allyEffectSingle": 27,
     "allyHeal": 5,
     "areaHeal": 4,
@@ -30,7 +30,7 @@
     "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
     "strikeRider": 44,
-    "unmodeledTarget": 54
+    "unmodeledTarget": 53
   },
   "remainder": {
     "ranked": [
@@ -1465,7 +1465,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "neverOffered": "the text grants each ally in a 5-foot emanation a +2 circumstance bonus to AC but Effect: Living Shields has no rules at all (the +2 AC is missing), and 'if the archon bastion uses Archon's Aegis against an attack against one of the shielded allies, the archon bastion gains the resistance and takes the damage rather than the ally' has no model"
+        "neverOffered": "the text grants each ally in a 5-foot emanation a +2 circumstance bonus to AC and ends it when the ally leaves; Effect: Living Shields has no rules at all, so the +2 AC and the end-on-leaving could be authored the way Song of the Skies' moduleEffect is (#1945), but 'if the archon bastion uses Archon's Aegis against an attack against one of the shielded allies, the archon bastion gains the resistance and takes the damage rather than the ally' is a redirect of an attack's damage onto another creature that has no model, so the text would be half covered"
       },
       {
         "ability": "Lonely Dirge",
@@ -1976,13 +1976,6 @@
         "neverOffered": "the blood branch matches Blood Soak, but the text also allows red wine \"opened by Brensen within the last minute\" and no wine item or state exists to test, so the alternative cannot be applied"
       },
       {
-        "ability": "Song of the Skies",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "neverOffered": "the text grants allies within 60 feet, for a minute, Unfettered Movement, a fly speed of 60 feet and the benefit of treating creatures on the ground as Off-Guard when airborne, but Effect: Song of the Skies carries only BaseSpeed fly 60, so Unfettered Movement and the off-guard-when-airborne benefit would be missing and the text half covered"
-      },
-      {
         "ability": "Soul Crush",
         "creatureCount": 1,
         "shape": "requirementPredicate",
@@ -2489,7 +2482,7 @@
       "neverOffered": "the +2 circumstance AC for an adjacent ally is covered, but 'when the rekhep uses Archon's Protection against an attack against the shielded ally, the rekhep gains the resistance and takes the damage rather than the ally': the module has no such substitution of who takes the damage (Rekhep; Bartolo Posandi's text is the same ability), so the completeness rule leaves the whole text out"
     },
     "Living Shields": {
-      "neverOffered": "the text grants each ally in a 5-foot emanation a +2 circumstance bonus to AC but Effect: Living Shields has no rules at all (the +2 AC is missing), and 'if the archon bastion uses Archon's Aegis against an attack against one of the shielded allies, the archon bastion gains the resistance and takes the damage rather than the ally' has no model"
+      "neverOffered": "the text grants each ally in a 5-foot emanation a +2 circumstance bonus to AC and ends it when the ally leaves; Effect: Living Shields has no rules at all, so the +2 AC and the end-on-leaving could be authored the way Song of the Skies' moduleEffect is (#1945), but 'if the archon bastion uses Archon's Aegis against an attack against one of the shielded allies, the archon bastion gains the resistance and takes the damage rather than the ally' is a redirect of an attack's damage onto another creature that has no model, so the text would be half covered"
     },
     "Magnificent…!": 1760,
     "Mend Soul": 1759,
@@ -2594,9 +2587,6 @@
     "Smothering Grasp": 1684,
     "Soak Cap": {
       "neverOffered": "the blood branch matches Blood Soak, but the text also allows red wine \"opened by Brensen within the last minute\" and no wine item or state exists to test, so the alternative cannot be applied"
-    },
-    "Song of the Skies": {
-      "neverOffered": "the text grants allies within 60 feet, for a minute, Unfettered Movement, a fly speed of 60 feet and the benefit of treating creatures on the ground as Off-Guard when airborne, but Effect: Song of the Skies carries only BaseSpeed fly 60, so Unfettered Movement and the off-guard-when-airborne benefit would be missing and the text half covered"
     },
     "Soul Crush": {
       "neverOffered": "requires 'has a soul gem' (a unique item state)"
@@ -4529,10 +4519,8 @@
     {
       "creature": "Warden of Peaks and Skies",
       "ability": "Song of the Skies",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 60 ft (): effect"
     },
     {
       "creature": "Akiros Ismort",

@@ -10,7 +10,7 @@
     "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
   },
   "definitions": {
-    "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.(bestiary|equipment|other)-effects\\.Item\\.[A-Za-z0-9]{16}$" },
+    "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.(bestiary|equipment|other|spell)-effects\\.Item\\.[A-Za-z0-9]{16}$" },
     "filter": {
       "oneOf": [
         { "type": "object", "required": ["type", "value"], "additionalProperties": false, "properties": { "type": { "const": "ancestryOrTrait" }, "value": { "type": "string", "minLength": 1 } } },
@@ -28,7 +28,7 @@
       "type": "object",
       "required": ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "filters", "reviewer", "fixture"],
       "additionalProperties": false,
-      "anyOf": [{ "required": ["effectUuid"] }, { "required": ["heal"] }],
+      "anyOf": [{ "required": ["effectUuid"] }, { "required": ["effectUuids"] }, { "required": ["heal"] }],
       "properties": {
         "key": { "type": "string", "pattern": "^ally-area\\|[a-z0-9-]+$" },
         "name": { "type": "string", "minLength": 1 },
@@ -45,6 +45,21 @@
         "audience": { "const": "all" },
         "filters": { "type": "array", "items": { "$ref": "#/definitions/filter" } },
         "effectUuid": { "$ref": "#/definitions/effectUuid" },
+        "effectUuids": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/effectUuid" } },
+        "durationOverride": {
+          "type": "object", "required": ["value", "unit"], "additionalProperties": false,
+          "properties": { "value": { "type": "integer", "minimum": 1 }, "unit": { "enum": ["rounds", "minutes", "hours"] } }
+        },
+        "moduleEffect": {
+          "type": "object", "required": ["name", "rules"], "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 }, "img": { "type": "string", "minLength": 1 },
+            "rules": { "type": "array", "items": { "oneOf": [
+              { "type": "object", "required": ["key", "option", "toggleable"], "additionalProperties": false, "properties": { "key": { "const": "RollOption" }, "option": { "type": "string", "minLength": 1 }, "toggleable": { "const": true }, "label": { "type": "string", "minLength": 1 } } },
+              { "type": "object", "required": ["key", "selectors", "predicate", "uuid"], "additionalProperties": false, "properties": { "key": { "const": "EphemeralEffect" }, "selectors": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }, "predicate": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }, "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.conditionitems\\.Item\\.[A-Za-z0-9-]+$" } } }
+            ] } }
+          }
+        },
         "immunityWindow": {
           "type": "object", "required": ["seconds", "appliesTo"], "additionalProperties": false,
           "properties": { "seconds": { "type": "integer", "minimum": 1 }, "appliesTo": { "enum": ["benefited", "self"] } }

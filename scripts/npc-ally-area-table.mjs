@@ -19,8 +19,7 @@ export const LEFT_OUT = Object.freeze([
   { name: "Call to Action", reason: "affects 'guild-member allies', a group no actor trait names (no guild trait exists in the 8.7.2 packs), so the subject filter is unreadable" },
   { name: "Recount Epic", reason: "the text gives no radius, only allies 'who heard the epic', so a hear range would be invented; and Effect: Recount Epic's +1 is untyped where the text says a circumstance bonus" },
   // #3044: reviewed against the real 8.7.2 text; each linked effect carries less than the text grants.
-  { name: "Song of the Skies", reason: "the text grants allies within 60 feet, for a minute, Unfettered Movement, a fly speed of 60 feet and the benefit of treating creatures on the ground as Off-Guard when airborne, but Effect: Song of the Skies carries only BaseSpeed fly 60, so Unfettered Movement and the off-guard-when-airborne benefit would be missing and the text half covered" },
-  { name: "Living Shields", reason: "the text grants each ally in a 5-foot emanation a +2 circumstance bonus to AC but Effect: Living Shields has no rules at all (the +2 AC is missing), and 'if the archon bastion uses Archon's Aegis against an attack against one of the shielded allies, the archon bastion gains the resistance and takes the damage rather than the ally' has no model" },
+  { name: "Living Shields", reason: "the text grants each ally in a 5-foot emanation a +2 circumstance bonus to AC and ends it when the ally leaves; Effect: Living Shields has no rules at all, so the +2 AC and the end-on-leaving could be authored the way Song of the Skies' moduleEffect is (#1945), but 'if the archon bastion uses Archon's Aegis against an attack against one of the shielded allies, the archon bastion gains the resistance and takes the damage rather than the ally' is a redirect of an attack's damage onto another creature that has no model, so the text would be half covered" },
   // #1946: abilities whose target model the table cannot express; each has its own reason.
   { name: "Cleansing Earth", reason: "the terrain half of the text (the ground it cleanses) is not modelled, so only the creature half could be built and the text would be half covered; tracked as #3094, blocked on #2740" },
   { name: "Body Shield", reason: "the text is a Stride that must end adjacent to one of two named creatures (Ilnaphrae or Xarbaene) and then a +1 circumstance AC and cover adjustment for the vampires adjacent at that moment, ending when they are not, which no module family does (a Stride to a named creature followed by a neighbours buff), and it serves one creature in one adventure" },
@@ -33,13 +32,43 @@ const HEAL_RE = /^(?:\d+|\d+d\d+(?:\+\d+)?)$/;
 /** #3044: the single legal value of an entry's `expiry`. */
 export const EXPIRY_TURN_END = "turn-end";
 const DURATION_DICE_RE = /^[1-9]\d?d[1-9]\d?$/; // #2835
-const EFFECT_UUID_RE = /^Compendium\.pf2e\.(?:bestiary|equipment|other)-effects\.Item\.[A-Za-z0-9]{16}$/;
+const EFFECT_UUID_RE = /^Compendium\.pf2e\.(?:bestiary|equipment|other|spell)-effects\.Item\.[A-Za-z0-9]{16}$/;
 /** #2270: the scene-wide range of an area entry (Commanding Shout's "within earshot", which the text gives no distance for). */
 export const SCENE_RANGE = "scene";
 const ALIGNMENTS = ["good", "evil", "lawful", "chaotic"];
 const WINDOW_TARGETS = ["benefited", "self"];
 /** #1762: the one reviewed audience beyond allies: every creature in the area, foes included (Scraping Clamor). */
 const AUDIENCES = ["all"];
+
+const DURATION_UNITS = ["rounds", "minutes", "hours"];
+const OFF_GUARD_UUID_RE = /^Compendium\.pf2e\.conditionitems\.Item\.[A-Za-z0-9-]+$/;
+
+/** #1945: the authored effect an entry builds at apply time (Song of the Skies' Off-Guard benefit, where no pack effect carries it): a name and rules limited
+ * to the two kinds Stance: Divine Presence uses for its Off-Guard benefit: a toggleable RollOption and an EphemeralEffect on a selector with a predicate. */
+function moduleEffectProblems(m) {
+  const p = [];
+  if (!isObj(m)) return ["moduleEffect must be an object"];
+  noExtra(m, ["name", "img", "rules"], "moduleEffect", p);
+  if (!isStr(m.name)) p.push("moduleEffect: name required");
+  if (m.img !== undefined && !isStr(m.img)) p.push("moduleEffect: img must be a non-empty string when present");
+  if (!Array.isArray(m.rules)) return [...p, "moduleEffect: rules must be a list"];
+  m.rules.forEach((r, i) => {
+    const where = `moduleEffect: rules[${i}]`;
+    if (!isObj(r)) return p.push(`${where} must be an object`);
+    if (r.key === "RollOption") {
+      noExtra(r, ["key", "option", "toggleable", "label"], where, p);
+      if (!isStr(r.option)) p.push(`${where}: option required`);
+      if (r.toggleable !== true) p.push(`${where}: toggleable must be true`);
+      if (r.label !== undefined && !isStr(r.label)) p.push(`${where}: label must be a non-empty string when present`);
+    } else if (r.key === "EphemeralEffect") {
+      noExtra(r, ["key", "selectors", "predicate", "uuid"], where, p);
+      if (!Array.isArray(r.selectors) || !r.selectors.length || !r.selectors.every(isStr)) p.push(`${where}: selectors must be a non-empty list`);
+      if (!Array.isArray(r.predicate) || !r.predicate.length || !r.predicate.every(isStr)) p.push(`${where}: predicate must be a non-empty list`);
+      if (!OFF_GUARD_UUID_RE.test(String(r.uuid))) p.push(`${where}: uuid must be a conditionitems link`);
+    } else p.push(`${where}: key must be RollOption or EphemeralEffect`);
+  });
+  return p;
+}
 
 const noExtra = (o, allowed, where, p) => {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) p.push(`${where}: unknown field ${JSON.stringify(k)}`);
@@ -93,7 +122,7 @@ function filterProblems(f) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "audience", "filters", "effectUuid", "immunityWindow", "heal", "restrictedExtra", "endsWhenDeafened", "note", "durationRounds", "expiry", "forcedStrike", "badge", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "audience", "filters", "effectUuid", "effectUuids", "moduleEffect", "durationOverride", "immunityWindow", "heal", "restrictedExtra", "endsWhenDeafened", "note", "durationRounds", "expiry", "forcedStrike", "badge", "reviewer", "fixture"], "entry", p);
   if (!/^ally-area\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be ally-area|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -114,7 +143,26 @@ function entryProblems(e) {
   if (!Array.isArray(e.filters)) p.push("filters must be a list");
   else e.filters.forEach((f, i) => p.push(...filterProblems(f).map((m) => `filters[${i}]: ${m}`)));
   if (e.effectUuid !== undefined && !EFFECT_UUID_RE.test(String(e.effectUuid))) p.push("effectUuid must be a Compendium.pf2e.bestiary-effects (or equipment/other-effects) item link by id");
-  if (e.effectUuid === undefined && e.heal === undefined) p.push("an entry needs an effectUuid or a heal");
+  // #1945: an ordered list of linked effects (the first is the descriptor's effectUuid), one authored effect, and a duration every one of them is given.
+  if (e.effectUuids !== undefined) {
+    if (e.effectUuid !== undefined) p.push("an entry has effectUuid or effectUuids, not both (the first of effectUuids is the single one)");
+    if (!Array.isArray(e.effectUuids) || !e.effectUuids.length || !e.effectUuids.every((u) => EFFECT_UUID_RE.test(String(u)))) p.push("effectUuids must be a non-empty list of Compendium.pf2e.{bestiary,equipment,other,spell}-effects item links by id");
+  }
+  if (e.durationOverride !== undefined) {
+    const d = e.durationOverride;
+    if (!isObj(d)) p.push("durationOverride must be an object");
+    else {
+      noExtra(d, ["value", "unit"], "durationOverride", p);
+      if (!posInt(d.value)) p.push("durationOverride: value must be a positive integer");
+      if (!DURATION_UNITS.includes(d.unit)) p.push(`durationOverride: unit must be one of ${DURATION_UNITS.join("/")}`);
+    }
+  }
+  if (e.moduleEffect !== undefined) {
+    p.push(...moduleEffectProblems(e.moduleEffect));
+    if (e.effectUuid === undefined && e.effectUuids === undefined) p.push("moduleEffect rides on a linked effect: the entry needs an effectUuid or effectUuids too");
+    if (e.durationOverride === undefined) p.push("moduleEffect has no duration of its own: the entry needs a durationOverride");
+  }
+  if (e.effectUuid === undefined && e.effectUuids === undefined && e.heal === undefined) p.push("an entry needs an effectUuid, effectUuids or a heal");
   if (e.immunityWindow !== undefined) {
     const w = e.immunityWindow;
     if (!isObj(w)) p.push("immunityWindow must be an object");
@@ -253,6 +301,13 @@ export function descriptorFromEntry(entry, item = null) {
   if (entry.forcedStrike) params.forcedStrike = true; // #2835
   if (entry.badge) params.badge = entry.badge; // #1946
   if (entry.effectUuid) params.effectUuid = entry.effectUuid;
+  // #1945: a list's first effect is the descriptor's effectUuid (the offer screen, the targets' already-has check and the card read it), the rest ride as extras.
+  if (entry.effectUuids) {
+    params.effectUuid = entry.effectUuids[0];
+    if (entry.effectUuids.length > 1) params.extraEffectUuids = entry.effectUuids.slice(1);
+  }
+  if (entry.moduleEffect) params.moduleEffect = structuredClone(entry.moduleEffect);
+  if (entry.durationOverride) params.durationOverride = { ...entry.durationOverride };
   if (entry.immunityWindow) params.immunityWindow = { ...entry.immunityWindow };
   if (entry.heal) params.heal = { ...entry.heal };
   // #1967: Chaotic Spawning's extra action can only be spent on the named abilities.
