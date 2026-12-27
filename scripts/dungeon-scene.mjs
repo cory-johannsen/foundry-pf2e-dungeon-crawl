@@ -108,6 +108,7 @@ import { trapFootprintSize } from "./trap-mechanics.mjs";
 import { createSceneTokens } from "./scene-level.mjs";
 import { routineFor } from "./hazard-turn.mjs"; // #3688
 import { placeHazardParts } from "./hazard-part-placement.mjs"; // #3688
+import { createRoomTerrain } from "./room-terrain-regions.mjs"; // #1043
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { corridorPieceForOpenings, openingsOf, cellKey, hasBlock2x2 } from "./corridor-pieces.mjs";
 
@@ -687,6 +688,8 @@ export async function buildRoomAtGraphNode(
     walledEdges: walledEdgesParam = {},
     // #427 (v3): the topology-aware router's routingFor(edgeId); undefined below version 3.
     routingFor,
+    // #1043: run-state `terrainVersion` (absent = a run created before generated terrain: none is built).
+    terrainVersion = 0,
   },
 ) {
   // #750: themed door art for every door this room's own walls carry.
@@ -1017,6 +1020,15 @@ export async function buildRoomAtGraphNode(
       config: { dim, bright, color: ROOM_LIGHT_COLOR, alpha: ROOM_LIGHT_ALPHA },
     },
   ]);
+
+  // #1043: generated terrain Regions, one create call per room, after the walls, tile and light. Off for a run without
+  // `terrainVersion` and when the world setting is off; never throws.
+  await createRoomTerrain(scene, {
+    enabled: terrainVersion >= 1 && globalThis.game?.settings?.get?.(MODULE_ID, "generateTerrainRegions") !== false,
+    seed, roomId, kind, theme: locationTag, rect, gridSize: GRID_SIZE,
+    faces: [...outgoingFaces, ...(incomingConnections.length ? [incomingFace] : [])],
+    hasTrap: trapRollSucceeds(seed, roomId),
+  });
 
   return { rect, outgoingFaces, placeholderIdsByConnection };
 }
@@ -2048,6 +2060,7 @@ export async function buildPopulateAndUnlockGraphNode(
         layoutEdges: state.layoutEdges,
         hiddenIncomingByRoomId: state.hiddenIncomingByRoomId,
         layoutVersion,
+        terrainVersion: state.terrainVersion ?? 0,
         hiddenEdges: state.hiddenEdges ?? {},
         stubEdges,
         walledEdges,

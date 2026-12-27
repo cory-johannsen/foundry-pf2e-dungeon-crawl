@@ -74,6 +74,7 @@ import {
 import { getGenerator } from "../generator-registry.mjs";
 import { retreatStateFor, retreatUiFor, hasNoWayForward } from "../dungeon-retreat.mjs";
 import { NEW_RUN_LAYOUT_VERSION } from "../dungeon-layout.mjs";
+import { NEW_RUN_TERRAIN_VERSION } from "../room-terrain.mjs"; // #1043
 import { ENVIRONMENTS } from "../environments.mjs";
 import {
   chooseRunLayout, reseedStateFor, deadEdgeWallsStateFor, topologyRoutingStateFor, NEW_RUN_TOPOLOGY_ROUTING,
@@ -582,6 +583,8 @@ export async function startDungeonRun({
     // several doors per face); #427: version 3 adds the incoming door order. Absent
     // on older runs = 1 = legacy geometry; a persisted 1 or 2 is never upgraded.
     layoutVersion: NEW_RUN_LAYOUT_VERSION,
+    // #1043: generated terrain Regions; absent on a run created before them (it keeps its rooms as built).
+    terrainVersion: NEW_RUN_TERRAIN_VERSION,
     // #439: retreat bookkeeping, stamped only for layoutVersion >= 3.
     ...retreatStateFor(NEW_RUN_LAYOUT_VERSION),
     maxRank,

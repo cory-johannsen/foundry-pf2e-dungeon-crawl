@@ -726,6 +726,15 @@ Hooks.once("init", () => {
     type: Object,
     default: {},
   });
+  // #1043: generated terrain Regions (water, chasm, rubble, stone) in new dungeon runs' rooms; read per room at build time.
+  game.settings.register(MODULE_ID, "generateTerrainRegions", {
+    name: "PF2EDC.Settings.GenerateTerrainRegions.Name",
+    hint: "PF2EDC.Settings.GenerateTerrainRegions.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
   // #3922: per-slot extra sound layers ({ slot: [{ pool, offsetMs, volume }] }), edited only in the sound preview window.
   game.settings.register(MODULE_ID, "soundLayers", {
     scope: "world",

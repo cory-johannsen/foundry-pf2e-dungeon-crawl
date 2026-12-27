@@ -649,6 +649,8 @@ const GROUPS = [
         "scripts/room-feature-tokens.mjs",
         "scripts/room-feature-art.mjs",
         "scripts/room-feature-check.mjs",
+        "scripts/room-terrain.mjs",
+        "scripts/room-terrain-regions.mjs",
         "scripts/room-description.mjs",
       ].includes(p),
   },
