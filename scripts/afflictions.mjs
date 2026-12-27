@@ -37,7 +37,7 @@ function validateDefinition(def) {
       if (stage.duration != null) return `stage ${i + 1} has both duration and durationDice`;
       if (!isObj(dd) || !/^\d+d\d+$/.test(dd.formula ?? "") || !isPosNum(dd.unitSeconds)) return `stage ${i + 1} durationDice needs { formula: NdM, unitSeconds }`;
     }
-    for (const d of stage.damage ?? []) if (!isObj(d) || !/^\d+d\d+(?:[+-]\d+)?$/.test(d.formula ?? "") || !d.type) return `stage ${i + 1} damage malformed`;
+    for (const d of stage.damage ?? []) if (!isObj(d) || !/^(?:\d+d\d+(?:[+-]\d+)?|\d+)$/.test(d.formula ?? "") || !d.type) return `stage ${i + 1} damage malformed`;
     // #1666: a lock names one of the stage's own conditions; a death stage applies nothing else.
     if (stage.lockedCondition != null && !stage.conditions.some((c) => c?.slug === stage.lockedCondition)) return `stage ${i + 1} lockedCondition must be one of its conditions`;
     // #3562: a list of locks (Vargouille's Kiss stage 4: stupefied and unconscious), each one of the stage's own conditions; exclusive with the single form.

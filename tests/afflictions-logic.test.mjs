@@ -36,6 +36,18 @@ describe("npc-afflictions table (#1103)", () => {
     expect(apoxia.stages[3].conditions).toEqual([]);
   });
 
+  it("#2993: a stage's damage may be a flat number (Spider Swarm Venom stage 1: 1 poison), in the hand validator and the schema", () => {
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    const all = structuredClone(raw);
+    const apoxia = all.find((e) => e.slug === "black-apoxia");
+    apoxia.stages[1].damage = [{ formula: "1", type: "poison" }];
+    expect(validate(all), JSON.stringify(validate.errors)).toBe(true);
+    expect(loadAfflictionTable([apoxia], { hashOf }).disabled).toEqual([]);
+    apoxia.stages[1].damage = [{ formula: "lots", type: "poison" }];
+    expect(validate(all)).toBe(false);
+    expect(loadAfflictionTable([apoxia], { hashOf }).disabled[0].reason).toMatch(/damage malformed/);
+  });
+
   it("the hand validator and the schema both reject a bad lockedCondition, outcome, or a death stage with conditions (#1666)", () => {
     const ajv = new Ajv({ allErrors: true, strict: false });
     const validate = ajv.compile(schema);

@@ -61,7 +61,7 @@ function damageProblems(d, p) {
   if (isObj(d[0]) && d[0].persistent === true) p.push("damage[0] must not be persistent (it is the immediate damage the basic save scales)");
 }
 
-/** #2993: `degrees` maps a save degree (success/failure/criticalFailure; a critical success has no result) to { conditions?, persistent? } (at least one). */
+/** #2993: `degrees` maps a save degree (success/failure/criticalFailure; a critical success has no result) to { conditions?, persistent?, damage? } (at least one). */
 function degreesProblems(dg, p) {
   if (!isObj(dg) || !Object.keys(dg).length) return p.push("degrees must be a non-empty object");
   noExtra(dg, DEGREE_KEYS, "degrees", p);
@@ -69,8 +69,12 @@ function degreesProblems(dg, p) {
     const r = dg[key];
     if (r === undefined) continue;
     const where = `degrees.${key}`;
-    if (!isObj(r) || !(r.conditions !== undefined || r.persistent !== undefined)) { p.push(`${where} must carry conditions and/or persistent`); continue; }
-    noExtra(r, ["conditions", "persistent"], where, p);
+    if (!isObj(r) || !(r.conditions !== undefined || r.persistent !== undefined || r.damage !== undefined)) { p.push(`${where} must carry conditions, persistent and/or damage`); continue; }
+    noExtra(r, ["conditions", "persistent", "damage"], where, p);
+    if (r.damage !== undefined) { // #2993: immediate damage the text gives only for this degree (Fen Mosquito's 1d4 bleed), applied as written
+      if (!isObj(r.damage) || typeof r.damage.type !== "string" || !FORMULA_RE.test(String(r.damage.formula)) || !TYPE_RE.test(r.damage.type)) p.push(`${where}.damage must be { formula, type }`);
+      else noExtra(r.damage, ["formula", "type"], `${where}.damage`, p);
+    }
     if (r.conditions !== undefined) {
       if (!Array.isArray(r.conditions) || !r.conditions.length) p.push(`${where}.conditions must be a non-empty list`);
       else r.conditions.forEach((c, i) => {
@@ -195,7 +199,7 @@ export function swarmingBitesEntryFor(actor, item, table = getSwarmingBitesTable
   if (!dmg || dmg[1] !== first.formula || dmg[2] !== first.type) return null;
   if (!check || check[1] !== entry.save.type || Number(check[2]) !== entry.save.dc) return null;
   // #2993: every further damage entry and every per-degree persistent result must be a term of one of the item's own @Damage enrichers
-  const wanted = [...more, ...Object.values(entry.degrees ?? {}).map((r) => r.persistent && { ...r.persistent, persistent: true }).filter(Boolean)];
+  const wanted = [...more, ...Object.values(entry.degrees ?? {}).flatMap((r) => [r.persistent && { ...r.persistent, persistent: true }, r.damage].filter(Boolean))];
   if (wanted.length) {
     const terms = itemDamageTerms(html);
     if (!wanted.every((w) => terms.some((t) => t.formula === w.formula && t.type === w.type && t.persistent === (w.persistent === true)))) return null;
@@ -381,12 +385,26 @@ async function applyDegreeResults({ combat, combatant, item, victim, outcome, en
   }
   const result = entry.degrees?.[outcome];
   if (result?.persistent) persistent.push({ ...result.persistent });
+  const extra = result?.damage ?? null; // #2993: immediate damage the text gives for this degree only
   const timed = (result?.conditions ?? []).filter((c) => !c.untilHealed);
   const healing = (result?.conditions ?? []).filter((c) => c.untilHealed && damaged);
-  if (!persistent.length && !timed.length && !healing.length) return "";
+  if (!persistent.length && !timed.length && !healing.length && !extra) return "";
   if (isDeadVictim(victim)) {
-    notes.push(`${who} was reduced to 0 HP by ${item.name}; if it is still alive, apply ${[...persistent.map((p) => `${p.formula} persistent ${p.type}`), ...[...timed, ...healing].map(conditionLabel)].join(", ")} by hand.`);
+    notes.push(`${who} was reduced to 0 HP by ${item.name}; if it is still alive, apply ${[...(extra ? [`${extra.formula} ${extra.type}`] : []), ...persistent.map((p) => `${p.formula} persistent ${p.type}`), ...[...timed, ...healing].map(conditionLabel)].join(", ")} by hand.`);
     return "";
+  }
+  if (extra) {
+    try {
+      const DamageRollClass = globalThis.CONFIG?.Dice?.rolls?.find((c) => c.name === "DamageRoll");
+      if (!DamageRollClass) throw new Error("no damage roll class");
+      const roll = new DamageRollClass(`(${extra.formula})[${extra.type}]`);
+      await roll.evaluate();
+      await deps.applyBasicSaveDamage(roll, "failure", victim, combatant, { rollOptions: [] }); // "failure" = the full roll once: this damage is not part of the basic save
+      parts.push(`${extra.formula} ${extra.type}`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2993: ${item.name}'s ${extra.type} damage to ${who} failed:`, err?.message ?? err);
+      notes.push(`${who}: ${extra.formula} ${extra.type} from ${item.name} could not be applied; apply it by hand`);
+    }
   }
   if (timed.length) {
     try {

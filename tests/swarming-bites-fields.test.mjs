@@ -339,6 +339,9 @@ describe("the validator and the JSON schema agree on the new fields", () => {
     ["an exposure that is present but malformed", (e) => { e.exposure = { affliction: "flea-fever", on: ["banana"] }; }, false],
     ["an exposure at every degree (the text attaches it to the bite, not to the save)", (e) => { e.exposure = { affliction: "flea-fever", on: ["criticalSuccess", "success", "failure", "criticalFailure"] }; }, true],
     ["an exposure at a critical success alone", (e) => { e.exposure = { affliction: "flea-fever", on: ["criticalSuccess"] }; }, true],
+    ["a degree with immediate damage only", (e) => { e.degrees = { failure: { damage: { formula: "1d4", type: "bleed" } }, criticalFailure: { damage: { formula: "1d4", type: "bleed" } } }; }, true],
+    ["a degree damage that is persistent (that is the persistent field)", (e) => { e.degrees = { failure: { damage: { formula: "1d4", type: "bleed", persistent: true } } }; }, false],
+    ["a degree damage with a bad formula", (e) => { e.degrees = { failure: { damage: { formula: "lots", type: "bleed" } } }; }, false],
     ["an exposure with a duplicate degree", (e) => { e.exposure = { affliction: "flea-fever", on: ["success", "success"] }; }, false],
   ];
   it.each(cases)("%s", (_l, mutate, ok) => {
@@ -348,6 +351,33 @@ describe("the validator and the JSON schema agree on the new fields", () => {
     const schematic = validate({ version: 1, entries: [e] });
     expect(runtime, `validator: ${JSON.stringify(validateSwarmingBitesTable({ entries: [e] }).problems)}`).toBe(ok);
     expect(schematic, `schema: ${JSON.stringify(validate.errors)}`).toBe(ok);
+  });
+});
+
+describe("a degree's immediate damage (Fen Mosquito's 1d4 bleed on a failed save, Skin Beetle's)", () => {
+  const degrees = { failure: { damage: { formula: "1d4", type: "bleed" } }, criticalFailure: { damage: { formula: "1d4", type: "bleed" } } };
+  const setup = () => rowAndItem({ extraHtml: "<p>Creatures that fail also take @Damage[1d4[bleed]].</p>", row: { degrees } });
+  it("is rolled and applied AS WRITTEN (no basic-save scaling: a critical failure takes it once) only on the listed degrees", async () => {
+    const { calls } = await run(setup(), { f: "failure", cf: "criticalFailure", s: "success", cs: "criticalSuccess" }, [{ id: "f", gx: 0, gy: 0 }, { id: "cf", gx: 1, gy: 0 }, { id: "s", gx: 0, gy: 1 }, { id: "cs", gx: 1, gy: 1 }]);
+    expect(ROLLS).toEqual(["(1d8)[piercing]", "(1d4)[bleed]", "(1d4)[bleed]"]);
+    const extra = calls.applied.filter((c) => c.formula === "(1d4)[bleed]");
+    expect(extra).toEqual([{ id: "f", outcome: "failure", formula: "(1d4)[bleed]" }, { id: "cf", outcome: "failure", formula: "(1d4)[bleed]" }]);
+  });
+  it("the matcher drops a row whose degree damage is not a non-persistent term of the item's text", () => {
+    const s = rowAndItem({ extraHtml: "<p>@Damage[1d4[persistent,bleed]]</p>", row: { degrees } });
+    expect(swarmingBitesEntryFor({ name: "Test Swarm" }, { name: "Swarming Bites", system: { description: { value: s.html } } }, [s.entry])).toBeNull();
+    const ok = setup();
+    expect(swarmingBitesEntryFor({ name: "Test Swarm" }, { name: "Swarming Bites", system: { description: { value: ok.html } } }, [ok.entry])).not.toBeNull();
+  });
+  it("an NPC the bite defeated gets a note instead of the extra damage", async () => {
+    const s = setup();
+    const w = world({ ...s, creatures: [{ id: "npc", gx: 0, gy: 0, hp: 20, type: "npc" }] });
+    const { deps, calls } = makeDeps(w);
+    const base = deps.applyBasicSaveDamage.getMockImplementation();
+    deps.applyBasicSaveDamage = vi.fn(async (roll, outcome, victim, ...rest) => { await base(roll, outcome, victim, ...rest); if (victim.actor.system.attributes.hp.value <= 0) victim.isDefeated = true; });
+    const result = await executeSwarmingBites(w.combat, w.swarm, candidate, w.item, deps);
+    expect(calls.applied.filter((c) => c.formula === "(1d4)[bleed]")).toEqual([]);
+    expect(result.gmNote).toMatch(/npc was reduced to 0 HP by Swarming Bites; if it is still alive, apply 1d4 bleed by hand/);
   });
 });
 
