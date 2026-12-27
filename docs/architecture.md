@@ -1850,6 +1850,7 @@ graph LR
     scripts_aura_linked_save_mjs["aura-linked-save.mjs"]
     scripts_aura_overlay_mjs["aura-overlay.mjs"]
     scripts_aura_source_mjs["aura-source.mjs"]
+    scripts_battle_form_mjs["battle-form.mjs"]
     scripts_battle_medicine_mjs["battle-medicine.mjs"]
     scripts_blast_attack_parity_mjs["blast-attack-parity.mjs"]
     scripts_blast_reactions_mjs["blast-reactions.mjs"]
@@ -2577,6 +2578,9 @@ graph LR
   scripts_aura_overlay_mjs --> scripts_placement_mjs
   scripts_aura_source_mjs --> scripts_prose_zones_mjs
   scripts_aura_source_mjs --> scripts_clear_flag_mjs
+  scripts_battle_form_mjs --> scripts_marked_target_requirements_mjs
+  scripts_battle_form_mjs --> scripts_pathfinding_mjs
+  scripts_battle_form_mjs --> scripts_placement_mjs
   scripts_battle_medicine_mjs --> scripts_npc_prose_table_mjs
   scripts_battle_medicine_mjs --> scripts_combat_primitives_mjs
   scripts_battle_medicine_mjs --> scripts_force_hostility_mjs
@@ -2674,6 +2678,7 @@ graph LR
   scripts_combat_glide_mjs --> scripts_cat_fall_mjs
   scripts_combat_glide_mjs --> scripts_clear_flag_mjs
   scripts_combat_glide_mjs --> scripts_scripted_move_mjs
+  scripts_combat_leaves_2_mjs --> scripts_battle_form_mjs
   scripts_combat_leaves_2_mjs --> scripts_marked_target_requirements_mjs
   scripts_combat_leaves_2_mjs --> scripts_damage_types_taken_mjs
   scripts_combat_leaves_2_mjs --> scripts_save_speaker_combatant_mjs
@@ -2870,6 +2875,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_forced_move_single_mjs
   scripts_combat_leaves_3_mjs --> scripts_scripted_move_mjs
+  scripts_combat_leaves_4_mjs --> scripts_battle_form_mjs
   scripts_combat_leaves_4_mjs --> scripts_troop_segments_mjs
   scripts_combat_leaves_4_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_leaves_4_mjs --> scripts_damage_delta_mjs
@@ -3914,6 +3920,7 @@ graph LR
   scripts_form_giggles_mjs --> scripts_form_state_mjs
   scripts_form_giggles_mjs --> scripts_placement_mjs
   scripts_form_state_mjs --> scripts_agent_candidates_mjs
+  scripts_form_state_mjs --> scripts_battle_form_mjs
   scripts_form_state_mjs --> scripts_form_strikes_mjs
   scripts_form_state_mjs --> scripts_clear_flag_mjs
   scripts_foundry_api_mjs --> scripts_placement_mjs
