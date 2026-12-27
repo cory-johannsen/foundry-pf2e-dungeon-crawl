@@ -78,3 +78,11 @@
 - Found beyond the spec: the Take Cover `greater` test needs #3339's code, so it is guarded until that lands; the new trigger kind must be registered where the reaction collector enumerates triggers (`npc-reactions.mjs` triggers list) and a player's decision needs the relay Devoted Guardian already has; hooks must run on the active GM client only.
 - Left to code reads at implementation: Task 1's registry, ward identification and relay.
 - Types: `isShieldWall`, `buildShieldWallEffect`, `recheckShieldWalls`, `allyRaisesShield` named the same in every task.
+
+## Corrections found in Task 1
+
+- The live Raise a Shield effect has no `system.slug` in the pack and its slug is `effect-raise-a-shield`, not `raise-a-shield`; pf2e finds it by compendium source, so the trigger and the watcher recognise it by `RAISE_SHIELD_EFFECT_UUID` (slug as fallback).
+- A player reactor is prompted only when the trigger's source is an AI (`livePlayerReactionOwners`); the raising ally is usually a player, so `resolveReactions` is called with `ownersFor` set to look owners up as for an AI source. The answer relay is the #1386 reaction-prompt relay, not Devoted Guardian's (an action card, not a reaction).
+- The character reaction classifier cannot read Shield Wall's trigger, so its def is built in `shield-wall.mjs`; `allyRaisesShield` is added to `REACTION_TRIGGERS` (documentation only, nothing reads the array).
+- `cover-calc` does not read roll options: `existingCoverLevel` recognises only the system's own Effect: Cover. `shieldWallCoverLevel(actor)` is exported for #3339's Take Cover step-up; the `greater` test is skipped until `scripts/take-cover-level.mjs` exists (#3339 merged only docs).
+- Devoted Guardian registers no `createItem` hook; Shield Wall registers its own.
