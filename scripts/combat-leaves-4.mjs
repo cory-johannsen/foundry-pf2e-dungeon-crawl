@@ -2882,7 +2882,7 @@ export async function fireAreaCandidate(combat, combatant, item) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const foes = foesInFireRange({
-    foes: detectableOpponents(combat, combatant),
+    foes: withBondedGuardians(detectableOpponents(combat, combatant), combat), // #2857: a host in the area brings its hidden guardian; its own persistent fire decides
     distanceFeetOf: (c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
     rangeFeet: entry.rangeFeet,
     persistentType: entry.persistentType,
@@ -2950,7 +2950,7 @@ export async function fireSelfCandidate(combat, combatant, item) {
     if (!read) return null;
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const targets = detectableOpponents(combat, combatant).filter((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= read.distanceFeet);
+    const targets = withBondedGuardians(detectableOpponents(combat, combatant), combat).filter((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= read.distanceFeet); // #2857: the Eruption's save and damage reach the hidden guardian; the push does not (applyNpcEruptionPush)
     if (!targets.length) return null;
     return {
       entry, cost, targets, targetId: null,
