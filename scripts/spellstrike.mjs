@@ -592,6 +592,59 @@ export const MAGUS_FEATS = new Map([
       reviewer: "#2241 worker, read against pf2e 8.7.2 whirlwind-spell",
     },
   ],
+  // #3165: four of the five Spellstrike-recharge feats (spellstrike-recharge-feats.mjs). Whirlpool's Pull is never offered (it needs an
+  // unattended improvised-weapon object within 15 feet; the module has no loose-object model).
+  [
+    "running-recharge",
+    {
+      kind: "runningRecharge",
+      verifiedText: ["You recharge your Spellstrike and either Stride up to half your Speed or Step."],
+      reviewer: "#3165 worker, read against pf2e 8.7.2 running-recharge (the Stride only; the Step is not modelled)",
+    },
+  ],
+  [
+    "recharging-flurry",
+    {
+      kind: "rechargingFlurry",
+      verifiedText: [
+        "You're wielding two melee weapons, each in a different hand.",
+        "Make one Strike with each of your weapons, then recharge your Spellstrike (regardless of whether the Strikes hit).",
+        "Your multiple attack penalty increases after each Strike as normal.",
+      ],
+      reviewer: "#3165 worker, read against pf2e 8.7.2 recharging-flurry (both Strikes at one target; the different-target penalty is not modelled)",
+    },
+  ],
+  [
+    "spell-crash",
+    {
+      kind: "spellCrash",
+      verifiedText: [
+        "Your Spellstrike is charged, and you have at least one spell prepared in a spell slot.",
+        "You smash your weapon or fist into the ground and expend a spell prepared in one of your spell slots.",
+        "Each creature in the area takes",
+        "damage per spell rank of the expended spell, with a basic",
+        "save against your spell DC.",
+        "If your weapon has the shove trait, you push any creature that fails its save 10 feet; if your weapon has the trip trait, any creature that fails its save falls Prone.",
+        "Your Spellstrike is no longer charged.",
+        "If the spell you expended could deal a type of damage other than force, you can change the explosion's damage to that type",
+      ],
+      reviewer: "#3165 worker, read against pf2e 8.7.2 spell-crash (the emanation and the cone; the 60-foot line is not modelled)",
+    },
+  ],
+  [
+    "unsheathing-the-sword-light",
+    {
+      kind: "swordLight",
+      verifiedText: [
+        "and you're wielding a one-handed weapon in the sword group.",
+        "Make a melee Spellstrike with a sword, with a spell that isn't a cantrip or focus spell.",
+        "dealing damage equal to double the spell's rank to each creature within a",
+        "of the target, excluding you and the target of the Spellstrike.",
+        "The damage is of the same type dealt by your sword Strike and is treated as cold iron and silver.",
+      ],
+      reviewer: "#3165 worker, read against pf2e 8.7.2 unsheathing-the-sword-light (the cold iron and silver treatment is not applied)",
+    },
+  ],
   [
     "rapid-recharge",
     {

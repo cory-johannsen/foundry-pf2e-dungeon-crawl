@@ -2,11 +2,11 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 46, partial: 15, unsupported: 27
+Counts: override: 50, partial: 12, unsupported: 26
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (46)
+## override (50)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -23,6 +23,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Raconteur's Reload | raconteurs-reload | 1 |  | shape: gunslinger:raconteursReload |
 | Reloading Strike | reloading-strike | 1 |  | shape: gunslinger:reloadingStrike |
 | Risky Reload | risky-reload | 1 |  | shape: gunslinger:riskyReload |
+| Running Recharge | running-recharge | 1 |  | shape: spellstrike:runningRecharge |
 | Running Reload | running-reload | 1 |  | shape: gunslinger:runningReload |
 | Stab and Blast | stab-and-blast | 1 |  | shape: sequence |
 | Triggerbrand Salvo | triggerbrand-salvo | 1 |  | shape: sequence |
@@ -42,14 +43,17 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Paired Shots | paired-shots | 2 |  | shape: gunslinger:pairedShots |
 | Penetrating Fire | penetrating-fire | 2 |  | shape: gunslinger:penetratingFire |
 | Phalanx Breaker | phalanx-breaker | 2 |  | shape: gunslinger:phalanxBreaker |
+| Recharging Flurry | recharging-flurry | 2 |  | shape: spellstrike:rechargingFlurry |
 | Scatter Blast | scatter-blast | 2 |  | shape: gunslinger:scatterBlast |
 | Shattering Spellstrike | shattering-spellstrike | 2 |  | shape: spellstrike:shattering |
 | Siegebreaker | siegebreaker | 2 |  | shape: gunslinger:siegebreaker |
 | Smoke Curtain | smoke-curtain | 2 |  | shape: gunslinger:smokeCurtain |
 | Sniper's Aim | snipers-aim | 2 |  | shape: gunslinger:snipersAim |
+| Spell Crash | spell-crash | 2 |  | shape: spellstrike:spellCrash |
 | Split Spellstrike | split-spellstrike | 2 |  | shape: spellstrike:split |
 | Trick Shot | trick-shot | 2 |  | shape: gunslinger:trickShot |
 | Twin Shot Knockdown | twin-shot-knockdown | 2 |  | shape: gunslinger:twinShotKnockdown |
+| Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | shape: spellstrike:swordLight |
 | Vital Shot | vital-shot | 2 |  | shape: gunslinger:vitalShot |
 | Dispelling Spellstrike | dispelling-spellstrike | 3 |  | shape: spellstrike:dispelling |
 | Final Shot | final-shot | 3 |  | shape: gunslinger:finalShot |
@@ -57,7 +61,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Spinning Crush | spinning-crush | 3 |  | shape: gunslinger:spinningCrush |
 | Whirlwind Spell | whirlwind-spell | 3 |  | shape: spellstrike:whirlwind |
 
-## partial (15)
+## partial (12)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -73,11 +77,8 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Drifter's Juke | drifters-juke | 2 |  | requirement outside the closed set |
 | Grim Swagger | grim-swagger | 2 |  | requirement outside the closed set |
 | Rebounding Assault | rebounding-assault | 2 |  | requirement outside the closed set |
-| Recharging Flurry | recharging-flurry | 2 |  | requirement outside the closed set |
-| Spell Crash | spell-crash | 2 |  | requirement outside the closed set |
-| Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
 
-## unsupported (27)
+## unsupported (26)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -99,7 +100,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Pistolero's Challenge | pistoleros-challenge | 1 |  | no 'Choose a target within N feet.' sentence |
 | Quick Draw | quick-draw | 1 |  | no plain 'Make a Strike.' sentence |
 | Ricochet Shot | ricochet-shot | 1 |  | no plain 'Make a Strike.' sentence |
-| Running Recharge | running-recharge | 1 |  | no 'Choose a target within N feet.' sentence |
 | Thoughtful Reload | thoughtful-reload | 1 |  | no 'Choose a target within N feet.' sentence |
 | Whirlpool's Pull | whirlpools-pull | 1 |  | no 'Choose a target within N feet.' sentence |
 | Halyard Strike | halyard-strike | 2 |  | has a Special/other labelled block |

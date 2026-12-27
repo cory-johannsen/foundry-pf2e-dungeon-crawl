@@ -579,6 +579,7 @@ const GROUPS = [
         "scripts/trick-shot.mjs", // #2251
         "scripts/ostentatious-reload.mjs", // #2277
         "scripts/reload-composition-feats.mjs", // #3164
+        "scripts/spellstrike-recharge-feats.mjs", // #3165
         "scripts/diabolic-impalement.mjs", // #2213
         "scripts/dropped-weapon.mjs", // #2277
         "scripts/stunning-blows.mjs",

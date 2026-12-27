@@ -298,7 +298,7 @@ export const CANDIDATE_TYPE_CLASS = Object.freeze({
 
 /** #1554: a `feat` candidate's `kind`, classified the same way. */
 export const FEAT_KIND_CLASS = Object.freeze({
-  spellshape: "spell", spellstrike: "spell", spellstrikeRecharge: "spell", cascadingRay: "spell", magusAnalysis: "other", maelstromFlow: "other",
+  spellshape: "spell", spellstrike: "spell", spellstrikeRecharge: "spell", cascadingRay: "spell", magusAnalysis: "other", maelstromFlow: "other", runningRecharge: "other", rechargingFlurry: "other", spellCrash: "spell", // #3165: Spell Crash expends a prepared spell, the other two Stride or Strike
   battleMedicine: "other", composite: "other", noCauseForAlarm: "other", fatedDuel: "other", devotedGuardian: "other", elementalTransformation: "other", clearAsAir: "other", wallOfFire: "other", elementalBlast: "other", twoElementInfusion: "other", twoElementBlast: "other", freshProduce: "other", conflagration: "other", eatProduce: "other", gunslinger: "other", kineticAura: "other", move: "other", pickUpDroppedWeapon: "other", reload: "other",
   selfEffect: "other", targetedAction: "other", targetedSelfEffect: "other",
 });
