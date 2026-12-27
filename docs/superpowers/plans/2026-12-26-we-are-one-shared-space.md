@@ -80,3 +80,14 @@
 - Found beyond the spec: #3352's driver is unmerged so the ticket is `blocked`; `cover-calc` ignores a creature in the target's own cell, so `sharedWith` is a change to the pure calculator's input, not only its caller; occupancy checks are spread over several files, so Task 1 must list them all or the AI will still refuse the shared cell.
 - Left to code reads at implementation: Task 1's companion shape and occupancy sites.
 - Types: `pairOf`, `sharingSpace`, `autoPairBeastLord`, `sharedWith`, `unitedCompanion` named the same in every task.
+
+## Corrections found in Task 1
+
+Task 1's reads (pf2e 8.7.2 and the source) overturned four premises above; the implementation follows these, not the text above:
+
+1. **No `actor.companions`.** pf2e 8.7.2 has no such accessor. An animal companion is an NPC actor with traits `[animal, minion]`, and Beast Lord Dedication has `rules: []`, so the pair is found by the minion trait on the scene and recorded by the module (flag `unitedCompanion {actorId, tokenId}` on both actors; the token id is preferred because unlinked duplicates share `actor.id`).
+2. **#3352's table row is not usable.** Its driver is mark-gated (a row fires only for a target the actor marked), its option vocabulary is closed (`TOGGLE_OPTIONS`) and its first-hit options are spent only on a hit. We Are One has no mark, a different option and no hit condition, so there is no row; a dedicated wrapper `withWeAreOneToggle` (in `united-companions.mjs`, composed in `withMarkedToggle`) flips the feat's own `we-are-one` toggle, pinned to the feat's description hash (`data/united-companion-we-are-one.json`, written by `tools/gen-we-are-one-pin.mjs`). #3352's rows and its mark-gated design are untouched.
+3. **The companion has no feat item**, so there is nothing to flip on it. It gets a module-owned effect carrying the feat's two rules (copied from the pin), tagged `flags.pf2e-dungeon-crawl.unitedCompanionEffect`, created when paired and removed when unpaired and when either token is deleted (`handleUnitedTokenDeleted` on `deleteToken`).
+4. **"Spent only on a hit" is wrong for this feat.** The text says "the first Strike each round each of you ... make" with no hit condition, so the benefit is spent on the ATTEMPT, per creature per round, and only on a Strike made while sharing space.
+
+Design chosen: auto-pair only when exactly one non-summoned minion NPC on the lord's disposition is on the scene (otherwise the GM token-HUD button chooses; ambiguity pairs nothing); the pair may end in each other's cell at the three occupancy checks plus the carry blockers; Lesser cover comes from a pure `sharedWith` key read outside `cover-calc`'s "between" gate (AC only). Named limits: token-only placement helpers (`placeReturningToken`, bond lifecycle) are not changed; no AI positioning policy; Unified Stance is a separate ticket.

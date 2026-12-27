@@ -57,6 +57,7 @@ import { createTimedEffectFromRules, timedEffectDuration, startSuffocating, remo
 import { handleMemoryMarkerEnded } from "./save-outcome-hooks.mjs";
 import { readSustaining, recordSustaining, pendingMoveMarks, cellChanged } from "./sustained-effects.mjs";
 import { mountPartnerIds, dismount, riderOfMount } from "./mount.mjs";
+import { unitedPartnerIds } from "./united-companions.mjs"; // #3985
 import { currentForm, effectiveMoveModes, formSharesSpaces } from "./form-state.mjs";
 import { getAbilityMemory, setAbilityMemory, clearAbilityMemory } from "./ability-memory.mjs";
 import { findBestiaryEntry } from "./linked-effect.mjs";
@@ -2194,7 +2195,7 @@ export async function reportMoveOverlap({
     if (formSharesSpaces(combatant?.actor)) return false;
     const grid = gridSize ?? combat.scene?.grid?.size ?? 100;
     const mine = footprint(combatant.token, grid);
-    const partners = new Set(mountPartnerIds(combatant)); // #1069
+    const partners = new Set([...mountPartnerIds(combatant), ...unitedPartnerIds(combat, combatant)]); // #1069; #3985: a united pair may share a space
     const liveOthers = combat.combatants
       .filter((c) => c.id !== combatant.id && c.token && !partners.has(c.id))
       .map((c) => {

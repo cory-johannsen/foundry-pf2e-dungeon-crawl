@@ -60,6 +60,7 @@ import { readSustaining, recordSustaining, isImmuneToAbility, buildSustainCandid
 import { spellSustainCandidates } from "./spells-in-play-turn.mjs"; // #2346
 import { deriveMountStats, summonerStatsOf } from "./summon-derive.mjs";
 import { MOUNT_BLOCKING_CONDITIONS, mountLockoutActive, activeMountOf, findMountSpot, mountPartnerIds } from "./mount.mjs";
+import { unitedPartnerIds, coverSharedWith } from "./united-companions.mjs"; // #3985
 import { currentForm, formSharesSpaces } from "./form-state.mjs";
 import { getAbilityMemory } from "./ability-memory.mjs";
 import { requiredCombatants } from "./ally-event-targets.mjs"; // #3356
@@ -1782,7 +1783,7 @@ export function otherCombatantFootprints(combat, combatant, gridSize) {
   if (formSharesSpaces(combatant?.actor)) return livingCoverFootprints(combat, gridSize);
   // #1069: a mounted rider is never blocked by its own mount (and vice versa);
   // every other creature still blocks. Empty for an unmounted combatant.
-  const partners = new Set(mountPartnerIds(combatant));
+  const partners = new Set([...mountPartnerIds(combatant), ...unitedPartnerIds(combat, combatant)]); // #3985: a united companion is never blocked either
   return [
     ...[
       ...combatantOpponents(combat, combatant),
@@ -2051,6 +2052,7 @@ function coverInputForPair(combat, attacker, target, attackerToken, targetToken,
       .filter((c) => c.isDefeated)
       .map((c) => c.token?.id ?? c.tokenId),
   );
+  const sharedWith = coverSharedWith(combat, attacker, target);
   const creatures = [];
   for (const t of combat.scene?.tokens ?? []) {
     if (t.id === attacker.token.id || t.id === target.token.id || t.id === attackerToken.id || t.id === targetToken.id || excludeIds.has(t.id)) continue;
@@ -2067,6 +2069,7 @@ function coverInputForPair(combat, attacker, target, attackerToken, targetToken,
     coverCells: activeCoverCells(combat),
     targetEffectLevel: existingCoverLevel(target.actor),
     lineBlocked: !hasLineOfSight(combat, attackerToken, targetToken),
+    ...(sharedWith ? { sharedWith } : {}), // #3985: the target's united partner shares its space (Lesser cover)
   };
 }
 

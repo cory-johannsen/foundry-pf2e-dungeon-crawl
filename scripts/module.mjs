@@ -24,6 +24,8 @@ import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.m
 import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm-ai-control.mjs"; // #2321
 import { handleRegurgitateHud } from "./regurgitate-hud.mjs"; // #2354
 import { handlePartDisableHud } from "./hazard-part-hud.mjs"; // #3689
+import { registerUnitedCompanionHooks } from "./united-companions.mjs"; // #3985
+import { handleUnitedCompanionHud } from "./united-companion-hud.mjs"; // #3985
 import { registerMistEscapeHooks } from "./mist-escape-runtime.mjs"; // #2127
 import { registerOngoingHooks, scheduleDeps } from "./ongoing-schedule.mjs"; // #2381
 import { registerFascinatedDamageHooks } from "./fascinated-ends.mjs"; // #3297
@@ -1532,6 +1534,8 @@ Hooks.on("renderTokenHUD", (app, element) => handleSwallowCorpseHud(app, element
 Hooks.on("renderTokenHUD", (app, element) => handleAiControlHud(app, element, { autoPlay: autoPlayCombatantTurnIfDue })); // #2321
 Hooks.on("renderTokenHUD", (app, element) => handleRegurgitateHud(app, element)); // #2354: GM-only, Nalfeshnee Claim Wealth
 Hooks.on("renderTokenHUD", (app, element) => handlePartDisableHud(app, element)); // #3689: GM-only, mark a hazard part disabled
+Hooks.on("renderTokenHUD", (app, element) => handleUnitedCompanionHud(app, element)); // #3985: GM-only, pair/unpair the united companion
+safeRegister("registerUnitedCompanionHooks", () => registerUnitedCompanionHooks(Hooks)); // #3985: auto-pair at combat start, clean up on token delete
 Hooks.on("updateActor", async (actor, changes, options) => {
   // #1156: a destroyed bone chariot lands its transition before the defeat.
   await handleOstoviteActorUpdate(actor, changes, options);

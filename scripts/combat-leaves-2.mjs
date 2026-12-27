@@ -58,6 +58,7 @@ import { ongoingCompulsionOf } from "./npc-ongoing-effects.mjs"; // #2381
 import { forcedStrikeOn, forcedStrikeCandidates } from "./forced-strike.mjs"; // #2835
 import { appendWastedActions, TRACKER_ID } from "./action-tracker-log.mjs";
 import { mountPartnerIds } from "./mount.mjs";
+import { unitedPartnerIds, withWeAreOneToggle } from "./united-companions.mjs"; // #3985
 import { formSharesSpaces, isRangedStrike } from "./form-state.mjs";
 import { getAbilityMemory, clearAbilityMemory } from "./ability-memory.mjs";
 import { buildEvent, appendEvent, getCreatureLog, setCreatureLog } from "./creature-events.mjs";
@@ -1661,7 +1662,7 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
 export function hostileFootprints(combat, combatant, gridSize, excludeCell = null, { passThroughMaxSize = null } = {}) {
   // #1972: a form that shares squares (Cloud of Giggles) is never blocked by a creature; living cover and walls still are.
   if (formSharesSpaces(combatant?.actor)) return [];
-  const partners = new Set(mountPartnerIds(combatant)); // #1069: never its own mount
+  const partners = new Set([...mountPartnerIds(combatant), ...unitedPartnerIds(combat, combatant)]); // #1069: never its own mount; #3985: nor its united companion
   // #1972: a mover standing inside such a form's space is not walled in by it (it shares the space, so it may leave).
   const mine = combatant?.token ? footprint(combatant.token, gridSize) : null;
   return combatantOpponents(combat, combatant)
@@ -2489,7 +2490,7 @@ export function trampleParties(combat, combatant, maxSize, gridSize) {
     if (hostile && sizeAtMost(c.actor?.system?.traits?.size?.value, maxSize)) eligible.push({ id: c.id, footprint: fp });
     else blockers.push(fp);
   }
-  const partners = new Set(mountPartnerIds(combatant)); // #1069: not its own mount
+  const partners = new Set([...mountPartnerIds(combatant), ...unitedPartnerIds(combat, combatant)]); // #1069: not its own mount; #3985: nor its united companion
   for (const c of combatantAllies(combat, combatant)) if (!partners.has(c.id)) blockers.push(footprint(c.token, gridSize));
   return { eligible, blockers };
 }
@@ -2650,7 +2651,7 @@ export function createLinkedEffectOnSelf(combatant, item, uuid, { durationRounds
  * `{ result, riders }`; with no matching effect it is just `run()`.
  */
 export async function withMarkedToggle(combat, combatant, target, action, runInner, deps = {}) {
-  const run = () => withFirstAttackToggle(combat, combatant, target, action, runInner, deps); // #3352: the first-attack / hunted-prey toggles of Mark for Death, Hunt Will and the Hunt Prey family
+  const run = () => withWeAreOneToggle(combat, combatant, target, action, () => withFirstAttackToggle(combat, combatant, target, action, runInner, deps), deps); // #3985: We Are One Off-Guard around the Strike; #3352: the first-attack / hunted-prey toggles of Mark for Death, Hunt Will and the Hunt Prey family
   const actor = combatant?.actor;
   const targetUuid = target?.token?.uuid;
   const matches = (actor?.itemTypes?.effect ?? []).filter((item) => {

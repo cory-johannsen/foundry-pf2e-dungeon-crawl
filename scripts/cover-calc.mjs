@@ -55,7 +55,8 @@ const finiteCell = (c) => !!c && Number.isFinite(c.gx) && Number.isFinite(c.gy);
  *   for a save `attacker` is the area's origin, for Stealth the observer.
  *   attacker/target: {id, gx, gy, size}; creatures: other tokens
  *   {id, gx, gy, size, cells?} (caller drops defeated/removed ones; allies
- *   count; `cells` = every {gx, gy} the creature occupies, #1869).
+ *   count; `cells` = every {gx, gy} the creature occupies, #1869);
+ *   sharedWith (#3985): truthy when the target's united partner shares the target's own space (Lesser cover; the caller omits the key otherwise).
  * @returns {{level: string, bonus: number, source: string}}
  */
 export function coverBetween(input) {
@@ -67,7 +68,7 @@ export function coverBetween(input) {
 
 function coverBetweenForAc(input) {
   try {
-    const { attacker, target, creatures, coverCells, targetEffectLevel, lineBlocked } = input ?? {};
+    const { attacker, target, creatures, coverCells, targetEffectLevel, lineBlocked, sharedWith } = input ?? {};
     if (!finiteCell(attacker) || !finiteCell(target)) return NONE();
     if (lineBlocked) return { level: "noLineOfEffect", bonus: 0, source: "wall" };
 
@@ -85,6 +86,10 @@ function coverBetweenForAc(input) {
     if (targetEffectLevel && targetEffectLevel !== "none" && COVER_LEVELS.includes(targetEffectLevel)) {
       consider(targetEffectLevel, "takeCover");
     }
+
+    // #3985: We Are One: the target's united partner shares its space, so it gives Lesser cover. A creature in the target's own cell is never
+    // "between" (the path's last cell is the target's), so the caller says so; the attacker's own partner is the caller's to leave out.
+    if (sharedWith) consider("lesser", "sharedSpace");
 
     const path = lineCells(attacker, target);
     if (path.length > 2) {
