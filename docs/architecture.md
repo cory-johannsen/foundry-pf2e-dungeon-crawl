@@ -2423,6 +2423,7 @@ graph LR
     scripts_sound_duration_mjs["sound-duration.mjs"]
     scripts_sound_layers_mjs["sound-layers.mjs"]
     scripts_sound_marks_mjs["sound-marks.mjs"]
+    scripts_sound_names_mjs["sound-names.mjs"]
     scripts_sound_slots_mjs["sound-slots.mjs"]
     scripts_sound_tags_mjs["sound-tags.mjs"]
     scripts_spell_cast_sounds_mjs["spell-cast-sounds.mjs"]
@@ -5147,8 +5148,10 @@ graph LR
   scripts_ui_sound_library_mjs --> scripts_sound_slots_mjs
   scripts_ui_sound_library_mjs --> scripts_sound_marks_mjs
   scripts_ui_sound_library_mjs --> scripts_sound_tags_mjs
+  scripts_ui_sound_library_mjs --> scripts_sound_names_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_dungeon_sound_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_audio_mjs
+  scripts_ui_sound_preview_app_mjs --> scripts_sound_names_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_duration_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_ui_sound_library_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_marks_mjs
