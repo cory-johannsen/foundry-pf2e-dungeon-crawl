@@ -1,5 +1,5 @@
 {
-  "note": "#3205-#3209 (stances) and #3210-#3212 (action feats): reviewed routes for the feats #3147 found hidden by a ChoiceSet (pf2e 8.7.2 pack text). tests/stance-choice-review.test.mjs keeps this and CHOICE_EFFECT_ALLOWLIST (keyed by the feat's item slug) in agreement. route: allow = on the list, off = deliberately not.",
+  "note": "#3205-#3209 (stances) and #3210-#3212 (action feats): reviewed routes for the feats #3147 found hidden by a ChoiceSet (pf2e 8.7.2 pack text). tests/stance-choice-review.test.mjs keeps this and CHOICE_EFFECT_ALLOWLIST (keyed by the feat's item slug) in agreement. #3334: the four several-free-picks feats (group multi-pick). Inventive Offensive, the fifth feat of that ticket, was done under #3360 (group weapon-traits). route: allow = on the list, off = deliberately not.",
   "rows": [
     {
       "issue": 3207,
@@ -312,6 +312,71 @@
       "route": "off",
       "allowedValues": null,
       "reason": "every skill choice is lte, none proven for an NPC, so nothing is offered; stays excluded"
+    },
+    {
+      "issue": null,
+      "group": "multi-pick",
+      "trackers": [
+        3334
+      ],
+      "name": "Mineral Deposits",
+      "featSlugs": [
+        "mineral-deposits"
+      ],
+      "route": "allow",
+      "allowedValues": null,
+      "choicesFrom": "ownedUnarmed",
+      "until": "endOfTurn",
+      "reason": "Pack text: \"Choose cold iron or silver and a claw, jaws, or tail unarmed attack that you have. Until the end of your turn, your Strikes with the chosen unarmed attack count as being made of the chosen metal. At 17th level, you can choose adamantine.\" Two ChoiceSets (material; attack). Material: cold iron and silver, adamantine from 17th level by the pack's own self:level predicate. Attack: `choicesFrom: ownedUnarmed` keeps the claw, jaws or tail whose unarmed Strike the actor has (the pack's AdjustStrike matches item:base:<choice>, so the Strike's base type decides). The pack effect is unlimited: `until: endOfTurn` gives the copy pf2e's own turn-end duration (#2833), endsWithCombat is the safety net. Over the cap of eight combinations (level 17 with all three attacks) nothing is offered."
+    },
+    {
+      "issue": null,
+      "group": "multi-pick",
+      "trackers": [
+        3334
+      ],
+      "name": "Mutate Weapon",
+      "featSlugs": [
+        "mutate-weapon"
+      ],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "Pack text: \"Select one unarmed attack you gained with Living Weapon. The damage die for that attack increases by one step until the end of your turn. In addition, choose to either have the attack gain a reach of 10 feet until the end of your turn or for you to gain a +1 status bonus to attack rolls with the chosen unarmed attack until the end of your turn.\" The pack's five target choices are predicated on `living-weapon:<attack>` (roll options the Living Weapon feat sets, read from actor.getRollOptions()), so only the attacks the actor has are legal; both bonuses (reach, accuracy) are offered. The effect carries its own turn-end duration."
+    },
+    {
+      "issue": null,
+      "group": "multi-pick",
+      "trackers": [
+        3334
+      ],
+      "name": "Shielding Wave",
+      "featSlugs": [
+        "shielding-wave"
+      ],
+      "route": "allow",
+      "allowedValues": {
+        "value": [
+          2
+        ]
+      },
+      "choicesFrom": "waterDivisor",
+      "reason": "Pack text: \"You raise a magical barrier of twisting currents. Until the start of your next turn, the first time you take acid or fire damage, you gain resistance to that damage equal to half your level (minimum 1). The resistance is equal to your level instead if you're submerged in water, if you already Cast a Spell with the water trait, or if you used another ability with the water trait this turn.\" Type: acid and fire. Divisor: `choicesFrom: waterDivisor` picks 1 when the token is in a submerged terrain Region (and does not walk on water) or the turn state records a water-trait action (`waterActionThisTurn`, set from a resolved water-trait cast, feat or action), else 2; `allowedValues` {value: [2]} is the dry fallback when the token cannot be read. Named limits: at level 1 the pack's floor(level / divisor) gives 0 although the text says minimum 1 (the system is followed); the pack's Resistance applies to every hit, not only the first (system behaviour, not patched)."
+    },
+    {
+      "issue": null,
+      "group": "multi-pick",
+      "trackers": [
+        3334
+      ],
+      "name": "Exploding Bullet",
+      "featSlugs": [
+        "exploding-bullet"
+      ],
+      "route": "allow",
+      "allowedValues": null,
+      "choicesFrom": "unloadedFirearm",
+      "reloadsFirearm": "explodingBulletWeapon",
+      "reason": "Pack text: \"Requirements: You're wielding an unloaded firearm. You load your gun with a bullet forged of magic instead of matter, barely contained in an arcane shell. Interact to reload your firearm, creating an arcane round made from your choice of fire or sonic energy. When you shoot this round, the Strike gains the arcane trait and the corresponding energy trait. The firearm gains the scatter 5 feet trait, or gains a +1 status bonus to its splash damage if it already has the scatter trait. The scatter trait's splash damage uses the energy type you chose. The bullet disappears if not fired by the end of your next turn. If your firearm takes more than 1 action to reload, you need to use Exploding Bullet for all the actions needed to reload it to get the benefits.\" Energy: fire and sonic. Firearm: `choicesFrom: unloadedFirearm` offers only the wielded firearms (group firearm) with no round loaded that one Interact can reload (reloadsWithOneInteract); `reloadsFirearm` makes executeSelfEffectFeat reload the picked one (reloadOneInteract) before the effect is created, and a failed reload spends nothing. Named limits: a firearm that reloads in more than one action is not offered; the volatile spark special (Reloading Cascade) is left out; the pack effect lasts until the end of the next turn and is not ended by the shot."
     }
   ]
 }

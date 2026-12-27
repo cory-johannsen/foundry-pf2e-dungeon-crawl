@@ -103,3 +103,14 @@
 - Found beyond the spec: #3320's key is `choicesFrom`, not `choiceFrom`; Tasks 4 and 5 are gated on #3320 and #3164 code, so the ticket is not `blocked` as a whole; the turn-end removal may share one leaf with Inventive Offensive (Task 1 decides).
 - Left to code reads at implementation: Task 1's roll options, region and water-action state.
 - Types: `mineral-deposits`, `mutate-weapon`, `waterDivisor`, `explodingBullet` named the same in every task.
+
+## Corrections found in Task 1
+
+Read against the pf2e 8.7.2 pack, `/srv/foundry/data/Data/systems/pf2e/pf2e.mjs` and the merged code (#3320 `013373cb6`, #3164 `1e15d955e`). None changes the accepted design; each is a mechanism fix.
+
+- The #3320 key is `choicesFrom`, not `choiceFrom`. Every existing `choicesFrom` branch of `restrictChoices` returns for all sets of an effect, so the three new branches (`ownedUnarmed`, `waterDivisor`, `unloadedFirearm`) act on one flag (`ctx.flag`) and fall through to `allowedChoices` for the others; `choiceCombinations` takes a `ctx` option so its option walk sees the same live facts.
+- Mineral Deposits' ending needs no new hook and Inventive Offensive's ending is not the model (it ends on damage and unwield). `agentSelfEffectSource(..., { until: "endOfTurn" })` (#2833) already gives a pack effect with no end pf2e's own turn-end duration; an allow-list `until` key passes it from `executeSelfEffectFeat`.
+- The `living-weapon:*` roll options come from the Living Weapon feat's own ChoiceSet (`rollOption: "living-weapon"`), not from the system. The module reads them through `actor.getRollOptions()` (a live Array) in `legalChoices`, so Mutate Weapon needs no restriction code.
+- No turn-state field recorded a water-trait action. `waterActionThisTurn` is new: set from a resolved water-trait cast, feat or action by `divineSlotCastRecorded` (`agent-feature-state.mjs`), stored by `getAgentTurnState` / `setAgentTurnState`, and read when the offer is built. It costs one line in `dungeon-combat.mjs` (beside `divineSlotCastThisTurn`). `submergedAt` (`submerged-regions.mjs`) and `walksOnWater` answer "submerged in water".
+- Exploding Bullet is not a `GUNSLINGER_FEATS` kind: #3164's machinery is Gunslinger vocabulary code with verified-text pins, and the feat already routes through the self-effect path (it has a `selfEffect` and two ChoiceSets), so a kind would offer it twice. It is an allow-list entry with `choicesFrom: "unloadedFirearm"` and `reloadsFirearm`, built on `reloadsWithOneInteract` and `reloadOneInteract`; the behaviour is the one the plan states, with no `dungeon-combat.mjs` dispatch.
+- Named limits added: over the combination cap of eight (Mineral Deposits at 17th level with all three attacks, a character with five Living Weapon attacks) the feat is not offered; Exploding Bullet's effect is not ended by the shot (the pack effect lasts until the end of the next turn).

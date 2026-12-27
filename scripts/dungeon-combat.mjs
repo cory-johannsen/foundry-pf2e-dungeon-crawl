@@ -17012,6 +17012,7 @@ export async function applyAgentDecision(
   // that owns the feat) and the next decision re-reads a vocabulary that has it.
   const divineCast = divineSlotCastRecorded({ candidate, executionResult, actor: combatant.actor, turnState });
   nextTurnState.divineSlotCastThisTurn = divineCast.divineSlotCastThisTurn;
+  if (divineCast.waterActionThisTurn) nextTurnState.waterActionThisTurn = true; // #3334: Shielding Wave's "used another ability with the water trait this turn"
   nextTurnState.lastAction = markLastActionDivineCast({ lastAction: nextTurnState.lastAction, candidate, executionResult, actor: combatant.actor }); // #3213
   // #1120: Channel Elements puts the aura up, which unlocks impulses the turn's
   // feat picks (fetched before it) never saw -- drop them so the next decision re-reads.

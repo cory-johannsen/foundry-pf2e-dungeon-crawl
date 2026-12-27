@@ -50,6 +50,11 @@ const REVIEWED = {
   "prayer-touched-weapon": { effect: "Effect: Prayer-Touched Weapon", status: "supported" },
   "tail-toxin": { effect: "Effect: Tail Toxin", status: "supported" },
   "inventive-offensive": { effect: "Effect: Inventive Offensive", status: "supported" }, // #3360
+  // #3334: the several-free-picks feats
+  "mineral-deposits": { effect: "Effect: Mineral Deposits", status: "supported" },
+  "mutate-weapon": { effect: "Effect: Mutate Weapon", status: "supported" },
+  "shielding-wave": { effect: "Effect: Shielding Wave", status: "supported" },
+  "exploding-bullet": { effect: "Effect: Exploding Bullet", status: "supported" },
 };
 
 describe("choice/granted-item effects coverage (#991)", () => {

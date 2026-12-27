@@ -252,15 +252,39 @@ function isResolvedDivineSlotCast({ candidate, executionResult, actor }) {
   return isDivineSlotCast(entry, spell);
 }
 
+/** #3334: the traits of an item or spell, the stored `system.traits.value` Array and the derived `traits` Set both read. */
+function traitsOfItem(item) {
+  return [...(Array.isArray(item?.system?.traits?.value) ? item.system.traits.value : []), ...Array.from(item?.traits ?? [])].map((t) => String(t?.name ?? t));
+}
+
+/** #3334: whether `candidate` was a resolved Cast a Spell of a spell with the `water` trait, or a resolved feat or action (by `itemId`) with the
+ * `water` trait: what Shielding Wave's "already Cast a Spell with the water trait, or used another ability with the water trait this turn" reads. */
+export function isResolvedWaterTraitAction({ candidate, executionResult, actor }) {
+  const resolved = executionResult !== undefined && !(executionResult && (executionResult.performed === false || executionResult.skipped));
+  if (!resolved) return false;
+  if (String(candidate?.type ?? "").startsWith("cast")) {
+    const entry = actor?.spellcasting?.get?.(candidate.entryId) ?? actor?.spellcasting?.contents?.find((e) => e.id === candidate.entryId);
+    const spell = entry?.spells?.get?.(candidate.spellId) ?? entry?.spells?.contents?.find((sp) => sp.id === candidate.spellId);
+    return traitsOfItem(spell).includes("water");
+  }
+  if (candidate?.type === "feat" && candidate.itemId) {
+    const item = Array.from(actor?.items ?? []).find((i) => i?.id === candidate.itemId) ?? [...(actor?.itemTypes?.action ?? []), ...(actor?.itemTypes?.feat ?? [])].find((i) => i?.id === candidate.itemId);
+    return traitsOfItem(item).includes("water");
+  }
+  return false;
+}
+
 /** #1343: the turn's `divineSlotCastThisTurn` after `candidate` ran. A cast
  * candidate counts when it resolved and `isDivineSlotCast` holds for the entry
  * and spell it names on `actor`. Never cleared within the turn.
- * `offerChanged` is true only when the field flips false -> true. */
+ * `offerChanged` is true only when the field flips false -> true.
+ * #3334: `waterActionThisTurn: true` is present (only then) when `candidate` was a water-trait action this call; the caller records it in the turn state. */
 export function divineSlotCastRecorded({ candidate, executionResult, actor, turnState }) {
+  const water = isResolvedWaterTraitAction({ candidate, executionResult, actor }) ? { waterActionThisTurn: true } : {};
   const already = turnState?.divineSlotCastThisTurn === true;
-  if (already) return { divineSlotCastThisTurn: true, offerChanged: false };
+  if (already) return { divineSlotCastThisTurn: true, offerChanged: false, ...water };
   const hit = isResolvedDivineSlotCast({ candidate, executionResult, actor });
-  return { divineSlotCastThisTurn: hit, offerChanged: hit };
+  return { divineSlotCastThisTurn: hit, offerChanged: hit, ...water };
 }
 
 /** #3213: `lastAction` (the record `recordLastAction` just wrote for `candidate`) with `divineSlotCast: true` when that action was a
