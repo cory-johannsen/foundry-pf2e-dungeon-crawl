@@ -19,20 +19,17 @@ import { breathDamageRollFormula } from "./breath-multi-damage.mjs"; // #2096
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { withUnsettlingMovement } from "./unsettling-movement.mjs"; // #2016
 import { makeUnsettlingDeps } from "./unsettling-movement-hooks.mjs"; // #2016
-import { applyNpcClaimCorpse, claimOffered, collapseMergedCorpselight } from "./corpselight-hooks.mjs"; // #2301
+import { applyNpcClaimCorpse, claimOffered } from "./corpselight-hooks.mjs"; // #2301
 import { isStrideRefusal, recordRefusedStride, withoutRefusedStrides } from "./stride-refusal.mjs"; // #3710
 import { isMistEscapeActive, mistEscapeCandidates, hasArrived, mistEscapeExpired, mistEscapeRecord } from "./mist-escape.mjs"; // #2127
-import { useMistEscape, endMistEscape } from "./mist-escape-runtime.mjs"; // #2127
+import { endMistEscape } from "./mist-escape-runtime.mjs"; // #2127
 import { dropWispRestricted } from "./corpselight.mjs"; // #2301
 import { applyHpLoss } from "./hp-loss.mjs"; // #3797
 import { isWarshardWeapon } from "./warshard-weapon.mjs"; // #1858
 import { SIZE_ORDER } from "./foundry-api.mjs";
 import { areHostile, forceIdOf, forcesWriteValue, isAlliedForceCombatant, readForces, recordAttack } from "./force-hostility.mjs";
 import {
-  partitionInitiativeRollers,
   pendingInitiativeIds,
-  defaultOwnerOnline,
-  postInitiativePrompt,
 } from "./player-initiative.mjs";
 import { getRunState, ensureAiHistoryId } from "./dungeon-runner.mjs";
 import { knownInfoField, takeAssessment } from "./strategic-assessment.mjs";
@@ -83,14 +80,14 @@ import {
 import { hitPointSnapshot, annotateDamaged } from "./strike-damage-dealt.mjs"; // #3058
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
-import { raiseDyingCapped, isRegenerationActive, applyHealing as applyNpcHealing } from "./npc-regeneration.mjs"; // #1671, #1931
+import { isRegenerationActive, applyHealing as applyNpcHealing } from "./npc-regeneration.mjs"; // #1671, #1931
 import { bondedWithHost, bondedOrAdjacentToWard, bondTargetToken } from "./bond.mjs"; // #1673
 import { raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, roundGuard, requiresHolds, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, npcAbilityExcludesTarget, actorDoesNotBreathe } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, describeNpcMove, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
 import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards, useWarningHoot, HOOT_FLAG } from "./npc-initiative-actions.mjs"; // #2051
-import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, presetChoices } from "./npc-trigger-abilities.mjs"; // #1699, #1759
+import { getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, presetChoices } from "./npc-trigger-abilities.mjs"; // #1699, #1759
 import { emitOwnEvent, beginOwnDamage, applyTrackedDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, attackIsSneakAttack, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
 import { registerTurnStartFeatDeps } from "./turn-start-feat-trigger.mjs"; // #2166
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
@@ -136,7 +133,7 @@ import { resolveDrainBloodRider } from "./drain-blood-rider.mjs"; // #2369, #236
 import { persistentDamageTaken } from "./persistent-damage-taken.mjs"; // #2368
 import { loadStrikeRiderTable, riderFor, conditionFactsOf } from "./strike-target-riders.mjs"; // #2790
 import { grabHoldsOf } from "./grab-limb-holds.mjs"; // #1917
-import { resolveAttachRider, endAttachesOnDefeat, executeAttachEscape, afterAttachedDrain } from "./attach-rider.mjs"; // #2738
+import { resolveAttachRider, executeAttachEscape, afterAttachedDrain } from "./attach-rider.mjs"; // #2738
 import { resolveStrikeExposureRider } from "./strike-exposure-rider.mjs"; // #3665
 import { executeEscapeGrab } from "./escape-grab.mjs"; // #2968
 import { runEscapeCritFailReaction } from "./escape-crit-fail-reaction.mjs"; // #3505
@@ -154,21 +151,16 @@ import { armyGrabEntries, executeArmyGrab, ARMY_GRAB_FAMILY } from "./giant-ant-
 import { bondEntries, executeBondAbility, bondedCandidateFilter, isHiddenBondedGuardian, retaliateGate, BOND_FAMILY, RELEASE_FAMILY } from "./bond-lifecycle.mjs"; // #2011
 import { applyDamageWithResistanceBypass } from "./iwr-bypass-damage.mjs"; // #2023, #3546: Crush Chitin ignores the first 5 of a resistance
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
-import { applyNpcRecallCheck } from "./npc-check-recall.mjs"; // #3266
-import { applyMarkOutcomes, recordUse as recordDayUse } from "./npc-check-marks.mjs"; // #3268
-import { runStepOutcome } from "./npc-step.mjs"; // #3267
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience } from "./npc-marked-target.mjs"; // #1760
 import { loadGatedTable, getGatedTable, gatedEntryFor, entryWired, evaluateGate, gateFactsFromItems, consumptionPlan, describeGate, roomTagsFromFlag, usesFlagRecharge, GATED_SELF_FLAG } from "./npc-gated-self.mjs"; // #1744
 import { applyGatedSelf } from "./npc-gated-self-apply.mjs"; // #1744
 import { loadCastTable, getCastTable, castEntryFor, describeOption } from "./npc-cast-with-ability.mjs"; // #1748
 import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-with-ability-runtime.mjs"; // #1748
-import { applyNpcSelfCheck } from "./npc-check-self.mjs"; // #3215
-import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, stepsOf, moduleEffectsOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
-import { runModuleEffectOutcome } from "./module-off-guard-effect.mjs"; // #3627
+import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
 import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, getFireTable, findAttunement, currentAttunement, chooseAttunement, switchAttunement } from "./npc-fire-abilities.mjs"; // #1591
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
-import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyMoveBonusDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain, withMoveBonusDamage, requireAllNamedStrikes } from "./npc-move-trailing.mjs";
+import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyMoveBonusDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, withMoveBonusDamage, requireAllNamedStrikes } from "./npc-move-trailing.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
 import { findMagicalDarknessAreasAt } from "./magical-darkness.mjs";
@@ -191,18 +183,17 @@ import {
   auraHardnessReduction,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
-import { hearsAndUnderstands, parseTelepathyRangeFeet, isOgre, isEvil, restrictedQuickenedSource, bestMoveMode, withRestrictedExtra } from "./hear-and-understand.mjs";
+import { parseTelepathyRangeFeet, isOgre, isEvil, restrictedQuickenedSource, bestMoveMode, withRestrictedExtra } from "./hear-and-understand.mjs";
 import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
-import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
+import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { averageHealFormula } from "./npc-area-heal.mjs";
 import { soulConfirmResolvedContent, SOUL_CONFIRM_FAMILIES } from "./soul-confirm.mjs"; // #1188; #2144
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
-import { loadTimedTable, getTimedTable, timedEntryFor, durationSpec, durationFromSpec, describeTimedSelfState, teleportPreconditionHolds, lockedOut, lockoutStamp, buildShedArmorEffect, buildImbueRighteousnessEffect, buildCrimsonShroudEffect, buildCrimsonShroudSwirlEffect, buildDrawbackEffect, escalatedModifier, reduceConditionValue, lowestDamageMeleeStrike, isDeactivatedItem, DEACTIVATED_FLAG, CANNOT_ACT_CONDITIONS, LOCKOUT_FLAG } from "./npc-timed-self-state.mjs"; // #1743, #1747
-import { ownSetupFlags } from "./timed-setup-flags.mjs";
-import { suspendMatchingEffects, suspensionNotes, restoreSuspended } from "./npc-suspended-effects.mjs"; // #1932
+import { loadTimedTable, getTimedTable, teleportPreconditionHolds, lockedOut, buildShedArmorEffect, buildImbueRighteousnessEffect, buildCrimsonShroudEffect, buildCrimsonShroudSwirlEffect, buildDrawbackEffect, reduceConditionValue, isDeactivatedItem, CANNOT_ACT_CONDITIONS } from "./npc-timed-self-state.mjs"; // #1743, #1747
+import { restoreSuspended } from "./npc-suspended-effects.mjs"; // #1932
 import { isInhabiting, loadInhabitTable, inhabitEntryFor, inhabitEntries, performInhabit, performAbandon, reconcileInhabit, dropInhabitRestricted, inhabitExecutionRefusal } from "./inhabit-body.mjs"; // #1674
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, describeCorpseAge } from "./corpses.mjs";
 import { charmCandidates, calmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
@@ -303,7 +294,6 @@ import {
   playStrikeSound,
   playSpellSaveSound,
   playAttackSpellSound,
-  playCreatureDeathSound,
   playReactionSound,
 } from "./dungeon-sound.mjs";
 import { spellDamageType } from "./sound-slots.mjs"; // #2120
@@ -315,7 +305,6 @@ import {
   resolveKnockdownRider,
   resolveAthleticsRider,
   PUSH_RIDER_SLUGS,
-  releaseGrabsOf,
   currentGrabTarget,
   currentGrabTargets,
   grabEntriesOf,
@@ -360,9 +349,9 @@ import {
 import { toggleBeneficiaryHolds, toggleEntryForEffect } from "./marked-toggle-effects.mjs";
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
-import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
+import { PISTOL_TWIRL_STEP } from "./feat-action-overrides.mjs";
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
-import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
+import { endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { inArcaneCascade, persistentConditions, sustainingSteelPlan } from "./sustaining-steel.mjs"; // #1872
 import { placeSpellRegion } from "./spell-region.mjs"; // #2115
 import { devotedGuardianEntries, executeDevotedGuardian } from "./devoted-guardian.mjs"; // #2586
@@ -370,7 +359,7 @@ import { withBondedGuardians, placementEntry } from "./guardian-defenses.mjs"; /
 import { battleMedicineEntries, executeBattleMedicine } from "./battle-medicine.mjs"; // #2588
 import { noCauseForAlarmEntries, executeNoCauseForAlarm } from "./no-cause-for-alarm.mjs"; // #2589
 import { fatedDuelEntries, executeFatedDuel } from "./fated-duel-feat.mjs"; // #2175
-import { filterDuelOpponents, endDuelsAtDefeat } from "./fated-duel-guards.mjs"; // #2175
+import { filterDuelOpponents } from "./fated-duel-guards.mjs"; // #2175
 import { resolveMonsterHunter } from "./monster-hunter.mjs"; // #2593
 import { isMountainStance, mountainStanceNote, mountainStanceRequirement, tokenDocOf } from "./mountain-stance.mjs"; // #2587
 import { tossCellsInReach } from "./toss-move.mjs"; // #2312
@@ -422,7 +411,6 @@ import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { afterOverflowImpulse } from "./kinetic-overflow.mjs"; // #2915
 import { computeFreshProduceEntries, computeEatProduceEntries, executeFreshProduceFeat, executeEatProduce } from "./fresh-produce-feat.mjs"; // #2170
 import { executeElementalBlast, blastUnlockEntries } from "./elemental-blast.mjs"; // #2494, #3391
-import { offerAllyMoveEndReactions } from "./ally-move-reactions.mjs"; // #3626
 import { blastVocabulary, executeTwoElementInfusion, executeTwoElementBlast } from "./two-element-blast.mjs"; // #2169
 import { computeConflagrationEntries, executeConflagrationFeat } from "./conflagration-walk-feat.mjs"; // #2168
 import {
@@ -433,7 +421,6 @@ import {
   isAdjacentSquares,
   decideReaction,
   isHitOutcome,
-  isGmLessRunState,
   escapeReactionHtml,
   reactionDefById,
   resolveReactionDef,
@@ -468,7 +455,7 @@ import {
   readGlimpseNumbers,
 } from "./npc-reactions-ally.mjs"; // #962, #1887
 import { isMagicalSave, saveBonusOutcome } from "./character-reaction-feats.mjs";
-import { runStrideStrikeReaction, seedMapCarry, consumeMapCarry, writeMapCarry } from "./npc-opportune-dodge.mjs"; // #1898
+import { seedMapCarry, consumeMapCarry } from "./npc-opportune-dodge.mjs"; // #1898
 import { saveReactionApplies, runSaveReaction } from "./npc-reactions-saves.mjs";
 import { findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3135, #3154
 import {
@@ -479,28 +466,17 @@ import {
   playerReactionTimeoutMs,
 } from "./player-reactions.mjs"; // #1386
 import {
-  executeSoulFeast,
-  executeResponsiveRecovery,
-  executePreservePrey,
-  executeReawaken,
-  executeMaterialLeap,
-  executeScuttleAway,
   reawakenEligible,
   dueReawakens,
 } from "./npc-reactions-other-death.mjs";
 import {
   strikeAvailable,
   chariotFlagState,
-  applyChariotDestroyed,
   rebuildChariot,
   chariotState,
-  detectChariotDamage,
   stashHpBefore,
   noteCriticalDamage,
   clearCriticalHint,
-  awaitChariotTransition,
-  loadOstoviteTables,
-  cachedOstoviteTables,
   messageTargets,
   CRITICAL_HINT_TTL_MS,
   scuttleCandidates,
@@ -530,15 +506,13 @@ import {
   GO_DARK_TOGGLE,
 } from "./go-dark-reveal.mjs"; // #1394
 import {
-  resolveAmbushReactions,
   ANCHORITE_FLAG, // #2051
-  grantAnchoriteQuickened,
 } from "./npc-ambush.mjs";
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { pickUnarmedStrike, isUnarmedMeleeStrike, buildCombinedDamageRoll, wouldDefeatTarget } from "./flurry-of-blows-logic.mjs"; // #1718
 import { resolveStunningBlows, totalHitPoints } from "./stunning-blows.mjs"; // #1751
 import { executeThreeRangedStrikes, threeRangedStrikesOffered } from "./combat-three-ranged-strikes.mjs"; // #1754
-import { glideEntries, executeGlide, glideFallAtEndOfTurn } from "./combat-glide.mjs"; // #2316
+import { glideEntries, executeGlide } from "./combat-glide.mjs"; // #2316
 import { pistolMoveEntries, descriptorForCandidate, pistolStrafe } from "./rocketing-strafe-pistol.mjs"; // #2317
 import { initNpcFirearms } from "./stat-block-firearm.mjs"; // #2744
 import { executeShotFeat } from "./gunslinger-shot-feats.mjs"; // #2285
@@ -554,7 +528,7 @@ import { battleFormOfferFor, executeBattleFormSpell } from "./battle-form-spells
 import { loadSmokeTable } from "./smoke-cone.mjs"; // #2418
 import { recordSmoke, runSmokeBlast, runSmokeTurnEnd } from "./smoke-cone-execute.mjs"; // #2418
 import { wallOfFireEntries, executeWallOfFire, runWallTurnStart } from "./wall-of-fire-execute.mjs"; // #1991
-import { diabolicImpalementEntries, executeDiabolicImpalement, applyImpaleTurnEnd, DIABOLIC_IMPALEMENT_FAMILY } from "./diabolic-impalement.mjs"; // #2213
+import { diabolicImpalementEntries, executeDiabolicImpalement, DIABOLIC_IMPALEMENT_FAMILY } from "./diabolic-impalement.mjs"; // #2213
 import { finishHoardDive } from "./treasure-dive.mjs"; // #2217
 import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
 import { installInstantBackup } from "./instant-backup.mjs"; // #2290
@@ -580,7 +554,7 @@ import { isChangeCharactersItem } from "./change-characters-logic.mjs"; // #2130
 import { loadBlindheimTable, blindheimEntryFor, getBlindheimTable, blindheimEntries, executeBlindheimLight, BLINDHEIM_FAMILY } from "./blindheim-light.mjs"; // #2271
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { classifyTinkerTarget, applyLevelGate, chooseTinkerDamageType, degreeName, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
-import { dropTroopImmune, segmentLabel, createOnEachSegment, createOnEachSegmentDetailed, createCopiesOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, mirrorOfTimedSelfState } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
+import { dropTroopImmune, segmentLabel, createOnEachSegment, createCopiesOnEachSegment, deleteOnEachSegment } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { selfConditionSlugs, troopConditionValueOf } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
 import {
   DETECTION,
@@ -599,7 +573,6 @@ import {
   finishing,
   DISPLAY_CONDITIONS,
   findSneakers,
-  ambushEscape,
   endUnawareTurn,
   STEALTH_BREAK_TYPES,
   unpauseIfGmLessRun,
@@ -628,7 +601,6 @@ import {
   agentPhases,
   isTimeoutError,
   isDyingDefeatedCharacter,
-  isDownedCharacter,
   combatantAllies,
   footprintGapSquares,
   REACH_EPSILON,
@@ -657,7 +629,6 @@ import {
   damagerMessagesUsed,
   positionCentre,
   ownAuraRadiusFeet,
-  lastTurnCombatantId,
   initiativeIndexOf,
   playerReactionRegistry,
   promptEffectText,
@@ -667,7 +638,6 @@ import {
   postReactionChat,
   isStrikeAttackContext,
   OTHER_TRIGGERED_KINDS,
-  postSelfReactionChat,
   FREEABLE_CONDITION_SLUGS,
   actorHasAnyConditionOf,
   CHAMPIONS_EXTRA_DAMAGE_EFFECT_UUID,
@@ -680,7 +650,6 @@ import {
   soulEsc,
   SOUL_RESULT_KEYS,
   soulConfirmationRecord,
-  expandMovementPath,
   tokenCenter,
   MELEE_MANEUVER_SLUGS,
   hasFreeHandOrManeuverWeapon,
@@ -696,7 +665,6 @@ import {
   featActionCost,
   hasUnresolvedChoiceSet,
   actorAlreadyHasEffectFrom,
-  findActiveStanceEffectId,
   actorHasCondition,
   localizeKey,
   actorIsRaging,
@@ -726,7 +694,6 @@ import {
   PUPPETEER_CAP,
   isUndeadActor,
   corpseArmorClass,
-  INFUSED_FLAG,
   INFUSED_BY_FLAG,
   summonSlug,
   TARGETED_SELF_EFFECT_VOCABULARY_CAP,
@@ -756,7 +723,6 @@ import {
   misfireStrikeFor,
   reloadsWithOneInteract,
   mythicSpendSummary,
-  sequenceStrikeDescriptor,
   isMeleeStrikeAction,
   isMeleeWeaponStrike,
   COMPOSITE_FEAT_SLUGS,
@@ -767,20 +733,14 @@ import {
   cellOccupied,
   posturePath,
   reportStrikeOutOfReach,
-  rawPosition,
   pathCost,
   balanceOffGuard,
-  postMoveDisruptedNote,
   forcedStepBlocked,
   deathReactionsHandled,
-  deathReactionsInFlight,
-  nextTurnStartOf,
-  otherDeathHandled,
   sameSideAs,
   findPreparedHeal,
   SCUTTLE_HAZARD_KINDS,
   LEAP_BLOCKING_CONDITIONS,
-  announceScuttle,
   beginDamageBy,
   SAVE_OUTCOME_LABELS,
   COVER_EFFECT_UUID,
@@ -824,7 +784,6 @@ import {
   actorSizeOf,
   isAirborne,
   fireStrikeDescriptor,
-  statusModifier,
   strikeTone,
   SAVE_OUTCOME_TEXT,
   damageCardAttacker,
@@ -849,10 +808,6 @@ import {
   itemHasTrait,
   actorHasPanache,
   findFeatItem,
-  timedEntryByKey,
-  systemFlagScope,
-  timedEffectSource,
-  timedLockedOut,
   timedCombatOf,
   isMoveActionCandidate,
   applyNpcSelfHeal,
@@ -871,7 +826,6 @@ import {
   grabbedLivingTarget,
   ownStateHealBlocked,
   VOLCANIC_PURGE_KEY,
-  CHECK_DEGREE_WORDS,
   rollPersistentRecovery,
   escHtml,
   sweepOrphanedGrantedConditions,
@@ -887,7 +841,6 @@ import {
   rechargeSpellstrikeFromConflux,
   damagePartsFromFormula,
   HIT_TONES,
-  DEGREE_OUTCOMES,
   describeAlternativeRoll,
   endOfTargetsNextTurn,
   abilityRequiresHold,
@@ -904,7 +857,6 @@ import {
   livePlayerReactionOwners,
   isExcludedFromAutoPlay,
   combatantTokens,
-  ambushChatDeps,
   clearDetection,
   clearForceDecorations,
   refreshDisplayCondition,
@@ -950,7 +902,6 @@ import {
   markReactionUsed,
   rememberHpBeforeUpdate,
   thrownStrikeFor,
-  clearProximityEndTurnOffered,
   reactionDecisionRequester,
   answerPlayerReactionPrompt,
   cancelPlayerReactionPrompts,
@@ -980,10 +931,8 @@ import {
   underFearEffect,
   withKillFacts,
   hasAbilityImmunity,
-  actorIsSilenced,
   eligibleCorpsesFor,
   soulSetting,
-  clearInfusion,
   mistMarkerOf,
   freeFromMist,
   runeMarkerOf,
@@ -1018,13 +967,11 @@ import {
   handleStolenItemsOnDefeat,
   SWALLOW_CUT_SELECTOR,
   confirmSwallowCut,
-  carryPlanFor,
   shieldWallDescriptor,
   impaleActionDescriptor,
   moveElevationFor,
   forbiddenCellChecker,
   straightLineWalk,
-  moverSpeedsOf,
   sceneInMoonlight,
   npcMoveGmNote,
   rollStrikeDamageOverride,
@@ -1057,11 +1004,7 @@ import {
   npcAbilityConditionExpired,
   findManeuverWeapon,
   agentSelfEffectSource,
-  timedStateOf,
   timedItemFor,
-  cannotActNow,
-  reduceTimedConditions,
-  applyTimedDrawback,
   landAfterTimedFlight,
   timedSwirlOf,
   escalationSkipped,
@@ -1078,7 +1021,6 @@ import {
   purgeEntryFor,
   dropVolcanicPurge,
   handlePersistentFireEnded,
-  rollSkillTotal,
   recoverFromPersistent,
   handleMemoryMarkerDeleted,
   handleStealKnowledgePartnerDeleted,
@@ -1108,7 +1050,6 @@ import {
 } from "./combat-leaves.mjs"; // #2388
 import {
   isReactionActor,
-  createCombat,
   useReadTheCardsAtInitiative,
   warningHootAtInitiative,
   stealthAwarenessFor,
@@ -1120,7 +1061,6 @@ import {
   handleGoDarkRevealInvisibleEnded,
   handleGoDarkRevealGoDarkToggled,
   handleChariotRebuildHud,
-  locateChariotCombat,
   noteCandidateFailureRun,
   strikeInReach,
   reachCastOutOfRange,
@@ -1144,7 +1084,6 @@ import {
   allyMatchesBuffFilter,
   rankSingleAllies,
   resolveAllyHealTargets,
-  standingOpponents,
   checkHealPool,
   resolveAreaHealRecipients,
   eligibleBrainCorpses,
@@ -1165,14 +1104,10 @@ import {
   getAgentTurnState,
   setAgentTurnState,
   hostileFootprints,
-  reportPreMoveOverlap,
-  strideEndsCloser,
-  persistDeathHandled,
   collectOtherDeathReactionOptions,
   spendSaveReactionEconomy,
   commitUnveilSecretReveal,
   collectConditionReactionOptions,
-  runFreeDeathCancels,
   hasPendingBlasts,
   activeCoverCells,
   livingCoverFootprints,
@@ -1198,7 +1133,6 @@ import {
   fireMoveDescriptor,
   carryCappedBudget,
   beginCarryOrRelease,
-  trimStepsToFoeFreeEnd,
   buildMoverCellCost,
   setMoverElevation,
   npcMoveStrikeActions,
@@ -1226,8 +1160,6 @@ import {
   settleNpcAbilityConditionsAtCombatEnd,
   executeSelfEffectFeat,
   applyNpcSelfEffect,
-  timedEffectsOf,
-  escalateTimedSelfState,
   settleTimedSelfState,
   applyNpcCorpseTempHp,
   isOpponentTarget,
@@ -1294,7 +1226,6 @@ import {
   featureContextFor,
   movementBlockedEdges,
   otherCombatantFootprints,
-  walkStepsOnTerrain,
   pickDyingStrike,
   walkLeapMove,
   collectSaveReactionOptions,
@@ -1380,7 +1311,6 @@ import {
   planStraightPushDestination,
   orbitTokenAround,
   collectDeathReactionOptions,
-  planScuttleMove,
   planLeapMove,
   commitSaveRerollReaction,
   commitSaveAdjustmentReaction,
@@ -1447,18 +1377,18 @@ import {
   handleAttackEndsCompulsion,
 } from "./combat-leaves-4.mjs"; // #2388
 import { combatantForTokenId, combatantTokenIds } from "./troop-combatants.mjs"; // #3495
-import { clearFlag } from "./clear-flag.mjs"; // #3517
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
-import { sequenceStrikeFields } from "./sequence-strike-fields.mjs"; // #3163
 import { registerSeam, seam } from "./combat-seams.mjs"; // #2728
-import { nextAgentTimerGeneration, resolveDarknessReactions, applyConditionWithReactions, rollNpcAbilitySaveDetailed, rollSaveWithReactions, resolvePlayerShieldBlock, answerSaveReaction, CONSUME_SOUL_CORE, CHANGE_CHARACTERS_CORE, applyFallToCombatant, resolveDarknessAfterWalk, crumbleAtDamageSeam, mistEscapeDeps, withSaveCover, withCoverBonus, applyOtherTriggeredReactions, resolveShieldBlockForHit, runPassiveEquipmentRiders, fatedDuelDeps, PISTOL_CORE, executeForcedMoveOutcome, demoralizeOnHitDeps, executeStrikeWithOnHit, applyNpcAfterStrikeUse, applyNpcMarkedTarget, MARK_HOST, applyManeuverOutcome, executeManeuverCandidate, runKineticJunctionStep, OSTENTATIOUS_RELOAD_CORE, requestSoulConfirm, executeNpcSummonCandidate, executeDismissSummonCandidate } from "./combat-base-reactions.mjs"; // #2728 PR 3
+import { nextAgentTimerGeneration, applyConditionWithReactions, rollNpcAbilitySaveDetailed, rollSaveWithReactions, resolvePlayerShieldBlock, answerSaveReaction, CONSUME_SOUL_CORE, CHANGE_CHARACTERS_CORE, mistEscapeDeps, withSaveCover, withCoverBonus, applyOtherTriggeredReactions, resolveShieldBlockForHit, runPassiveEquipmentRiders, fatedDuelDeps, PISTOL_CORE, executeForcedMoveOutcome, demoralizeOnHitDeps, executeStrikeWithOnHit, applyNpcAfterStrikeUse, applyNpcMarkedTarget, applyManeuverOutcome, executeManeuverCandidate, runKineticJunctionStep, OSTENTATIOUS_RELOAD_CORE, requestSoulConfirm, executeNpcSummonCandidate, executeDismissSummonCandidate } from "./combat-base-reactions.mjs"; // #2728 PR 3
 export { nextAgentTimerGeneration, executeInvokingReaction, emitDamagedAtopTerrain, handleCrumbleActorUpdate, executeShoveReaction, executeTossMove, executeEscapeMove, requestSoulConfirm, applyFallToCombatant, setKineticJunctions, executeForcedMoveOutcome, isModuleApplyingCondition, isModuleRollingSave, applySaveReactions, rollSaveWithReactions, handleSaveRollForReactions, applyConditionWithReactions, handleConditionCreatedForReactions, mistEscapeDeps, withCoverBonus, withSaveCover, isSummonRemovalRunning, removeSummonedCombatants, removeSummonedTokensAtCombatEnd, sweepSummonLifetimes, dismissSummonsOfDefeatedSummoner, executeNpcSummonCandidate, executeDismissSummonCandidate, rollNpcAbilitySaveDetailed } from "./combat-base-reactions.mjs"; // #2728 PR 3
-import { rollStealthInitiativeAndDetect, executeSaveDamageReaction, rollNpcAbilitySave, executeSaveEffectWithDamageReaction, resolveAllyProtection, armyDeps, MIMICRY_CORE, ONGOING_CORE, ENDED_BY_CORE, BLINDHEIM_CORE, resolveAuraEntryReactions, drainBloodRiderDeps, afflictionDeps, FLYER_CORE, applyNpcAbilityDegree, HOARD_DIVE_CORE, executePostMoveSave, hatCore, CHAOTIC_CORE, applyNpcAreaSaveCondition, applyNpcChooseOne, applyNpcAreaHeal, SELF_CHECK_HOST, RECALL_CHECK_HOST, BLAST_PARITY_CORE, executeAreaMoveCandidate, executeSolidifyMistCandidate } from "./combat-ability-reactions.mjs"; // #2728 PR 4
+import { rollNpcAbilitySave, resolveAllyProtection, armyDeps, MIMICRY_CORE, ONGOING_CORE, ENDED_BY_CORE, BLINDHEIM_CORE, drainBloodRiderDeps, afflictionDeps, FLYER_CORE, applyNpcAbilityDegree, HOARD_DIVE_CORE, executePostMoveSave, hatCore, CHAOTIC_CORE, applyNpcAreaSaveCondition, applyNpcChooseOne, applyNpcAreaHeal, BLAST_PARITY_CORE, executeAreaMoveCandidate, executeSolidifyMistCandidate } from "./combat-ability-reactions.mjs"; // #2728 PR 4
 export { rollStealthInitiativeAndDetect, castInitiativeSpell, resolveSlotCombat, autoResolveIfDecided, maybeResolveCombatForActor, maybeResolveCombatForCondition, maybeResolveCombatForCombatant, resolveAuraEntryReactions, executeSaveConditionReaction, executeSaveDamageReaction, executeSaveEffectWithDamageReaction, attemptEscapeFromGrab, executeLiberatingStep, handleAllyGrabbed, registerChampionGrabReactions, executeAllyProtection, resolveAllyProtection, registerCarryFallApplier, maybeResolveCombat, handleSelfDestructCancelCheck, applyOverwhelmTurnStart, executePostMoveSave, controlledCore, CHAOTIC_CORE, runGigglesAtEndOfTurn, runCounteractCurseMessage, ENDED_BY_CORE, HAZARD_AFFLICTION_CORE, ONGOING_SCHEDULE_CORE, BLINDHEIM_CORE, AURA_ENTER_CORE, runFlyerFallAtEndOfTurn, runMountFallAtEndOfTurn, runImprisonedTurnStart, rollNpcSelfSave, rollNpcAbilitySave } from "./combat-ability-reactions.mjs"; // #2728 PR 4
-import { DIABOLIC_IMPALEMENT_CORE, applyBasicSaveDamage, costScaledDeps, FALSE_FOE_CORE, executeFreeTriggerAbility, ownEventDeps, sustainDepsFor, UNLEASH_PSYCHE_CORE, finishDamageBy, runDispellingStrikeRider, WALL_OF_FIRE_CORE, rollSharedDamageAndSaves, executeConstrictLike, executeLastActionFollowUp, executeLastActionDispel, applyRedirectedSpell, castSpellEntry, applyNpcEventHistory, applyNpcNearbyCreature, applyAuraBasicDamage, castChainSpellAndApplySaves, castBuffSpellAndApply, BATTLE_FORM_SPELL_CORE } from "./combat-spell-executors.mjs"; // #2728 PR 5
+import { DIABOLIC_IMPALEMENT_CORE, applyBasicSaveDamage, costScaledDeps, FALSE_FOE_CORE, ownEventDeps, sustainDepsFor, UNLEASH_PSYCHE_CORE, finishDamageBy, runDispellingStrikeRider, WALL_OF_FIRE_CORE, rollSharedDamageAndSaves, executeConstrictLike, executeLastActionFollowUp, executeLastActionDispel, applyRedirectedSpell, castSpellEntry, applyNpcEventHistory, applyNpcNearbyCreature, applyAuraBasicDamage, castChainSpellAndApplySaves, castBuffSpellAndApply, BATTLE_FORM_SPELL_CORE } from "./combat-spell-executors.mjs"; // #2728 PR 5
 export { registerTriggerRuneWiring, executeOwnEventReaction, setOwnEventDeps, handlePersistentBleedForBloodletting, applyErosionAuraTurnStart, executePointAreaSave, runDispellingStrikeRider, applyBasicSaveDamage, castChainSpellAndApplySaves, WALL_OF_FIRE_CORE, SPELL_DEGREE_CORE } from "./combat-spell-executors.mjs"; // #2728 PR 5
-import { executeAllyProtectionBody, interceptSpellCasting, resolveProximityTurnReactions, executeCounterStrikeReaction, rollAndApplyStrikeAtVariant, resolveStrikeReactions, INFESTED_SHADOW_CORE, walkWithMoveReactions, castDualHealAndApply, executeDeathReaction, TRICK_SHOT_CORE, executeHeldStrike, applyCarryRider, applyPathDamage, npcStrikeSeries, executeStrikeAgainstGrabbed, executeExtendedReachStrike, executeTwoTargetStrikes, executeEachInReach, executeStrikePlusSelfBuff, executeStrikeWithBleedOnDamage, executeCastThenStrike, currentTimedStrikeSeam, applyNpcReleaseCorpse, applyNpcCorpseMoveBlast, executeTargetedStrikeFeat, RELOAD_COMPOSITION_CORE, executeMisfireFeat, SHOT_FEAT_CORE, CALLED_SHOT_CORE, executeLunge, executeTwinFeint, castDebuffSpellAndApplyCondition, castMultiStrikeBundleAndApply, castHealSpellAndApply, castDualAreaAndApply, castTargetCountSpellAndApply } from "./combat-strike-reactions.mjs"; // #2728 PR 6
+import { executeAllyProtectionBody, interceptSpellCasting, executeCounterStrikeReaction, rollAndApplyStrikeAtVariant, INFESTED_SHADOW_CORE, castDualHealAndApply, TRICK_SHOT_CORE, executeHeldStrike, applyCarryRider, applyPathDamage, npcStrikeSeries, executeStrikeAgainstGrabbed, executeExtendedReachStrike, executeTwoTargetStrikes, executeEachInReach, executeStrikePlusSelfBuff, executeStrikeWithBleedOnDamage, executeCastThenStrike, applyNpcReleaseCorpse, applyNpcCorpseMoveBlast, executeTargetedStrikeFeat, RELOAD_COMPOSITION_CORE, executeMisfireFeat, SHOT_FEAT_CORE, CALLED_SHOT_CORE, executeLunge, executeTwinFeint, castDebuffSpellAndApplyCondition, castMultiStrikeBundleAndApply, castHealSpellAndApply, castDualAreaAndApply, castTargetCountSpellAndApply } from "./combat-strike-reactions.mjs"; // #2728 PR 6
 export { handleReactorDamagedActorUpdate, resolveProximityTurnReactions, runAuraOwnSaves, executeStrikeReaction, executeCounterStrikeReaction, commitSkillCheckReaction, handleSkillCheckForReactions, handleEscapeCritFail, interceptSpellCasting, collectPlayerSpellReactionOptions, commitPlayerSpellReaction, detonateDuePendingBlasts, applyPathDamage, applyCarryRider, castDualAreaAndApply, castTargetCountSpellAndApply, setTimedStrikeSeam, explodeFirearm } from "./combat-strike-reactions.mjs"; // #2728 PR 6
+import { applyDefeatIfReducedToZero, strideByPosture, executeAttackTriggeredReaction, startCombat, GLIDE_CORE, ALLY_REACTION_GRANT_CORE, timedSelfStateEntries, stepToward, walkNpcMoveSteps, executeStrideStrikeChain, npcFlyAfterStrike, applyNpcCheckVsDc, applyNpcTimedSelfState, applyNpcTelepathicStride, sequenceStepExecutors, raiseCoordinatedCharge, spellstrikeFeint, offerReactiveStrikesAgainst, SIEGEBREAKER_CORE, executeSuddenCharge } from "./combat-death-and-movement.mjs"; // #2728 PR 7
+export { startCombat, handleOstoviteActorUpdate, runProximityTurnReactions, executeStrideStrikeReaction, handleAttackRollForOtherReactions, offerReactiveStrikesAgainst, handleRangedAttackForReactiveStrike, handleTokenMoveForReactions, stepToward, applyDefeatIfReducedToZero, emitChariotDestroyed, strideByPosture, applyNpcTimedSelfState, runGlideFallAtEndOfTurn, executeCoordinatedChargeReaction, raiseCoordinatedCharge } from "./combat-death-and-movement.mjs"; // #2728 PR 7
 // #2728: the eight seams that cut the recursive group (scripts/combat-seams.mjs). Registered first, before any load-time statement below can call one; function declarations hoist.
 registerSeam("applyDefeatIfReducedToZero", applyDefeatIfReducedToZero);
 registerSeam("strideByPosture", strideByPosture);
@@ -1787,55 +1717,6 @@ export {
   endOfTargetsNextTurn,
 };
 
-export async function startCombat(scene, flagKey, flagValue, { forces = null, loot = null, participants = null } = {}, deps = {}) {
-  const created = await createCombat(scene, flagKey, flagValue, { forces, loot, ...(participants ? { participants } : {}) });
-  if (!created) return null;
-  const { combat, combatants, partyIds } = created;
-  // #1026: Spring upon Prey / Rise Up act before ANY initiative is rolled.
-  await resolveAmbushAtStart(combat, partyIds);
-  // #1327: party members with a connected owning player roll their own
-  // initiative; with none waiting this is exactly the original sequence.
-  const { waiting, autoroll } = partitionInitiativeRollers(combatants, {
-    partyIds,
-    isGmLess: isGmLessRunState(getRunState(scene.id)),
-    ownerOnline: deps.ownerOnline ?? defaultOwnerOnline,
-  });
-  if (!waiting.length) {
-    await rollStealthInitiativeAndDetect(combat, combatants, { partyIds });
-    await combat.startCombat();
-    await grantAnchoriteQuickened(combat, ambushChatDeps());
-    unpauseIfGmLessRun(scene.id);
-    return combat;
-  }
-  if (autoroll.length) {
-    await rollStealthInitiativeAndDetect(combat, autoroll, { partyIds, deferDetection: true });
-  }
-  await combat.setFlag(MODULE_ID, "awaitingInitiative", waiting.map((c) => c.id));
-  await (deps.postPrompt ?? postInitiativePrompt)(
-    combat,
-    waiting,
-    new Set(findSneakers(waiting, partyIds).map((c) => c.id)),
-  );
-  return combat;
-}
-
-/** #1026: runs the pre-initiative ambush reactions (Spring upon Prey / Rise
- * Up). Never throws; a stale tag or failure leaves a normal start. */
-async function resolveAmbushAtStart(combat, partyIds) {
-  try {
-    await resolveAmbushReactions(combat, {
-      partyIds,
-      esc: ambushEscape,
-      // The lurker/mummy Strides toward the creature it noticed (Climb/Burrow
-      // movement modes are not modelled: it moves at its land speed).
-      move: (c, combatant, victim) => strideByPosture(c, combatant, "approach", victim),
-      chat: (content) => ChatMessage.create({ content }),
-    });
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1026: ambush step failed:`, err?.message ?? err);
-  }
-}
-
 // #93 pre-flight fix (Step 3d): renamed from startCombatForSlot/
 // getCombatForSlot — purely a name change, both are already generic
 // (scene, value) pass-throughs that never do arithmetic on the value, so
@@ -1889,37 +1770,6 @@ export async function autoDefeatZeroHpNpcs(actor, changes = null) {
 }
 
 // --- #1156: the ostovite's bone chariot ---------------------------------
-
-/** Hook target for `updateActor` -- module.mjs registers this ahead of the
- * defeat work. Runs the chariot transition for an HP drop that destroyed an
- * ostovite's chariot; a no-op for every other actor and update. `deps` is a
- * test override of the Foundry-facing dependencies. */
-export async function handleOstoviteActorUpdate(actor, changes, options, deps = null) {
-  try {
-    if (typeof changes?.system?.attributes?.hp?.value !== "number") return { handled: false };
-    const tables = deps ?? cachedOstoviteTables() ?? (await loadOstoviteTables());
-    const table = deps?.table ?? tables.table;
-    return await detectChariotDamage({
-      actor,
-      changes,
-      options,
-      deps: {
-        table,
-        riderTable: deps?.riderTable ?? tables.riderTable,
-        isActiveGM: () => Boolean(game.users?.activeGM?.isSelf),
-        now: () => Date.now(),
-        messages: () => game.messages?.contents ?? [],
-        locate: (a) => locateChariotCombat(a),
-        applyTransition: (args) =>
-          applyChariotDestroyed(args, { table, postChat: postPublicChat, onDestroyed: emitChariotDestroyed }),
-        ...(deps ?? {}),
-      },
-    });
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1156: chariot update handler failed:`, err?.message ?? err);
-    return { handled: false };
-  }
-}
 
 // --- #1249: Vool's wooden stake pick breaks on a critical failure --------------
 
@@ -2260,146 +2110,6 @@ export async function runAgentDecisionLoop(
 // --- #1402: reactorDamaged (Retaliating Strike, Vengeful Throw) ------------
 
 /**
- * #1344: the `updateCombat` addition. On a turn/round change (active GM, module
- * combats only): the previous combatant's end-of-turn trigger, then the new
- * current combatant's start-of-turn trigger -- before the next AI turn plays.
- *
- * The previous combatant is `combat.previous.combatantId` (Foundry sets it
- * from the turn state before the change, and vicious-swing.mjs already relies
- * on it); when that is missing, the combatant this function saw as current
- * after the last turn change (`lastTurnCombatantId`) stands in. Never throws.
- */
-export async function runProximityTurnReactions(combat, changes) {
-  if (!combat || (changes?.turn === undefined && changes?.round === undefined)) return;
-  const current = combat.combatant ?? null;
-  try {
-    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
-    if (!isModuleCombat(combat)) return;
-    const previousId = combat.previous?.combatantId ?? lastTurnCombatantId.get(combat.id) ?? null;
-    const previous = previousId ? combat.combatants?.get?.(previousId) ?? null : null;
-    if (previous) await applyImpaleTurnEnd(combat, previous, DIABOLIC_IMPALEMENT_CORE); // #2213: never throws
-    if (previous) await resolveProximityTurnReactions(combat, previous, { trigger: "proximityEndTurn" });
-    clearProximityEndTurnOffered(combat);
-    // #1422: a Crumble-burrowed creature surfaces BEFORE its own start-of-turn reactions.
-    if (current && isBurrowedCombatant(current)) await surfaceBurrowed(combat, current);
-    if (current) await resolveProximityTurnReactions(combat, current, { trigger: "proximityStartTurn" });
-    // #1422: Overwhelming Light for a creature that begins its turn in magical darkness.
-    if (current) await resolveDarknessReactions(combat, current);
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1344: proximity turn reactions failed:`, err?.message ?? err);
-  } finally {
-    if (current?.id) lastTurnCombatantId.set(combat.id, current.id);
-  }
-}
-
-/** #1402: one attack-triggered reaction's executor: a save-damage reaction (Boiling Blood,
- * Hell's Sting) runs its own save; every other one is a counter-Strike. */
-function executeAttackTriggeredReaction(combat, chosen, attacker, decision) {
-  if (chosen.def.shape === "saveEffectWithDamage") return executeSaveEffectWithDamageReaction(combat, chosen, attacker, decision); // #1888
-  if (chosen.def.shape === "strideStrike") return executeStrideStrikeReaction(combat, chosen, attacker, decision); // #1898
-  return chosen.def.shape === "saveDamage"
-    ? executeSaveDamageReaction(combat, chosen, attacker, decision)
-    : executeCounterStrikeReaction(combat, chosen, attacker, decision);
-}
-
-/**
- * #1898: executes a `strideStrike` reaction (Opportune Dodge): Strides up to 20 feet (or the reactor's Speed if
- * less) and Strikes once at any point of it, the triggering creature first, at the normal multiple attack
- * penalty; the Strike also counts toward the penalty on the reactor's next turn (npc-opportune-dodge.mjs's
- * `mapCarry` flag). The Stride triggers reactions as any Stride does. The loop is npc-move-trailing.mjs's
- * runMoveStrikes; the reaction is spent only when a Strike can be made. Never throws.
- * Returns `{ performed }`.
- */
-export async function executeStrideStrikeReaction(combat, chosen, attacker, decision) {
-  const { reactor, def } = chosen;
-  try {
-    const gridSize = combat.scene?.grid?.size ?? 100;
-    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    let actions = [];
-    const result = await runStrideStrikeReaction(
-      { spec: def.strideStrike ?? {}, opponents: [attacker, ...detectableOpponents(combat, reactor).filter((c) => c.id !== attacker.id)] },
-      {
-        gridDistanceFt,
-        speedFeet: () => moverSpeedsOf(reactor.actor).land ?? 0,
-        strikeableActions: () => (actions = npcMoveStrikeActions(reactor.actor, [], gridDistanceFt)),
-        startReaches: (opponent) => !!npcMoveStrikeFrom(combat, reactor, opponent, tokenCell(reactor.token, gridSize), actions, gridSize),
-        planRoute: (posture, squares) => {
-          const walk = planPostureWalk(combat, reactor, posture, attacker, squares, { straightLine: false, mode: "land" });
-          return walk.status === "ok" ? { start: walk.start, steps: walk.waypoint.steps } : null;
-        },
-        canStrikeFrom: (cell, opponent) => npcMoveStrikeFrom(combat, reactor, opponent, cell, actions, gridSize),
-        walk: async (from, steps) => {
-          await setMoverElevation(reactor, "land");
-          const walked = await walkNpcMoveSteps(combat, reactor, from, steps, gridSize, { suppressReactions: false });
-          return { disrupted: walked.disrupted, cell: tokenCell(reactor.token, gridSize) };
-        },
-        strike: (opponent, action) => rollAndApplyStrikeAtVariant(combat, reactor, opponent, action.slug, 0),
-        isDown: () => reactor.isDefeated === true,
-        markUsed: () => markReactionUsed(combat, reactor.id, combat.round),
-        writeCarry: (increments) => writeMapCarry(combat, reactor, increments, MODULE_ID),
-      },
-    );
-    if (!result.performed) return { performed: false };
-    const names = (result.strikeRecords ?? []).map((r) => resolveCombatantName(combat, r.targetId));
-    const text = `${result.attacks ? `Strikes ${names.join(", ")} and ` : ""}Strides${result.moveStatus === "disrupted" ? " (disrupted)" : ""} up to ${def.strideStrike?.maxFeet ?? 20} feet.`;
-    await postSelfReactionChat(reactor, def, text, reactionDecisionNote(decision, result.note));
-    return { performed: true };
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1898: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
-    return { performed: false };
-  }
-}
-
-/**
- * #961: the same pass for a human player's Strike (the system rolled it, so
- * this runs from its chat message). A retroactive penalty that turns the hit
- * into a miss is recorded in `reactionAttackMisses` so the paired damage roll
- * is skipped, exactly like #931's AC-bonus reactions. Active GM only;
- * registered against `createChatMessage` in module.mjs.
- */
-export async function handleAttackRollForOtherReactions(message) {
-  if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
-  const context = message.flags?.pf2e?.context;
-  if (context?.type !== "attack-roll" || context.action !== "strike") return;
-  const found0 = findSceneCombatantForSpeaker(message, isModuleCombat); // #3154: no speaker.token on an unlinked actor's attack
-  if (!found0 || found0.combatant.isDefeated) return;
-  const { combat, combatant: attacker } = found0;
-  if (!isExcludedFromAutoPlay(attacker, partyActorIds())) return;
-  const targetTokenId = context.target?.token?.split(".").pop();
-  const target = targetTokenId ? combatantForTokenId(combat, targetTokenId) : null; // #3495
-
-  const prior = message.id ? attackReactionsInFlight.get(message.id) : null;
-  const work = (async () => {
-    if (prior) await prior;
-    const options = collectOtherTriggeredOptions(combat, attacker, target, message, context.outcome);
-    if (!options.length) return;
-    await resolveReactions(
-      combat,
-      { trigger: "attackedInReach", mover: attacker, options },
-      async (chosen, decision) => {
-        const result = await executeAttackTriggeredReaction(combat, chosen, attacker, decision);
-        if (result.turnedToMiss && message.id) {
-          const misses = combat.getFlag(MODULE_ID, "reactionAttackMisses") ?? {};
-          await combat.setFlag(MODULE_ID, "reactionAttackMisses", {
-            ...misses,
-            [message.id]: { reactorId: chosen.reactor.id, defId: chosen.def.id, round: combat.round },
-          });
-        }
-        return result;
-      },
-    );
-  })().catch((err) =>
-    console.error(`${MODULE_ID} | #961: attack-roll reaction check failed:`, err?.message ?? err),
-  );
-  if (message.id) attackReactionsInFlight.set(message.id, work);
-  try {
-    await work;
-  } finally {
-    if (message.id && attackReactionsInFlight.get(message.id) === work) attackReactionsInFlight.delete(message.id);
-  }
-}
-
-/**
  * #1421: executes Fast Swallow, the reaction that runs the reactor's own Swallow Whole on the creature
  * it just grabbed. The grab and the swallow are re-checked live (nothing is spent when either went
  * stale). Swallow Whole's Athletics check is the reaction itself: a failed check still spends the
@@ -2449,48 +2159,6 @@ export function registerNpcGrabReactions() {
       console.error(`${MODULE_ID} | #1403: grab reaction failed:`, err?.message ?? err);
     }
   });
-}
-
-/**
- * Executes every current Reactive Strike opportunity against `mover` — the
- * single entry point every trigger (ranged-attack chat message,
- * agent-controlled Stride, GM manual check) calls into, so reaction
- * economy, weapon restrictions, and the chat announcement stay identical
- * regardless of what provoked the reaction.
- */
-export async function offerReactiveStrikesAgainst(combat, mover, { trigger = "manual", path = null, allowPlayers = false } = {}) {
-  // #931: now a pass over the reaction registry for `trigger` -- the
-  // GM's manual check (default: Reactive Strike/AoO and Twisting Tail), a
-  // ranged Strike (`rangedAttack`: Reactive Strike only), an AI Stride's end
-  // (`strideEnd`: Reactive Strike only, #202's own end-of-move check), or a
-  // player's move (`move`, with its path).
-  await resolveStrikeReactions(combat, mover, { trigger, path, allowPlayers });
-}
-
-/**
- * #202: reacts to a real ranged-Strike attack-roll chat message by offering
- * every eligible agent-controlled reactor a Reactive Strike against the
- * attacker, via `offerReactiveStrikesAgainst` — shared with #13's
- * agent-Stride and manual-check triggers.
- *
- * Fires globally regardless of whose turn it is (the whole point of a
- * reaction), including a player character's own ranged attack against an
- * agent-controlled monster within its reach. GM-gated (only the GM's own
- * client should ever mutate combat state from a global hook like this) and
- * scoped to this module's own managed combats (`isModuleCombat`). Registered
- * against `createChatMessage` in module.mjs.
- */
-export async function handleRangedAttackForReactiveStrike(message) {
-  if (!game.user.isGM) return;
-  const context = message.flags?.pf2e?.context;
-  if (context?.type !== "attack-roll") return;
-  if (!context.options?.includes("ranged")) return;
-
-  const found0 = findSceneCombatantForSpeaker(message, isModuleCombat); // #3154: no speaker.token on an unlinked actor's attack
-  if (!found0 || found0.combatant.isDefeated) return;
-  const { combat, combatant: attacker } = found0;
-
-  await offerReactiveStrikesAgainst(combat, attacker, { trigger: "rangedAttack" });
 }
 
 /**
@@ -2825,93 +2493,6 @@ export async function answerSoulConfirm(combatId, confirmId, answer, opts = {}) 
 /** #1188: the card's timeout elapsed (armAgentTimeout's watcher) -- a decline. */
 export async function resolveSoulConfirmTimeout(combat, confirmId, opts = {}) {
   return settleSoulConfirm(combat, confirmId, "timedOut", opts);
-}
-
-/**
- * #931: a human player's own token move during its turn in a module combat
- * fires the move-triggered NPC reactions (Reactive Strike / Attack of
- * Opportunity, Twisting Tail, Wing Rebuff) automatically, in both modes
- * (spec: movement reactions stay automatic with a GM present, as #202's
- * were). Reads Foundry v14's `moveToken` hook movement (origin + the
- * waypoints passed), only for a player's own dragging/keyboard move -- the
- * module's own displace moves (AI walks, pushes, resnaps) and pastes/undos
- * never count. The reactions resolve after the fact (the token already
- * moved), each at the square it fired on. A move of a single square is
- * treated as a Step, which triggers none of these (Player Core: Step
- * doesn't trigger reactions that move actions or leaving a square would).
- * #1409: the approach pass ("a creature approaches within N feet", the
- * actor-derived counter-Strikes) still runs for a Step and for any move
- * that was not disrupted, once per reactor.
- * A disrupted move (Twisting Tail hit) ends where the reaction fired: in a
- * GM-less run the token is moved back there; with a GM present the GM gets
- * a note to adjudicate. Active GM only; registered in module.mjs.
- */
-export async function handleTokenMoveForReactions(tokenDoc, movement) {
-  if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
-  try {
-    if (!["dragging", "keyboard"].includes(movement?.method)) return;
-    const waypoints = movement.passed?.waypoints ?? [];
-    if (!waypoints.length || !movement.origin) return;
-    if (waypoints.some((w) => w?.action === "displace" || w?.action === "blink")) return;
-    const scene = tokenDoc?.parent;
-    const combat = game.combats?.contents?.find(
-      (c) => c.scene?.id === scene?.id && isModuleCombat(c) && (c.started ?? c.round > 0),
-    );
-    if (!combat) return;
-    const mover = combatantForTokenId(combat, tokenDoc.id); // #3495
-    if (!mover || mover.isDefeated) return;
-    if (mover.getFlag(MODULE_ID, "agentControlled")) return;
-    if (combat.combatant?.id !== mover.id) return;
-    const gridSize = scene.grid?.size ?? 100;
-    const path = expandMovementPath([movement.origin, ...waypoints], gridSize);
-    // A Step (one square) triggers none of the move-triggered Strikes, but
-    // still approaches a reactor (#1409).
-    const isStep = path.length <= 2;
-    const ran = isStep ? [] : await resolveStrikeReactions(combat, mover, { trigger: "move", path });
-    const disrupting = ran.find((r) => r.result?.disrupted);
-    if (mover.isDefeated) return;
-    if (!disrupting) {
-      // #1409: "a creature approaches within N feet" counter-Strikes. After the
-      // fact, like the move pass; a disrupted move skips this (the token never
-      // reached the later squares).
-      const gridDistanceFt = scene.grid?.distance ?? 5;
-      const skipReactorIds = new Set(ran.map((r) => r.reactor.id));
-      const options = collectProximityReactionOptions(
-        combat,
-        mover,
-        { trigger: "proximityApproach", path, skipReactorIds },
-        gridSize,
-        gridDistanceFt,
-      );
-      if (options.length) {
-        await resolveReactions(combat, { trigger: "move", mover, options }, (chosen, decision) =>
-          executeCounterStrikeReaction(combat, chosen, mover, decision),
-        );
-      }
-      return;
-    }
-    await postMoveDisruptedNote(mover, disrupting);
-    const point = disrupting.ctx.point;
-    // Wing Rebuff's push already moved the token; only a Twisting Tail-style
-    // disruption leaves it standing past the square the reaction hit it on.
-    if (disrupting.def.disrupts !== "hit" || !point) return;
-    if (isGmLessCombat(combat)) {
-      await tokenDoc.move({ x: point.x, y: point.y, action: "displace" });
-    } else {
-      const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
-      await whisperGmContent(
-        game.i18n.format("PF2EDC.Dungeon.Combat.ReactionDisruptedMoveGm", {
-          name: esc(disrupting.reactor.name),
-          reaction: esc(disrupting.def.label),
-          target: esc(mover.name),
-          x: Math.round(point.x / gridSize),
-          y: Math.round(point.y / gridSize),
-        }),
-      );
-    }
-  } catch (err) {
-    console.error(`${MODULE_ID} | #931: move reaction check failed:`, err?.message ?? err);
-  }
 }
 
 /** #1294: PF2e RAW -- a creature immune to critical hits takes normal damage
@@ -3587,242 +3168,6 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
   return entries.slice(0, vocabularyCap(TARGETED_ACTION_VOCABULARY_CAP)); // #3082
 }
 
-/**
- * Moves `combatant`'s token toward `target`'s token along a real,
- * wall-aware path (#100), up to its own speed, stopping once adjacent
- * (MELEE_REACH_SQUARES). A no-op (beyond `snapTokenToGrid`'s own possible
- * correction, #86) if already adjacent, if the combatant has no speed to
- * move with, or if no path to the target exists at all.
- */
-export async function stepToward(combat, combatant, target, distanceSquares, { maxFeet = null, requireCloser = false } = {}) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const preSnap = rawPosition(combatant.token);
-  await snapTokenToGrid(combatant.token, gridSize);
-  const preReported = await reportPreMoveOverlap(
-    "stepToward",
-    combat,
-    combatant,
-    preSnap,
-    gridSize,
-    target,
-  );
-  const plan = planStrideToward(combat, combatant, target, distanceSquares, { maxFeet });
-  if (typeof plan === "string") return plan;
-  // #1859: an ally's Coordinated Charge Stride must end closer than it started.
-  if (requireCloser && !strideEndsCloser(plan, combatant, target)) return "no-closer";
-  const { start, goal, path, occupants, speedSquares, waypoint } = plan;
-  // #931: Twisting Tail / Wing Rebuff fire mid-move and can stop it.
-  const walk = await walkWithMoveReactions(combat, combatant, start, waypoint.steps, gridSize);
-  if (!preReported && !walk.disrupted)
-  await reportMoveOverlap({
-    combat,
-    combatant,
-    kind: "stepToward",
-    targetCombatant: target,
-    startCell: start,
-    goalCell: goal,
-    path,
-    steps: waypoint.steps,
-    occupantsSnapshot: occupants,
-    speedSquares,
-    stopWithin: MELEE_REACH_SQUARES,
-    gridSize,
-  });
-  await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
-  await offerAllyMoveEndReactions(combat, combatant, ALLY_MOVE_CORE); // #3626: an ally of the mover adjacent to its end square (Nervous Retreat)
-  // #1344: a Stride that ends adjacent also offers the end-of-turn trigger
-  // (deduplicated against the turn end that follows).
-  await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
-  // #1422: Overwhelming Light for a mover that entered magical darkness.
-  await resolveDarknessAfterWalk(combat, combatant, start, waypoint.steps, gridSize);
-  // #1888: Trip Up's aura half -- a Stride that moved into a reactor's aura.
-  await resolveAuraEntryReactions(combat, combatant, { start, steps: waypoint.steps, gridSize, disrupted: walk.disrupted });
-  return walk.disrupted ? "disrupted" : "moved";
-}
-
-/**
- * PF2e's own `applyDamage` never applies any condition on its own — confirmed
- * live (#107): a real critical hit took a scratch NPC from 1 HP to 0 with
- * zero condition change. `Combatant#isDefeated` (which `combatSideStatus`
- * needs to auto-resolve a fight) only needs the raw `defeated` flag or the
- * actor having PF2e's 'dead' status — neither happens on its own, so without
- * this, combat can never auto-resolve once a strike (heuristic or
- * agent-controlled) reduces someone to 0 HP.
- *
- * For an NPC, `Combatant#toggleDefeated()` — the real Foundry core method
- * the GM's own Combat Tracker skull-toggle calls — is the correct call, not
- * a hand-rolled `update({defeated: true})` (#152: that alone sets the
- * bookkeeping flag `isDefeated`/`combatSideStatus` need, but leaves the
- * token visually unmarked and never applies PF2e's actual Dead condition,
- * so players looking at the map can't tell an NPC is down). Confirmed
- * against Foundry/PF2e's own source rather than a live world this time:
- * `Combatant#toggleDefeated()` itself calls
- * `token.actor.toggleStatusEffect('dead', {overlay: true})`, and PF2e's
- * `ActorPF2e#toggleStatusEffect` override routes any real condition slug
- * (which `'dead'` is, per `CONFIG.specialStatusEffects.DEFEATED === 'dead'`)
- * straight to `toggleCondition` — i.e. it applies the actual Dead condition
- * item, the same as hand-toggling the skull icon. For a party member, PF2e's
- * own `actor.increaseCondition('dying')` is the correct call: it's the
- * system's real API and correctly cascades Unconscious/Blinded/Prone/
- * Off-Guard automatically (confirmed live) — hand-rolling that cascade
- * ourselves would risk getting real PF2e rules wrong against an actual
- * player's character. Called on every hit that leaves HP at or below 0, not
- * just the first — a party member already dying who's hit again should have
- * their dying value increase further, per PF2e's own rules, not be skipped
- * as "already handled."
- */
-export async function applyDefeatIfReducedToZero(target) {
-  // #1422: the damage seam's Crumble check (a creature still on its feet).
-  await crumbleAtDamageSeam(target);
-  if ((target.actor?.system?.attributes?.hp?.value ?? 1) > 0) return;
-  await endDuelsAtDefeat(target); // #2175: a duelist at 0 HP ends its Fated Duel
-  if (await collapseMergedCorpselight(target)) return; // #2301: a merged corpselight collapses to 1 HP instead
-  if (isMistEscapeActive(target.actor)) return; // #2127: in mist form at 0 HP, unaffected by further damage
-  // #1156: a chariot destroyed by this same hit lands its transition (marker,
-  // stat changes) before the defeat; resolves at once when none is running.
-  if (target.actor?.id) await awaitChariotTransition(target.actor.id);
-  // #959: an agent-controlled NPC's death-triggered reaction (Ferocity,
-  // Strike before dying, Self-Destruct) runs BEFORE defeat is applied; a
-  // cancelled defeat (Ferocity) skips it. `target` is a Combatant, so its
-  // parent is the combat (no signature change needed at the call sites).
-  const deathCombat = target.parent ?? target.combat ?? null;
-  if (target.actor?.type !== "character" && !target.isDefeated && deathCombat) {
-    if (await applyDeathReactionsAtSeam(deathCombat, target)) return;
-  }
-  // #1019: other creatures' reactions to this one dropping (Responsive
-  // Recovery saves it, Preserve Prey keeps it from dying); the first that
-  // handles the drop replaces the normal defeat.
-  if (deathCombat && (await applyOtherDropReactionsAtSeam(deathCombat, target))) return;
-  if (target.actor?.type === "character") {
-    await raiseDyingCapped(target.actor); // #1671
-    // #1065: a party character that reaches its dying limit leaves a corpse.
-    if (isPcDead(target.actor)) await writePcCorpseRecords(target.actor);
-  } else if (!target.isDefeated) {
-    await target.toggleDefeated();
-    // #982: a defeated NPC leaves a corpse record on its token.
-    await writeCorpseRecord(target);
-    // #1062: a defeated jah-tohl drops the brain it was holding.
-    await clearHeldBrain(target.actor);
-    // #1747: a creature that dies in its Crimson Shroud vanishes (flagged, GM told).
-    await vanishOnDefeat(target);
-    // #1743: a dropped creature stops holding its breath (Death Gasp ends).
-    await endTimedSelfStatesOnDefeat(target.actor);
-    // #1668: a defeated creature's rage ends.
-    await endRageOnDefeat(target.actor);
-    // #1064: a slain soul eater's drained souls return.
-    if (deathCombat) await returnDrainedSouls(deathCombat, target);
-    // #1063: a defeated tomb giant's infusion ends with it.
-    const infusedFlag = target.actor?.getFlag?.(MODULE_ID, INFUSED_FLAG);
-    if (infusedFlag) await clearInfusion(target.actor, (target.parent ?? target.combat)?.scene, infusedFlag.tokenId);
-    // #95: a party member going to 'dying' isn't death yet, per PF2e's own
-    // rules (they can still be stabilized) — only an NPC actually defeated
-    // here gets the death sound.
-    playCreatureDeathSound();
-    // #933: a defeated creature neither holds nor stays held in a grab.
-    const combat = target.parent ?? target.combat ?? null;
-    if (typeof combat?.setFlag === "function") await releaseGrabsOf(combat, target); // #2805: clearGrabsInvolving, plus one release line per captive
-    if (typeof combat?.setFlag === "function") await endAttachesOnDefeat(combat, target); // #2738: an attacher killed bleeds a drained host
-    // #1019: reactions to the death (Soul Feast, Reawaken!, Material Leap).
-    if (combat) await runOtherDeathReactions(combat, target, "died");
-  }
-}
-
-// --- #959: death-triggered NPC reactions (reducedToZero) -----------------
-
-
-// --- #1019: reactions to ANOTHER creature dropping or dying ---------------
-
-async function executeOtherDeathReaction(combat, chosen, decision) {
-  const { reactor, def, ctx } = chosen;
-  const { subject } = ctx;
-  // A stale option (an earlier reactor already saved/preserved the subject)
-  // never spends this reactor's reaction.
-  const standing = (subject.actor?.system?.attributes?.hp?.value ?? 0) > 0;
-  if ((def.kind === "saveAlly" || def.kind === "preserveDowned") && standing) return {};
-  if (def.kind === "preserveDowned" && subject.actor?.getFlag?.(MODULE_ID, "preservePrey")?.round === combat.round) return {};
-  if (def.kind === "resurrect" && subject.token?.getFlag?.(MODULE_ID, "resurrected")) return {};
-  if (def.kind === "scuttleAway" && (!standing || subject.isDefeated)) return {};
-  // #1699: a free trigger ability spends no reaction (and posts its own usage card).
-  if (def.free) return executeFreeTriggerAbility(combat, chosen);
-  await markReactionUsed(combat, reactor.id, combat.round);
-  const deps = {
-    applyNpcSelfHeal,
-    strideTowards: (c, r, s) => seam.strideByPosture(c, r, "approach", s),
-    castHeal: castDualHealAndApply,
-    applyCondition: applyNpcAbilityCondition,
-    whisperGm: whisperGmContent,
-    nextTurnStart: nextTurnStartOf,
-  };
-  const args = { combat, reactor, item: ctx.item, subject, heal: ctx.heal };
-  // #1156: Scuttle Away has no "target" to name; its own line announces it.
-  if (def.kind === "scuttleAway") {
-    return executeScuttleAway(args, {
-      planScuttle: planScuttleMove,
-      walk: walkScuttleMove,
-      announce: announceScuttle,
-    });
-  }
-  await postReactionChat(reactor, subject, def, reactionDecisionNote(decision));
-  if (def.kind === "healOnDeath") return executeSoulFeast(args, deps);
-  if (def.kind === "saveAlly") return executeResponsiveRecovery(args, deps);
-  if (def.kind === "preserveDowned") return executePreservePrey(args, deps);
-  if (def.kind === "resurrect") return executeReawaken(args, deps);
-  if (def.kind === "planarLeap") return executeMaterialLeap(args, deps);
-  return {};
-}
-
-// --- #1156: Scuttle Away ---------------------------------------------------
-
-/** Walks the Scuttle Away route with no move-triggered reactions (the move is
- * the reaction's own effect). */
-async function walkScuttleMove(combat, reactor, plan) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  await walkNpcMoveSteps(combat, reactor, tokenCell(reactor.token, gridSize), plan.steps, gridSize, { suppressReactions: true });
-}
-
-/** #3626: the collaborators ally-move-reactions.mjs cannot import (dungeon-combat.mjs is the only home of the walker). */
-const ALLY_MOVE_CORE = Object.freeze({ walk: walkScuttleMove });
-
-// --- #1880: the Leap -------------------------------------------------------
-
-/** The `chariotDestroyed` trigger: the transition just ran for `actor`.
- * Offers the ostovite its Scuttle Away -- never for a lethal hit (a defeated
- * creature cannot move). Never throws. */
-export async function emitChariotDestroyed({ actor, token = null, combat = null, lethal = false } = {}) {
-  try {
-    if (lethal || !combat || !actor) return;
-    const subject = Array.from(combat.combatants ?? []).find(
-      (c) => c.actorId === actor.id || (token && c.token?.id === token.id),
-    );
-    if (!subject) return;
-    await runOtherDeathReactions(combat, subject, "chariotDestroyed");
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1156: Scuttle Away failed:`, err?.message ?? err);
-  }
-}
-
-/** Runs the other-creature options for `trigger` about `subject` once per
- * round; returns the executed results. Never throws. */
-async function runOtherDeathReactions(combat, subject, trigger) {
-  try {
-    const key = `${combat.id}:${subject.id}:${combat.round}:${trigger}`;
-    if (otherDeathHandled.has(key)) return [];
-    if (trigger === "died") await loadTriggerTable(); // #1699: the hash-pinned table the died rows check
-    const options = collectOtherDeathReactionOptions(combat, subject, trigger);
-    if (!options.length) return [];
-    otherDeathHandled.add(key);
-    const execute = (chosen, decision) => executeOtherDeathReaction(combat, chosen, decision);
-    // #1699: free options each run on their own, apart from the one reaction pick.
-    const { free, rest } = splitFreeOptions(options);
-    const ran = rest.length ? await resolveReactions(combat, { trigger, subject, options: rest }, execute) : [];
-    for (const option of free) ran.push(...(await resolveReactions(combat, { trigger, subject, options: [option] }, execute)));
-    return ran;
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1019: other-creature ${trigger} reactions failed:`, err?.message ?? err);
-    return [];
-  }
-}
-
 // --- #1699: own-event triggers (ownStrikeHit, ownDamageDealt, ownSpellCast) ---
 
 // #2166: the turn-start trigger (turn-start-feat-trigger.mjs) fires through these deps; module.mjs's updateCombat handler calls it.
@@ -3834,62 +3179,6 @@ registerTurnStartFeatDeps(() => ({
   psyche: UNLEASH_PSYCHE_CORE, // #2845
   markStanceUsed: async (combat, combatantId) => setAgentTurnState(combat, combatantId, { ...getAgentTurnState(combat, combatantId), stanceUsed: true }),
 }));
-
-/** #1019: the damage seam's other-creature `reducedToZero` step. Returns
- * true when the drop was handled (Responsive Recovery kept the creature
- * standing, or Preserve Prey applied its own unconscious-not-dying state)
- * so the normal defeat is skipped. A party character already down is not
- * "reduced to 0" again. */
-async function applyOtherDropReactionsAtSeam(combat, target) {
-  if (target.isDefeated || isDownedCharacter(target)) return false;
-  const ran = await runOtherDeathReactions(combat, target, "reducedToZero");
-  return ran.some((r) => r.result?.cancelDefeat || r.result?.preserved);
-}
-
-/** #959: runs `reactor`'s death reactions (at most one -- a creature has one
- * reaction per round) and reports whether the defeat was cancelled. Never
- * throws. Idempotent per combatant per round. */
-async function runDeathReactions(combat, reactor, { allowDefeated = false } = {}) {
-  try {
-    const options = collectDeathReactionOptions(combat, reactor, { allowDefeated });
-    if (!options.length) return { cancelled: false };
-    const rounds = deathHandledRounds(combat, reactor.id);
-    if (rounds.has(combat.round)) return { cancelled: false };
-    rounds.add(combat.round);
-    await persistDeathHandled(combat, reactor.id).catch(() => {});
-    const ran = await resolveReactions(
-      combat,
-      { trigger: "reducedToZero", options },
-      (chosen, decision) => executeDeathReaction(combat, chosen, decision),
-    );
-    return { cancelled: ran.some((r) => r.result?.cancelled) };
-  } catch (err) {
-    console.error(`${MODULE_ID} | #959: death reaction failed:`, err?.message ?? err);
-    return { cancelled: false };
-  }
-}
-
-/** #959: the damage seam's death-reaction step. Returns true when the
- * defeat was cancelled. A second concurrent caller waits for the first
- * (never defeating the creature mid-reaction) and reports cancelled. */
-async function applyDeathReactionsAtSeam(combat, target) {
-  const key = `${combat.id}:${target.id}`;
-  if (deathReactionsInFlight.has(key)) {
-    await deathReactionsInFlight.get(key);
-    return true;
-  }
-  let release;
-  deathReactionsInFlight.set(key, new Promise((resolve) => (release = resolve)));
-  try {
-    const free = await runFreeDeathCancels(combat, target);
-    if (free.cancelled) return true;
-    if (free.mistEscape && (await useMistEscape(combat, target, free.mistEscape, mistEscapeDeps()))) return true; // #2127
-    return (await runDeathReactions(combat, target)).cancelled;
-  } finally {
-    deathReactionsInFlight.delete(key);
-    release();
-  }
-}
 
 /** #959 fallback: a creature the PF2e system already marked defeated at 0 HP
  * (damage applied outside this module's own seam) that still has a death
@@ -5418,102 +4707,6 @@ export async function applyNpcSwallowWhole(combat, combatant, item, descriptor, 
 
 // --- #1385: carrying a grabbed creature -----------------------------------
 
-/** Moves `combatant`'s token up to its own speed, along a real, wall-aware
- * path (#100) toward or away from `target`'s token depending on `posture`.
- * For `approach`, stops adjacent to the target rather than overshooting past
- * it — the same clamp stepToward uses. `retreat` has no "don't overshoot"
- * concept, so it's unclamped, bounded only by speed and posturePath's own
- * progressively-shorter-distance fallback. A no-op beyond `snapTokenToGrid`'s
- * own possible correction (#86) if already at the desired distance, with no
- * speed to move, or if no usable path exists. */
-export async function strideByPosture(
-  combat,
-  combatant,
-  posture,
-  target,
-  { maxSquares = null, mode: requestedMode = "land", suppressReactions = false, endFoeFreeSquares = 0 } = {},
-) {
-  // #1972: a form that only flies plans every move in fly mode.
-  const mode = effectiveMoveMode(combatant.actor, requestedMode);
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const preSnap = rawPosition(combatant.token);
-  await snapTokenToGrid(combatant.token, gridSize);
-  const preReported = await reportPreMoveOverlap(
-    "strideByPosture",
-    combat,
-    combatant,
-    preSnap,
-    gridSize,
-    target,
-  );
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const speedFt = combatant.actor?.system?.movement?.speeds?.[mode]?.value ?? 0;
-  let speedSquares = Math.floor(speedFt / gridDistanceFt);
-  // #1027: a capped move ("Stride up to 10 feet") never beats the creature's
-  // own Speed -- "or up to the relevant Speed, if that Speed is less".
-  // #1385: a carrier moves at its carry ability's Speed fraction, and may not
-  // Fly at all while holding a creature that cannot (Predatory Grab).
-  await ensureCarryTable(combat, combatant);
-  const carryPlan = carryPlanFor(combat, combatant, mode);
-  if (carryPlan?.blocked) return "carry-blocked";
-  if (carryPlan?.allowance.carry && carryPlan.allowance.speedFraction < 1) {
-    speedSquares = Math.floor(speedSquares * carryPlan.allowance.speedFraction);
-  }
-  if (maxSquares != null) speedSquares = Math.min(speedSquares, maxSquares);
-  if (speedSquares <= 0 || !target) return "no-speed";
-
-  let plan = planPostureWalk(combat, combatant, posture, target, speedSquares, { mode });
-  // #1843: a route only a forbidden zone cut off names it (the AI log's gmNote reads this status).
-  if (plan.status === "blocked-by-terrain" && plan.terrainKind === "forbidden") return "blocked-by-forbidden-zone";
-  if (plan.status !== "ok") return plan.status;
-  // #1027: "must end its movement in a location that isn't within 5 feet of a
-  // foe" -- stop on the last square of the walk that qualifies.
-  if (endFoeFreeSquares > 0 && plan.waypoint.steps?.length) {
-    const trimmed = trimStepsToFoeFreeEnd(combat, combatant, plan, endFoeFreeSquares, gridSize);
-    if (!trimmed) return "no-clear-square";
-    plan = trimmed;
-  }
-  // #933: RAW, moving ends a grab the mover holds -- #1385: unless a reviewed
-  // carry ability keeps it and brings the creature along.
-  let carry = { carrying: false, maxSquares: null };
-  if (plan.waypoint.steps?.length) carry = await beginCarryOrRelease(combat, combatant, mode, { speedSquares });
-  // #973: a Stride is a land move -- a flyer lands before it starts.
-  if (plan.waypoint.steps?.length) await setMoverElevation(combatant, mode);
-  // #931: Twisting Tail / Wing Rebuff fire mid-move and can stop it. #1027: a
-  // move that "doesn't trigger reactions" (Slink) walks with none checked.
-  const walk = suppressReactions
-    ? await walkNpcMoveSteps(combat, combatant, plan.start, plan.waypoint.steps, gridSize, { suppressReactions: true })
-    : await walkWithMoveReactions(combat, combatant, plan.start, plan.waypoint.steps, gridSize);
-  if (carry.carrying) await finishCarry(combat, combatant, { start: plan.start, gridSize });
-  if (!preReported && !walk.disrupted)
-  await reportMoveOverlap({
-    combat,
-    combatant,
-    kind: "strideByPosture",
-    posture,
-    targetCombatant: target,
-    startCell: plan.start,
-    goalCell: plan.targetCell,
-    path: plan.path,
-    steps: plan.waypoint.steps,
-    occupantsSnapshot: plan.occupants,
-    speedSquares,
-    stopWithin: plan.stopWithin,
-    gridSize,
-  });
-  if (!suppressReactions) {
-    await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
-    await offerAllyMoveEndReactions(combat, combatant, ALLY_MOVE_CORE); // #3626
-    // #1344: see stepToward -- end-of-turn proximity trigger, deduplicated.
-    await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
-    // #1422: Overwhelming Light for a mover that entered magical darkness.
-    await resolveDarknessAfterWalk(combat, combatant, plan.start, plan.waypoint.steps, gridSize);
-    // #1888: Trip Up's aura half -- a Stride that moved into a reactor's aura.
-    await resolveAuraEntryReactions(combat, combatant, { start: plan.start, steps: plan.waypoint.steps, gridSize, disrupted: walk.disrupted });
-  }
-  return walk.disrupted ? "disrupted" : "moved";
-}
-
 /**
  * #986: executes a chosen Trample. Re-plans from the live board (nothing
  * spent when no creature can still be trampled), spends the use, walks the
@@ -5610,25 +4803,6 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
   result.riders = [`trampled ${trampled.length}: ${result.results.map((r) => describeTrampleResult({ name: resolveCombatantName(combat, r.targetId), outcome: r.outcome, amount: r.amount })).join(", ")}`];
   if (lines.length) result.gmNote = lines.join("\n");
   return result;
-}
-
-/**
- * #932: walks a movement ability's `steps`. Movement-triggered reactions
- * follow the rules as written (the module owns AI movement, so it can):
- * every reaction a move can trigger -- Reactive Strike when the creature
- * leaves a square within reach (or starts a move action in reach), Twisting
- * Tail, Wing Rebuff -- resolves at the square it fires on, and a disrupting
- * one ends the move there. This is the `move` trigger a player's own drag
- * uses (#931), not the generic Stride's end-of-move check. A "doesn't
- * trigger reactions" ability (Swift Leap) walks with no reaction check at
- * all. Returns `{ disrupted }`.
- */
-async function walkNpcMoveSteps(combat, mover, startCell, steps, gridSize, { suppressReactions = false } = {}) {
-  if (!steps?.length) return { disrupted: false };
-  if (suppressReactions) {
-    return { disrupted: (await walkStepsOnTerrain(combat, mover, steps, gridSize)).stopped };
-  }
-  return walkWithMoveReactions(combat, mover, startCell, steps, gridSize, new Set(), { onlyDisrupting: false });
 }
 
 /** #2380: the collaborators applyMoveSave reads (the sets' line-of-sight, living and breathing checks, #915's roller and applier). */
@@ -5929,80 +5103,6 @@ async function executeStrideStrikes(combat, combatant, planned, plan, result, ta
     ...(pistol?.notes() ?? []), // #2317
   ];
   if (bonusSink.gm.length) result.gmNote = [result.gmNote, ...bonusSink.gm].filter(Boolean).join("\n");
-  return result;
-}
-
-/** #1388: Dance of Burning War -- Stride, Strike, and while each Strike hits
- * Stride again and Strike again (up to maxStrikes), then ONE shared damage
- * roll with a basic save per distinct creature hit. The loop is
- * npc-move-trailing.mjs's runStrideStrikeChain; the Strikes are sequential,
- * so the multiple attack penalty accumulates (variant index = the turn's
- * MAP plus the Strikes already made). */
-async function executeStrideStrikeChain(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions }) {
-  const chain = plan.strideStrikeChain;
-  const actions = npcMoveStrikeActions(combatant.actor, [], gridDistanceFt);
-  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
-  const squares = planned.budget.squares;
-  const reachable = (opponent) => {
-    const here = tokenCell(combatant.token, gridSize);
-    if (npcMoveStrikeFrom(combat, combatant, opponent, here, actions, gridSize)) return true;
-    const walk = planPostureWalk(combat, combatant, "approach", opponent, squares, { mode: planned.budget.mode });
-    return walk.status === "ok" && !!npcMoveStrikeFrom(combat, combatant, opponent, walk.waypoint.steps.at(-1) ?? here, actions, gridSize);
-  };
-  // #1564: a reposition is the first Stride, walked before the chain starts from the cell it reaches.
-  if (planned.reposition) {
-    const walked = await walkNpcMoveSteps(combat, combatant, planned.walk.start, planned.walk.waypoint.steps, gridSize, { suppressReactions });
-    if (walked.disrupted || combatant.isDefeated === true) return { ...result, moveStatus: "disrupted", riders: ["first Stride disrupted; no Strike made"] };
-  }
-  let made = 0;
-  const run = await runStrideStrikeChain(
-    { firstTarget: target, maxStrikes: chain.maxStrikes, start: tokenCell(combatant.token, gridSize) },
-    {
-      canStrikeFrom: (cell, opponent) => npcMoveStrikeFrom(combat, combatant, opponent, cell, actions, gridSize),
-      nextTarget: (_cell, hitIds = []) => {
-        const candidates = detectableOpponents(combat, combatant).filter((c) => !c.isDefeated && c.token && reachable(c));
-        // A creature already hit takes the shared damage once however often it is hit again.
-        const fresh = candidates.filter((c) => !hitIds.includes(c.id));
-        const pool = fresh.length ? fresh : candidates;
-        pool.sort((a, b) => chebyshevSquares(combatant.token, a.token, gridSize) - chebyshevSquares(combatant.token, b.token, gridSize));
-        return pool[0] ?? null;
-      },
-      strideTo: async (opponent) => {
-        const walk = planPostureWalk(combat, combatant, "approach", opponent, squares, { mode: planned.budget.mode });
-        if (walk.status !== "ok") return { disrupted: false, cell: tokenCell(combatant.token, gridSize) };
-        const walked = await walkNpcMoveSteps(combat, combatant, walk.start, walk.waypoint.steps, gridSize, { suppressReactions });
-        return { disrupted: walked.disrupted || combatant.isDefeated === true, cell: tokenCell(combatant.token, gridSize) };
-      },
-      strike: async (opponent, action) => {
-        const variant = mapIncrement + made;
-        made += 1;
-        return rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, variant);
-      },
-      isDown: () => combatant.isDefeated === true,
-    },
-  );
-  result.moveStatus = run.moveStatus;
-  result.attacks = run.attacks;
-  result.strikeOutcomes = run.strikeOutcomes;
-  result.strikeRecords = run.strikeRecords;
-  // Skip any creature gone from the scene or already down (nothing left to damage).
-  const present = new Set([...(combat.combatants ?? [])].map((c) => c.id));
-  const victims = run.hits.filter((c) => present.has(c.id) && !c.isDefeated);
-  const strikeText = run.attacks
-    ? `${run.attacks} Strike${run.attacks === 1 ? "" : "s"} at ${run.strikeRecords.map((r) => resolveCombatantName(combat, r.targetId)).join(", ")}`
-    : "no Strike made";
-  if (!victims.length) {
-    result.riders = [`${strikeText}; no creature hit`];
-    return result;
-  }
-  const damage = await rollSharedDamageAndSaves(combat, combatant, victims, {
-    parts: chain.damage, save: chain.save, dc: chain.dc, flavor: "from the dance", lead: "Dance damage",
-  });
-  result.results = damage.results;
-  result.riders = [
-    `${strikeText}; ${chain.save[0].toUpperCase()}${chain.save.slice(1)} save: ${damage.results.map((r) => `${resolveCombatantName(combat, r.targetId)} ${r.text}`).join(", ") || "none rolled"}`,
-  ];
-  if (damage.lines.length) result.gmNote = [result.gmNote, ...damage.lines].filter(Boolean).join("\n");
   return result;
 }
 
@@ -6497,17 +5597,6 @@ async function executeStrikeWithAreaSave(combat, combatant, item, descriptor, ta
   };
 }
 
-/** #2379: what npc-strike-save-execute.mjs takes from this file (it imports nothing from the combat modules). */
-async function npcFlyAfterStrike(combat, combatant, target, fraction) {
-  const fly = moverSpeedsOf(combatant.actor).fly ?? 0;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const squares = Math.floor((fly * fraction) / gridDistanceFt);
-  if (!(squares >= 1) || !target?.token) return null;
-  const away = planPostureWalk(combat, combatant, "retreat", target, squares, { mode: "fly" });
-  if (away.status !== "ok") return null;
-  const walk = await walkNpcMoveSteps(combat, combatant, away.start, away.waypoint.steps, combat.scene?.grid?.size ?? 100, { suppressReactions: false });
-  return walk.disrupted ? "Fly disrupted" : `Flies ${away.waypoint.steps.length * gridDistanceFt} ft`;
-}
 function strikeSaveCore() {
   return {
     npcStrikeActions, inStrikeReach, npcStrikeSeries, isHitOutcome, strikeResultText, strikeTone, getAgentTurnState,
@@ -7304,191 +6393,6 @@ export function bindSuffocationCardRender(message, html) {
   bindSuffocationCard(message, html, { isGm: () => game.user?.isGM === true, makeDeps: saveOutcomeDeps });
 }
 
-/** #1743: the entries a timed self-state is offered as: none while it is active or its effect cannot be built.
- * #1747: an escalating state is offered again in a later round while it lasts, and an after-Strike state only with a legal Strike. */
-async function timedSelfStateEntries(combat, combatant, item, descriptor, base) {
-  const entry = timedEntryByKey(descriptor.params.entryKey);
-  if (!entry || timedEntryFor(combatant.actor, item)?.key !== entry.key) return [];
-  const active = timedEffectsOf(combatant.actor).find((e) => timedStateOf(e).entryKey === entry.key);
-  if (active && !entry.escalates) return [];
-  if (active && (timedStateOf(active).settled || timedStateOf(active).lastRound === combat.round)) return [];
-  if (entry.escalates && cannotActNow(combatant.actor)) return [];
-  if (timedLockedOut(combatant.actor, entry)) return [];
-  // A heal is the point of using it: not offered to a creature at full Hit Points.
-  const hp = combatant.actor?.system?.attributes?.hp;
-  if (entry.heal && !(typeof hp?.value === "number" && hp.max > 0 && hp.value < hp.max)) return [];
-  // #1747: Recalibrate has no effect, but needs a melee Strike it can lose (never the last one).
-  if (entry.permanentCost ? !lowestDamageMeleeStrike(combatant.actor) : !(await timedEffectSource(entry))) return [];
-  const strike = entry.afterStrike ? currentTimedStrikeSeam().pick(combat, combatant) : null;
-  if (entry.afterStrike && !strike) return [];
-  const hpFraction = entry.heal && hp.max > 0 ? hp.value / hp.max : null;
-  return [{
-    ...base, hpFraction, targetId: strike?.target.id ?? null, affectedIds: [combatant.id],
-    ...(entry.afterStrike ? { afterStrike: true } : {}),
-    frequencyLabel: selfEffectFrequencyLabel(descriptor.frequency),
-    summary: describeTimedSelfState(entry, combatant.actor, { hpFraction }),
-  }];
-}
-
-/**
- * #1743: runs a reviewed timed self-state. Re-resolves the entry and its effect (nothing is spent when it
- * cannot be applied), sets the entry's set-up flags BEFORE the effect exists (Ectoplasmic Form's rule elements
- * read them), creates the effect with its duration and the `timedSelfState` marker -- deliberately NOT tagged
- * `agentSelfEffect`, so the combat-end sweep leaves it to its own end rules (#1249) -- then posts the usage card.
- */
-export async function applyNpcTimedSelfState(combat, combatant, item, descriptor, _candidate) {
-  const actor = combatant.actor;
-  const entry = timedEntryByKey(descriptor.params.entryKey);
-  if (!entry || timedEntryFor(actor, item)?.key !== entry.key) return { performed: false };
-  const active = timedEffectsOf(actor).find((e) => timedStateOf(e).entryKey === entry.key);
-  // #1747: an escalating state (Monologue) is taken again while it lasts, once per round.
-  if (active && entry.escalates) return escalateTimedSelfState(combat, combatant, item, entry, active);
-  if (active) return { performed: false };
-  if (entry.escalates && cannotActNow(actor)) return { performed: false };
-  if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return { performed: false };
-  if (timedLockedOut(actor, entry)) return { performed: false };
-  const effect = entry.effect ? await timedEffectSource(entry) : null;
-  if (entry.effect ? !effect : !entry.permanentCost) return { performed: false };
-  // #1747: Recalibrate's cost: the melee Strike it will lose, chosen before anything is spent.
-  const arm = entry.permanentCost ? lowestDamageMeleeStrike(actor) : null;
-  if (entry.permanentCost && !arm) return { performed: false };
-  const rolled = entry.duration?.kind === "dice" ? (await new Roll(entry.duration.value).evaluate()).total : null;
-  // #1747: an entry with no timed duration keeps its effect's own (a move action or the encounter ends it).
-  const spec = entry.duration ? durationSpec(entry, actor, () => rolled) : null;
-  if (entry.duration && !spec) return { performed: false };
-  // #1747: an after-Strike entry (Defensive Slam) makes its one Strike first; with none made nothing is applied or spent.
-  let strike = null;
-  if (entry.afterStrike) {
-    strike = await timedAfterStrike(combat, combatant);
-    if (!strike) return { performed: false };
-  }
-  const source = effect ? agentSelfEffectSource(combatant, item, effect) : null;
-  if (source) {
-    if (spec) source.system = { ...source.system, duration: durationFromSpec(spec) };
-    const state = { entryKey: entry.key, ...(spec?.unit === "rounds" ? { endsAtRound: combat.round + spec.value } : {}) };
-    if (entry.escalates) {
-      state.stack = 1;
-      state.lastRound = combat.round;
-      source.system = { ...source.system, badge: { ...(source.system?.badge ?? { type: "counter" }), value: escalatedModifier(entry, 1) } };
-    }
-    source.flags = { ...source.flags, [MODULE_ID]: { timedSelfState: state } };
-  }
-  // PF2e RAW: entering a stance ends the one the creature was in.
-  const previousStance = (item.system?.traits?.value ?? []).includes("stance") ? await findActiveStanceEffectId(actor) : null;
-  const previousCopies = previousStance ? snapshotSegmentCopies(combatant, [previousStance]) : null; // #3445
-  const flags = await ownSetupFlags(actor, entry.setup?.flags ?? {}, systemFlagScope());
-  const set = [];
-  let created = null;
-  try {
-    for (const [name, value] of Object.entries(flags)) {
-      await actor.setFlag(systemFlagScope(), name, value);
-      set.push(name);
-    }
-    if (source) created = (await createOnEachSegmentDetailed(combatant, (a) => (a === actor ? source : mirrorOfTimedSelfState(source)))).created?.[0] ?? null; // #3445: the other troop segments get a plain mirror
-    // #1747: the arm is lost before the heal lands; a failure here spends nothing.
-    if (arm) await arm.setFlag(MODULE_ID, DEACTIVATED_FLAG, true);
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1743: applying ${item.name} failed:`, err?.message ?? err);
-    for (const name of set) await clearFlag(actor, systemFlagScope(), name).catch(() => {});
-    return { performed: false };
-  }
-  if (previousStance) {
-    try {
-      await deleteOnEachSegment(combatant, [previousStance], previousCopies); // #3445
-    } catch (err) {
-      console.error(`${MODULE_ID} | #1747: removing the previous stance effect failed:`, err?.message ?? err);
-    }
-  }
-  await postNpcSelfUsage(item);
-  const notes = [];
-  // #1932: Death Gasp takes the creature's existing bleed, Paralyzed, poison and the like out of play until the breath ends.
-  if (entry.suspends && created) notes.push(...suspensionNotes(item, await suspendMatchingEffects(actor, created, entry)));
-  if (entry.lockoutSeconds) {
-    const now = globalThis.game?.time?.worldTime;
-    try {
-      if (!Number.isFinite(now)) throw new Error("the world clock is unreadable");
-      await actor.setFlag(MODULE_ID, LOCKOUT_FLAG, { ...(actor.getFlag?.(MODULE_ID, LOCKOUT_FLAG) ?? {}), ...lockoutStamp(entry.key, now, entry.lockoutSeconds) });
-    } catch (err) {
-      console.error(`${MODULE_ID} | #1743: recording ${item.name}'s lockout failed:`, err?.message ?? err);
-      notes.push(`${item.name}: could not record the ${entry.lockoutSeconds / 3600}-hour lockout; do not use it again for that long.`);
-    }
-  }
-  let healed = 0;
-  if (entry.heal) {
-    const heal = await applyNpcSelfHeal(combatant, item, { params: { formula: String(entry.heal) } });
-    if (heal.performed) healed = heal.healed ?? 0;
-    else notes.push(`${item.name}: the ${entry.heal} Hit Point heal did not apply.`);
-  }
-  // #1747: Pray to the Rotting God lowers each valued condition (the entry's exceptions stay), then its drawback lands.
-  if (entry.reduceConditions) notes.push(...(await reduceTimedConditions(actor, entry.reduceConditions, item)));
-  if (entry.drawback) notes.push(...(await applyTimedDrawback(actor, entry.drawback, item)));
-  const lasts = !spec ? (entry.endsOn === "moveAction" ? "until its next move action" : entry.endsOn === "encounter" ? "for the encounter" : "") : spec.unit === "rounds" ? `${spec.value} round${spec.value === 1 ? "" : "s"}` : spec.value % 3600 === 0 ? `${spec.value / 3600} hour${spec.value === 3600 ? "" : "s"}` : `${Math.round(spec.value / 60)} minutes`;
-  const detail = [lasts, healed ? `heals ${healed} HP` : "", arm ? `permanently deactivates ${arm.name}` : ""].filter(Boolean).join(", ");
-  return {
-    performed: true,
-    attacks: strike ? 1 : 0,
-    text: `uses ${item.name}${detail ? ` (${detail})` : ""}`,
-    tone: "success",
-    ...(strike ? { strikeRecords: [{ slug: strike.slug, targetId: strike.target.id, outcome: strike.outcome }] } : {}),
-    ...(notes.length ? { gmNote: notes.join("\n") } : {}),
-  };
-}
-
-/** #1747: the one Strike of an after-Strike entry, at the turn's current MAP variant: `{ target, slug, outcome }`, or
- * null when no Strike can be made (nothing is spent). A Strike that misses is still a Strike. */
-async function timedAfterStrike(combat, combatant) {
-  const pick = currentTimedStrikeSeam().pick(combat, combatant);
-  if (!pick) return null;
-  const mapIncrement = getAgentTurnState(combat, combatant.id)?.mapIncrement ?? 0;
-  const outcome = await currentTimedStrikeSeam().strikeAt(combat, combatant, pick.target, pick.slug, mapIncrement);
-  return outcome == null ? null : { ...pick, outcome };
-}
-
-/** #1772: Tactician of Cocytus. Each qualifying allied evil creature takes
- * one free Stride (its fastest Speed's mode) toward its nearest standing
- * opponent, out of turn, with reactions on (RAW: a Stride triggers them).
- * The Gelugon pays one action and the allies none. Allies are re-resolved
- * from the live board; a skipped ally (no route, no speed, ...) is a GM
- * line, never an error, and a thrown stride for one ally never stops the
- * rest. Nothing is spent unless at least one ally moved or was disrupted.
- * `deps.strideFn` is a test seam. */
-async function applyNpcTelepathicStride(combat, combatant, item, descriptor, deps = {}) {
-  const strideFn = deps.strideFn ?? strideByPosture;
-  const targets = resolveHearCommandTargets(combat, combatant, descriptor);
-  if (!targets.length) return { performed: false };
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const nameOf = (c) => c.name ?? c.actor?.name ?? c.id;
-  const moved = [];
-  const notes = [];
-  for (const target of targets) {
-    try {
-      const opponent = standingOpponents(combat, target)
-        .map((o) => ({ o, d: pf2eDistanceFeet(target.token, o.token, gridSize, gridDistanceFt) }))
-        .sort((a, b) => a.d - b.d || String(a.o.id).localeCompare(String(b.o.id)))[0]?.o;
-      const mode = bestMoveMode(target.actor?.system?.movement?.speeds);
-      if (!opponent || !mode) {
-        notes.push(`${nameOf(target)}: no opponent or no Speed, skipped`);
-        continue;
-      }
-      const status = await strideFn(combat, target, "approach", opponent, { mode });
-      if (status === "moved" || status === "disrupted") moved.push(target);
-      else notes.push(`${nameOf(target)}: ${status}, skipped`);
-    } catch (err) {
-      notes.push(`${nameOf(target)}: stride failed`);
-      console.error(`#1772: ${item.name} stride for ${nameOf(target)} failed:`, err.message);
-    }
-  }
-  const gmNote = notes.length ? `${item.name}: ${notes.join("; ")}.` : null;
-  if (!moved.length) return { performed: false, ...(gmNote ? { gmNote } : {}) };
-  return {
-    performed: true,
-    text: `telepathically repositions ${moved.map(nameOf).join(", ")} (free Stride)`,
-    tone: "success",
-    ...(gmNote ? { gmNote } : {}),
-  };
-}
-
 /** #1176: Instinctual / Uncanny Tinker. The target is re-resolved from the
  * live board (stale/illegal -> nothing spent); the Crafting check rolls
  * against its Fortitude DC (a failed roll spends nothing); the level gate
@@ -8240,66 +7144,6 @@ async function applyNpcOwnState(combat, combatant, item, entry) {
   return applyOwnState({ combat, combatant, item, entry }, deps);
 }
 
-/**
- * #1761: applies a reviewed check-and-debuff entry to the live foes `targets`. A skill check is rolled ONCE and the
- * total compared to each target's own DC (the natural 1 / 20 step per target); each degree's outcomes then run
- * through the existing degree machinery (conditions with their tracked durations, granted effects) and the entry's
- * temporary-immunity window is recorded per target. An entry with no roll applies its `onUse` outcomes to every
- * target. A Demoralize entry runs the existing Demoralize check and applies its rider outcomes on a success.
- * `live` is a `checkAbilityCandidates` item.
- */
-async function applyNpcCheckVsDc(combat, combatant, item, { entry, targets }) {
-  if (entry.targets.mode === "self") return applyNpcSelfCheck({ combat, combatant, item, entry }, SELF_CHECK_HOST); // #3215
-  if (entry.check?.kind === "recallKnowledge") return applyNpcRecallCheck({ combat, combatant, item, entry, target: targets[0] }, RECALL_CHECK_HOST); // #3266
-  const now = () => globalThis.game?.time?.worldTime ?? 0;
-  const nameOf = (t) => t.name ?? t.actor?.name ?? t.id;
-  // The degree's conditions and effects, then its #1760 marks (a check-first mark is created on the caster, bound to the foe).
-  const apply = async (target, outcomes) => {
-    const text = [await applyNpcAbilityDegree(combat, combatant, item, target, toDegree(outcomes), { dc: null })];
-    text.push(...(await applyMarkOutcomes({ combatant, item, target, outcomes }, MARK_HOST))); // #3268: replaces / endsOnCritHit / selection
-    for (const fx of moduleEffectsOf(outcomes)) text.push(await runModuleEffectOutcome(combatant, item, target, fx)); // #3627: the module-built Off-Guard
-    for (const step of stepsOf(outcomes)) text.push(await runStepOutcome(combat, combatant, target, step, STEP_CORE)); // #3267
-    return text.filter((t) => t && t !== "no effect").join(", ") || "no effect";
-  };
-  const parts = [];
-  if (entry.check === null) {
-    for (const t of targets) parts.push(`${nameOf(t)}: ${await apply(t, outcomesFor(entry, "onUse"))}`);
-    return { performed: true, text: `${item.name}: ${parts.join("; ")}`, tone: "success" };
-  }
-  if (entry.check.kind === "demoralize") {
-    const target = targets[0];
-    const outcome = await withDialogsSuppressed(() => runManeuverCheck("demoralize", combatant, target, {}));
-    if (!outcome) return { performed: false };
-    const base = await applyManeuverOutcome("demoralize", combat, combatant, target, outcome, MANEUVER_DEFS.demoralize?.skill);
-    const rider = outcomesFor(entry, outcome);
-    const extra = rider.length ? await apply(target, rider) : null;
-    const hit = HIT_TONES.has(outcome);
-    return { performed: true, text: `${item.name}: ${nameOf(target)}: ${outcome} (${base}${extra ? `; ${extra}` : ""})`, tone: hit ? "success" : "failure" };
-  }
-  const rolled = await rollSkillTotal(combatant.actor, entry.check.skill);
-  if (!rolled) return { performed: false };
-  const dcOf = new Map(targets.map((t) => [t.id, t.actor?.saves?.[entry.check.dc]?.dc?.value]));
-  const rolledTargets = targets.filter((t) => Number.isFinite(dcOf.get(t.id)));
-  const degrees = degreesForTargets(rolled.total, rolled.natural, rolledTargets.map((t) => ({ id: t.id, dc: dcOf.get(t.id) })));
-  let best = "failure";
-  for (const { targetId, degree } of degrees) {
-    const target = rolledTargets.find((t) => t.id === targetId);
-    let text = "no effect";
-    try {
-      text = await apply(target, outcomesFor(entry, degree));
-    } catch (err) {
-      console.error(`${MODULE_ID} | #1761: applying ${item.name} to ${nameOf(target)} failed:`, err?.message);
-      text = "FAILED -- apply by hand";
-    }
-    if (entry.oncePerCreaturePerDay) await recordDayUse(combatant.actor, target, entry.key, now()); // #3268: the day's use, whatever the result
-    const window = immunityToWrite(entry, degree);
-    if (window) await setNpcAbilityImmunityUntil(combat, item.id, target.id, now() + window.seconds);
-    parts.push(`${nameOf(target)} (DC ${dcOf.get(target.id)}): ${CHECK_DEGREE_WORDS[degree]}, ${text}${window ? ", temporarily immune" : ""}`);
-    if (HIT_TONES.has(degree)) best = "success";
-  }
-  return { performed: true, text: `${item.name} (${entry.check.skill} ${rolled.total}): ${parts.join("; ")}`, tone: best };
-}
-
 /** #1684: applies a reviewed drain (npc-drain-apply.mjs holds the logic; this builds its deps from the module's helpers). */
 async function applyNpcDrain(combat, combatant, item, { entry, target, grabbed, dc }) {
   const deps = {
@@ -8502,30 +7346,6 @@ async function skipUnperformedFeat(combat, combatant, candidate, rationale = nul
   return getPendingAgentTurn(combat);
 }
 
-/** #910: Sudden Charge -- "Stride twice. If you end your movement within
- * melee reach of at least one enemy, you can make a melee Strike against
- * that enemy." Two ordinary approach Strides (each stops at melee reach on
- * its own, so a second Stride after the first already arrived is a no-op),
- * then one melee Strike at the turn's current MAP if the target is now in
- * reach of a ready melee strike. Reports the attacks actually made. */
-async function executeSuddenCharge(combat, combatant, target) {
-  await strideByPosture(combat, combatant, "approach", target);
-  if (combatant.isDefeated) return { performed: true, attacks: 0, strikeOutcomes: [] };
-  await strideByPosture(combat, combatant, "approach", target);
-  if (combatant.isDefeated || target.isDefeated) return { performed: true, attacks: 0, strikeOutcomes: [] };
-
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const action = readyMeleeStrikeActions(combatant.actor).find(
-    (a) => strikeInReach(combatant, target, a, gridSize, gridDistanceFt).inReach,
-  );
-  if (!action) return { performed: true, attacks: 0, strikeOutcomes: [] };
-  const actionSlug = action.item?.slug ?? action.slug ?? action.label;
-  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
-  const outcome = await rollAndApplyStrikeAtVariant(combat, combatant, target, actionSlug, mapIncrement);
-  return { performed: true, attacks: 1, strikeOutcomes: [outcome ?? null] };
-}
-
 /** #1718: a `twoUnarmedStrikes` feat (Flurry of Blows) -- "Make two unarmed
  * Strikes. If both hit the same creature, combine their damage for the purpose
  * of resistances and weaknesses. Apply your multiple attack penalty to the
@@ -8617,9 +7437,6 @@ const PENETRATING_FIRE_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAg
 /** #2276: the core collaborators paired-shots.mjs gets (it never imports this file, #2388). */
 const PAIRED_SHOTS_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAgentTurnState, strikeUsable, resolveShieldBlockForHit, resolveAllyProtection, applyDamageWithProtection, applyDefeatIfReducedToZero, HIT_TONES, REACH_EPSILON });
 
-/** #2284: the core collaborators siegebreaker.mjs gets (it never imports this file, #2388). */
-const SIEGEBREAKER_CORE = Object.freeze({ strideByPosture, rollAndApplyStrikeAtVariant, executeManeuverCandidate, getAgentTurnState, strikeUsable, chebyshevSquares });
-
 /** #3165: the core collaborators spellstrike-recharge-feats.mjs gets (it never imports this file, #2388). */
 const RECHARGE_FEAT_CORE = Object.freeze({
   isSpellstrikeCharged, recordSpellstrikeCharge, stepToward, resolveOpponentForTurn, chebyshevSquares, hasLineOfSight, actionReachSquares, getAgentTurnState,
@@ -8633,12 +7450,9 @@ const RECHARGE_FEAT_CORE = Object.freeze({
 const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, chebyshevSquares, unarmedStrikeActionFor, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, executeTwoUnarmedStrikes, applyConditionWithReactions, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, applyCondition: applyConditionWithReactions, conditionValue: (actor, slug) => troopConditionValueOf(actor, slug, { rethrow: true }), kill: killCombatant });
 
 const WORD_OF_ADVICE_CORE = Object.freeze({ combatantAllies, actorHasCondition, detectableOpponents, pf2eDistanceFeet, npcStrikeActions, inStrikeReach, bestMoveMode, strideByPosture, npcStrikeSeries, applyMoveBonusDamage, afterDamage: applyDefeatIfReducedToZero, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits });
-/** #1949: the core collaborators ally-reaction-grants.mjs gets (it never imports this file, #2388). */
-const ALLY_REACTION_GRANT_CORE = Object.freeze({ combatantAllies, actorHasCondition, actorIsSilenced, detectableOpponents, pf2eDistanceFeet, npcStrikeActions, inStrikeReach, getReactionUsed, markReactionUsed, hearsAndUnderstands, strideByPosture, npcStrikeSeries, statusModifier, actionItemSlug, featGatingTraits , allyAbilityEntries: seam.computeNpcSelfEntries, runAllyAbility: seam.executeNpcSelfCandidate, rankAbilities: (found) => buildNpcSelfVocabulary({ npcSelfEntries: found }) }); // #3735
 /** #2381: the core collaborators npc-ongoing-execute.mjs gets (it never imports this file, #2388). */
 /** #2418: what smoke-cone-execute.mjs reads from the combat core. */
 const SMOKE_CORE = Object.freeze({ isActiveGm: isActiveGmClient, isModuleCombat, rollSave: rollSaveWithReactions, saveAreaFor, applyDegree: applyNpcAbilityDegree, applyDefeat: applyDefeatIfReducedToZero });
-const STEP_CORE = Object.freeze({ strideByPosture, immobilized: (actor) => actorHasAnyConditionOf(actor, IMMOBILIZING_CONDITION_SLUGS) }); // #3267
 const AREA_DEGREE_CORE = Object.freeze({ combatantTargets, combatantAllies, computeConePlacements, rollSaveWithReactions, saveAreaFor, applyDegree: applyNpcAbilityDegree, applyDefeatIfReducedToZero, actionItemSlug, featGatingTraits });
 /** #3481: the core collaborators npc-basic-burst-execute.mjs gets (it never imports this file, #2388). */
 const BASIC_BURST_CORE = Object.freeze({ combatantTargets, combatantAllies, computeAreaPlacements, rollSaveWithReactions, saveAreaFor, applyBasicSaveDamage, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, whisperGmContent, strideByPosture, applyDegree: applyNpcAbilityDegree, computeConePlacements, createEffect: createTimedEffectFromRules, createZone, applyHpLoss: (combat, combatant, amount) => applyHpLoss(combatant?.actor, amount, { applyDefeat: () => applyDefeatIfReducedToZero(combatant) }), markHeld: (victim, marker) => (victim.token?.document ?? victim.token)?.setFlag?.(MODULE_ID, SOLIDIFY_MARKER, marker) }); // #3828: the Escape record of a held condition; #3797: a selfHpLoss rider is HP loss; // #3718: a row's timed zone and the hold marker (the mist's flag); #3650: a cone mode; #3647: the riders (recharge, GM note, the Stride after); #3649: the failure riders
@@ -8649,151 +7463,8 @@ export const PLEROMA_CORE = Object.freeze({
   creaturesInShapeAt, rollSave: rollNpcAbilitySave, applyBasicSaveDamage, applyCondition: applyConditionWithReactions, kill: killCombatant,
   combatsOf: () => Array.from(game.combats ?? []), scenesOf: () => Array.from(game.scenes ?? []), actionItems: actorActionItems, whisperGm: whisperGmContent, postChat: postPublicChat,
 });
-/** #2316: the core collaborators combat-glide.mjs gets (it never imports this file, #2388). */
-const GLIDE_CORE = Object.freeze({
-  detectableOpponents, chebyshevSquares, pf2eDistanceFeet, planStrideToward, stepToward, postNpcSelfUsage,
-  applyFallToCombatant, postNote: (text) => whisperGmContent(`<p>${text}</p>`),
-});
-
 installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #2290: applyMisfire's reaction (it never imports this file, #2388)
 installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Strike (the module never imports this file, #2388)
-
-/** #2316: the end of `combatant`'s turn (module.mjs's `pf2e.endTurn` hook, active GM only): a Desmohund aloft that did not Glide falls. Never throws. */
-export async function runGlideFallAtEndOfTurn(combatant, combat = combatant?.combat) {
-  await loadGlideTable(); // the turn may end before any offer loaded the reviewed table
-  return glideFallAtEndOfTurn(combatant, combat, GLIDE_CORE);
-}
-
-/** #1118: the step executors of a `sequence` feat, bound to the executors that
- * already exist: movement (stepToward, #932), the system's skill-action macros
- * (runManeuverCheck, #909), Strike-plus (executeTargetedStrikeFeat, #933),
- * save outcomes (rollNpcAbilitySave + applyNpcAbilityDegree, #915/#935) and
- * timed conditions. Each returns `{ started, text, ... }` (started: false =
- * the step could not begin; nothing happened). Never throws a step's own
- * "cannot": those are `started: false`; real failures throw and the runner
- * reports and aborts. */
-function sequenceStepExecutors(combat, combatant, item, descriptor) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const actor = combatant.actor;
-  const conditionBlock = (conditions) => ({ none: false, conditions, penalties: [], immuneSeconds: null });
-  const immuneTo = (target, conditions) =>
-    target.actor?.isImmuneTo?.(item) === true || conditions.some((c) => target.actor?.isImmuneTo?.(c.slug) === true);
-  const worldTime = () => globalThis.game?.time?.worldTime ?? 0;
-  const gone = (target) => combatant.isDefeated || target.isDefeated;
-
-  return {
-    stride: async (step, { target }) => {
-      if (gone(target)) return { started: false, text: "no target to Stride toward" };
-      const before = chebyshevSquares(combatant.token, target.token, gridSize);
-      const moved = await stepToward(combat, combatant, target, before, { maxFeet: step.maxFeet ?? null });
-      if (moved === "no-speed" || moved === "no-route" || moved === "blocked") return { started: false, text: `cannot Stride (${moved})` };
-      const after = chebyshevSquares(combatant.token, target.token, gridSize);
-      const text = moved === "already-there" ? "already adjacent" : "strides";
-      if (gone(target) || moved === "disrupted") return { started: true, stop: true, text: `${text}; movement disrupted` };
-      if (step.endAdjacent === true && after > MELEE_REACH_SQUARES) return { started: true, stop: true, text: `${text}, ends out of reach` };
-      return { started: true, text };
-    },
-
-    skillCheck: async (step, { target, dc }) => {
-      if (gone(target)) return { started: false, text: "no target" };
-      if (!hasLineOfSight(combat, combatant.token, target.token)) return { started: false, text: "target not visible" };
-      // Feint: "You are within melee reach of the target you attempt to Feint." #1877: a step that carries its own
-      // `rangeFeet` (Pistol Twirl: the weapon's first range increment) Feints at that range instead, and the range
-      // test below is then the only distance rule. No existing Feint step sets `rangeFeet`.
-      if (step.action === "feint" && step.rangeFeet === undefined && chebyshevSquares(combatant.token, target.token, gridSize) > MELEE_REACH_SQUARES) {
-        return { started: false, text: "not within melee reach to Feint" };
-      }
-      if (step.rangeFeet !== undefined && !(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= step.rangeFeet)) {
-        return { started: false, text: "out of range" };
-      }
-      const skills = [step.skill, step.alternateSkill].filter(Boolean);
-      const skill = skills.sort((a, b) => (actor.skills?.[b]?.mod ?? -Infinity) - (actor.skills?.[a]?.mod ?? -Infinity))[0] ?? step.skill;
-      const dcValue =
-        step.against === "perceptionDC"
-          ? (target.actor?.getStatistic?.("perception")?.dc?.value ?? target.actor?.perception?.dc?.value ?? null)
-          : dc;
-      if (!Number.isFinite(dcValue)) return { started: false, text: "no DC" };
-      let outcome;
-      if (step.action) {
-        outcome = await runManeuverCheck(step.action, combatant, target, { skill, dc: dcValue });
-      } else {
-        const roll = await actor.skills?.[skill]?.roll?.({ dc: { value: dcValue }, skipDialog: true, createMessage: true });
-        outcome = typeof roll?.degreeOfSuccess === "number" ? DEGREE_OUTCOMES[roll.degreeOfSuccess] : null;
-      }
-      if (!outcome) return { started: false, text: `${skill} check gave no result` };
-      // #1860: Feint's Off-Guard is a melee-only timed effect (feint-off-guard-effect.mjs).
-      const feintFx = step.offGuardAgainst ? await applyFeintOffGuard({ offGuardAgainst: step.offGuardAgainst, outcome, actor, target: target.actor, sourceName: item.name }) : null;
-      const conditions = feintFx ? [] : outcome === "criticalSuccess" ? (step.onCriticalSuccess ?? step.onSuccess) : outcome === "success" ? step.onSuccess : [];
-      let applied = feintFx?.text ?? "";
-      if (conditions.length && !immuneTo(target, conditions)) {
-        applied = await applyNpcAbilityDegree(combat, combatant, item, target, conditionBlock(conditions));
-      } else if (conditions.length) {
-        applied = "immune";
-      }
-      const note = outcome === "criticalFailure" ? step.onCriticalFailure?.approximate : undefined;
-      const noteText = note ? [].concat(note).map((a) => a.text).filter(Boolean).join(" ") : "";
-      return {
-        started: true,
-        outcome,
-        text: `${step.action === "feint" ? "Feint" : skill}: ${outcome}${applied ? ` (${applied})` : ""}`,
-        ...(noteText ? { gmNote: `${item.name}: ${noteText}` } : {}),
-      };
-    },
-
-    strike: async (step, { target, state, steps, index }) => {
-      // #3163: the Strike-sequence feats' step fields (a named weapon, a skipped step, a bonus, a held MAP); a plain step is unchanged.
-      const fields = sequenceStrikeFields(step, { actor, state, steps, index, turn: getAgentTurnState(combat, combatant.id), distanceSquares: chebyshevSquares(combatant.token, target.token, gridSize), gridDistanceFt });
-      if (fields.skip) return { started: true, silent: true, text: fields.skip };
-      if (fields.abort) return { started: false, text: fields.abort };
-      const result = await executeTargetedStrikeFeat(combat, combatant, item, sequenceStrikeDescriptor(step), target, {
-        extraDice: step.extraDice ?? 0,
-        skipUse: true,
-        mapExtra: (step.mapIncrement ?? 0) + (state.attacksMade ?? 0) + fields.mapAdjust,
-        strikeFields: fields,
-      });
-      if (!result?.performed) return { started: false, text: "no Strike possible" };
-      state.attacksMade = (state.attacksMade ?? 0) + (result.attacks ?? 0);
-      fields.settle(result);
-      await endFeintOffGuard(target.actor, actor); // #1860: the Strike is the "next melee attack"
-      return { started: true, ...result };
-    },
-
-    save: async (step, { target, dc }) => {
-      if (gone(target)) return { started: false, text: "no target" };
-      if (immuneTo(target, []) || worldTime() < getNpcAbilityImmunityUntil(combat, item.id, target.id)) {
-        return { started: false, text: "target is temporarily immune" };
-      }
-      if (step.rangeFeet !== undefined && !(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= step.rangeFeet)) {
-        return { started: false, text: "out of range" };
-      }
-      const stepDc = step.dc !== undefined ? resolveFeatDC(actor, step.dc) : dc;
-      if (!Number.isFinite(stepDc)) return { started: false, text: "no DC" };
-      const outcome = await rollNpcAbilitySave(combatant, target, item, {
-        save: step.save,
-        dc: stepDc,
-        traits: item.system?.traits?.value ?? [],
-        rollOptions: [],
-      });
-      if (!outcome) return { started: false, text: `${step.save} save gave no result`, gmNote: `${target.name}: no save result -- resolve ${item.name} by hand` };
-      if (step.immuneSeconds) await setNpcAbilityImmunityUntil(combat, item.id, target.id, worldTime() + step.immuneSeconds);
-      const block = step.degrees?.[outcome];
-      const applied = block ? await applyNpcAbilityDegree(combat, combatant, item, target, { penalties: [], immuneSeconds: null, ...block }, { dc: stepDc }) : "no effect";
-      return { started: true, outcome, text: `${step.save} DC ${stepDc}: ${outcome} (${applied})` };
-    },
-
-    applyEffect: async (step, { target }) => {
-      if (gone(target)) return { started: false, text: "no target" };
-      if (step.rangeFeet !== undefined && !(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= step.rangeFeet)) {
-        return { started: false, text: "out of range" };
-      }
-      const conditions = step.conditions.map((c) => ({ ...c, durationSeconds: step.durationSeconds }));
-      if (conditions.length && immuneTo(target, conditions)) return { started: true, text: "immune" };
-      const applied = conditions.length ? await applyNpcAbilityDegree(combat, combatant, item, target, conditionBlock(conditions)) : "no effect";
-      return { started: true, text: applied };
-    },
-  };
-}
 
 /** #1118: a `sequence` override feat -- an ordered list of steps run through the
  * existing executors (feat-action-sequences.mjs runSequence owns the abort and
@@ -8837,56 +7508,6 @@ async function executeSequenceFeat(combat, combatant, item, descriptor, target) 
   return result;
 }
 
-/**
- * #1859: an ally's Coordinated Charge Stride. Walks it toward `struck`
- * through the module's own movement path (stepToward: wall-aware route,
- * terrain, occupancy, movement reactions), refusing any Stride that would not
- * end closer. The reaction is spent once the Stride happened (a disrupted one
- * included); a Stride that cannot be made spends nothing. Never throws.
- * Returns `{ performed, disrupted? }`.
- */
-export async function executeCoordinatedChargeReaction(combat, chosen, struck = chosen?.ctx?.struck) {
-  const reactor = chosen?.reactor;
-  if (!reactor?.token || !struck?.token || reactor.isDefeated) return { performed: false };
-  if (getReactionUsed(combat, reactor.id, combat.round)) return { performed: false };
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  let moved;
-  try {
-    moved = await stepToward(combat, reactor, struck, chebyshevSquares(reactor.token, struck.token, gridSize), { requireCloser: true });
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1859: ${reactor.name}'s Coordinated Charge Stride failed:`, err?.message ?? err);
-    return { performed: false };
-  }
-  if (moved !== "moved" && moved !== "disrupted") return { performed: false };
-  await markReactionUsed(combat, reactor.id, combat.round);
-  return { performed: true, ...(moved === "disrupted" ? { disrupted: true } : {}) };
-}
-
-/**
- * #1859: raises Coordinated Charge's reaction after the sequence resolves.
- * Does nothing unless the trigger fired (`coordinatedChargeTriggered`); then
- * offers the Stride to each qualifying ally through the reaction framework
- * (initiative order, one reaction each, the hybrid decision for AI allies, the
- * player prompt for player-character allies). `hooks` are resolveReactions'
- * test seams. Returns what ran.
- */
-export async function raiseCoordinatedCharge(combat, user, struck, result, hooks = {}) {
-  if (!coordinatedChargeTriggered(user, struck, result, combat)) {
-    // #1859: a silent skip made the 0.134.79 live failure unreadable; say why nothing was raised.
-    console.debug(`${MODULE_ID} | #1859: Coordinated Charge not raised (outcome ${result?.strikeOutcomes?.at?.(-1) ?? "none"}, damaged ${result?.strikeDamaged?.at?.(-1) ?? "unknown"})`);
-    return [];
-  }
-  const options = collectCoordinatedChargeOptions(combat, user, struck, { ownersFor: hooks.ownersFor ?? null });
-  console.debug(`${MODULE_ID} | #1859: Coordinated Charge raised: ${options.length} ally option(s) for ${struck.name}`);
-  if (!options.length) return [];
-  return resolveReactions(
-    combat,
-    { trigger: "coordinatedCharge", mover: user, options },
-    (chosen) => executeCoordinatedChargeReaction(combat, chosen, struck),
-    hooks,
-  );
-}
-
 /** #947: a targeted feat with no selfEffect (feat-action-shapes.mjs).
  * Re-parses the item and re-resolves the target under the detection filter
  * every executor uses; the turn gates were re-checked when
@@ -8928,20 +7549,6 @@ export async function executeTargetedActionFeat(combat, combatant, candidate) {
   // level it offered; a feat without it never runs at one.
   if (!descriptor.mythic) return candidate.mythicSpend ? { performed: false } : run();
   return executeMythicSpendFeat(combatant, candidate, descriptor, run);
-}
-
-/** #1389: Distracting Spellstrike's Feint, "immediately before making the
- * Strike" -- the existing Feint skill-check step (Scout's Charge's, Deception
- * only: the Stealth swap is that feat's own), the basic Feint effects only. */
-async function spellstrikeFeint(combat, combatant, item, target) {
-  const step = { ...SCOUTS_CHARGE_PARAMS.steps[1] };
-  delete step.alternateSkill;
-  try {
-    return await sequenceStepExecutors(combat, combatant, item, {}).skillCheck(step, { target });
-  } catch (err) {
-    console.warn("#1389: the Distracting Spellstrike Feint failed:", err?.message ?? err);
-    return { started: false, text: "Feint failed" };
-  }
 }
 
 /**

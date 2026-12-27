@@ -43,13 +43,14 @@ const EXPORTED = [
   "rollNpcAbilitySave",
 ];
 /** The moved names the core still uses: imported back into it. */
+// #2728 PR 7: names the moved PR 7 code was the core's only user of are no longer imported back into the core (the new module imports them from here).
 const IMPORT_BACK = [
-  "rollStealthInitiativeAndDetect", "executeSaveDamageReaction", "rollNpcAbilitySave",
-  "executeSaveEffectWithDamageReaction", "resolveAllyProtection", "armyDeps",
-  "MIMICRY_CORE", "ONGOING_CORE", "ENDED_BY_CORE", "BLINDHEIM_CORE", "resolveAuraEntryReactions",
+  "rollNpcAbilitySave",
+  "resolveAllyProtection", "armyDeps",
+  "MIMICRY_CORE", "ONGOING_CORE", "ENDED_BY_CORE", "BLINDHEIM_CORE",
   "drainBloodRiderDeps", "afflictionDeps", "FLYER_CORE", "applyNpcAbilityDegree",
   "HOARD_DIVE_CORE", "executePostMoveSave", "hatCore", "CHAOTIC_CORE", "applyNpcAreaSaveCondition", "applyNpcChooseOne",
-  "applyNpcAreaHeal", "SELF_CHECK_HOST", "RECALL_CHECK_HOST", "BLAST_PARITY_CORE",
+  "applyNpcAreaHeal", "BLAST_PARITY_CORE",
   "executeAreaMoveCandidate", "executeSolidifyMistCandidate",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each). */

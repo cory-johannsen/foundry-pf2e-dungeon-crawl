@@ -13,10 +13,7 @@ const SCRIPTS = fileURLToPath(new URL("../scripts/", import.meta.url));
 const CALLERS = [];
 CALLERS.push(
   ...[
-    ["executeStrideStrikeReaction"], // #1898 Opportune Dodge
     ["executeFastSwallowReaction"],
-    ["executeOtherDeathReaction"],
-    ["executeCoordinatedChargeReaction"],
   ].map(([fn, sound = "none"]) => ({ file: "dungeon-combat.mjs", fn, sound })),
   // #2728 PR 3: moved to combat-base-reactions.mjs
   { file: "combat-base-reactions.mjs", fn: "executeShoveReaction", sound: "none" }, // #2312 Long-horned Bison Toss
@@ -29,6 +26,10 @@ CALLERS.push(
   // #2388: moved to combat-leaves-4.mjs
   { file: "combat-leaves-4.mjs", fn: "executeAcBonusReaction", sound: "none" },
   { file: "combat-leaves-4.mjs", fn: "commitSaveRerollReaction", sound: "none" },
+  // #2728 PR 7: moved to combat-death-and-movement.mjs
+  { file: "combat-death-and-movement.mjs", fn: "executeStrideStrikeReaction", sound: "none" }, // #1898 Opportune Dodge
+  { file: "combat-death-and-movement.mjs", fn: "executeOtherDeathReaction", sound: "none" },
+  { file: "combat-death-and-movement.mjs", fn: "executeCoordinatedChargeReaction", sound: "none" },
   // #2728 PR 6: moved to combat-strike-reactions.mjs
   { file: "combat-strike-reactions.mjs", fn: "executeCounterStrikeReaction", sound: "none" },
   { file: "combat-strike-reactions.mjs", fn: "executeAllyProtectionBody", sound: "none" },
@@ -57,7 +58,7 @@ CALLERS.push(
   { file: "gunslinger-ally-reactions.mjs", fn: "executeFakeOut", sound: "none" }, // #2288 Fake Out
   { file: "gunslinger-ally-reactions.mjs", fn: "executeRedirectingShot", sound: "none" }, // #2288 Redirecting Shot
   { file: "spell-intercept.mjs", fn: "executeSpellCastReaction", sound: "none", count: 2 }, // via deps.markReactionUsed
-  { file: "dungeon-combat.mjs", fn: "executeTwoUnarmedStrikes", sound: "none" }, // #1949: the ALLY_REACTION_GRANT_CORE const passes the function on (the callee, ally-reaction-grants.mjs, passes no slot); the scan names the last function declared above it
+  { file: "combat-death-and-movement.mjs", fn: "executeSuddenCharge", sound: "none" }, // #2728 PR 7: ALLY_REACTION_GRANT_CORE moved here, and the scan names the last function above it (was dungeon-combat.mjs:executeTwoUnarmedStrikes); #1949: the ALLY_REACTION_GRANT_CORE const passes the function on (the callee, ally-reaction-grants.mjs, passes no slot); the scan names the last function declared above it
   { file: "marshal-stance-riders.mjs", fn: "defaultDeps", sound: "none" }, // #3326 Devrin's Cunning Stance: passes the function through `deps`
   { file: "marshal-stance-riders.mjs", fn: "onDevrinsAttack", sound: "none" }, // #3326: locks the struck enemy's reaction through deps
   { file: "shield-wall.mjs", fn: "defaultDeps", sound: "none" }, // #3983 Shield Wall: executeShieldWall spends through deps.markUsed, the generic slot

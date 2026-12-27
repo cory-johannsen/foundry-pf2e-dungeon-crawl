@@ -43,14 +43,15 @@ const EXPORTED = [
   "executeDismissSummonCandidate", "rollNpcAbilitySaveDetailed",
 ];
 /** The moved names the core still uses: imported back into it. */
+// #2728 PR 7: names the moved PR 7 code was the core's only user of are no longer imported back into the core (the new module imports them from here).
 const IMPORT_BACK = [
-  "nextAgentTimerGeneration", "resolveDarknessReactions",
+  "nextAgentTimerGeneration",
   "applyConditionWithReactions", "rollNpcAbilitySaveDetailed", "rollSaveWithReactions",
-  "resolvePlayerShieldBlock", "answerSaveReaction", "CONSUME_SOUL_CORE", "CHANGE_CHARACTERS_CORE", "applyFallToCombatant",
-  "resolveDarknessAfterWalk", "crumbleAtDamageSeam", "mistEscapeDeps", "withSaveCover", "withCoverBonus",
+  "resolvePlayerShieldBlock", "answerSaveReaction", "CONSUME_SOUL_CORE", "CHANGE_CHARACTERS_CORE",
+  "mistEscapeDeps", "withSaveCover", "withCoverBonus",
   "applyOtherTriggeredReactions", "resolveShieldBlockForHit", "runPassiveEquipmentRiders", "fatedDuelDeps", "PISTOL_CORE",
   "executeForcedMoveOutcome", "demoralizeOnHitDeps", "executeStrikeWithOnHit", "applyNpcAfterStrikeUse", "applyNpcMarkedTarget",
-  "MARK_HOST", "applyManeuverOutcome", "executeManeuverCandidate", "runKineticJunctionStep", "OSTENTATIOUS_RELOAD_CORE",
+  "applyManeuverOutcome", "executeManeuverCandidate", "runKineticJunctionStep", "OSTENTATIOUS_RELOAD_CORE",
   "requestSoulConfirm", "executeNpcSummonCandidate", "executeDismissSummonCandidate",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each). */
