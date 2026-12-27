@@ -135,7 +135,7 @@ describe("Mineral Deposits (#3334)", () => {
     expect(created[0].system.start.initiative).toBe(14);
     expect(created[0].flags["pf2e-dungeon-crawl"].endsWithCombat).toBe(true);
     expect(created[0]._stats.compendiumSource).toMatch(/^Compendium\.pf2e\.feat-effects\.Item\./);
-    expect(world.feat.update).toHaveBeenCalledWith({ "system.frequency.value": 0 });
+    expect(world.feat.update).toHaveBeenCalledWith({ "system.frequency.value": 0, "flags.pf2e-dungeon-crawl.frequencyRefillAt": 4600 }); // #3335: PT1H stamps worldTime (1000) + 3600
   });
   it.skipIf(skip)("a stale pick for an attack the actor no longer owns creates nothing", async () => {
     const world = actorFor("mineral-deposits", { actions: [strike("claw")] });

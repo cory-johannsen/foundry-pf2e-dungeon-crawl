@@ -89,7 +89,7 @@ import { counteractRank, rollCounteract, parseCounteractStats } from "./countera
 import { isAdjacent, isLivingActor, subjectMatches, parseHealingFormula, lifesenseRangeFeet, sceneIsShadowPlane } from "./npc-reactions-death.mjs";
 import { seedMapCarry, consumeMapCarry } from "./npc-opportune-dodge.mjs";
 import { isHarmfulCondition } from "./npc-reactions-saves.mjs";
-import { frequencySpendUpdate } from "./frequency-refill.mjs"; // #2289
+import { frequencySpendUpdate, isFrequencyAvailable } from "./frequency-refill.mjs"; // #2289
 import { reactionPromptHtml, playerReactionTimeoutMs } from "./player-reactions.mjs";
 import { reawakenEligible } from "./npc-reactions-other-death.mjs";
 import { stashHpBefore, noteCriticalDamage, clearCriticalHint, loadOstoviteTables, cachedOstoviteTables, messageTargets, CRITICAL_HINT_TTL_MS } from "./ostovite-chariot.mjs";
@@ -3053,9 +3053,9 @@ export async function executeSelfEffectFeat(combatant, candidate) {
   } catch (err) {
     console.warn(`#910: posting ${item.name}'s usage card failed:`, err.message);
   }
-  if (item.system.frequency && item.system.frequency.value > 0) {
-    await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
-  }
+  // #3335: an hourly use also stamps its refill time (frequency-refill.mjs) and spends from max when that is due; any other frequency spends one use as before.
+  const spend = frequencySpendUpdate(item, globalThis.game?.time?.worldTime);
+  if (spend && isFrequencyAvailable(item, globalThis.game?.time?.worldTime)) await item.update(spend);
   // #2240: a Magus with Arcane Shroud gains an aftereffect spell on entering Arcane Cascade.
   const shroud = await applyArcaneShroudAftereffect(combatant, item, { fromUuid, sourceOf: agentSelfEffectSource });
   return { performed: true, attacks: 0, effectName: effect.name ?? item.name, ...(shroud.applied ? { aftereffect: shroud.text } : {}) };

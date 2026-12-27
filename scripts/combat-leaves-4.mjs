@@ -155,6 +155,7 @@ import { takeCoverEntry } from "./take-cover.mjs"; // #3339
 import { seekableSneakerIds, detectableOpponents, computeReadyNpcAbilities, resolveReactions, collectAllyAcBonusOptions, collectChampionOptions, npcSelfRequirementHolds, grabbedCountOf, resolveAllyBuffTargets, resolveHearCommandTargets, soulPolicyFor, resolvePuppeteerSubjects, burstCounts, mountSummonReadiness, webDeps, runeDeps, runeInteractDeps, featureContextFor, movementBlockedEdges, otherCombatantFootprints, pickDyingStrike, walkLeapMove, collectSaveReactionOptions, executeSaveReaction, executeConditionReaction, coverInputFor, swallowCandidate, swallowEscapeCandidates, heldStrikeEntry, blockingTerrainKind, strideStrikeActions, towCreature, npcStrikeActions, npcStrikeActionsMany, originalFootprintFree, clearAntagonizeOnHostileAction, timedSelfStateCandidates, cleanupAgentSelfEffectsPass, endSustainedOnTarget } from "./combat-leaves-3.mjs";
 import { combatantForTokenId, combatantTokenIds, combatantTokenId } from "./troop-combatants.mjs"; // #3495
 import { placeToken } from "./scripted-move.mjs"; // #3820
+import { isFrequencyAvailable } from "./frequency-refill.mjs"; // #3335
 
 /** Starts a combat that was waiting on player initiative. Idempotent and
  * safe to call concurrently: resolves true only for the call that started it. */
@@ -790,8 +791,7 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
       if (traits.some((t) => FEAT_EXCLUDED_TRAITS.has(t))) continue;
       const cost = featActionCost(item);
       if (cost === null || cost > actionsRemaining) continue;
-      const frequencyValue = item.system?.frequency?.value;
-      if (item.system?.frequency && !(frequencyValue > 0)) continue;
+      if (!isFrequencyAvailable(item, globalThis.game?.time?.worldTime)) continue; // #3335: a PT1M/PT10M/PT1H use refills by the world clock (#3338)
       if (hasUnresolvedChoiceSet(item)) continue;
       // Rage's own requirement: "You aren't Fatigued or raging."
       if (item.slug === "rage" && actorHasCondition(actor, "fatigued")) continue;
