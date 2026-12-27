@@ -32,7 +32,7 @@ import { applyUntilHealed, untilHealedSource } from "./until-healed.mjs"; // #29
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const SWARMING_BITES_FAMILY = "swarmingBites";
 const SAVES = Object.freeze(["reflex", "fortitude", "will"]);
-const EXPOSURE_DEGREES = Object.freeze(["failure", "criticalFailure"]);
+const EXPOSURE_DEGREES = Object.freeze(["criticalSuccess", "success", "failure", "criticalFailure"]); // #2993: a text that attaches the exposure to the bite, not to the save, exposes at every degree
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
 const posInt = (v) => Number.isInteger(v) && v > 0;
@@ -108,7 +108,7 @@ function entryProblems(e) {
     else {
       noExtra(x, ["affliction", "on"], "exposure", p);
       if (!/^[a-z0-9][a-z0-9-]*$/.test(String(x.affliction))) p.push("exposure.affliction must be an affliction slug");
-      if (!Array.isArray(x.on) || !x.on.length || !x.on.every((d) => EXPOSURE_DEGREES.includes(d))) p.push(`exposure.on must be a non-empty list of ${EXPOSURE_DEGREES.join("/")} (a success never exposes)`);
+      if (!Array.isArray(x.on) || !x.on.length || !x.on.every((d) => EXPOSURE_DEGREES.includes(d)) || new Set(x.on).size !== x.on.length) p.push(`exposure.on must be a non-empty list of distinct ${EXPOSURE_DEGREES.join("/")}`);
     }
   }
   if (e.audience !== undefined && !AUDIENCES.includes(e.audience)) p.push(`audience must be ${AUDIENCES.join(" or ")}`);
@@ -234,9 +234,10 @@ export function describeSwarmingBitesOffer(entry, names = []) {
   const dmg = damageListOf(entry).map((d) => `${d.formula} ${d.persistent ? `persistent ${d.type}` : d.type}`).join(" + ");
   let tail = "";
   if (entry.exposure) {
-    const failing = entry.exposure.on.includes("criticalFailure") ? "failure or critical failure" : "failure";
+    const every = EXPOSURE_DEGREES.every((d) => entry.exposure.on.includes(d)); // #2993: the exposure is not tied to the save
+    const failing = every ? "any save result" : entry.exposure.on.includes("criticalFailure") ? "a failure or critical failure" : "a failure";
     const affliction = entry.exposure.affliction.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-    tail = `; a ${failing} also exposes it to ${affliction}`;
+    tail = `; ${failing} also exposes it to ${affliction}`;
   }
   const drain = entry.followUp ? `; ${entry.followUp.name} then follows for each enemy that takes damage` : "";
   return `${entry.name}: each of ${who} makes a basic ${SAVE_LABEL[entry.save.type] ?? entry.save.type} save (DC ${entry.save.dc}) against ${dmg} damage${tail}${drain}`;

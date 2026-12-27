@@ -98,7 +98,7 @@ describe("validation", () => {
     ["a cost of 4", (e) => { e.cost = 4; }],
     ["a bad damage formula", (e) => { e.damage.formula = "seven"; }],
     ["a save that is not reflex/fortitude/will", (e) => { e.save.type = "luck"; }],
-    ["an exposure on a success (the Mandragora's success negates it)", (e) => { e.exposure.on = ["success"]; }],
+    ["an exposure on something that is not a save degree", (e) => { e.exposure.on = ["banana"]; }],
     ["an exposure with no degrees", (e) => { e.exposure.on = []; }],
     ["a follow-up without its hash", (e) => { e.followUp = { name: "Blood Drain" }; }],
     ["an unknown field", (e) => { e.extra = 1; }],

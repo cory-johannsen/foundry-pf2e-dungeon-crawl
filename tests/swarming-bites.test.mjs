@@ -235,6 +235,14 @@ describe("executeSwarmingBites", () => {
     expect(result.results.find((r) => r.targetId === "f").exposure).toMatch(/flea fever/i);
     expect(calls.applied).toEqual([{ id: "s", outcome: "success" }, { id: "f", outcome: "failure" }]);
   });
+  it("#2993: a row whose exposure lists every degree exposes at a critical success and a success too (the Flea row's own exposure is unchanged)", async () => {
+    const w = world({ swarm: "Flea Swarm", creatures: [{ id: "cs", gx: 0, gy: 0 }, { id: "s", gx: 1, gy: 0 }, { id: "f", gx: 0, gy: 1 }, { id: "cf", gx: 1, gy: 1 }] });
+    const row = structuredClone(TABLE.find((e) => e.heldBy.includes("Flea Swarm")));
+    row.exposure.on = ["criticalSuccess", "success", "failure", "criticalFailure"];
+    setSwarmingBitesTable([row]);
+    const { result } = await run(w, { saveAs: { cs: "criticalSuccess", s: "success", f: "failure", cf: "criticalFailure" } });
+    for (const id of ["cs", "s", "f", "cf"]) expect(result.results.find((r) => r.targetId === id).exposure, id).toMatch(/flea fever/i);
+  });
   it("an immune creature is reported unaffected; an NPC reduced to 0 HP (defeated) is not exposed", async () => {
     const w = world({ creatures: [{ id: "imm", gx: 0, gy: 0, immune: [{ type: "poison" }] }, { id: "weak", gx: 1, gy: 0, hp: 10, type: "npc" }] });
     const { result } = await run(w, { saveAs: { imm: "failure", weak: "failure" } });

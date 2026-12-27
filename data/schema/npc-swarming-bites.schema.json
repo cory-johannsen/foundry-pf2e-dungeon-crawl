@@ -140,6 +140,8 @@
               "uniqueItems": true,
               "items": {
                 "enum": [
+                  "criticalSuccess",
+                  "success",
                   "failure",
                   "criticalFailure"
                 ]

@@ -336,7 +336,10 @@ describe("the validator and the JSON schema agree on the new fields", () => {
     ["a persistent result with an extra key", (e) => { e.degrees = { failure: { persistent: { formula: "1d4", type: "bleed", dc: 15 } } }; }, false],
     ["a non-boolean tempHpFromDamage", (e) => { e.tempHpFromDamage = "yes"; }, false],
     ["an empty gmNote", (e) => { e.gmNote = ""; }, false],
-    ["an exposure that is present but malformed", (e) => { e.exposure = { affliction: "flea-fever", on: ["success"] }; }, false],
+    ["an exposure that is present but malformed", (e) => { e.exposure = { affliction: "flea-fever", on: ["banana"] }; }, false],
+    ["an exposure at every degree (the text attaches it to the bite, not to the save)", (e) => { e.exposure = { affliction: "flea-fever", on: ["criticalSuccess", "success", "failure", "criticalFailure"] }; }, true],
+    ["an exposure at a critical success alone", (e) => { e.exposure = { affliction: "flea-fever", on: ["criticalSuccess"] }; }, true],
+    ["an exposure with a duplicate degree", (e) => { e.exposure = { affliction: "flea-fever", on: ["success", "success"] }; }, false],
   ];
   it.each(cases)("%s", (_l, mutate, ok) => {
     const e = { ...base(), exposure: { affliction: "flea-fever", on: ["failure"] } };
@@ -345,6 +348,15 @@ describe("the validator and the JSON schema agree on the new fields", () => {
     const schematic = validate({ version: 1, entries: [e] });
     expect(runtime, `validator: ${JSON.stringify(validateSwarmingBitesTable({ entries: [e] }).problems)}`).toBe(ok);
     expect(schematic, `schema: ${JSON.stringify(validate.errors)}`).toBe(ok);
+  });
+});
+
+describe("the offer line names when the exposure applies", () => {
+  it("a failure-only row says a failure, a failure/critical failure row says so, an every-degree row says any save result", () => {
+    const row = (on) => ({ ...rowAndItem().entry, exposure: { affliction: "flea-fever", on } });
+    expect(describeSwarmingBitesOffer(row(["failure"]), [])).toMatch(/; a failure also exposes it to Flea Fever/);
+    expect(describeSwarmingBitesOffer(row(["failure", "criticalFailure"]), [])).toMatch(/; a failure or critical failure also exposes/);
+    expect(describeSwarmingBitesOffer(row(["criticalSuccess", "success", "failure", "criticalFailure"]), [])).toMatch(/; any save result also exposes/);
   });
 });
 
