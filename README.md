@@ -484,6 +484,15 @@ Trance"). The module does not apply Enter Spirit Trance for the character: a pla
 Defense offers one entry per damage type (bludgeoning, piercing, slashing) and Invoke Movement one per movement type (burrow,
 climb, fly, swim); the resistance and the Speed values come from the compendium effect's own rule elements.
 
+### Null Field (#3317)
+
+The module records the damage types a creature takes (the types of the roll, when the damage lowered its hit points or
+temporary hit points; damage fully resisted or immune records nothing) for one minute of world time. An AI character with
+the Living Nexus feat Null Field is offered it (1 action) only while it carries the Overflowing effect and has taken
+energy damage within the last minute, and may pick only an energy type it actually took. The module does not apply
+Overflowing. Damage taken before the module loaded, damage applied from a client other than the GM's, and plain-number
+damage (no types) are not recorded.
+
 ### Irabel of Eiseth: Asp Stance and Flurry of Blows (#2272)
 
 An AI Irabel of Eiseth (The Dead God's Hand, level 3) can enter Asp Stance (1 action): she gains the compendium's own

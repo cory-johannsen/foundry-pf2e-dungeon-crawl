@@ -2,7 +2,7 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats with an archetype or mythic trait and no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998)
 
-Counts: override: 3, partial: 197, unsupported: 402, mythicPointExcluded: 41
+Counts: override: 3, partial: 195, unsupported: 404, mythicPointExcluded: 41
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archetype-mythic`
 
@@ -14,7 +14,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Coordinated Charge | coordinated-charge | 2 |  | shape: sequence |
 | Scout's Charge | scouts-charge | 2 |  | shape: sequence |
 
-## partial (197)
+## partial (195)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -24,7 +24,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Shield Spell Reinforcement | shield-spell-reinforcement | free |  | requirement outside the closed set |
 | A Hush Falls Over the World | a-hush-falls-over-the-world | 1 |  | requirement outside the closed set |
 | Abscission Shards | abscission-shards | 1 |  | requirement outside the closed set |
-| Aether Blast | aether-blast | 1 |  | requirement outside the closed set |
 | Aldori Parry | aldori-parry | 1 |  | requirement outside the closed set |
 | All Returns To Slumber | all-returns-to-slumber | 1 |  | requirement outside the closed set |
 | Aphet Flash | aphet-flash | 1 |  | requirement outside the closed set |
@@ -134,7 +133,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Abrasive Drag | abrasive-drag | 2 |  | requirement outside the closed set |
 | Aegis of Arnisant | aegis-of-arnisant | 2 |  | requirement outside the closed set |
 | Aerial Piledriver | aerial-piledriver | 2 |  | requirement outside the closed set |
-| Aether Beam | aether-beam | 2 |  | requirement outside the closed set |
 | Antler Rush | antler-rush | 2 |  | requirement outside the closed set |
 | Assassinate | assassinate | 2 |  | requirement outside the closed set |
 | Battlefront Sabotage | battlefront-sabotage | 2 |  | requirement outside the closed set |
@@ -188,7 +186,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Stand Back, I'm A Doctor! | stand-back-im-a-doctor | 2 |  | requirement outside the closed set |
 | Stunning Surprise | stunning-surprise | 2 |  | requirement outside the closed set |
 | Sunless Slide | sunless-slide | 2 |  | requirement outside the closed set |
-| Surging Smash | surging-smash | 2 |  | requirement outside the closed set |
+| Surging Smash | surging-smash | 2 |  | unmodeled rider text |
 | Take in the Catch | take-in-the-catch | 2 |  | requirement outside the closed set |
 | Tear Tendons | tear-tendons | 2 |  | requirement outside the closed set |
 | The World Devours | the-world-devours | 2 |  | requirement outside the closed set |
@@ -216,7 +214,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Unwind Death | unwind-death | 3 |  | requirement outside the closed set |
 | Whirling Clobber | whirling-clobber | 3 |  | requirement outside the closed set |
 
-## unsupported (402)
+## unsupported (404)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -296,6 +294,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | A Tale To Believe In | a-tale-to-believe-in | 1 |  | no 'Choose a target within N feet.' sentence |
 | Acknowledge Fan | acknowledge-fan | 1 |  | has a Special/other labelled block |
 | Aegis for the Innocent | aegis-for-the-innocent | 1 |  | no 'Choose a target within N feet.' sentence |
+| Aether Blast | aether-blast | 1 |  | no 'Choose a target within N feet.' sentence |
 | Athlete's Ally | athletes-ally | 1 | 1 | no 'Choose a target within N feet.' sentence |
 | Bat Form | bat-form | 1 |  | has a frequency |
 | Beastmaster's Call | beastmasters-call | 1 |  | has a frequency |
@@ -468,6 +467,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Wild Glance | wild-glance | 1 |  | has a frequency |
 | Wind-Tossed Spell | wind-tossed-spell | 1 |  | no 'Choose a target within N feet.' sentence |
 | Wrapped In Smoke | wrapped-in-smoke | 1 |  | no 'Choose a target within N feet.' sentence |
+| Aether Beam | aether-beam | 2 |  | no 'Choose a target within N feet.' sentence |
 | Annul Compulsion | annul-compulsion | 2 |  | no 'Choose a target within N feet.' sentence |
 | Archer's Aim | archers-aim | 2 |  | no plain 'Make a Strike.' sentence |
 | Bat Around | bat-around | 2 |  | no plain 'Make a Strike.' sentence |

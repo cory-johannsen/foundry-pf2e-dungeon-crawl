@@ -210,6 +210,16 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     requiresFeatRequirements: true,
     note: "while in your spirit trance: a Speed in the chosen movement type (burrow, climb, fly or swim) equal to your base Speed, half of it for burrow; choosing again swaps it",
   }),
+  // #3317: Null Field. Requirements (overflowing, an energy hit in the last minute) are checked like Invoke Defense's; `choicesFrom:
+  // "recentEnergyDamage"` keeps only the energy types recorded within the last minute (`restrictChoices`' `ctx.takenTypes`).
+  "null-field": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    requiresFeatRequirements: true,
+    choicesFrom: "recentEnergyDamage",
+    note: "resistance equal to half your level to one energy type you took damage from within the last minute, for 1 minute",
+  }),
   "turn-aside-ambient-magic": Object.freeze({
     allowDays: false,
     requiresRaging: false,
@@ -276,6 +286,12 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
  * an option of the set; with several sets, or no types, only force.
  */
 export const restrictChoices = (options, config, ctx = null) => {
+  // #3317: `choicesFrom: "recentEnergyDamage"` keeps the options that are energy types in `ctx.takenTypes` (none recorded: nothing).
+  if (config?.choicesFrom === "recentEnergyDamage") {
+    if (ctx && ctx.setCount > 1) return [];
+    const types = Array.isArray(ctx?.takenTypes) ? ctx.takenTypes : [];
+    return options.filter((o) => types.includes(o.value));
+  }
   if (config?.choicesFrom === "lastSpellCast") {
     if (ctx && ctx.setCount > 1) return [];
     const types = Array.isArray(ctx?.spellTypes) ? ctx.spellTypes : [];

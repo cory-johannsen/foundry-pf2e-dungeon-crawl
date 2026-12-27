@@ -9,8 +9,8 @@
    "spell-effects": 161
   },
   "byStatus": {
-   "allowed": 26,
-   "candidate: list": 16,
+   "allowed": 27,
+   "candidate: list": 15,
    "candidate: query": 9,
    "out of scope": 594
   },
@@ -7263,9 +7263,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "8 options",
-   "allowlistOnly": true,
+   "status": "allowed",
+   "reason": "null-field is on the AI choice-effect allowlist",
+   "allowlistOnly": false,
    "needsNarrowing": false
   },
   {
