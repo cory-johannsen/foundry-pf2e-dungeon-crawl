@@ -4340,7 +4340,6 @@ graph LR
   scripts_module_mjs --> scripts_loot_to_stash_mjs
   scripts_module_mjs --> scripts_npc_random_table_mjs
   scripts_module_mjs --> scripts_npc_spell_outcome_mjs
-  scripts_module_mjs --> scripts_npc_event_history_apply_mjs
   scripts_module_mjs --> scripts_damage_taken_record_mjs
   scripts_module_mjs --> scripts_npc_own_state_apply_mjs
   scripts_module_mjs --> scripts_npc_ability_parse_mjs
