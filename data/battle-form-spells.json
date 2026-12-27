@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "#3958: battle-form spells the AI casts on ITSELF. A row is for an AI-controlled CHARACTER-type actor only (pf2e BattleFormRuleElement.validActorTypes is ['character']: on an NPC the BattleForm does nothing); the NPC offer is the caller's gate. Each row is pinned to the pack spell text by descriptionHash (a changed text drops only its own row) and carries its spell-effect uuids and, per form, the speeds, whether it has a land speed (usable), and per cast-rank tier the size and Strikes, all computed from the pack effect rules by a script, never typed. The ten pack battle-form spells the AI never casts are recorded in tests/fixtures/battle-form-spells-review.json.",
+  "entries": []
+}
