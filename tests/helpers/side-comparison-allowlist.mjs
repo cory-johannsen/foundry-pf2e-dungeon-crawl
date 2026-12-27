@@ -20,7 +20,7 @@ export const SIDE_ALLOWLIST = [
   { file: "combat-leaves.mjs", includes: "sideCombatant(combat, c).token?.disposition !== mySide", reason: "combatantOpponents body, already on sideCombatant" },
   // Not side questions about a possibly controlled creature.
   { file: "combat-leaves.mjs", includes: "c.token?.disposition === -1 ? groups.hostile", reason: "combatSideStatus decides when the fight is over from each creature's OWN token: a party member held by an enemy still keeps the fight open, so routing it through the controller would end the fight on a creature that is still standing" },
-  { file: "dungeon-combat.mjs", includes: "c.token?.disposition === -1,", reason: "which defeated creatures are monsters that leave XP and a corpse (what the creature is, not whose side it fights on): a dominated monster the party slays is still a defeated hostile" },
+  { file: "combat-base-reactions.mjs", includes: "c.token?.disposition === -1,", reason: "which defeated creatures are monsters that leave XP and a corpse (what the creature is, not whose side it fights on): a dominated monster the party slays is still a defeated hostile" },
   { file: "combat-leaves-2.mjs", includes: "struck.token.disposition !== user.token.disposition", reason: "the fallback when the caller passes no combat: with no combat there is no controlled record to read" },
   // Lines that read the side through sideCombatant / the side helper (one reading of a side, not a direct comparison).
   { file: "controlled-creature.mjs", includes: "sideCombatant(combat, found)", reason: "sideTokenDisposition body: reads the disposition of the resolved side combatant" },
@@ -33,7 +33,7 @@ export const SIDE_ALLOWLIST = [
   { file: "combat-leaves-4.mjs", includes: "sideCombatant(combat, c).token?.disposition", reason: "applyDetection reads the side through sideCombatant" },
   { file: "combat-leaves.mjs", includes: "sideCombatant(combat, c).token.disposition", reason: "reportMoveOverlap diagnostic payload carries the side's disposition" },
   { file: "combat-leaves.mjs", includes: "sideCombatant(combat, combatant).token.disposition", reason: "reportMoveOverlap diagnostic payload carries the side's disposition" },
-  { file: "dungeon-combat.mjs", includes: "sideCombatant(combat, combatant).token?.disposition", reason: "a summoned creature is spawned on its summoner's side" },
+  { file: "combat-base-reactions.mjs", includes: "sideCombatant(combat, combatant).token?.disposition", reason: "a summoned creature is spawned on its summoner's side" },
   { file: "united-companions.mjs", includes: "t.disposition === lord.disposition", reason: "auto-pair reads SCENE tokens before any combat side exists (the companion need not be a combatant); the GM control is the way to pair across sides" },
   { file: "hazard-part-placement.mjs", includes: "disposition: anchorToken.disposition ?? obj.disposition", reason: "a new hazard part token copies its anchor token's own disposition into the token data it creates; nothing compares sides" },
 ];

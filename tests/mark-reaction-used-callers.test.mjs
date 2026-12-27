@@ -18,19 +18,20 @@ CALLERS.push(
     ["executeSaveDamageReaction"],
     ["executeSaveEffectWithDamageReaction"], // #1888 Trip Up
     ["executeStrideStrikeReaction"], // #1898 Opportune Dodge
-    ["executeShoveReaction"], // #2312 Long-horned Bison Toss
-    ["executeTossMove"], // #2312 Beheaded Bison Toss
-    ["executeEscapeMove"],
-    ["executeIronCommand"],
     ["executeLiberatingStep"],
     ["executeFastSwallowReaction"],
     ["executeAllyProtectionBody"],
-    ["executeElectricReflexesReaction"],
     ["executeDeathReaction"],
     ["executeOtherDeathReaction"],
     ["executeCoordinatedChargeReaction"],
     ["spellInterceptDeps"], // passes the function itself through `deps`
   ].map(([fn, sound = "none"]) => ({ file: "dungeon-combat.mjs", fn, sound })),
+  // #2728 PR 3: moved to combat-base-reactions.mjs
+  { file: "combat-base-reactions.mjs", fn: "executeShoveReaction", sound: "none" }, // #2312 Long-horned Bison Toss
+  { file: "combat-base-reactions.mjs", fn: "executeTossMove", sound: "none" }, // #2312 Beheaded Bison Toss
+  { file: "combat-base-reactions.mjs", fn: "executeEscapeMove", sound: "none" },
+  { file: "combat-base-reactions.mjs", fn: "executeIronCommand", sound: "none" },
+  { file: "combat-base-reactions.mjs", fn: "executeElectricReflexesReaction", sound: "none" },
   // #3609: executeStrikeReaction spends through spendReactionFor, which passes the slot it is given (executeStrikeReaction passes reactionSoundSlot(def))
   { file: "extra-reaction.mjs", fn: "spendReactionFor", sound: "sound" },
   // #2388: moved to combat-leaves-4.mjs

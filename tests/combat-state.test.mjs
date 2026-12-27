@@ -5,6 +5,9 @@ import { readFileSync } from "node:fs";
 // live here behind single-operation accessors: the two depth counters (never a get-then-set pair across an `await`) and the
 // timed-strike test seam's current value (the core keeps the default, which references core functions).
 const CORE_SRC = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+// #2728 PR 3: the code that reads and writes the bindings moved to combat-base-reactions.mjs with its callers; the wiring pins read both files.
+const MOD_SRC = readFileSync(new URL("../scripts/combat-base-reactions.mjs", import.meta.url), "utf8");
+const WIRING_SRC = `${CORE_SRC}\n${MOD_SRC}`;
 const LEAF_SRC = readFileSync(new URL("../scripts/combat-state.mjs", import.meta.url), "utf8");
 
 const setLog = vi.hoisted(() => []);
@@ -161,7 +164,7 @@ describe("leaf discipline", () => {
 
 describe("core wiring (source pin)", () => {
   it("declares none of the three bindings and touches none of them directly", () => {
-    const code = CORE_SRC;
+    const code = WIRING_SRC;
     expect(code).not.toMatch(/\blet (moduleSaveRollDepth|moduleConditionDepth|timedStrikeSeam)\b/);
     expect(code).not.toMatch(/\bmoduleSaveRollDepth\b/);
     expect(code).not.toMatch(/\bmoduleConditionDepth\b/);
@@ -169,27 +172,27 @@ describe("core wiring (source pin)", () => {
   });
 
   it("imports the accessors from the leaf and keeps the two exported predicates and setTimedStrikeSeam", () => {
-    expect(CORE_SRC).toMatch(/from "\.\/combat-state\.mjs";/);
-    expect(CORE_SRC).toMatch(/export const isModuleApplyingCondition = \(\) => isModuleConditionApplying\(\);/);
-    expect(CORE_SRC).toMatch(/export const isModuleRollingSave = \(\) => isModuleSaveRolling\(\);/);
-    expect(CORE_SRC).toMatch(/export function setTimedStrikeSeam\(overrides\)/);
+    expect(WIRING_SRC).toMatch(/from "\.\/combat-state\.mjs";/);
+    expect(WIRING_SRC).toMatch(/export const isModuleApplyingCondition = \(\) => isModuleConditionApplying\(\);/);
+    expect(WIRING_SRC).toMatch(/export const isModuleRollingSave = \(\) => isModuleSaveRolling\(\);/);
+    expect(WIRING_SRC).toMatch(/export function setTimedStrikeSeam\(overrides\)/);
   });
 
   it("every enter in the core is paired with a leave in a `finally` (balanced counts: 3 save, 2 condition)", () => {
-    const n = (re) => (CORE_SRC.match(re) ?? []).length;
+    const n = (re) => (WIRING_SRC.match(re) ?? []).length;
     expect(n(/\benterModuleSaveRoll\(\)/g)).toBe(3);
     expect(n(/\bleaveModuleSaveRoll\(\)/g)).toBe(3);
     expect(n(/\benterModuleCondition\(\)/g)).toBe(2);
     expect(n(/\bleaveModuleCondition\(\)/g)).toBe(2);
-    for (const m of CORE_SRC.matchAll(/\bleaveModule(SaveRoll|Condition)\(\);/g)) {
-      expect(CORE_SRC.slice(Math.max(0, m.index - 80), m.index)).toMatch(/\}\s*finally \{[\s\S]*$/);
+    for (const m of WIRING_SRC.matchAll(/\bleaveModule(SaveRoll|Condition)\(\);/g)) {
+      expect(WIRING_SRC.slice(Math.max(0, m.index - 80), m.index)).toMatch(/\}\s*finally \{[\s\S]*$/);
     }
   });
 });
 
 describe("quoted strideByPosture keys are explained (#2728)", () => {
   it("each `{ \"strideByPosture\": ...` site carries a comment naming #2728 and `quoted`", () => {
-    const lines = CORE_SRC.split("\n");
+    const lines = WIRING_SRC.split("\n");
     const sites = lines.map((l, i) => [l, i]).filter(([l]) => /["']strideByPosture["']\s*:|\{\s*"strideByPosture"/.test(l) && !/kind:/.test(l));
     expect(sites.length).toBe(2);
     for (const [, i] of sites) {

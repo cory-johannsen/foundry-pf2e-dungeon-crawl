@@ -434,13 +434,14 @@ describe("answering, relay and cleanup (#1386)", () => {
 const SCANNED = [
   "scripts/dungeon-combat.mjs",
   "scripts/combat-leaves-4.mjs", // #2388: collectCoordinatedChargeOptions moved here
+  "scripts/combat-base-reactions.mjs", // #2728 PR 3: applyOtherTriggeredReactions and resolveShieldBlockForHit moved here
   "scripts/check-roll-install.mjs",
   "scripts/spell-intercept.mjs",
   ...readdirSync("scripts").filter((f) => /^reaction-intercept.*\.mjs$/.test(f)).map((f) => `scripts/${f}`),
 ];
 const EXPECTED_SITES = [
-  "scripts/dungeon-combat.mjs :: applyOtherTriggeredReactions",
-  "scripts/dungeon-combat.mjs :: resolveShieldBlockForHit",
+  "scripts/combat-base-reactions.mjs :: applyOtherTriggeredReactions",
+  "scripts/combat-base-reactions.mjs :: resolveShieldBlockForHit",
   "scripts/dungeon-combat.mjs :: walkWithMoveReactions",
   "scripts/dungeon-combat.mjs :: <stride-end>",
   "scripts/dungeon-combat.mjs :: <stride-end>",
@@ -480,7 +481,7 @@ describe("allowPlayers ratchet (#1386)", () => {
     expect(siteList()).toEqual(EXPECTED_SITES);
   });
   it("no synchronous hook module mentions allowPlayers at all", () => {
-    for (const f of SCANNED.filter((f) => f !== "scripts/dungeon-combat.mjs" && f !== "scripts/combat-leaves-4.mjs")) {
+    for (const f of SCANNED.filter((f) => f !== "scripts/dungeon-combat.mjs" && f !== "scripts/combat-leaves-4.mjs" && f !== "scripts/combat-base-reactions.mjs")) {
       expect(readFileSync(f, "utf8")).not.toMatch(/allowPlayers/);
     }
   });

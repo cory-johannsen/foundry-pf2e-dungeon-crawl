@@ -179,7 +179,8 @@ describe("source pins (tokenId audit)", () => {
     "combat-primitives.mjs": [/combatantForTokenId\(game\.combat, tokenId\)/],
     "combat-leaves-4.mjs": [/tokenIds\.push\(\.\.\.combatantTokenIds\(combatant\)\)/, /const swallower = combatantForTokenId\(combat, tokenId\)/, /message\.speaker\?\.token \?\? combatantTokenId\(/],
     "prose-zones.mjs": [/for \(const id of combatantTokenIds\(combatant\)\)/],
-    "dungeon-combat.mjs": [/otherNpcCombatants\.flatMap\(\(c\) => combatantTokenIds\(c\)\)/, /emptyDefeatedTokenIds\.push\(\.\.\.combatantTokenIds\(combatant\)\)/, /combatantTokenIds\(x\)\.includes\(card\.tokenId\)/],
+    "dungeon-combat.mjs": [/combatantTokenIds\(x\)\.includes\(card\.tokenId\)/],
+    "combat-base-reactions.mjs": [/otherNpcCombatants\.flatMap\(\(c\) => combatantTokenIds\(c\)\)/, /emptyDefeatedTokenIds\.push\(\.\.\.combatantTokenIds\(combatant\)\)/], // #2728 PR 3: resolveCombatInner moved here
   };
   for (const [file, pins] of Object.entries(LOOKUPS)) {
     it(`${file} reads the combatant's token through the helpers`, () => {

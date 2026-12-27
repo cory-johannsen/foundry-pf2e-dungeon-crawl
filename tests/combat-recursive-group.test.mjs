@@ -18,6 +18,8 @@ const SEAMS = [
 ];
 const CORE = new URL("../scripts/dungeon-combat.mjs", import.meta.url).pathname;
 const src = readFileSync(CORE, "utf8");
+// #2728 PR 3: call sites that moved with their functions (the seam call count is over the core and the moved modules together).
+const withModules = [src, readFileSync(new URL("../scripts/combat-base-reactions.mjs", import.meta.url), "utf8")].join("\n");
 
 // The four column-0 load-time statements that hand core functions to other modules (they run while the core loads, so every
 // seam must already be registered when they do).
@@ -95,7 +97,7 @@ describe("recursive combat group cut (#2728)", () => {
 
   it("an in-group call site routes through the seam (source scan)", () => {
     expect(src).toMatch(/^import \{ registerSeam, seam \} from "\.\/combat-seams\.mjs";/m);
-    for (const n of SEAMS) expect(src).toContain(`seam.${n}`);
+    for (const n of SEAMS) expect(withModules).toContain(`seam.${n}`);
   });
 
   // ADDED LATE (after the rewrite; the mutation check showed the components guard alone leaves six rewritten sites unpinned,
@@ -112,7 +114,7 @@ describe("recursive combat group cut (#2728)", () => {
       executeNpcSelfCandidate: 1,
     };
     expect(Object.keys(COUNTS).sort()).toEqual([...SEAMS].sort());
-    const got = Object.fromEntries(SEAMS.map((n) => [n, (src.match(new RegExp(`(?<![\\w$.])seam\\.${n}(?![\\w$])`, "g")) ?? []).length]));
+    const got = Object.fromEntries(SEAMS.map((n) => [n, (withModules.match(new RegExp(`(?<![\\w$.])seam\\.${n}(?![\\w$])`, "g")) ?? []).length]));
     expect(got).toEqual(COUNTS);
   });
 });
