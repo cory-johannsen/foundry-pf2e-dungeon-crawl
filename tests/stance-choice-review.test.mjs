@@ -14,8 +14,8 @@ const npcRankRows = record.rows.filter((r) => r.group === "npc-skill-rank");
 const traitRows = record.rows.filter((r) => r.group === "weapon-traits");
 const rows = record.rows.filter((r) => r.group !== "owned-item" && r.group !== "npc-skill-rank" && r.group !== "weapon-traits");
 const ROUTES = ["allow", "off"];
-const ALLOWED_ACTION_FEATS = ["animalistic-brutality", "crash-against-me", "dueling-parry", "elemental-assault", "extravagant-parry", "fulminating-shot", "invoke-defense", "invoke-movement", "precious-ammunition", "renewed-vigor", "turn-aside-ambient-magic", "twin-parry"];
-const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "furious-finish", "guided-by-the-stars", "living-fortification", "null-field", "recall-under-pressure", "spirit-guide-form", "worm-form"];
+const ALLOWED_ACTION_FEATS = ["animalistic-brutality", "crash-against-me", "dueling-parry", "elemental-assault", "extravagant-parry", "fulminating-shot", "invoke-defense", "invoke-movement", "null-field", "precious-ammunition", "renewed-vigor", "turn-aside-ambient-magic", "twin-parry"];
+const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "furious-finish", "guided-by-the-stars", "living-fortification", "recall-under-pressure", "spirit-guide-form", "worm-form"];
 const TRIGGER = "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively.";
 const FORM = "replace the creature's statistics with fixed ones (+29/+25 attack, AC 20 + level, temp HP); the module has no battle-form support.";
 // The spec's per-feat reasons (docs/superpowers/specs/2026-12-20-action-feat-choice-allowlists-design.md), copied verbatim.
@@ -26,7 +26,6 @@ const OFF_REASONS = {
   "living-fortification": TRIGGER,
   "recall-under-pressure": TRIGGER + " Recall Under Pressure also needs a harrow draw.",
   "channel-elements": "needs the kinetic gate state and the free impulse.",
-  "null-field": "needs the energy types the creature took in the last minute, which is not recorded.",
   "spirit-guide-form": FORM,
   "worm-form": FORM,
 };
@@ -57,7 +56,7 @@ describe("stance choice review record", () => {
   it("the action-feat rows (#3210, #3211, #3212) have no stance ticket and name their trackers", () => {
     for (const r of rows.filter((x) => x.issue === null)) expect(r.trackers, r.name).toEqual([3210, 3211, 3212]);
   });
-  it("the 9 action feats that stay off are exactly the reviewed ones, each with a reason and no allow-list entry", () => {
+  it("the 8 action feats that stay off are exactly the reviewed ones, each with a reason and no allow-list entry", () => {
     const off = rows.filter((r) => r.issue === null && r.route === "off");
     expect(off.flatMap((r) => r.featSlugs).sort()).toEqual(OFF_ACTION_FEATS);
     for (const r of off) {
@@ -69,7 +68,7 @@ describe("stance choice review record", () => {
     const reason = (slug) => rows.find((r) => r.featSlugs.includes(slug)).reason;
     for (const [slug, text] of Object.entries(OFF_REASONS)) expect(reason(slug), slug).toBe(text);
   });
-  it("the admitted action feats are the twelve reviewed ones, each `allow` with the reviewed allowed values", () => {
+  it("the admitted action feats are the thirteen reviewed ones, each `allow` with the reviewed allowed values", () => {
     const allow = rows.filter((r) => r.issue === null && r.route === "allow");
     expect(allow.flatMap((r) => r.featSlugs).sort()).toEqual(ALLOWED_ACTION_FEATS);
     const vals = Object.fromEntries(allow.map((r) => [r.featSlugs[0], r.allowedValues]));

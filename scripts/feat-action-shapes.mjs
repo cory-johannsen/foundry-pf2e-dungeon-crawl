@@ -283,7 +283,7 @@ function recognizeTargetEffect(lines) {
  * time (dungeon-combat.mjs calls parseFeatRequirements itself), so the audit
  * treats a Requirement made only of these as inside the closed set. The
  * descriptor neither carries nor enforces them. */
-export const SHEET_REQUIREMENT_TYPES = new Set(["nimbusActive", "hasEffect", "wieldingWarshardWeapon", "wieldingMeleeWarshardWeapon", "wieldingWeaponGroup"]);
+export const SHEET_REQUIREMENT_TYPES = new Set(["nimbusActive", "hasEffect", "energyDamageTakenLastMinute", "wieldingWarshardWeapon", "wieldingMeleeWarshardWeapon", "wieldingWeaponGroup"]);
 
 /**
  * Explains how #947 treats `item`: `{ descriptor, reason }` -- `descriptor`

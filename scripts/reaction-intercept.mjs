@@ -65,6 +65,7 @@
  * save reroll, Unveil Secret, corrected save card) already rides a flag on a message the
  * player's own client creates.
  */
+import { hpTotal, recordAppliedDamage } from "./damage-types-taken.mjs"; // #3317
 import { decideAcBonus, decideConditionNegation, decideSaveAdjustment, decideShieldBlock } from "./reaction-intercept-core.mjs";
 import { CHECK_DEGREE_LABELS, patchDegreeInFlavor } from "./reaction-intercept-html.mjs";
 import { saveTraits } from "./npc-reactions-saves.mjs";
@@ -826,6 +827,7 @@ export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.A
   }
   const original = proto.applyDamage;
   async function wrapped(args, ...rest) {
+    const hpBefore = hpTotal(this); // #3317: the applied amount is the drop in hit points (plus temporary) across the original call
     // #1052: every call to the original goes through the IWR adjust-call-restore
     // window (context resolved at call time; synchronous around the call).
     // #3329: the one-shot `pf2edcIwr` key is read for the context, then stripped before pf2e sees the args.
@@ -865,10 +867,12 @@ export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.A
         protection,
       );
       await afterDamageApplied(this, clean);
+      await recordAppliedDamage(this, clean.damage, hpBefore, globalThis.game?.time?.worldTime); // #3317
       return protectedResult;
     }
     const result = await callOriginal(adjusted);
     await afterDamageApplied(this, adjusted);
+    await recordAppliedDamage(this, adjusted?.damage, hpBefore, globalThis.game?.time?.worldTime); // #3317
     return result;
   }
   wrapped.__pf2edcWrapped = true;
