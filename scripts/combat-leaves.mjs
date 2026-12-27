@@ -691,9 +691,9 @@ export function combatantOpponents(combat, combatant, { includeDyingDefeated = f
  * attack misses (reported in chat, no damage). A clear target rolls nothing; a
  * roll that cannot be made is reported to the GM and the attack proceeds as it
  * would without the check. Players' own rolls never reach this. Never throws.
- * #1879: `ignoreConcealment` skips only the concealed (DC 5) check.
+ * #1879: `ignoreConcealment` skips only the concealed (DC 5) check. #4081: `attackName` is the word the cards use ("Strike", "spell attack").
  */
-export async function lightFlatCheckMisses(combat, attacker, target, { ignoreConcealment = false } = {}) {
+export async function lightFlatCheckMisses(combat, attacker, target, { ignoreConcealment = false, attackName = "Strike" } = {}) {
   try {
     const visibility = visibilityBetween(combat, attacker?.token, target?.token);
     // #1879: Sniper's Aim ignores the target's concealment; a Hidden target is not concealed and still needs its check.
@@ -710,14 +710,14 @@ export async function lightFlatCheckMisses(combat, attacker, target, { ignoreCon
     } catch (err) {
       console.error(`${MODULE_ID} | #1424: the ${visibility} flat check failed:`, err?.message ?? err);
       await ChatMessage.create({
-        content: `<p>${esc(attacker.name)}'s DC ${dc} flat check against ${esc(target.name)} (${esc(visibility)}) could not be rolled: the Strike proceeds without it.</p>`,
+        content: `<p>${esc(attacker.name)}'s DC ${dc} flat check against ${esc(target.name)} (${esc(visibility)}) could not be rolled: the ${esc(attackName)} proceeds without it.</p>`,
         whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
       });
       return false;
     }
     if (total >= dc) return false;
     await ChatMessage.create({
-      content: `<p>${esc(attacker.name)}'s Strike against ${esc(target.name)} fails the DC ${dc} flat check (rolled ${total}): the target is ${esc(visibility)}, so the attack has no effect.</p>`,
+      content: `<p>${esc(attacker.name)}'s ${esc(attackName)} against ${esc(target.name)} fails the DC ${dc} flat check (rolled ${total}): the target is ${esc(visibility)}, so the attack has no effect.</p>`,
     });
     return true;
   } catch (err) {

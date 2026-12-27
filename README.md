@@ -1250,9 +1250,18 @@ hidden creature, and each rolls the Hidden flat check first (DC 11; on a failure
 Hidden condition says ("must succeed at a flat check (DC 11) when targeting you with an attack, spell, or other effect"). The candidate
 reads "[hidden: DC 11 flat check first]". **Named limits:** a creature the stealth detection says is hidden, undetected or unnoticed is
 still never offered (no flat check is rolled for it, and an undetected target would need a guessed square); movement, maneuvers, feats,
-NPC abilities, spell attacks (the module's spell-attack roll has no flat check yet), save and debuff spells, the Two-Element Infusion and its pair blasts, and every reaction, flanking or off-guard check keep
+NPC abilities, spell attacks (they now roll the flat check, #4081, but are not yet offered against a hidden creature), save and debuff spells, the Two-Element Infusion and its pair blasts, and every reaction, flanking or off-guard check keep
 reading only creatures the attacker observes (they roll no flat check), so an AI with no darkvision does not Stride toward or Demoralize a
 creature it cannot see. Area effects ignore the flat check by the rules and are unchanged.
+
+### Spell attacks against concealed and hidden targets (#4081)
+
+An AI-controlled caster's spell attack (a ray or other attack-roll spell) now rolls the same flat check a Strike and a single Elemental
+Blast roll: DC 5 against a Concealed target, DC 11 against a Hidden one. The check comes after the cast and before the attack roll; a
+failed check spends the action and the slot (the spell was cast), rolls no attack and does nothing to the target, and the card reads
+"<caster>'s spell attack against <target> fails the DC <n> flat check". A clear target rolls nothing, and area spells are never subject
+to it. **Named limits:** Cascading Ray's follow-up ray and the two spellshape attack casts (Split Shot, Split Hex) roll their own spell
+attacks and still roll no flat check; players casting through the pf2e sheet are unaffected by the module.
 
 ### AI kineticists: Two-Element Infusion (#2169)
 
