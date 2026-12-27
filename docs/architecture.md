@@ -5018,6 +5018,9 @@ graph LR
   scripts_swarming_bites_mjs --> scripts_area_damage_option_mjs
   scripts_swarming_bites_mjs --> scripts_npc_grab_save_mjs
   scripts_swarming_bites_mjs --> scripts_troop_segments_mjs
+  scripts_swarming_bites_mjs --> scripts_hazard_routine_save_mjs
+  scripts_swarming_bites_mjs --> scripts_npc_basic_burst_mjs
+  scripts_swarming_bites_mjs --> scripts_until_healed_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_target_requirements_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_toggle_effects_mjs
   scripts_technology_control_combat_mjs --> scripts_technology_control_mjs
