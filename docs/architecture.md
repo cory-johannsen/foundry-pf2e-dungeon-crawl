@@ -2319,6 +2319,9 @@ graph LR
     scripts_sustained_effects_mjs["sustained-effects.mjs"]
     scripts_sustaining_steel_mjs["sustaining-steel.mjs"]
     scripts_swarming_bites_mjs["swarming-bites.mjs"]
+    scripts_take_cover_level_mjs["take-cover-level.mjs"]
+    scripts_take_cover_watch_mjs["take-cover-watch.mjs"]
+    scripts_take_cover_mjs["take-cover.mjs"]
     scripts_targeted_feat_actions_mjs["targeted-feat-actions.mjs"]
     scripts_terrain_balance_mjs["terrain-balance.mjs"]
     scripts_terrain_modes_mjs["terrain-modes.mjs"]
@@ -3053,6 +3056,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_tumble_through_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_2_mjs
+  scripts_combat_leaves_4_mjs --> scripts_take_cover_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_3_mjs
   scripts_combat_leaves_4_mjs --> scripts_troop_combatants_mjs
   scripts_combat_leaves_4_mjs --> scripts_scripted_move_mjs
@@ -4343,6 +4347,7 @@ graph LR
   scripts_module_mjs --> scripts_spells_in_play_turn_mjs
   scripts_module_mjs --> scripts_devoted_guardian_mjs
   scripts_module_mjs --> scripts_shield_wall_mjs
+  scripts_module_mjs --> scripts_take_cover_watch_mjs
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
   scripts_module_mjs --> scripts_until_healed_mjs
   scripts_module_mjs --> scripts_drain_decay_mjs
@@ -5107,6 +5112,17 @@ graph LR
   scripts_swarming_bites_mjs --> scripts_hazard_routine_save_mjs
   scripts_swarming_bites_mjs --> scripts_npc_basic_burst_mjs
   scripts_swarming_bites_mjs --> scripts_until_healed_mjs
+  scripts_take_cover_level_mjs --> scripts_cover_calc_mjs
+  scripts_take_cover_level_mjs --> scripts_combat_leaves_mjs
+  scripts_take_cover_level_mjs --> scripts_combat_leaves_3_mjs
+  scripts_take_cover_level_mjs --> scripts_shield_wall_mjs
+  scripts_take_cover_level_mjs --> scripts_combat_primitives_mjs
+  scripts_take_cover_watch_mjs --> scripts_take_cover_level_mjs
+  scripts_take_cover_watch_mjs --> scripts_placement_mjs
+  scripts_take_cover_mjs --> scripts_take_cover_level_mjs
+  scripts_take_cover_mjs --> scripts_feat_effect_choices_mjs
+  scripts_take_cover_mjs --> scripts_combat_primitives_mjs
+  scripts_take_cover_mjs --> scripts_combat_leaves_2_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_target_requirements_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_toggle_effects_mjs
   scripts_technology_control_combat_mjs --> scripts_technology_control_mjs
