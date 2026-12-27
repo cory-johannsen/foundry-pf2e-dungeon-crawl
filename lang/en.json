@@ -685,6 +685,7 @@
   "PF2EDC.MarchingOrder.NoActiveRun": "No dungeon run is active on this scene.",
   "PF2EDC.MarchingOrder.ReadOnly": "Only the GM, the run's host or a player who owns a party character can change the marching order.",
   "PF2EDC.MarchingOrder.Title": "Marching Order",
+  "PF2EDC.Misfire.Button": "Firearm misfired",
   "PF2EDC.Ostovite.ChariotDestroyed": "{name}'s bone chariot is destroyed!",
   "PF2EDC.Ostovite.ChariotRebuilt": "{name} rebuilds its bone chariot (10 minutes).",
   "PF2EDC.Ostovite.ChariotRebuiltGm": "GM confirmed a Small or larger skeleton was present for {name}'s rebuild.",
