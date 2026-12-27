@@ -211,7 +211,7 @@ describe("candidates (#2120)", () => {
     const heal = ctx.sounds.find((r) => r.key === "heal");
     expect(browse).toHaveBeenCalledWith(PACK);
     expect(heal.candidates).toHaveLength(60);
-    expect(heal.candidates[0]).toEqual({ path: `${PACK}/f0.ogg`, name: "f0.ogg", tags: [], tagged: false });
+    expect(heal.candidates[0]).toEqual({ path: `${PACK}/f0.ogg`, name: "f0.ogg", tags: [], tagged: false, display: "Cure Wounds · F #0", title: `${PACK}/f0.ogg` }); // #3941: the readable name and the path tooltip
     expect(heal.packMissing).toBe(false);
   });
   it("browses a bundle folder whose name has a space and lists its files (#2326)", async () => {
@@ -222,7 +222,7 @@ describe("candidates (#2120)", () => {
     const ctx = await new SoundPreviewApp()._prepareContext();
     expect(browse).toHaveBeenCalledWith(F);
     const death = ctx.sounds.find((r) => r.key === "creatureDeath");
-    expect(death.candidates).toEqual([{ path: `${F}/Troll_Monster_Death_01.ogg`, name: "Troll_Monster_Death_01.ogg", tags: [], tagged: false }]);
+    expect(death.candidates).toEqual([{ path: `${F}/Troll_Monster_Death_01.ogg`, name: "Troll_Monster_Death_01.ogg", tags: [], tagged: false, display: "Troll Monster Death #1", title: `${F}/Troll_Monster_Death_01.ogg` }]);
     expect(death.packMissing).toBe(false);
   });
   it("filters bundle candidates by the slot's name pattern, with the live URL-encoded browse shape (#2326)", async () => {
@@ -233,7 +233,7 @@ describe("candidates (#2120)", () => {
     setBrowseForTests(async (f) => (f === F ? { files: names.map(enc), dirs: [] } : { files: [], dirs: [] }));
     const ctx = await new SoundPreviewApp()._prepareContext();
     const death = ctx.sounds.find((r) => r.key === "creatureDeath");
-    expect(death.candidates).toEqual([{ path: enc("Troll_Monster_Death_01"), name: "Troll_Monster_Death_01.ogg", tags: [], tagged: false }]);
+    expect(death.candidates).toEqual([{ path: enc("Troll_Monster_Death_01"), name: "Troll_Monster_Death_01.ogg", tags: [], tagged: false, display: "Troll Monster Death #1", title: decodeURIComponent(enc("Troll_Monster_Death_01")) }]);
     expect(death.packMissing).toBe(false);
   });
   it("a bundle folder whose files all fail the pattern lists nothing but is not 'missing'", async () => {
@@ -851,7 +851,7 @@ describe("layers in the window (#3922)", () => {
     app.render = vi.fn();
     const ctx = await app._prepareContext();
     const heal = ctx.sounds.find((r) => r.key === "heal");
-    expect(heal.layers).toEqual([{ slot: "heal", number: 1, offsetMs: 250, volume: 0.5, poolRows: [{ path: L("a"), name: "a.ogg", slot: "heal", layer: 1 }] }]);
+    expect(heal.layers).toEqual([{ slot: "heal", number: 1, offsetMs: 250, volume: 0.5, poolRows: [{ path: L("a"), name: "a.ogg", slot: "heal", layer: 1, display: expect.any(String), title: L("a") }] }]);
     expect(heal.canAddLayer).toBe(true);
     expect(heal.resettable).toBe(true);
     await A.showTab.call(app, {}, { dataset: { tab: "library" } });

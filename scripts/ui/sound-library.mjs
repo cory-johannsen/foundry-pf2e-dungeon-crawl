@@ -5,6 +5,7 @@
 import { isAllowedSoundPath } from "../sound-slots.mjs";
 import { derivedMarks } from "../sound-marks.mjs";
 import { tagsOfPath } from "../sound-tags.mjs";
+import { sampleDisplayName, displayNames } from "../sound-names.mjs"; // #3941
 
 /** Provisional limits, set from the live measurement on the ticket (#3920 Task 1). */
 /** Most rows the Library draws at once (open folders and search matches together); the rest is counted, not drawn. */
@@ -21,6 +22,10 @@ const decode = (p) => {
   }
 };
 const nameOf = (p) => decode(p.split("/").pop() ?? p);
+
+/** #3941: whether `file` matches the lower-cased query `q`: its readable name, its raw file name or its decoded path. */
+const matchesQuery = (file, q) =>
+  sampleDisplayName(file.path).toLowerCase().includes(q) || file.name.toLowerCase().includes(q) || decode(file.path).toLowerCase().includes(q);
 export const packOf = (root) => String(root).split("/")[1] ?? String(root);
 const dirOf = (p) => p.slice(0, p.lastIndexOf("/"));
 
@@ -140,7 +145,7 @@ export function filterLibrary(library, { query = "", tag = "", unassignedOnly = 
       const rows = [];
       let count = 0;
       for (const file of folder.files) {
-        if (q && !folderHit && !file.name.toLowerCase().includes(q)) continue;
+        if (q && !folderHit && !matchesQuery(file, q)) continue; // #3941: the readable name, the raw name or the path
         const fileTags = tagsOfPath(tags, file.path);
         if (tag && !fileTags.includes(tag)) continue;
         const marks = derivedMarks(decode(file.path), { overrides, layers, tables });
@@ -151,7 +156,7 @@ export function filterLibrary(library, { query = "", tag = "", unassignedOnly = 
       }
       if (!count) continue;
       const open = !!q || openFolders.has(folder.folder);
-      const shown = open ? rows.slice(0, Math.max(0, budget)) : [];
+      const shown = open ? displayNames(rows.slice(0, Math.max(0, budget))) : []; // #3941: readable names, the folder hint on same-name rows
       budget -= shown.length;
       folders.push({ folder: folder.folder, count, open, ...(open ? { rows: shown, hidden: count - shown.length } : {}) });
     }

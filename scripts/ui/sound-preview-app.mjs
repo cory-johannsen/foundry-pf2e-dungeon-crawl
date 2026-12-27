@@ -1,5 +1,6 @@
 import { soundPreviewEntries, getSoundOverrides } from "../dungeon-sound.mjs";
 import { playSound } from "../audio.mjs";
+import { displayNames } from "../sound-names.mjs"; // #3941
 import { fillDurations, clearDurationCache } from "../sound-duration.mjs"; // #3857
 import { buildLibrary, filterLibrary, slotPickerGroups, LIBRARY_DEFAULTS } from "./sound-library.mjs"; // #3920
 import { REAL_TABLES } from "../sound-marks.mjs"; // #3920
@@ -227,21 +228,21 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
           return { path, name: fileName(path), tags, tagged: tags.includes(entry.key) };
         });
         const taggedOnly = this.#taggedOnly.has(entry.key);
-        const candidates = taggedOnly ? all.filter((c) => c.tagged) : all;
+        const candidates = displayNames(taggedOnly ? all.filter((c) => c.tagged) : all); // #3941: readable names, the path as the tooltip
         const defaults = SLOT_DEFAULTS[entry.key] ?? [entry.path];
         const pool = overrides[entry.key] ?? defaults;
         return {
           ...entry,
           defaults,
           pool,
-          poolRows: pool.map((path) => ({ path, name: fileName(path) })),
+          poolRows: displayNames(pool.map((path) => ({ path, name: fileName(path) }))),
           overridden: !!overrides[entry.key],
           layers: (layersBySlot[entry.key] ?? []).map((l, i) => ({
             slot: entry.key,
             number: i + 1,
             offsetMs: l.offsetMs,
             volume: l.volume,
-            poolRows: l.pool.map((path) => ({ path, name: fileName(path), slot: entry.key, layer: i + 1 })),
+            poolRows: displayNames(l.pool.map((path) => ({ path, name: fileName(path), slot: entry.key, layer: i + 1 }))),
           })),
           canAddLayer: (layersBySlot[entry.key] ?? []).length < MAX_LAYERS,
           resettable: !!overrides[entry.key] || (layersBySlot[entry.key] ?? []).length > 0,

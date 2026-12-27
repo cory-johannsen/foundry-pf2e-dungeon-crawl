@@ -718,6 +718,7 @@ const GROUPS = [
         "scripts/sound-duration.mjs",
         "scripts/sound-marks.mjs",
         "scripts/sound-layers.mjs",
+        "scripts/sound-names.mjs", // #3941
         "scripts/condition-sounds.mjs",
         "scripts/human-combat-sounds.mjs", // #2543
         "scripts/spell-cast-sounds.mjs", // #2974
