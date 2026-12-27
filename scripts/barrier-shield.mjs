@@ -3,6 +3,12 @@
  * barrier you can use for Cover, but not for blocking. You can't use the Shield Block reaction when the spell is modified in this way, but you (and
  * only you) can spend an action to Take Cover to gain standard cover from it."
  *
+ * NAMED LIMIT (live-checked: casting Shield leaves no effect; the effect is created when it is applied from the card link, and the card's
+ * `flags.pf2e.origin.rollOptions` do NOT record the toggle): the roll option is read when the effect is CREATED (the apply), not when the spell was
+ * cast. Normal table practice applies the effect at once, so the toggle is the same; the residual case is a toggle flipped between the cast and the
+ * Apply, which gives the barrier the apply-time state, not the cast-time one. A cast-time record would need a chat-card hook and a stamp that a
+ * pack-made effect would never have; it is not built.
+ *
  * Scope: a PLAYER-cast Shield (the AI casting Shield, and the policy of when to modify it, is ticket #4026). The system's own marker of a modified cast
  * is the feat's toggleable RollOption on the caster, `spell-trickster:barrier-shield` (read as `actor.rollOptions.all[...]`). When pf2e creates the
  * caster's "Spell Effect: Shield" and the caster holds the feat (its text hashed against data/barrier-shield-pin.json, written by
