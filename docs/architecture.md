@@ -2343,6 +2343,8 @@ graph LR
     scripts_two_element_infusion_mjs["two-element-infusion.mjs"]
     scripts_unarmed_escape_mjs["unarmed-escape.mjs"]
     scripts_undying_myth_mjs["undying-myth.mjs"]
+    scripts_united_companion_hud_mjs["united-companion-hud.mjs"]
+    scripts_united_companions_mjs["united-companions.mjs"]
     scripts_unleash_psyche_mjs["unleash-psyche.mjs"]
     scripts_unsettling_movement_hooks_mjs["unsettling-movement-hooks.mjs"]
     scripts_unsettling_movement_mjs["unsettling-movement.mjs"]
@@ -2747,6 +2749,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_forced_strike_mjs
   scripts_combat_leaves_2_mjs --> scripts_action_tracker_log_mjs
   scripts_combat_leaves_2_mjs --> scripts_mount_mjs
+  scripts_combat_leaves_2_mjs --> scripts_united_companions_mjs
   scripts_combat_leaves_2_mjs --> scripts_form_state_mjs
   scripts_combat_leaves_2_mjs --> scripts_ability_memory_mjs
   scripts_combat_leaves_2_mjs --> scripts_creature_events_mjs
@@ -2848,6 +2851,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_spells_in_play_turn_mjs
   scripts_combat_leaves_3_mjs --> scripts_summon_derive_mjs
   scripts_combat_leaves_3_mjs --> scripts_mount_mjs
+  scripts_combat_leaves_3_mjs --> scripts_united_companions_mjs
   scripts_combat_leaves_3_mjs --> scripts_form_state_mjs
   scripts_combat_leaves_3_mjs --> scripts_ability_memory_mjs
   scripts_combat_leaves_3_mjs --> scripts_ally_event_targets_mjs
@@ -3093,6 +3097,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_save_outcome_hooks_mjs
   scripts_combat_leaves_mjs --> scripts_sustained_effects_mjs
   scripts_combat_leaves_mjs --> scripts_mount_mjs
+  scripts_combat_leaves_mjs --> scripts_united_companions_mjs
   scripts_combat_leaves_mjs --> scripts_form_state_mjs
   scripts_combat_leaves_mjs --> scripts_ability_memory_mjs
   scripts_combat_leaves_mjs --> scripts_linked_effect_mjs
@@ -4245,6 +4250,8 @@ graph LR
   scripts_module_mjs --> scripts_gm_ai_control_mjs
   scripts_module_mjs --> scripts_regurgitate_hud_mjs
   scripts_module_mjs --> scripts_hazard_part_hud_mjs
+  scripts_module_mjs --> scripts_united_companions_mjs
+  scripts_module_mjs --> scripts_united_companion_hud_mjs
   scripts_module_mjs --> scripts_mist_escape_runtime_mjs
   scripts_module_mjs --> scripts_ongoing_schedule_mjs
   scripts_module_mjs --> scripts_fascinated_ends_mjs
@@ -5220,6 +5227,11 @@ graph LR
   scripts_ui_sound_preview_app_mjs --> scripts_sound_slots_mjs
   scripts_unarmed_escape_mjs --> scripts_trap_combat_mjs
   scripts_undying_myth_mjs --> scripts_npc_prose_table_mjs
+  scripts_united_companion_hud_mjs --> scripts_united_companions_mjs
+  scripts_united_companions_mjs --> scripts_placement_mjs
+  scripts_united_companions_mjs --> scripts_mount_mjs
+  scripts_united_companions_mjs --> scripts_clear_flag_mjs
+  scripts_united_companions_mjs --> scripts_npc_prose_table_mjs
   scripts_unleash_psyche_mjs --> scripts_combat_scoped_effect_mjs
   scripts_unsettling_movement_hooks_mjs --> scripts_unsettling_movement_mjs
   scripts_unsettling_movement_hooks_mjs --> scripts_combat_primitives_mjs
