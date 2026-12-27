@@ -26,7 +26,9 @@ const defaultEsc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? 
  * traps the soul and the body turns to dust, success Drained 2, critical
  * success unaffected) per the soul eater's and demilich's Pathfinder text.
  */
-export function buildSoulStakesText({ family, target, dc, dying, doomed, doomedByDegree, restrictRank, drained }) {
+export function buildSoulStakesText({ family, target, dc, dying, doomed, doomedByDegree, restrictRank, drained, dyingIncrease, healFormula }) {
+  // #2144: Soul Feeding (Will save; a failure raises dying, the feeder heals): the numbers are the descriptor's own, and a dying value of 4 is death.
+  if (family === "dyingFeed") return `raises ${target}'s dying by ${dyingIncrease} on a failed Will DC ${dc} save (currently dying ${dying}) and heals ${healFormula}; a dying value of 4 means death`;
   if (family === "dyingDrain") {
     const levels = Object.values(doomedByDegree ?? {}).map(Number).filter((n) => n > 0);
     const lo = levels.length ? Math.min(...levels) : 1;
@@ -38,6 +40,10 @@ export function buildSoulStakesText({ family, target, dc, dying, doomed, doomedB
   }
   return `on a failed Fortitude DC ${dc} save ${target}'s soul is trapped and the body turns to dust; on a success ${target} is Drained ${drained}`;
 }
+
+/** #2144: the soul-consuming families that go through the GM confirm card: the one list the offer (`dyingEntries`), the hold
+ * (`requestSoulConfirm`) and the executor's held-for-a-card gate read. Another soul ability adopts the gate by being added here. */
+export const SOUL_CONFIRM_FAMILIES = Object.freeze(["dyingDrain", "dyingTrap", "dyingFeed"]);
 
 /** The GM-whispered card: prose plus the three answer buttons. */
 export function soulConfirmCardHtml({ actorName, targetName, abilityName, stakes, esc = defaultEsc, t = defaultT }) {
@@ -64,7 +70,7 @@ export function soulConfirmResolvedContent(content, resultText, { esc = defaultE
 }
 
 /** The `pendingReactions[confirmId]` record. `kind` keeps #931's reaction code from mistaking it for a reaction. */
-export function soulConfirmRecord({ abilitySlug, actorId, targetId, candidateId, round, turn, timeoutS, now, rationale = null, meta = null }) {
+export function soulConfirmRecord({ abilitySlug, actorId, targetId, candidateId, round, turn, timeoutS, now, rationale = null, meta = null, family = null }) {
   return {
     kind: "soulAbility",
     abilitySlug,
@@ -78,6 +84,7 @@ export function soulConfirmRecord({ abilitySlug, actorId, targetId, candidateId,
     expiresAt: Number(now) + Number(timeoutS) * 1000,
     ...(rationale != null ? { rationale } : {}),
     ...(meta != null ? { meta } : {}),
+    ...(family != null ? { family } : {}), // #2144: the descriptor family, for the declined log (Soul Feeding is not Drain Soul)
   };
 }
 

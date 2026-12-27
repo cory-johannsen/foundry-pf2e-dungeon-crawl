@@ -1011,7 +1011,7 @@ export async function recordSoulDeclined(combat, combatant, rec, outcome, candid
     const target = combatantById(combat, rec.targetId);
     const abilityName = item?.name ?? rec.abilitySlug;
     const targetName = target?.name ?? target?.actor?.name ?? rec.targetId;
-    const stub = { id: rec.candidateId, type: "npcSelf", family: "dyingDrain", slug: rec.abilitySlug, name: abilityName, targetId: rec.targetId, cost: null };
+    const stub = { id: rec.candidateId, type: "npcSelf", family: rec.family ?? "dyingDrain", slug: rec.abilitySlug, name: abilityName, targetId: rec.targetId, cost: null };
     const text = outcome === "timedOut" ? "GM did not answer -- not used" : outcome === "expired" ? "confirmation expired -- not used" : outcome === "aborted" ? "no longer possible -- not used" : "declined by the GM -- not used";
     await recordAgentAction(combat, combatant, stub, { performed: false, text, tone: "neutral" }, rec.rationale ?? null, "model", {
       gmOnly: true,

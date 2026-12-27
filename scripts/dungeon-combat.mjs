@@ -217,7 +217,7 @@ import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
-import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfirmResolvedContent } from "./soul-confirm.mjs"; // #1188
+import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfirmResolvedContent, SOUL_CONFIRM_FAMILIES } from "./soul-confirm.mjs"; // #1188; #2144
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
@@ -4724,7 +4724,7 @@ export async function answerReactionConfirm(combatId, confirmId, accept, { cardM
 
 
 /**
- * #1188: before a chosen Drain Soul / Trap Soul candidate spends anything,
+ * #1188: before a chosen Drain Soul / Trap Soul / Soul Feeding (#2144) candidate spends anything,
  * re-check the soul-ability policy against the LIVE setting. `offer` ->
  * `{ proceed: true }`; `hide` -> the pair is excluded for the turn
  * (`{ excluded: true }`); `confirm` -> a GM-whispered card is posted, the
@@ -4741,7 +4741,7 @@ export async function requestSoulConfirm(combat, combatant, candidate, { rationa
     if (policy === "offer") return { proceed: true };
     const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
     const descriptor = item ? parseSelfAbility(item) : null;
-    if (policy === "hide" || !descriptor || (descriptor.family !== "dyingDrain" && descriptor.family !== "dyingTrap")) {
+    if (policy === "hide" || !descriptor || !SOUL_CONFIRM_FAMILIES.includes(descriptor.family)) {
       await excludeSoulPair(combat, combatant.id, candidate);
       return { excluded: true };
     }
@@ -4751,6 +4751,7 @@ export async function requestSoulConfirm(combat, combatant, candidate, { rationa
       family: descriptor.family, target: targetName, dc: params.dc,
       dying: conditionValue(target.actor, "dying"), doomed: conditionValue(target.actor, "doomed"),
       doomedByDegree: params.doomedByDegree, restrictRank: params.restrictRank, drained: params.drained,
+      dyingIncrease: params.dyingIncrease, healFormula: params.healFormula, // #2144
     });
     const confirmId = foundry.utils.randomID();
     try {
@@ -4759,7 +4760,7 @@ export async function requestSoulConfirm(combat, combatant, candidate, { rationa
         confirmId,
         soulConfirmRecord({
           abilitySlug: candidate.slug, actorId: combatant.id, targetId: candidate.targetId, candidateId: candidate.id,
-          round: combat.round, turn: combat.turn, timeoutS: soulTimeoutNow(), now: Date.now(), rationale, meta,
+          round: combat.round, turn: combat.turn, timeoutS: soulTimeoutNow(), now: Date.now(), rationale, meta, family: descriptor.family,
         }),
       );
       await ChatMessage.create({
@@ -16847,7 +16848,7 @@ export async function applyAgentDecision(
     // #1188: Drain Soul / Trap Soul on a PC the setting guards -- hold for the
     // GM's card BEFORE any cost is spent or save rolled. Re-checked against the
     // live setting; `confirmed` marks the run the GM already allowed.
-    if ((candidate.family === "dyingDrain" || candidate.family === "dyingTrap") && !decisionInfo?.confirmed) {
+    if (SOUL_CONFIRM_FAMILIES.includes(candidate.family) && !decisionInfo?.confirmed) {
       const hold = await requestSoulConfirm(combat, combatant, candidate, { rationale, meta: decisionInfo?.meta ?? null });
       if (hold.confirmPending) return null;
       if (hold.excluded) {

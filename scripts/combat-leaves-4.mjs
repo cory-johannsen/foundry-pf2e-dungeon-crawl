@@ -865,8 +865,7 @@ export function dyingEntries(combat, combatant, descriptor, base) {
   if (descriptor.family === "dyingTrap" && !(readTrapSoulGems(combatant.actor, globalThis.game?.time?.worldTime, descriptor.params.gems).used < descriptor.params.gems)) return [];
   const entries = [];
   for (const t of resolveDyingTargets(combat, combatant, descriptor)) {
-    // #1685: Soul Feeding is not one of the soul-confirm abilities (#1188 guards Drain Soul and Trap Soul).
-    const policy = descriptor.family === "dyingFeed" ? "offer" : soulPolicyFor(combat, t.combatant.actor, base.slug);
+    const policy = soulPolicyFor(combat, t.combatant.actor, base.slug); // #2144: Soul Feeding goes through the gate too (it was exempt, #1685)
     if (policy === "hide") continue;
     const summary = describeNpcSelfAbility(descriptor, { targetName: t.combatant.name ?? t.combatant.actor?.name ?? t.combatant.id, side: t.side, dying: t.dying });
     entries.push({
