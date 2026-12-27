@@ -19,6 +19,7 @@ export const ALLOWLIST = {
   "dungeon-combat-reexports.test.mjs": "structural: pins the core's export fixture (what stays, what moved and where)",
   "combat-symbol-graph.test.mjs": "structural: the symbol-graph tool's own line-count and report check of the core",
   "combat-ability-reactions-moved.test.mjs": "structural: pins which file declares each moved symbol, so it reads the core alone to prove the symbols left it",
+  "combat-spell-executors-moved.test.mjs": "structural: pins which file declares each moved symbol, so it reads the core alone to prove the symbols left it",
   "combat-base-reactions-moved.test.mjs": "structural: pins which file declares each moved symbol, so it reads the core alone to prove the symbols left it",
   "combat-source-guard.test.mjs": "this guard: its scanner samples are inline strings that spell raw reads on purpose",
   "combat-source-helper.test.mjs": "the helper's own test: compares readCombatSource() against the raw core read",

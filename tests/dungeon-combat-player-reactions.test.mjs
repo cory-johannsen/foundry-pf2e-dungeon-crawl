@@ -435,6 +435,7 @@ const SCANNED = [
   "scripts/dungeon-combat.mjs",
   "scripts/combat-leaves-4.mjs", // #2388: collectCoordinatedChargeOptions moved here
   "scripts/combat-base-reactions.mjs", // #2728 PR 3: applyOtherTriggeredReactions and resolveShieldBlockForHit moved here
+  "scripts/combat-spell-executors.mjs", // #2728 PR 5: one ally-protection site (rollAndApplyStrikeAtVariantMarked) moved here
   "scripts/check-roll-install.mjs",
   "scripts/spell-intercept.mjs",
   ...readdirSync("scripts").filter((f) => /^reaction-intercept.*\.mjs$/.test(f)).map((f) => `scripts/${f}`),
@@ -448,7 +449,7 @@ const EXPECTED_SITES = [
   "scripts/dungeon-combat.mjs :: <stride-end>", // #1880: Nightwave Springing Reload's Leap (AI-origin, awaited)
   "scripts/dungeon-combat.mjs :: <ally-protection>",
   "scripts/dungeon-combat.mjs :: <ally-protection>",
-  "scripts/dungeon-combat.mjs :: <ally-protection>", // #1718: executeTwoUnarmedStrikes' combined damage (AI-origin, awaited)
+  "scripts/combat-spell-executors.mjs :: <ally-protection>", // #1718: executeTwoUnarmedStrikes' combined damage (AI-origin, awaited); one of the three sites, rollAndApplyStrikeAtVariantMarked's, moved here in #2728 PR 5
   "scripts/combat-leaves-4.mjs :: collectCoordinatedChargeOptions", // #1859: raised after an AI user's own sequence resolves (AI-origin, awaited); #2388 moved it
 ].sort();
 
@@ -481,7 +482,7 @@ describe("allowPlayers ratchet (#1386)", () => {
     expect(siteList()).toEqual(EXPECTED_SITES);
   });
   it("no synchronous hook module mentions allowPlayers at all", () => {
-    for (const f of SCANNED.filter((f) => f !== "scripts/dungeon-combat.mjs" && f !== "scripts/combat-leaves-4.mjs" && f !== "scripts/combat-base-reactions.mjs")) {
+    for (const f of SCANNED.filter((f) => f !== "scripts/dungeon-combat.mjs" && f !== "scripts/combat-leaves-4.mjs" && f !== "scripts/combat-base-reactions.mjs" && f !== "scripts/combat-spell-executors.mjs")) {
       expect(readFileSync(f, "utf8")).not.toMatch(/allowPlayers/);
     }
   });

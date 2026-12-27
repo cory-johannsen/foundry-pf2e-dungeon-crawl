@@ -42,6 +42,7 @@ function offendingCalls(fn) {
       if (/^\s*(\/\/|\*|\/\*)/.test(line) || /^\s*import\b/.test(line) || /^\s*}?\s*from\b/.test(line)) return;
       if (new RegExp(`function\\s+${fn}\\b`).test(line)) return;
       if (/^\s+\w+,?\s*(\/\/.*)?$/.test(line)) return; // import-list member
+      if (/^export\s*\{[^}]*\}\s*from\b/.test(line)) return; // #2728 PR 5: a one-line `export { a, b } from` re-export is a list, not a call
       if (/Hooks\.once\(\s*["']ready["']/.test(line)) return; // ready-time
       if (/^\S/.test(line)) bad.push(`${file}:${i + 1}: ${line.trim()}`); // column-0 = top-level call
     });

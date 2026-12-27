@@ -14,10 +14,11 @@ const SOUND_CALLS = ["playStrikeSound", "playSpellSaveSound", "playAttackSpellSo
 // The explicit, sized list of wrapped functions (file -> function names). A site added or removed must change this list.
 const EXPECTED = {
   "dungeon-combat.mjs": [
-    "rollAndApplyStrike", "rollAndApplyStrikeAtVariant", "applySaveSpellOutcome", "castAreaSpellAndApplySaves",
-    "castTierScalingAreaSpellAndApplySaves", "castAttackSpellAndApplyRoll", "castHealSpellAndApply", "castDualHealAndApply",
-    "castDualAreaAndApply", "castTargetCountSpellAndApply", "castAutoHitAreaSpellAndApplyDamage", "executeSpellstrikeSupport",
+    "rollAndApplyStrike", "applySaveSpellOutcome", "castAreaSpellAndApplySaves",
+    "castTierScalingAreaSpellAndApplySaves", "castAttackSpellAndApplyRoll", "castAutoHitAreaSpellAndApplyDamage", "executeSpellstrikeSupport",
   ],
+  // #2728 PR 5: the `...Marked` bodies moved here; their hoisted wrappers stay in dungeon-combat.mjs
+  "combat-spell-executors.mjs": ["rollAndApplyStrikeAtVariant", "castHealSpellAndApply", "castDualHealAndApply", "castDualAreaAndApply", "castTargetCountSpellAndApply"],
   "combat-primitives.mjs": ["applyNpcSelfHeal"],
   "combat-leaves-4.mjs": ["applyNpcAllyEffect"],
   "combat-leaves.mjs": ["executeSustainingSteel"],
@@ -58,7 +59,7 @@ describe("module-roll marker covers every sound site (#2543)", () => {
       if (!s.decl?.isFunction) { problems.push(`${where}: not inside a top-level function (${s.decl?.name ?? "?"})`); continue; }
       const m = s.decl.name.match(/^(.+)Marked$/);
       if (!m) { problems.push(`${where}: in ${s.decl.name}(), which is not wrapped by withModuleRoll`); continue; }
-      const src = readFileSync(new URL(s.file, SCRIPTS), "utf8");
+      const src = readFileSync(new URL(s.file, SCRIPTS), "utf8") + "\n" + readFileSync(new URL("dungeon-combat.mjs", SCRIPTS), "utf8"); // #2728 PR 5: the wrapper may sit in the core while the body moved
       const wrapper = new RegExp(`function ${m[1]}\\(\\.\\.\\.args\\)\\s*\\{\\s*return withModuleRoll\\(\\(\\) => ${m[1]}Marked\\(\\.\\.\\.args\\)\\);?\\s*\\}`);
       if (!wrapper.test(src)) problems.push(`${where}: ${s.decl.name}() has no \`function ${m[1]}(...args) { return withModuleRoll(...) }\` wrapper`);
     }
@@ -78,7 +79,7 @@ describe("module-roll marker covers every sound site (#2543)", () => {
   });
 
   it("every file with a wrapper imports withModuleRoll from module-roll-marker.mjs exactly once", () => {
-    for (const file of Object.keys(EXPECTED)) {
+    for (const file of Object.keys(EXPECTED).filter((f) => f !== "combat-spell-executors.mjs")) { // #2728 PR 5: its wrappers (and the import) stay in dungeon-combat.mjs
       const src = readFileSync(new URL(file, SCRIPTS), "utf8");
       const imports = src.match(/import\s*\{[^}]*\bwithModuleRoll\b[^}]*\}\s*from\s*"\.\/module-roll-marker\.mjs"/g) ?? [];
       expect(imports.length, file).toBe(1);

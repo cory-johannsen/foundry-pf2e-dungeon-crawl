@@ -20,7 +20,6 @@ CALLERS.push(
     ["executeDeathReaction"],
     ["executeOtherDeathReaction"],
     ["executeCoordinatedChargeReaction"],
-    ["spellInterceptDeps"], // passes the function itself through `deps`
   ].map(([fn, sound = "none"]) => ({ file: "dungeon-combat.mjs", fn, sound })),
   // #2728 PR 3: moved to combat-base-reactions.mjs
   { file: "combat-base-reactions.mjs", fn: "executeShoveReaction", sound: "none" }, // #2312 Long-horned Bison Toss
@@ -33,6 +32,8 @@ CALLERS.push(
   // #2388: moved to combat-leaves-4.mjs
   { file: "combat-leaves-4.mjs", fn: "executeAcBonusReaction", sound: "none" },
   { file: "combat-leaves-4.mjs", fn: "commitSaveRerollReaction", sound: "none" },
+  // #2728 PR 5: moved to combat-spell-executors.mjs
+  { file: "combat-spell-executors.mjs", fn: "spellInterceptDeps", sound: "none" }, // passes the function itself through `deps`
   // #2728 PR 4: moved to combat-ability-reactions.mjs
   { file: "combat-ability-reactions.mjs", fn: "executeSaveConditionReaction", sound: "none" },
   { file: "combat-ability-reactions.mjs", fn: "executeSaveDamageReaction", sound: "none" },

@@ -13,7 +13,8 @@ const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"
 
 describe("every finishDamageBy caller awaits it inside an async function (source guard)", () => {
   const files = ["scripts/dungeon-combat.mjs", "scripts/combat-leaves.mjs", "scripts/combat-leaves-2.mjs", "scripts/combat-leaves-3.mjs",
-    "scripts/combat-leaves-4.mjs", "scripts/combat-primitives.mjs", "scripts/module.mjs", "scripts/gunslinger-ally-reactions.mjs"];
+    "scripts/combat-leaves-4.mjs", "scripts/combat-primitives.mjs", "scripts/module.mjs", "scripts/gunslinger-ally-reactions.mjs",
+    "scripts/combat-spell-executors.mjs"]; // #2728 PR 5: two of the three call sites and the declaration moved here
   const calls = [];
   for (const f of files) {
     const lines = read(f).split("\n");
@@ -28,7 +29,7 @@ describe("every finishDamageBy caller awaits it inside an async function (source
     });
   }
   it("finds the three real call sites", () => {
-    expect(calls.map((c) => c.f)).toEqual(["scripts/dungeon-combat.mjs", "scripts/dungeon-combat.mjs", "scripts/dungeon-combat.mjs"]);
+    expect(calls.map((c) => c.f)).toEqual(["scripts/dungeon-combat.mjs", "scripts/combat-spell-executors.mjs", "scripts/combat-spell-executors.mjs"]);
   });
   it("each call is awaited", () => {
     for (const c of calls) expect(c.line, `${c.f}:${c.n}`).toMatch(/\bawait finishDamageBy\(/);
@@ -43,7 +44,7 @@ describe("every finishDamageBy caller awaits it inside an async function (source
 
 describe("finishDamageBy keeps its synchronous start", () => {
   it("the declaration is a plain arrow function, not an async one that awaits before finishOwnDamage", () => {
-    const decl = read("scripts/dungeon-combat.mjs").split("\n").find((l) => /^const finishDamageBy\b/.test(l));
+    const decl = read("scripts/combat-spell-executors.mjs").split("\n").find((l) => /^const finishDamageBy\b/.test(l));
     expect(decl).toBeTruthy();
     expect(decl).not.toMatch(/=\s*async\b/);
     expect(decl).toMatch(/finishOwnDamage\(/);

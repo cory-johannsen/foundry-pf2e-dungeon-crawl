@@ -5,7 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { stripSource, parseSymbols, symbolDeps, components, layers, assignBands, clusterNeeds, buildReport, BANDS } from "../tools/combat-symbol-graph.mjs";
 
+import { SERIES_MODULES } from "./helpers/combat-source.mjs";
+
 const ROOT = new URL("..", import.meta.url).pathname;
+// Set ONCE (#2728 PR 5) a little below the core's real symbol count after PR 5.  It is a tokenizer-sanity floor for the core alone:
+// NEVER lower it again -- later PRs that move code out keep the series total (>= 300) honest instead.
+const CORE_SYMBOL_FLOOR = 200; // the core had 215 symbols after PR 5 (the series total was 387)
 
 const SAMPLE = `import { x } from "./x.mjs";
 
@@ -179,7 +184,11 @@ describe("the real dungeon-combat.mjs", () => {
   it("parses into symbols with a plausible shape (a guard on the tokenizer, not on the numbers)", () => {
     const src = readFileSync(join(ROOT, "scripts/dungeon-combat.mjs"), "utf8");
     const symbols = parseSymbols(src);
-    expect(symbols.length).toBeGreaterThan(100); // the core shrinks as clusters leave it (#2388); a floor that proves the tokenizer found declarations
+    // The core shrinks as clusters leave it (#2388, #2728), so the old floor of 300 is checked over the core PLUS every module of the
+    // series (moving code conserves symbols; same tokenizer on each file), and the core alone gets one small fixed floor.
+    const total = symbols.length + SERIES_MODULES.reduce((n, f) => n + parseSymbols(readFileSync(join(ROOT, "scripts", f), "utf8")).length, 0);
+    expect(total).toBeGreaterThanOrEqual(300); // dropping a module from the manifest, or deleting a moved symbol, trips this
+    expect(symbols.length).toBeGreaterThanOrEqual(CORE_SYMBOL_FLOOR);
     const names = new Set(symbols.map((s) => s.name));
     expect(names.has("executeNpcSelfCandidate")).toBe(true);
     const deps = symbolDeps(symbols, src);

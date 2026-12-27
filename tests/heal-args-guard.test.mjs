@@ -71,7 +71,7 @@ describe("every negative applyDamage in scripts/ goes through healApplyArgs", ()
     expect(bad).toEqual([]);
   });
   it("uses the helper at each migrated site", () => {
-    const sites = { "battle-medicine.mjs": 1, "combat-leaves-4.mjs": 1, "combat-leaves.mjs": 1, "combat-primitives.mjs": 1, "dungeon-combat.mjs": 4, "combat-ability-reactions.mjs": 1 }; // #2728 PR 4: one of the five sites moved
+    const sites = { "battle-medicine.mjs": 1, "combat-leaves-4.mjs": 1, "combat-leaves.mjs": 1, "combat-primitives.mjs": 1, "dungeon-combat.mjs": 0, "combat-ability-reactions.mjs": 1, "combat-spell-executors.mjs": 4 }; // #2728 PR 4: one of the five sites moved; PR 5: the other four moved
     for (const [f, n] of Object.entries(sites)) {
       const calls = applyDamageCalls(readFileSync(new URL(f, DIR), "utf8")).filter((c) => usesHelper(c.text));
       expect(calls.length, f).toBeGreaterThanOrEqual(n);
