@@ -2139,6 +2139,7 @@ graph LR
     scripts_npc_check_self_mjs["npc-check-self.mjs"]
     scripts_npc_choose_one_mjs["npc-choose-one.mjs"]
     scripts_npc_condition_clock_mjs["npc-condition-clock.mjs"]
+    scripts_npc_condition_expiry_mjs["npc-condition-expiry.mjs"]
     scripts_npc_corpse_heal_effect_mjs["npc-corpse-heal-effect.mjs"]
     scripts_npc_corpse_table_mjs["npc-corpse-table.mjs"]
     scripts_npc_corpse_targeting_parse_mjs["npc-corpse-targeting-parse.mjs"]
@@ -2634,6 +2635,7 @@ graph LR
   scripts_bleed_lock_mjs --> scripts_check_roll_intercept_mjs
   scripts_blindheim_light_mjs --> scripts_npc_prose_table_mjs
   scripts_blindheim_light_mjs --> scripts_troop_combatants_mjs
+  scripts_blindheim_light_mjs --> scripts_npc_condition_expiry_mjs
   scripts_blood_engorged_mjs --> scripts_npc_prose_table_mjs
   scripts_blood_engorged_mjs --> scripts_combat_primitives_mjs
   scripts_blood_engorged_mjs --> scripts_mandible_frenzy_mjs
@@ -3511,6 +3513,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_corpse_targeting_parse_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_brain_collect_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_area_heal_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_condition_expiry_mjs
   scripts_dungeon_combat_mjs --> scripts_soul_confirm_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_dying_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_pc_corpses_mjs
@@ -4384,6 +4387,7 @@ graph LR
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
   scripts_module_mjs --> scripts_until_healed_mjs
   scripts_module_mjs --> scripts_drain_decay_mjs
+  scripts_module_mjs --> scripts_npc_condition_expiry_mjs
   scripts_module_mjs --> scripts_affliction_clock_mjs
   scripts_module_mjs --> scripts_natural_invisibility_mjs
   scripts_module_mjs --> scripts_isolating_lash_mjs
