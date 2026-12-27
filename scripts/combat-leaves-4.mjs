@@ -152,7 +152,7 @@ import { hasDistractingHalfling } from "./tumble-through.mjs";
 import { isAiSource, isExcludedFromAutoPlay, ambushChatDeps, refreshDisplayCondition, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, attackReactionContext, computeConePlacements, computeAreaPlacements, getDemoralizeImmunityUntil, immuneToDemoralize, selfEffectFrequencyLabel, featGatingTraits, hasAbilityImmunity, actorIsSilenced, RUNE_SOCKET, hasStratagemStrike, hasAnyReadyStrike, gunslingerBaseHolds, readyMeleeStrikeActions, snapTokenToGrid, hasLineOfSight, reportMoveOverlap, walkPath, fallbackLanding, deathHandledRounds, readSwallows, debilitationCtx, clearSwallowOffGuard, SWALLOW_CUT_SELECTOR, confirmSwallowCut, carryPlanFor, shieldWallDescriptor, impaleActionDescriptor, forbiddenCellChecker, straightLineWalk, moverSpeedsOf, sceneInMoonlight, getTurnStrikeLog, netsHurled, strikeDescriptorFor, planDispelCast, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, runRecallKnowledge } from "./combat-leaves.mjs";
 import { isReactionActor, strikeInReach, isAbilityRecharged, locateCombatantForActor, postReactionConfirmCard, choiceSelfEffectEntries, resolveDyingTargets, readInfusedCorpse, eligibleFontCorpses, isHazardCellFor, mistDeps, twinFeintStrikePair, getAgentTurnState, reportPreMoveOverlap, strideEndsCloser, spendSaveReactionEconomy, livingCoverFootprints, swallowRecordOf, markedAllyFacts, writeSwallows, carriedNameFor, fireMoveDescriptor, carryCappedBudget, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, attackedThisTurnIds, inStrikeReach, tokensAdjacent, createLinkedEffectOnSelf, haloBoard, adjacentRecordedEffects } from "./combat-leaves-2.mjs";
 import { takeCoverEntry } from "./take-cover.mjs"; // #3339
-import { seekableSneakerIds, detectableOpponents, computeReadyNpcAbilities, resolveReactions, collectAllyAcBonusOptions, collectChampionOptions, npcSelfRequirementHolds, grabbedCountOf, resolveAllyBuffTargets, resolveHearCommandTargets, soulPolicyFor, resolvePuppeteerSubjects, burstCounts, mountSummonReadiness, webDeps, runeDeps, runeInteractDeps, featureContextFor, movementBlockedEdges, otherCombatantFootprints, pickDyingStrike, walkLeapMove, collectSaveReactionOptions, executeSaveReaction, executeConditionReaction, coverInputFor, swallowCandidate, swallowEscapeCandidates, heldStrikeEntry, blockingTerrainKind, strideStrikeActions, towCreature, npcStrikeActions, npcStrikeActionsMany, originalFootprintFree, clearAntagonizeOnHostileAction, timedSelfStateCandidates, cleanupAgentSelfEffectsPass, endSustainedOnTarget } from "./combat-leaves-3.mjs";
+import { seekableSneakerIds, detectableOpponents, lightHiddenOpponents, computeReadyNpcAbilities, resolveReactions, collectAllyAcBonusOptions, collectChampionOptions, npcSelfRequirementHolds, grabbedCountOf, resolveAllyBuffTargets, resolveHearCommandTargets, soulPolicyFor, resolvePuppeteerSubjects, burstCounts, mountSummonReadiness, webDeps, runeDeps, runeInteractDeps, featureContextFor, movementBlockedEdges, otherCombatantFootprints, pickDyingStrike, walkLeapMove, collectSaveReactionOptions, executeSaveReaction, executeConditionReaction, coverInputFor, swallowCandidate, swallowEscapeCandidates, heldStrikeEntry, blockingTerrainKind, strideStrikeActions, towCreature, npcStrikeActions, npcStrikeActionsMany, originalFootprintFree, clearAntagonizeOnHostileAction, timedSelfStateCandidates, cleanupAgentSelfEffectsPass, endSustainedOnTarget } from "./combat-leaves-3.mjs";
 import { combatantForTokenId, combatantTokenIds, combatantTokenId } from "./troop-combatants.mjs"; // #3495
 import { placeToken } from "./scripted-move.mjs"; // #3820
 import { frequencySpendUpdate, isFrequencyAvailable } from "./frequency-refill.mjs"; // #3335
@@ -370,6 +370,42 @@ export function combatantTargets(combat, combatant) {
  * id can never resolve to an unobserved PC. */
 export function resolveOpponentForTurn(combat, combatant, id) {
   return detectableOpponents(combat, combatant).find((c) => c.id === id);
+}
+
+/**
+ * #4075: `resolveOpponentForTurn` plus the light-hidden opponents. ONLY the Strike execution calls it: it, like the Elemental
+ * Blast, rolls the DC 11 flat check before the attack. Every other executor keeps the observed-only resolver, so a model-supplied id naming a
+ * hidden creature is still refused where no flat check exists.
+ */
+export function resolveAttackTargetForTurn(combat, combatant, id) {
+  return resolveOpponentForTurn(combat, combatant, id) ?? hiddenTargets(combat, combatant).find((c) => c.id === id);
+}
+
+/** #4075: the light-hidden opponents (see `lightHiddenOpponents`) minus downed player characters: who an attack that rolls the hidden flat check may target. */
+export function hiddenTargets(combat, combatant) {
+  return lightHiddenOpponents(combat, combatant).filter((c) => !isDownedCharacter(c));
+}
+
+/**
+ * #4075: the two shapes the candidate builders read for `targets` (hiddenTargets, already narrowed by the caller): `summaries` is the `opponents` row
+ * (flagged `visibility: "hidden"`, which makes a Strike name the DC 11 flat check) and `featTargets` is the featTargetOpponents row
+ * the Elemental Blast reads. Never throws; an unreadable list is empty.
+ */
+export function hiddenOpponentFacts(combat, combatant, targets, { gridSize = 100, gridDistanceFt = 5 } = {}) {
+  const summaries = [];
+  const featTargets = [];
+  try {
+    for (const c of targets ?? []) {
+      const distanceSquares = chebyshevSquares(combatant.token, c.token, gridSize);
+      const los = hasLineOfSight(combat, combatant.token, c.token);
+      summaries.push({ id: c.id, name: c.name, distanceSquares, hp: c.actor?.system?.attributes?.hp?.value ?? null, hasLineOfSight: los, visibility: "hidden" });
+      featTargets.push({ id: c.id, name: c.name, hasLineOfSight: los, distanceSquares, tokenUuid: c.token?.uuid ?? null, token: c.token, distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt), actor: c.actor });
+    }
+  } catch (err) {
+    console.warn("pf2e-dungeon-crawl | #4075: the hidden-target facts could not be read; offering none:", err?.message ?? err);
+    return { summaries: [], featTargets: [] };
+  }
+  return { summaries, featTargets };
 }
 
 /**

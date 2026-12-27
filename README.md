@@ -1241,6 +1241,19 @@ bludgeoning, piercing or slashing blast and never against an energy blast (fire,
 reaction is spent once even when it is chosen before the roll. Not run for a blast: Strike riders (a blast has no Strike), attack-triggered
 counter-Strikes (Tail Lash and similar), ally assists, Shield Block, cover and the concealed flat check.
 
+### AI attackers and targets hidden in darkness (#4075)
+
+With the light-visibility setting on, a creature in total darkness is **Hidden** to an AI attacker with no darkvision or other precise
+non-visual sense; low-light vision does not see in darkness (it only ignores dim-light concealment). Before this change such an attacker
+was offered nothing at all against it. Now it is offered a **Strike** and a single **Elemental Blast** against the
+hidden creature, and each rolls the Hidden flat check first (DC 11; on a failure the attack has no effect and the action is spent), as the
+Hidden condition says ("must succeed at a flat check (DC 11) when targeting you with an attack, spell, or other effect"). The candidate
+reads "[hidden: DC 11 flat check first]". **Named limits:** a creature the stealth detection says is hidden, undetected or unnoticed is
+still never offered (no flat check is rolled for it, and an undetected target would need a guessed square); movement, maneuvers, feats,
+NPC abilities, spell attacks (the module's spell-attack roll has no flat check yet), save and debuff spells, the Two-Element Infusion and its pair blasts, and every reaction, flanking or off-guard check keep
+reading only creatures the attacker observes (they roll no flat check), so an AI with no darkvision does not Stride toward or Demoralize a
+creature it cannot see. Area effects ignore the flat check by the rules and are unchanged.
+
 ### AI kineticists: Two-Element Infusion (#2169)
 
 An AI-controlled kineticist (a `character` sheet) with Two-Element Infusion, the kinetic aura up and at least two kinetic elements

@@ -1129,6 +1129,9 @@ import {
   applyDetection,
   performSeek,
   combatantTargets,
+  hiddenTargets, // #4075
+  hiddenOpponentFacts, // #4075
+  resolveAttackTargetForTurn, // #4075
   resolveOpponentForTurn,
   surfaceBurrowed,
   askCoverFireDuck,
@@ -3048,6 +3051,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
 
   const rawOpponents = filterDuelOpponents(combat, combatant, combatantTargets(combat, combatant)); // #2175: a duelist's opponents are only the other duelist
+  const hiddenFacts = hiddenOpponentFacts(combat, combatant, filterDuelOpponents(combat, combatant, hiddenTargets(combat, combatant)), { gridSize, gridDistanceFt }); // #4075: light-hidden opponents, offered only to Strike and the single Elemental Blast (they roll the DC 11 flat check)
   const rawAllies = combatantAllies(combat, combatant);
   // #91: every opponent-facing ranged/spell target-eligibility check below
   // needs "is there actually a clear shot," not just "is it in range" — a
@@ -3204,7 +3208,7 @@ async function buildPendingAgentTurn(combat, timer) {
     elementalTransformationEntries: computeElementalTransformationEntries(combatant.actor, turnState),
     clearAsAirEntries: computeClearAsAirEntries(combatant.actor, turnState), // #2167: Clear as Air (invisible until the end of the next turn)
     wallOfFireEntries: wallOfFireEntries(combat, combatant, featTargetOpponents, rawAllies, turnState, WALL_OF_FIRE_CORE), // #1991: the AI's Wall of Fire
-    ...blastVocabulary(combatant.actor, featTargetOpponents, turnState, gridDistanceFt), // #2169, #2494: Elemental Blast, Two-Element Infusion and the combined blast (fail-closed, never throws)
+    ...blastVocabulary(combatant.actor, featTargetOpponents, turnState, gridDistanceFt, { hiddenOpponents: hiddenFacts.featTargets }), // #2169, #2494: Elemental Blast, Two-Element Infusion and the combined blast (fail-closed, never throws)
     freshProduceEntries: computeFreshProduceEntries(combat, combatant, turnState), // #2170: Fresh Produce (grow a healing piece for a creature in the aura)
     eatProduceEntries: computeEatProduceEntries(combatant.actor, turnState), // #2170: eat the Fresh Produce this creature holds
     conflagrationEntries: computeConflagrationEntries(combat, combatant, turnState), // #2168: Walk Through the Conflagration (a teleport beside an open flame, a fire whorl before or after)
@@ -3941,6 +3945,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const candidates = mistEscapeCandidates(dropWispRestricted(bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
+    hiddenOpponents: hiddenFacts.summaries, // #4075
     readyActions,
     riders: riderFor(combatant.actor), // #2790
     grabHolds: grabHoldsOf(combat, combatant), // #1917: what each Grab limb holds
@@ -5466,7 +5471,7 @@ export async function applyAgentDecision(
     // #1077: the creature assumed a form earlier this turn that can't Strike.
     executionResult = { skipped: "in a form that cannot Strike" };
   } else if (candidate.type === "strike") {
-    const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
+    const target = resolveAttackTargetForTurn(combat, combatant, candidate.targetId); // #4075: a light-hidden target resolves; rollAndApplyStrikeAtVariant rolls the DC 11 flat check
     if (target) {
       const gridSize = combat.scene?.grid?.size ?? 100;
       const gridDistanceFt = combat.scene?.grid?.distance ?? 5;

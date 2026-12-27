@@ -170,13 +170,11 @@ export async function stageCombatForEncounterId(scene, encounterId, { forces = n
  * unfiltered `combatantOpponents`. */
 export function detectableOpponents(combat, combatant) {
   const matrix = combat.getFlag?.(MODULE_ID, "detection");
-  // #1422: a Crumble-burrowed creature is underground, not a valid target.
-  const opponents = swallowTargetScope(combat, combatant, combatantOpponents(combat, combatant).filter((c) => !isBurrowedCombatant(c) && !isHiddenBondedGuardian(c))); // #2011: a hidden bonded guardian is never a target
   // #1424: a target the light model reads as hidden to THIS observer (darkness
   // it cannot see through) is dropped like any other hidden state; concealed
   // stays targetable (the Strike rolls a flat check instead). Reads degrade
   // to clear, and the lightAffectsVisibility setting switches it off.
-  return opponents.filter((c) =>
+  return targetablePool(combat, combatant).filter((c) =>
     canTargetState(
       effectiveDetection(
         matrix ? stateFor(matrix, c.id, combatant.id) : undefined,
@@ -184,6 +182,27 @@ export function detectableOpponents(combat, combatant) {
       ),
     ),
   );
+}
+
+/** The opponents `combatant` may ever target, before any detection filter (shared by `detectableOpponents` and `lightHiddenOpponents`). */
+function targetablePool(combat, combatant) {
+  // #1422: a Crumble-burrowed creature is underground, not a valid target.
+  return swallowTargetScope(combat, combatant, combatantOpponents(combat, combatant).filter((c) => !isBurrowedCombatant(c) && !isHiddenBondedGuardian(c))); // #2011: a hidden bonded guardian is never a target
+}
+
+/**
+ * #4075: the opponents `detectableOpponents` drops ONLY because the light model reads them as hidden to `combatant` (total darkness and no
+ * darkvision or precise non-visual sense; low-light vision does not see in darkness). RAW (Hidden): the attacker "must succeed at a flat check
+ * (DC 11) when targeting you with an attack, spell, or other effect", so such an opponent is a legal target for an action that rolls that check
+ * (Strike and Elemental Blast roll `lightFlatCheckMisses`; a spell attack does not, so it is not offered). A creature the stealth matrix holds as hidden, undetected or unnoticed is NOT
+ * listed (no flat check is rolled for it: named limit). Never carry this list into reactions, flanking, off-guard or area sets.
+ */
+export function lightHiddenOpponents(combat, combatant) {
+  const matrix = combat.getFlag?.(MODULE_ID, "detection");
+  return targetablePool(combat, combatant).filter((c) => {
+    const state = matrix ? stateFor(matrix, c.id, combatant.id) : undefined;
+    return canTargetState(state) && visibilityBetween(combat, combatant.token, c.token) === "hidden";
+  });
 }
 
 /**

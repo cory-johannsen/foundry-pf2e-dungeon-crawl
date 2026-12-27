@@ -242,6 +242,9 @@ export function withLightFacts(candidates, facts) {
  * PF2e strike always has exactly 3: no penalty, -4/-5, -8/-10, confirmed
  * live against a real bestiary actor during planning).
  */
+/** #4075: a target the light model reads as hidden to the actor (total darkness, no darkvision): RAW Hidden needs a DC 11 flat check before an attack, which the Strike executor rolls. */
+const hiddenNote = (opponent, text) => (opponent?.visibility === 'hidden' ? `${text} [hidden: DC 11 flat check first]` : text);
+
 export function buildStrikeCandidates({ readyActions, opponents, mapIncrement, riders = [], grabHolds = {} }) {
   const candidates = [];
   for (const action of readyActions) {
@@ -251,7 +254,7 @@ export function buildStrikeCandidates({ readyActions, opponents, mapIncrement, r
       const summary = `${action.label} vs ${opponent.name} (variant ${variantIndex})`;
       // #2790: the reviewed rows whose Strike limb and target condition apply here add their note and mark the Strike preferred.
       const matched = riders.filter((row) => riderMatches(row, action, opponent));
-      const marked = opponent.markAnnotation ? `${summary} [${opponent.markAnnotation}]` : summary;
+      const marked = hiddenNote(opponent, opponent.markAnnotation ? `${summary} [${opponent.markAnnotation}]` : summary);
       // #1917: a Grab limb that already holds a different creature releases it; a free Grab limb is preferred over that.
       const held = grabHolds?.[String(action.slug ?? '').toLowerCase()];
       const releases = held && held.targetId !== opponent.id ? held : null;
@@ -2315,7 +2318,7 @@ export function isExcluded(candidate, excluded) {
 }
 
 /** Full candidate list for one decision iteration. */
-export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null, landMount = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [], grabHolds = {}, immobilized = false, battleFormOffer = null }) {
+export function buildCandidateList({ opponents, hiddenOpponents = [], readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null, landMount = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [], grabHolds = {}, immobilized = false, battleFormOffer = null }) {
   // #978: with no normal action left, only a live restricted extra action
   // (Quickened for Strike/Stride) keeps the turn going.
   if (turnState.actionsRemaining <= 0) return candidatesFromExtraActions(turnState, (next) => buildCandidateList({ ...arguments[0], turnState: next }));
@@ -2327,7 +2330,7 @@ export function buildCandidateList({ opponents, readyActions, readySpells = [], 
   }
   const candidates = [
     ...withoutRefusedStrides(buildMovementCandidates({ opponents, hazard, hasRangedOrReach, carrying, takeoff, landMount }), turnState), // #3710: a Stride this turn already refused is not offered again
-    ...buildStrikeCandidates({ readyActions, opponents, mapIncrement: turnState.mapIncrement, riders, grabHolds }),
+    ...buildStrikeCandidates({ readyActions, opponents: [...opponents, ...hiddenOpponents], mapIncrement: turnState.mapIncrement, riders, grabHolds }), // #4075: Strike also names a light-hidden opponent (it rolls the DC 11 flat check); no other builder reads hiddenOpponents
     ...buildManeuverCandidates({ maneuverVocabulary, maneuverPicks, opponents }),
     ...buildFeatCandidates({ featVocabulary, picks: maneuverPicks, opponents }),
     ...buildNpcAbilityCandidates({ npcAbilityVocabulary, picks: maneuverPicks, opponents }),
@@ -2337,7 +2340,7 @@ export function buildCandidateList({ opponents, readyActions, readySpells = [], 
     ...buildNpcSummonCandidates({ npcSummonVocabulary, picks: maneuverPicks }).filter((c) => c.cost <= turnState.actionsRemaining),
     ...buildSpellCandidates({ readySpells, opponents, actionsRemaining: turnState.actionsRemaining }),
     ...buildAreaSpellCandidates({ readyAreaSpells, actionsRemaining: turnState.actionsRemaining }),
-    ...buildAttackSpellCandidates({ readyAttackSpells, opponents, actionsRemaining: turnState.actionsRemaining }),
+    ...buildAttackSpellCandidates({ readyAttackSpells, opponents, actionsRemaining: turnState.actionsRemaining }), // #4075: not hiddenOpponents: castAttackSpellAndApplyRoll rolls no DC 11 flat check
     ...buildDebuffSpellCandidates({ readyDebuffSpells, opponents, actionsRemaining: turnState.actionsRemaining }),
     ...buildBreathWeaponCandidates({ readyBreathWeapons, actionsRemaining: turnState.actionsRemaining }),
     ...buildMultiStrikeCandidates({ readyMultiStrikeBundles, opponents, actionsRemaining: turnState.actionsRemaining }),
