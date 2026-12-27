@@ -1,0 +1,617 @@
+{
+  "source": "pf2e 8.7.2 packs (~/pf2e-data): every distinct npc-actor item and effect text whose rules hold a toggleable first-attack / hunted-prey / target:mark:hunted-prey / target:mark:hunt-will roll option (#3352)",
+  "notDriven": [
+    {
+      "name": "Stalk Prey",
+      "reason": "uses the option stalk-prey (not first-attack) on the Strix Hunter's own item, gated by self:effect:stalk-prey; the same effectMark shape as Mark for Death, left for a follow-up (#3352 spec: sized, not driven here)"
+    }
+  ],
+  "texts": [
+    {
+      "name": "Effect: Hunt Will",
+      "descriptionHash": "1d40113c45f11f",
+      "actors": [
+        "Effect: Hunt Will"
+      ],
+      "toggles": [
+        "all:target:mark:hunt-will",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "002123eb43ffb8",
+      "actors": [
+        "Drunken Isgeri Slayer"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "01201136f7b433",
+      "actors": [
+        "Shalelu Andosana"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "01940c09b5fa61",
+      "actors": [
+        "The Horned Hunter"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "024119114f5535",
+      "actors": [
+        "Bounty Hunter"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "03c0d354f0e969",
+      "actors": [
+        "Shaldar Falls-Far"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "046f5f72e92aed",
+      "actors": [
+        "Ninth Army Soldier"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "04c5a4dad0927e",
+      "actors": [
+        "Ilverani Sentry"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "damage:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "065afb45603889",
+      "actors": [
+        "Ajbal Kimon"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "067e176bf5c327",
+      "actors": [
+        "Omelia"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "06d7bf905202e0",
+      "actors": [
+        "Elven Tracker"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "072739dc86ffb2",
+      "actors": [
+        "Shobhad Hunter (5-6)",
+        "Shobhad Hunter (7-8)"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "07ce0becee059d",
+      "actors": [
+        "Spore Thrall"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "085a23e17e9407",
+      "actors": [
+        "Duergar Slave Lord"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "090b143b52677d",
+      "actors": [
+        "The Prince of Wolves"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "09bf28c9ff319b",
+      "actors": [
+        "The Stag Lord"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "09ecc09ab0bc0b",
+      "actors": [
+        "Blue Streak Ambushers (5-6)"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "0ad901875df988",
+      "actors": [
+        "Pakano"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "0bea69eda8e2f0",
+      "actors": [
+        "Alyce Quinley"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "0c445e99a7e3d0",
+      "actors": [
+        "Athamaru Swab"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "damage:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "0d6018934db79b",
+      "actors": [
+        "Burning Mammoth Commando"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "0d8568136b4bf8",
+      "actors": [
+        "Aldori Sister",
+        "Elven Hunter",
+        "Koata Inuu"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "0fb055b9a85638",
+      "actors": [
+        "Scorched Earth Orc (Scout) (5-6)",
+        "Scorched Earth Orc (Scout) (7-8)"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "10412c34ec28a7",
+      "actors": [
+        "Dmiri Yoltosha"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "10603bacd572d4",
+      "actors": [
+        "Werebear"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "10bc518928fbb1",
+      "actors": [
+        "Aspis Veteran Guard"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "117a770df4f5cf",
+      "actors": [
+        "Bloody Blade Mercenary"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "12045eb76f9bbd",
+      "actors": [
+        "Tanessa Fleer"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "122c07f866f69a",
+      "actors": [
+        "Commander Arsiella Dei"
+      ],
+      "toggles": [
+        "all:target:mark:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "1314c4ddc5e0a4",
+      "actors": [
+        "Athamaru Hunter"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "damage:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "1644c003959569",
+      "actors": [
+        "Recon Patroller"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "16db0c4e4acf9c",
+      "actors": [
+        "Inrik Vanderholl"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "17c4818379cd5d",
+      "actors": [
+        "Gurlunk"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "183cf1348154b0",
+      "actors": [
+        "Naiad Ship Hunter"
+      ],
+      "toggles": [
+        "all:hunted-prey"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "1962c4b1d9d23c",
+      "actors": [
+        "Ash Archer"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "1c1923c266a10e",
+      "actors": [
+        "Wildwood Sentry"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "1c5bd5b2f482f1",
+      "actors": [
+        "Hegremon"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "1d71418f23d566",
+      "actors": [
+        "Athamaru Pirate"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "damage:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "1e51825667130e",
+      "actors": [
+        "Tadrun (1-2)",
+        "Tadrun (3-4)"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunt Prey",
+      "descriptionHash": "1e6c6914c82845",
+      "actors": [
+        "Isgeri Slayer"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Hunter's Edge",
+      "descriptionHash": "1fbf7c11863cbb",
+      "actors": [
+        "Gurlunk"
+      ],
+      "toggles": [
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Mark for Death",
+      "descriptionHash": "01438e1e4f3b91",
+      "actors": [
+        "Executioner"
+      ],
+      "toggles": [
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Mark for Death",
+      "descriptionHash": "14adedf46ae20b",
+      "actors": [
+        "Hryngar Skull Collector"
+      ],
+      "toggles": [
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "On the Hunt",
+      "descriptionHash": "015487b453e76e",
+      "actors": [
+        "Tracker"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "On the Hunt",
+      "descriptionHash": "0768ad007afe6e",
+      "actors": [
+        "Hunter"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "On the Hunt",
+      "descriptionHash": "11a5a1a370b843",
+      "actors": [
+        "Poacher"
+      ],
+      "toggles": [
+        "all:hunted-prey",
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Precision",
+      "descriptionHash": "029fe55e87e27e",
+      "actors": [
+        "Bloody Blade Mercenary"
+      ],
+      "toggles": [
+        "damage:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Precision Edge",
+      "descriptionHash": "05b80314b0362b",
+      "actors": [
+        "Aspis Veteran Guard"
+      ],
+      "toggles": [
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Precision Edge",
+      "descriptionHash": "0abcc53668eb5c",
+      "actors": [
+        "Shobhad Hunter (5-6)",
+        "Shobhad Hunter (7-8)"
+      ],
+      "toggles": [
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Precision Edge",
+      "descriptionHash": "0b35d9917fab56",
+      "actors": [
+        "Ninth Army Soldier"
+      ],
+      "toggles": [
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Precision Edge",
+      "descriptionHash": "0d1d64878ac9a3",
+      "actors": [
+        "Naiad Ship Hunter"
+      ],
+      "toggles": [
+        "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Precision Edge",
+      "descriptionHash": "1f630f7010a5e0",
+      "actors": [
+        "Bounty Hunter"
+      ],
+      "toggles": [
+        "all:first-attack"
+      ],
+      "class": "row"
+    }
+  ]
+}

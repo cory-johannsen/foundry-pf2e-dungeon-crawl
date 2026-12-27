@@ -1,0 +1,1459 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "key": "first-attack|effect-hunt-will-1d40113c",
+      "name": "Effect: Hunt Will",
+      "descriptionHash": "1d40113c45f11f",
+      "carrier": "effect",
+      "source": "hunt-will",
+      "options": [
+        {
+          "option": "target:mark:hunt-will",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Effect: Hunt Will: its toggleable roll option(s) all:target:mark:hunt-will, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the hunt-will effect the marked-target family creates.",
+      "fixture": {
+        "name": "Effect: Hunt Will",
+        "descriptionHash": "1d40113c45f11f"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-002123eb",
+      "name": "Hunt Prey",
+      "descriptionHash": "002123eb43ffb8",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Drunken Isgeri Slayer: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "002123eb43ffb8"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-01201136",
+      "name": "Hunt Prey",
+      "descriptionHash": "01201136f7b433",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Shalelu Andosana: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "01201136f7b433"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-01940c09",
+      "name": "Hunt Prey",
+      "descriptionHash": "01940c09b5fa61",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of The Horned Hunter: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "01940c09b5fa61"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-02411911",
+      "name": "Hunt Prey",
+      "descriptionHash": "024119114f5535",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Bounty Hunter: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "024119114f5535"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-03c0d354",
+      "name": "Hunt Prey",
+      "descriptionHash": "03c0d354f0e969",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Shaldar Falls-Far: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "03c0d354f0e969"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-046f5f72",
+      "name": "Hunt Prey",
+      "descriptionHash": "046f5f72e92aed",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Ninth Army Soldier: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "046f5f72e92aed"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-04c5a4da",
+      "name": "Hunt Prey",
+      "descriptionHash": "04c5a4dad0927e",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "damage",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Ilverani Sentry: its toggleable roll option(s) all:hunted-prey, damage:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "04c5a4dad0927e"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-065afb45",
+      "name": "Hunt Prey",
+      "descriptionHash": "065afb45603889",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Ajbal Kimon: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "065afb45603889"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-067e176b",
+      "name": "Hunt Prey",
+      "descriptionHash": "067e176bf5c327",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Omelia: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "067e176bf5c327"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-06d7bf90",
+      "name": "Hunt Prey",
+      "descriptionHash": "06d7bf905202e0",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Elven Tracker: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "06d7bf905202e0"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-072739dc",
+      "name": "Hunt Prey",
+      "descriptionHash": "072739dc86ffb2",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Shobhad Hunter (5-6) / Shobhad Hunter (7-8): its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "072739dc86ffb2"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-07ce0bec",
+      "name": "Hunt Prey",
+      "descriptionHash": "07ce0becee059d",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Spore Thrall: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "07ce0becee059d"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-085a23e1",
+      "name": "Hunt Prey",
+      "descriptionHash": "085a23e17e9407",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Duergar Slave Lord: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "085a23e17e9407"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-090b143b",
+      "name": "Hunt Prey",
+      "descriptionHash": "090b143b52677d",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of The Prince of Wolves: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "090b143b52677d"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-09bf28c9",
+      "name": "Hunt Prey",
+      "descriptionHash": "09bf28c9ff319b",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of The Stag Lord: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "09bf28c9ff319b"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-09ecc09a",
+      "name": "Hunt Prey",
+      "descriptionHash": "09ecc09ab0bc0b",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Blue Streak Ambushers (5-6): its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "09ecc09ab0bc0b"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-0ad90187",
+      "name": "Hunt Prey",
+      "descriptionHash": "0ad901875df988",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Pakano: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "0ad901875df988"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-0bea69ed",
+      "name": "Hunt Prey",
+      "descriptionHash": "0bea69eda8e2f0",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Alyce Quinley: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "0bea69eda8e2f0"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-0c445e99",
+      "name": "Hunt Prey",
+      "descriptionHash": "0c445e99a7e3d0",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "damage",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Athamaru Swab: its toggleable roll option(s) all:hunted-prey, damage:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "0c445e99a7e3d0"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-0d601893",
+      "name": "Hunt Prey",
+      "descriptionHash": "0d6018934db79b",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Burning Mammoth Commando: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "0d6018934db79b"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-0d856813",
+      "name": "Hunt Prey",
+      "descriptionHash": "0d8568136b4bf8",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Aldori Sister / Elven Hunter (+1): its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "0d8568136b4bf8"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-0fb055b9",
+      "name": "Hunt Prey",
+      "descriptionHash": "0fb055b9a85638",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Scorched Earth Orc (Scout) (5-6) / Scorched Earth Orc (Scout) (7-8): its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "0fb055b9a85638"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-10412c34",
+      "name": "Hunt Prey",
+      "descriptionHash": "10412c34ec28a7",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Dmiri Yoltosha: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "10412c34ec28a7"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-10603bac",
+      "name": "Hunt Prey",
+      "descriptionHash": "10603bacd572d4",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Werebear: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "10603bacd572d4"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-10bc5189",
+      "name": "Hunt Prey",
+      "descriptionHash": "10bc518928fbb1",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Aspis Veteran Guard: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "10bc518928fbb1"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-117a770d",
+      "name": "Hunt Prey",
+      "descriptionHash": "117a770df4f5cf",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Bloody Blade Mercenary: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "117a770df4f5cf"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-12045eb7",
+      "name": "Hunt Prey",
+      "descriptionHash": "12045eb76f9bbd",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Tanessa Fleer: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "12045eb76f9bbd"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-122c07f8",
+      "name": "Hunt Prey",
+      "descriptionHash": "122c07f866f69a",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "target:mark:hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Commander Arsiella Dei: its toggleable roll option(s) all:target:mark:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "122c07f866f69a"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-1314c4dd",
+      "name": "Hunt Prey",
+      "descriptionHash": "1314c4ddc5e0a4",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "damage",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Athamaru Hunter: its toggleable roll option(s) all:hunted-prey, damage:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "1314c4ddc5e0a4"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-1644c003",
+      "name": "Hunt Prey",
+      "descriptionHash": "1644c003959569",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Recon Patroller: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "1644c003959569"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-16db0c4e",
+      "name": "Hunt Prey",
+      "descriptionHash": "16db0c4e4acf9c",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Inrik Vanderholl: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "16db0c4e4acf9c"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-17c48183",
+      "name": "Hunt Prey",
+      "descriptionHash": "17c4818379cd5d",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Gurlunk: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "17c4818379cd5d"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-183cf134",
+      "name": "Hunt Prey",
+      "descriptionHash": "183cf1348154b0",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Naiad Ship Hunter: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "183cf1348154b0"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-1962c4b1",
+      "name": "Hunt Prey",
+      "descriptionHash": "1962c4b1d9d23c",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Ash Archer: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "1962c4b1d9d23c"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-1c1923c2",
+      "name": "Hunt Prey",
+      "descriptionHash": "1c1923c266a10e",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Wildwood Sentry: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "1c1923c266a10e"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-1c5bd5b2",
+      "name": "Hunt Prey",
+      "descriptionHash": "1c5bd5b2f482f1",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Hegremon: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "1c5bd5b2f482f1"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-1d71418f",
+      "name": "Hunt Prey",
+      "descriptionHash": "1d71418f23d566",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "damage",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Athamaru Pirate: its toggleable roll option(s) all:hunted-prey, damage:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "1d71418f23d566"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-1e518256",
+      "name": "Hunt Prey",
+      "descriptionHash": "1e51825667130e",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Tadrun (1-2) / Tadrun (3-4): its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "1e51825667130e"
+      }
+    },
+    {
+      "key": "first-attack|hunt-prey-1e6c6914",
+      "name": "Hunt Prey",
+      "descriptionHash": "1e6c6914c82845",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Isgeri Slayer: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "descriptionHash": "1e6c6914c82845"
+      }
+    },
+    {
+      "key": "first-attack|hunter-s-edge-1fbf7c11",
+      "name": "Hunter's Edge",
+      "descriptionHash": "1fbf7c11863cbb",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Gurlunk: its toggleable roll option(s) all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Hunter's Edge",
+        "descriptionHash": "1fbf7c11863cbb"
+      }
+    },
+    {
+      "key": "first-attack|mark-for-death-01438e1e",
+      "name": "Mark for Death",
+      "descriptionHash": "01438e1e4f3b91",
+      "carrier": "item",
+      "source": "mark-for-death",
+      "options": [
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Executioner: its toggleable roll option(s) all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the mark-for-death effect the marked-target family creates.",
+      "fixture": {
+        "name": "Mark for Death",
+        "descriptionHash": "01438e1e4f3b91"
+      }
+    },
+    {
+      "key": "first-attack|mark-for-death-14adedf4",
+      "name": "Mark for Death",
+      "descriptionHash": "14adedf46ae20b",
+      "carrier": "item",
+      "source": "mark-for-death",
+      "options": [
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Hryngar Skull Collector: its toggleable roll option(s) all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the mark-for-death effect the marked-target family creates.",
+      "fixture": {
+        "name": "Mark for Death",
+        "descriptionHash": "14adedf46ae20b"
+      }
+    },
+    {
+      "key": "first-attack|on-the-hunt-015487b4",
+      "name": "On the Hunt",
+      "descriptionHash": "015487b453e76e",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Tracker: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "On the Hunt",
+        "descriptionHash": "015487b453e76e"
+      }
+    },
+    {
+      "key": "first-attack|on-the-hunt-0768ad00",
+      "name": "On the Hunt",
+      "descriptionHash": "0768ad007afe6e",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Hunter: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "On the Hunt",
+        "descriptionHash": "0768ad007afe6e"
+      }
+    },
+    {
+      "key": "first-attack|on-the-hunt-11a5a1a3",
+      "name": "On the Hunt",
+      "descriptionHash": "11a5a1a370b843",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "hunted-prey",
+          "domain": "all",
+          "scope": "perAction",
+          "actions": [
+            "strike",
+            "seek",
+            "track"
+          ]
+        },
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Poacher: its toggleable roll option(s) all:hunted-prey, all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "On the Hunt",
+        "descriptionHash": "11a5a1a370b843"
+      }
+    },
+    {
+      "key": "first-attack|precision-029fe55e",
+      "name": "Precision",
+      "descriptionHash": "029fe55e87e27e",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "first-attack",
+          "domain": "damage",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Bloody Blade Mercenary: its toggleable roll option(s) damage:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Precision",
+        "descriptionHash": "029fe55e87e27e"
+      }
+    },
+    {
+      "key": "first-attack|precision-edge-05b80314",
+      "name": "Precision Edge",
+      "descriptionHash": "05b80314b0362b",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Aspis Veteran Guard: its toggleable roll option(s) all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Precision Edge",
+        "descriptionHash": "05b80314b0362b"
+      }
+    },
+    {
+      "key": "first-attack|precision-edge-0abcc536",
+      "name": "Precision Edge",
+      "descriptionHash": "0abcc53668eb5c",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Shobhad Hunter (5-6) / Shobhad Hunter (7-8): its toggleable roll option(s) all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Precision Edge",
+        "descriptionHash": "0abcc53668eb5c"
+      }
+    },
+    {
+      "key": "first-attack|precision-edge-0b35d991",
+      "name": "Precision Edge",
+      "descriptionHash": "0b35d9917fab56",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Ninth Army Soldier: its toggleable roll option(s) all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Precision Edge",
+        "descriptionHash": "0b35d9917fab56"
+      }
+    },
+    {
+      "key": "first-attack|precision-edge-0d1d6487",
+      "name": "Precision Edge",
+      "descriptionHash": "0d1d64878ac9a3",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Naiad Ship Hunter: its toggleable roll option(s) all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Precision Edge",
+        "descriptionHash": "0d1d64878ac9a3"
+      }
+    },
+    {
+      "key": "first-attack|precision-edge-1f630f70",
+      "name": "Precision Edge",
+      "descriptionHash": "1f630f7010a5e0",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "first-attack",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Bounty Hunter: its toggleable roll option(s) all:first-attack carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Precision Edge",
+        "descriptionHash": "1f630f7010a5e0"
+      }
+    }
+  ]
+}
