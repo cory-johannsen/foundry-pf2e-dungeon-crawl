@@ -567,17 +567,26 @@ system update, its row switches off and that stance is allowed unchecked until t
 allowed. Readings of the text: "one-handed" and "two-handed" mean the number of hands the weapon is held in; Monastic Archer
 accepts a longbow, a shortbow, or a bow with the monk trait (a composite bow without the trait is not accepted); you have two hands.
 
-**Not checked (7), and why:** Anchor Stance (needs "in or under water"; the module reads no water state), Forest's Heart and
+**Not checked (6), and why:** Anchor Stance (needs "in or under water"; the module reads no water state), Forest's Heart and
 Jester's Gambol (need an attuned apparition's skills), Intensified Element Stance (needs elemental medicine from daily
 preparations), Rough Terrain Stance (needs a terrain attunement benefit this turn), Spear of Doom (needs a damage-type history
-and Doomed 1) and Unified Stance (needs the united companion within 15 feet). These are always allowed; check them by hand.
+and Doomed 1). These are always allowed; check them by hand.
+
+**Unified Stance (#4015).** It needs your united companion within 15 feet (edge to edge, pf2e's diagonal counting), found through the We Are One
+pair (#3985): with no pair recorded, a companion on another scene, or one that is dead, unconscious or at 0 HP, the stance is refused with
+the reason; a pair whose two records disagree, or two tokens of one actor, is allowed with the check-by-hand whisper. On entering, the
+companion's token gets a "Quickened (Unified Stance)" effect (Stride or Strike only), removed when the stance ends. "When Commanded" has no
+Command action here, so the extra action is simply available on the companion's own turn. **The module's turn loop spends it only for a
+companion that has a combatant**; a companion that joined the encounter without one (pf2e refuses a combatant for a minion on the add route
+the module uses) shows the effect on its token and nothing spends it module-side. The #3129 check does not watch the distance: moving the
+companion away does not end the stance.
 
 **When a stance ends (#3129).** The requirement is checked again when something that can break it changes: an equipped-state change,
 a deletion or a creation of a weapon, armor, shield or other equipment item (carry type, hands held, slot), gaining or losing
 Fatigued or Encumbered, or your traits changing. The check runs one animation frame later and reads the character fresh, so swapping
 weapons in two steps (stow, then draw) does not end the stance on the middle state. If the requirement now fails, the stance ends
 (and its companion effects), and a whisper to you and the GM says why, for example "Crane Stance ended: it needs you unarmored, but
-you are wearing armor." A value that cannot be read, a stance with no row and the seven unchecked stances never end. Nothing
+you are wearing armor." A value that cannot be read, a stance with no row and the six unchecked stances never end. Nothing
 re-enters the stance: entering it again takes the action. Only the client of the user who made the change acts, once; an unrelated
 item change (a potion) triggers no check. Limit: the settle is one frame, so a swap that takes longer between its two steps ends
 the stance on the middle state.

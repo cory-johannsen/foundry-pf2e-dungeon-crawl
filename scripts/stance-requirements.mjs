@@ -12,10 +12,11 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { MOUNTAIN_STANCE_FEAT_SLUG, MOUNTAIN_STANCE_HASH, isUnarmoredForStance, touchingGround } from "./mountain-stance.mjs";
 import { troopHasCondition } from "./troop-segments.mjs"; // #3480
+import { unitedCompanionOf } from "./united-companions.mjs"; // #4015
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-/** The 7 of the 45 Requirements-carrying stances (pf2e 8.7.2) whose requirement the module cannot read; hashes are of the real feats. */
+/** The 6 of the 45 Requirements-carrying stances (pf2e 8.7.2) whose requirement the module cannot read; hashes are of the real feats. */
 export const NOT_ENFORCEABLE_STANCES = Object.freeze([
   { slug: "anchor-stance", name: "Anchor Stance", descriptionHash: "0b1d9b78d07f1f", reason: "\"You're in or under water\": the module reads no per-token water state." },
   { slug: "forests-heart", name: "Forest's Heart", descriptionHash: "1a35a6e89f9a86", reason: "needs an attuned apparition that grants Forest Lore or Herbalism Lore: the apparition's skills are not read from the actor." },
@@ -23,7 +24,6 @@ export const NOT_ENFORCEABLE_STANCES = Object.freeze([
   { slug: "intensified-element-stance", name: "Intensified Element Stance", descriptionHash: "043bfc9ae2f1cc", reason: "needs elemental medicine received during the last daily preparations: no record of daily preparations is kept." },
   { slug: "rough-terrain-stance", name: "Rough Terrain Stance", descriptionHash: "157081b9d22dd6", reason: "needs a terrain attunement benefit gained this turn (and is checked only on entering): no per-turn record of attunement benefits is kept." },
   { slug: "spear-of-doom", name: "Spear of Doom", descriptionHash: "1de641a5cb8f8e", reason: "needs a hit of the cursed weakness's damage type within the last round and Doomed 1 or greater: no damage-type history is read." },
-  { slug: "unified-stance", name: "Unified Stance", descriptionHash: "0a701b045d8f67", reason: "needs the united companion within 15 feet: the united companion is not tracked." },
 ].map((s) => Object.freeze(s)));
 
 const slugOf = (item) => item?.slug ?? item?.system?.slug ?? null;
@@ -158,6 +158,15 @@ const PREDICATES = {
     const v = hasCondition(actor, r.condition);
     return v === null ? { ok: null } : v ? bad(`you are ${r.condition}`) : { ok: true };
   },
+  // #4015: "You and your united companion are within 15 feet of each other" (Unified Stance). The companion is found through the pair flag (united-companions.mjs).
+  unitedCompanionWithin(r, actor, tokenDoc) {
+    const scene = tokenDoc?.parent ?? null;
+    if (!scene) return { ok: null };
+    const found = unitedCompanionOf(actor, scene, { ownToken: tokenDoc, scenes: globalThis.game?.scenes });
+    if (found.ok === null) return { ok: null };
+    if (found.ok === false) return bad(found.why);
+    return found.feet <= r.feet ? { ok: true } : bad(`your united companion is ${found.feet} feet away`);
+  },
   notTrait(r, actor) {
     const traits = actor?.system?.traits?.value;
     if (!traits || typeof traits[Symbol.iterator] !== "function") return { ok: null };
@@ -175,6 +184,7 @@ export const STANCE_PREDICATE_FIELDS = Object.freeze({
   handsFree: ["min"],
   notCondition: ["condition"],
   notTrait: ["trait"],
+  unitedCompanionWithin: ["feet"],
 });
 
 /**
@@ -239,6 +249,7 @@ function requireProblems(r, where) {
   if (r.baseItem !== undefined && !isStr(r.baseItem)) p.push(`${where}: baseItem must be a string`);
   if (r.predicate === "handsFree" && !(Number.isInteger(r.min) && r.min >= 1 && r.min <= 2)) p.push(`${where}: min must be 1 or 2`);
   if (r.predicate === "notCondition" && !(isStr(r.condition) && SLUG_RE.test(r.condition))) p.push(`${where}: condition must be a slug`);
+  if (r.predicate === "unitedCompanionWithin" && !(Number.isInteger(r.feet) && r.feet >= 5 && r.feet <= 120 && r.feet % 5 === 0)) p.push(`${where}: feet must be a multiple of 5 from 5 to 120`);
   if (r.predicate === "notTrait" && !(isStr(r.trait) && SLUG_RE.test(r.trait))) p.push(`${where}: trait must be a slug`);
   return p;
 }

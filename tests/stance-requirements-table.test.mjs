@@ -47,11 +47,11 @@ describe("the shipped table", () => {
     }
     expect([...names].sort()).toEqual(Object.keys(STANCE_PREDICATE_FIELDS).sort());
   });
-  it("has 37 enforceable stances plus Mountain Stance, and 7 recorded as not enforceable (45 real feats with a Requirements line)", () => {
+  it("has 38 enforceable stances plus Mountain Stance, and 6 recorded as not enforceable (45 real feats with a Requirements line)", () => {
     expect(fixture).toHaveLength(45);
     expect(table.entries.map((e) => e.key).sort()).toEqual([...byGroup("enforceable"), "mountain-stance"].sort());
-    expect(byGroup("enforceable")).toHaveLength(37);
-    expect(byGroup("notEnforceable")).toHaveLength(7);
+    expect(byGroup("enforceable")).toHaveLength(38);
+    expect(byGroup("notEnforceable")).toHaveLength(6);
     expect(NOT_ENFORCEABLE_STANCES.map((s) => s.slug).sort()).toEqual(byGroup("notEnforceable"));
   });
   it("every entry's hash and slug are the real feat's (read from the pack), and its reviewer line quotes the real Requirements", () => {
@@ -111,8 +111,20 @@ function actor({ worn = null, weapons = [], shields = [], conditions = [], trait
 }
 const GROUND = { elevation: 0, movementAction: "walk" };
 const entryOf = (slug) => table.entries.find((e) => e.key === slug);
-const verdict = (slug, a, token = GROUND) => evaluateStanceRequirement(entryOf(slug), a, token).ok;
+const verdict = (slug, a, token = a.tokenFor ?? GROUND) => evaluateStanceRequirement(entryOf(slug), a, token).ok;
 
+// #4015: Unified Stance reads the pair flag through the actor's own scene token (live shape: an actor flag { actorId, tokenId } on both actors, a token doc with x/y/width/height and `parent`).
+function unitedPair(gapSquares) {
+  const mk = (id, type) => ({ id, type, statuses: new Set(), flags: { "pf2e-dungeon-crawl": {} }, getFlag(m, k) { return this.flags[m]?.[k]; }, system: { attributes: { hp: { value: 20 } }, traits: { value: [] } } });
+  const lord = mk("lord", "character"), wolf = mk("wolf", "npc");
+  const scene = { id: "s", grid: { size: 100, distance: 5 }, tokens: [] };
+  const lt = { id: "lt", x: 0, y: 0, width: 1, height: 1, parent: scene, actor: lord };
+  const wt = { id: "wt", x: gapSquares * 100, y: 0, width: 1, height: 1, parent: scene, actor: wolf };
+  scene.tokens.push(lt, wt);
+  lord.flags["pf2e-dungeon-crawl"].unitedCompanion = { actorId: "wolf", tokenId: "wt" };
+  wolf.flags["pf2e-dungeon-crawl"].unitedCompanion = { actorId: "lord", tokenId: "lt" };
+  return Object.assign(actor(), lord, { itemTypes: actor().itemTypes, tokenFor: lt });
+}
 const UNARMORED_ONLY = ["crane-stance", "dragon-stance", "ironblood-stance", "jellyfish-stance", "kaiju-stance", "rain-of-embers-stance", "reflective-ripple-stance", "rushing-goat-stance", "six-pillars-stance", "sky-and-heaven-stance", "stoked-flame-stance", "stunt-performer-stance", "tangled-forest-stance", "tiger-stance", "twisting-petal-stance", "wolf-stance"];
 const SCENARIOS = {
   "monastic-archer-stance": { pass: [actor({ weapons: [weapon("shortbow", 2)] }), actor({ weapons: [weapon("longbow", 2)] }), actor({ weapons: [weapon("gakgung", 2)] })], fail: [actor({ worn: armor("chain-mail"), weapons: [weapon("shortbow", 2)] }), actor({ weapons: [weapon("composite-longbow", 2)] }), actor({ weapons: [weapon("longsword")] }), actor()] },
@@ -135,12 +147,13 @@ const SCENARIOS = {
   "whirlwind-stance": { pass: [actor({ weapons: [weapon("bo-staff", 2)] })], fail: [actor({ weapons: [weapon("staff", 2)] }), actor({ weapons: [weapon("longsword")] }), actor()] },
   "tenacious-stance": { pass: [actor({ worn: armor("chain-mail") }), actor({ worn: armor("leather-armor") })], fail: [actor(), actor({ worn: armor("explorers-clothing") })] },
   "stellar-dance-stance": { pass: [actor(), actor({ worn: armor("leather-armor") })], fail: [actor({ worn: armor("chain-mail") }), actor({ worn: armor("full-plate") }), actor({ conditions: ["encumbered"] })] },
+  "unified-stance": { pass: [unitedPair(1), unitedPair(3)], fail: [unitedPair(4), unitedPair(7)] },
   "defy-hell": { pass: [actor()], fail: [actor({ traits: ["humanoid", "unholy"] })] },
 };
 for (const slug of UNARMORED_ONLY) SCENARIOS[slug] = { pass: [actor(), actor({ worn: armor("explorers-clothing") })], fail: [actor({ worn: armor("chain-mail") }), actor({ worn: armor("full-plate") })] };
 
 describe("each enforceable stance's predicates encode its real Requirements", () => {
-  it("has a scenario for all 37 enforceable stances", () => {
+  it("has a scenario for all 38 enforceable stances", () => {
     expect(Object.keys(SCENARIOS).sort()).toEqual(byGroup("enforceable"));
   });
   for (const [slug, sc] of Object.entries(SCENARIOS)) {
