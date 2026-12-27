@@ -14,7 +14,7 @@ const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.u
 const RAW = () => load("data/battle-form-spells.json");
 const SCHEMA = () => load("data/schema/battle-form-spells.schema.json");
 const PACK = checkPf2eDataDir().ok;
-const LANDED = ["Animal Form", "Insect Form", "Ooze Form", "Aerial Form", "Dinosaur Form", "Elephant Form", "Fey Form", "Aberrant Form", "Elemental Form", "Plant Form", "Daemon Form", "Demon Form", "Devil Form", "Sacred Form"]; // the rows landed so far, in table order
+const LANDED = ["Animal Form", "Insect Form", "Ooze Form", "Aerial Form", "Dinosaur Form", "Elephant Form", "Fey Form", "Aberrant Form", "Elemental Form", "Plant Form", "Daemon Form", "Demon Form", "Devil Form", "Sacred Form", "Angel Form", "Cosmic Form", "Primal Herd"]; // the rows landed so far, in table order
 const HASH = "0123456789abcd";
 
 const strike = { name: "fist", modifier: 9, dice: 2, die: "d6", bonus: 1, damageType: "bludgeoning", traits: ["unarmed"], averageDamage: 8 };

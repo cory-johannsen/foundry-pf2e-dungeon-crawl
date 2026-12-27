@@ -6174,6 +6174,598 @@
         "name": "Sacred Form",
         "descriptionHash": "1241501a591e38"
       }
+    },
+    {
+      "key": "battle-form|angel-form",
+      "name": "Angel Form",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.E3zIZ4pjlOuWeGRz",
+      "descriptionHash": "198bfce690c0bf",
+      "rank": 7,
+      "actions": 2,
+      "duration": "1 minute",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.spell-effects.Item.Fi66csT9OiBGmPZ0",
+          "name": "Spell Effect: Angel Form",
+          "choiceSet": {
+            "flag": null,
+            "rollOption": "angel-form",
+            "prompt": "PF2E.SpecificRule.Prompt.Form"
+          },
+          "forms": [
+            {
+              "value": "balisse",
+              "rollOption": "angel-form:balisse",
+              "speeds": {
+                "fly": 40,
+                "land": 30
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 7,
+                  "size": "med",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 40,
+                  "strikes": [
+                    {
+                      "name": "scimitar",
+                      "modifier": 25,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "slashing",
+                      "traits": [
+                        "fire",
+                        "forceful",
+                        "holy",
+                        "magical",
+                        "sweep"
+                      ],
+                      "averageDamage": 19
+                    }
+                  ],
+                  "bestStrike": "scimitar"
+                },
+                {
+                  "from": 9,
+                  "size": "lg",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 60,
+                  "strikes": [
+                    {
+                      "name": "scimitar",
+                      "modifier": 30,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "slashing",
+                      "traits": [
+                        "fire",
+                        "forceful",
+                        "holy",
+                        "magical",
+                        "sweep"
+                      ],
+                      "averageDamage": 19
+                    }
+                  ],
+                  "bestStrike": "scimitar"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "scimitar-damage",
+                  "dice": 2,
+                  "die": "d6",
+                  "damageType": "fire",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            },
+            {
+              "value": "choral",
+              "rollOption": "angel-form:choral",
+              "speeds": {
+                "fly": 40,
+                "land": 30
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 7,
+                  "size": "sm",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 40,
+                  "strikes": [
+                    {
+                      "name": "fist",
+                      "modifier": 25,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "agile",
+                        "holy",
+                        "magical",
+                        "unarmed"
+                      ],
+                      "averageDamage": 19
+                    },
+                    {
+                      "name": "piercing-hymn",
+                      "modifier": 25,
+                      "dice": 3,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "sonic",
+                      "traits": [
+                        "holy",
+                        "magical",
+                        "sonic"
+                      ],
+                      "averageDamage": 22.5
+                    }
+                  ],
+                  "bestStrike": "piercing-hymn"
+                },
+                {
+                  "from": 9,
+                  "size": "lg",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 60,
+                  "strikes": [
+                    {
+                      "name": "fist",
+                      "modifier": 30,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "agile",
+                        "holy",
+                        "magical",
+                        "unarmed"
+                      ],
+                      "averageDamage": 19
+                    },
+                    {
+                      "name": "piercing-hymn",
+                      "modifier": 30,
+                      "dice": 3,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "sonic",
+                      "traits": [
+                        "holy",
+                        "magical",
+                        "sonic"
+                      ],
+                      "averageDamage": 22.5
+                    }
+                  ],
+                  "bestStrike": "piercing-hymn"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "kuribu",
+              "rollOption": "angel-form:kuribu",
+              "speeds": {
+                "fly": 40,
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 7,
+                  "size": "sm",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 40,
+                  "strikes": [
+                    {
+                      "name": "composite-shortbow",
+                      "modifier": 25,
+                      "dice": 3,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "piercing",
+                      "traits": [
+                        "deadly-2d10",
+                        "holy",
+                        "magical",
+                        "propulsive"
+                      ],
+                      "averageDamage": 22.5
+                    },
+                    {
+                      "name": "fist",
+                      "modifier": 25,
+                      "dice": 3,
+                      "die": "d4",
+                      "bonus": 12,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "agile",
+                        "holy",
+                        "magical"
+                      ],
+                      "averageDamage": 19.5
+                    }
+                  ],
+                  "bestStrike": "composite-shortbow"
+                },
+                {
+                  "from": 9,
+                  "size": "lg",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 60,
+                  "strikes": [
+                    {
+                      "name": "composite-shortbow",
+                      "modifier": 30,
+                      "dice": 3,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "piercing",
+                      "traits": [
+                        "deadly-2d10",
+                        "holy",
+                        "magical",
+                        "propulsive"
+                      ],
+                      "averageDamage": 22.5
+                    },
+                    {
+                      "name": "fist",
+                      "modifier": 30,
+                      "dice": 3,
+                      "die": "d4",
+                      "bonus": 12,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "agile",
+                        "holy",
+                        "magical"
+                      ],
+                      "averageDamage": 19.5
+                    }
+                  ],
+                  "bestStrike": "composite-shortbow"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "tennin",
+              "rollOption": "angel-form:tennin",
+              "speeds": {
+                "fly": 60,
+                "land": 30
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 7,
+                  "size": "med",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": null,
+                  "strikes": [
+                    {
+                      "name": "fist",
+                      "modifier": 25,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "agile",
+                        "holy",
+                        "magical",
+                        "nonlethal"
+                      ],
+                      "averageDamage": 15.5
+                    }
+                  ],
+                  "bestStrike": "fist"
+                },
+                {
+                  "from": 9,
+                  "size": "lg",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 60,
+                  "strikes": [
+                    {
+                      "name": "fist",
+                      "modifier": 30,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "agile",
+                        "holy",
+                        "magical",
+                        "nonlethal"
+                      ],
+                      "averageDamage": 15.5
+                    }
+                  ],
+                  "bestStrike": "fist"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "fist-damage",
+                  "dice": 1,
+                  "die": "d6",
+                  "damageType": "cold",
+                  "category": null,
+                  "conditional": false
+                },
+                {
+                  "selector": "fist-damage",
+                  "dice": 1,
+                  "die": "d6",
+                  "damageType": "spirit",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "reviewer": "worker, #3958, from the pf2e 8.7.2 pack spell text and spell-effect rules",
+      "fixture": {
+        "name": "Angel Form",
+        "descriptionHash": "198bfce690c0bf"
+      }
+    },
+    {
+      "key": "battle-form|cosmic-form",
+      "name": "Cosmic Form",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.IHUs4qn27RrdFQ5Y",
+      "descriptionHash": "161153d2807a6b",
+      "rank": 7,
+      "actions": 2,
+      "duration": "1 minute",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.spell-effects.Item.tfdDpf9xSWgQer5g",
+          "name": "Spell Effect: Cosmic Form",
+          "choiceSet": {
+            "flag": null,
+            "rollOption": "cosmic-form",
+            "prompt": "PF2E.SpecificRule.Prompt.Form"
+          },
+          "forms": [
+            {
+              "value": "moon",
+              "rollOption": "cosmic-form:moon",
+              "speeds": {
+                "fly": 50,
+                "land": 30
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 7,
+                  "size": "lg",
+                  "armorClass": "21 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "moon-fist",
+                      "modifier": 25,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 10,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "reach-10"
+                      ],
+                      "averageDamage": 15
+                    },
+                    {
+                      "name": "moonbeam",
+                      "modifier": 25,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 10,
+                      "damageType": "fire",
+                      "traits": [],
+                      "averageDamage": 15
+                    }
+                  ],
+                  "bestStrike": "moon-fist"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "moon-fist-damage",
+                  "dice": 1,
+                  "die": "d6",
+                  "damageType": "fire",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            },
+            {
+              "value": "sun",
+              "rollOption": "cosmic-form:sun",
+              "speeds": {
+                "fly": 50,
+                "land": 30
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 7,
+                  "size": "lg",
+                  "armorClass": "21 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "sun-fist",
+                      "modifier": 25,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 10,
+                      "damageType": "fire",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "reach-10"
+                      ],
+                      "averageDamage": 17
+                    },
+                    {
+                      "name": "sunbeam",
+                      "modifier": 25,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 10,
+                      "damageType": "fire",
+                      "traits": [],
+                      "averageDamage": 13.5
+                    }
+                  ],
+                  "bestStrike": "sun-fist"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "strike-damage",
+                  "dice": 1,
+                  "die": "d6",
+                  "damageType": "fire",
+                  "category": "persistent",
+                  "conditional": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "reviewer": "worker, #3958, from the pf2e 8.7.2 pack spell text and spell-effect rules",
+      "fixture": {
+        "name": "Cosmic Form",
+        "descriptionHash": "161153d2807a6b"
+      }
+    },
+    {
+      "key": "battle-form|primal-herd",
+      "name": "Primal Herd",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.pmP8HhXvvEKP3LqU",
+      "descriptionHash": "1db317b5fddb73",
+      "rank": 10,
+      "actions": 2,
+      "duration": "1 minute",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.spell-effects.Item.gOeu0lPtKQcLh1Xz",
+          "name": "Spell Effect: Primal Herd",
+          "choiceSet": null,
+          "forms": [
+            {
+              "value": null,
+              "rollOption": null,
+              "speeds": {
+                "land": 40
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 10,
+                  "size": "huge",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "foot",
+                      "modifier": null,
+                      "dice": 4,
+                      "die": "d6",
+                      "bonus": 13,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "agile",
+                        "reach-15",
+                        "unarmed"
+                      ],
+                      "averageDamage": 27
+                    },
+                    {
+                      "name": "trunk",
+                      "modifier": null,
+                      "dice": 4,
+                      "die": "d6",
+                      "bonus": 16,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "agile",
+                        "reach-15",
+                        "unarmed"
+                      ],
+                      "averageDamage": 30
+                    },
+                    {
+                      "name": "tusk",
+                      "modifier": null,
+                      "dice": 4,
+                      "die": "d8",
+                      "bonus": 19,
+                      "damageType": "piercing",
+                      "traits": [
+                        "reach-15",
+                        "unarmed"
+                      ],
+                      "averageDamage": 37
+                    }
+                  ],
+                  "bestStrike": "tusk"
+                }
+              ],
+              "extraDamage": []
+            }
+          ]
+        }
+      ],
+      "reviewer": "worker, #3958, from the pf2e 8.7.2 pack spell text and spell-effect rules",
+      "note": "Self-only: the spell targets 'you and up to 5 willing targets'; the AI casts it on the caster alone (a named limit). The pack gives its Strikes no fixed attack modifier (modifier null), so the character's own modifier is the only safe figure.",
+      "fixture": {
+        "name": "Primal Herd",
+        "descriptionHash": "1db317b5fddb73"
+      }
     }
   ]
 }

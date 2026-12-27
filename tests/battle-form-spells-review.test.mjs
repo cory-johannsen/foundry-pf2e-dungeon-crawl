@@ -11,7 +11,6 @@ const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.u
 const FIXTURE = () => load("tests/fixtures/battle-form-spells-review.json").spells;
 const ROWS = () => load("data/battle-form-spells.json").entries;
 const PACK = checkPf2eDataDir().ok;
-const PENDING = new Set(["Angel Form", "Cosmic Form", "Primal Herd"]); // rows that land in later commits of #3958
 
 /** Every pack spell whose description says "battle form" (the pack's `spells` directory). */
 function battleFormSpells() {
@@ -31,7 +30,7 @@ function battleFormSpells() {
 }
 
 /** The ratchet's problems for `fixture` against `spells` (the pack's battle-form spells) and the row table. */
-function reviewProblems({ fixture, spells, rows, pending = new Set(), hashOf = descriptionHash }) {
+function reviewProblems({ fixture, spells, rows, hashOf = descriptionHash }) {
   const p = [];
   const byName = new Map(fixture.map((f) => [f.name, f]));
   if (byName.size !== fixture.length) p.push("duplicate fixture name");
@@ -43,9 +42,10 @@ function reviewProblems({ fixture, spells, rows, pending = new Set(), hashOf = d
     if (!["row", "never offered"].includes(f.outcome)) p.push(`${f.name}: unknown outcome ${f.outcome}`);
     if (f.outcome === "never offered" && !(typeof f.reason === "string" && f.reason.trim())) p.push(`${f.name}: never offered with no reason`);
     if (f.uuid !== `Compendium.pf2e.spells-srd.Item.${s._id}`) p.push(`${f.name}: uuid is not the pack id`);
+    if (f.rank !== s.system.level.value) p.push(`${f.name}: rank is not the pack's`);
     const hash = hashOf(s.system.description.value);
     if (f.descriptionHash !== hash) p.push(`${f.name}: ${f.outcome}, but the pack text no longer hashes to ${f.descriptionHash}`);
-    if (f.outcome === "row" && !pending.has(f.name)) {
+    if (f.outcome === "row") {
       const row = rows.find((r) => r.name === f.name);
       if (!row) p.push(`${f.name}: row, but the table has no row`);
       else if (row.descriptionHash !== hash) p.push(`${f.name}: the row's hash no longer matches the pack text`);
@@ -57,7 +57,7 @@ function reviewProblems({ fixture, spells, rows, pending = new Set(), hashOf = d
 
 describe.skipIf(!PACK)("the battle-form spell review ratchet (#3958)", () => {
   const spells = () => battleFormSpells();
-  const run = (over = {}) => reviewProblems({ fixture: FIXTURE(), spells: spells(), rows: ROWS(), pending: PENDING, ...over });
+  const run = (over = {}) => reviewProblems({ fixture: FIXTURE(), spells: spells(), rows: ROWS(), ...over });
   const edited = (name) => spells().map((s) => (s.name === name ? { ...s, system: { ...s.system, description: { value: `${s.system.description.value}<p>edited</p>` } } } : s));
 
   it("27 pack spells say battle form and every one is reviewed: 17 rows, 10 never offered, with no problem", () => {
@@ -84,16 +84,19 @@ describe.skipIf(!PACK)("the battle-form spell review ratchet (#3958)", () => {
     expect(run({ spells: edited("Animal Form") }).join("|")).toMatch(/Animal Form: row, but the pack text no longer hashes/);
     expect(run({ spells: edited("Dragon Form") }).join("|")).toMatch(/Dragon Form: never offered, but the pack text no longer hashes/);
   });
-  it("fails on a row outcome with no table row (once its row has landed), and on a table row the fixture does not review as a row", () => {
-    expect(run({ rows: [], pending: new Set() }).join("|")).toMatch(/Animal Form: row, but the table has no row/);
+  it("fails on a row outcome with no table row and on a table row the fixture does not review as a row", () => {
+    expect(run({ rows: [] }).join("|")).toMatch(/Animal Form: row, but the table has no row/);
     const fixture = FIXTURE().map((f) => (f.name === "Animal Form" ? { ...f, outcome: "never offered", reason: "a reason that is long enough" } : f));
     const row = { name: "Animal Form", descriptionHash: FIXTURE().find((f) => f.name === "Animal Form").descriptionHash };
     expect(run({ fixture, rows: [row] }).join("|")).toMatch(/Animal Form: in the table but not reviewed as a row/);
-    expect(run({ rows: [{ ...row, descriptionHash: "00000000000000" }], pending: new Set() }).join("|")).toMatch(/Animal Form: the row's hash no longer matches/);
+    expect(run({ rows: [{ ...row, descriptionHash: "00000000000000" }] }).join("|")).toMatch(/Animal Form: the row's hash no longer matches/);
   });
   it("fails on a never-offered entry with no reason", () => {
     const fixture = FIXTURE().map((f) => (f.name === "Avatar" ? { ...f, reason: " " } : f));
     expect(run({ fixture }).join("|")).toMatch(/Avatar: never offered with no reason/);
+  });
+  it("fails on a fixture rank that is not the pack's", () => {
+    expect(run({ fixture: FIXTURE().map((f) => (f.name === "Avatar" ? { ...f, rank: 9 } : f)) }).join("|")).toMatch(/Avatar: rank is not the pack's/);
   });
   it("fails on an unknown outcome and on a uuid that is not the pack id", () => {
     expect(run({ fixture: FIXTURE().map((f) => (f.name === "Avatar" ? { ...f, outcome: "parses" } : f)) }).join("|")).toMatch(/Avatar: unknown outcome parses/);
