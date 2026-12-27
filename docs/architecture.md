@@ -2271,6 +2271,7 @@ graph LR
     scripts_shadow_chain_runtime_mjs["shadow-chain-runtime.mjs"]
     scripts_shadow_chain_mjs["shadow-chain.mjs"]
     scripts_share_life_mjs["share-life.mjs"]
+    scripts_shield_wall_mjs["shield-wall.mjs"]
     scripts_siegebreaker_mjs["siegebreaker.mjs"]
     scripts_siphon_mind_mjs["siphon-mind.mjs"]
     scripts_smoke_cone_execute_mjs["smoke-cone-execute.mjs"]
@@ -4331,6 +4332,7 @@ graph LR
   scripts_module_mjs --> scripts_dungeon_combat_mjs
   scripts_module_mjs --> scripts_spells_in_play_turn_mjs
   scripts_module_mjs --> scripts_devoted_guardian_mjs
+  scripts_module_mjs --> scripts_shield_wall_mjs
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
   scripts_module_mjs --> scripts_until_healed_mjs
   scripts_module_mjs --> scripts_drain_decay_mjs
@@ -4970,6 +4972,15 @@ graph LR
   scripts_share_life_mjs --> scripts_bond_mjs
   scripts_share_life_mjs --> scripts_combat_primitives_mjs
   scripts_share_life_mjs --> scripts_damage_taken_record_mjs
+  scripts_shield_wall_mjs --> scripts_npc_prose_table_mjs
+  scripts_shield_wall_mjs --> scripts_devoted_guardian_mjs
+  scripts_shield_wall_mjs --> scripts_placement_mjs
+  scripts_shield_wall_mjs --> scripts_token_destination_mjs
+  scripts_shield_wall_mjs --> scripts_combat_primitives_mjs
+  scripts_shield_wall_mjs --> scripts_troop_combatants_mjs
+  scripts_shield_wall_mjs --> scripts_defensive_advance_logic_mjs
+  scripts_shield_wall_mjs --> scripts_combat_leaves_mjs
+  scripts_shield_wall_mjs --> scripts_combat_leaves_3_mjs
   scripts_siegebreaker_mjs --> scripts_firearm_state_mjs
   scripts_siegebreaker_mjs --> scripts_combat_leaves_mjs
   scripts_siegebreaker_mjs --> scripts_condition_uuid_mjs
