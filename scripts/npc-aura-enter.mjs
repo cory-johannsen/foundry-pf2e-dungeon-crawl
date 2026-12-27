@@ -9,6 +9,7 @@ import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { creatureAllowed, inAura, auraOn } from "./npc-aura-save.mjs";
 import { immunitySourceKey, withImmunityEntry } from "./npc-ability-immunity-record.mjs";
 import { combatantForToken } from "./troop-combatants.mjs"; // #3495
+import { positionOf } from "./token-destination.mjs"; // #3859
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -298,18 +299,22 @@ export async function runAuraEntry(combat, movedToken, before, deps) {
     const inside = new Set(asArray(combat.getFlag?.(MODULE_ID, INSIDE_FLAG)));
     const persist = () => writeFlag(combat, INSIDE_FLAG, [...inside]);
     const placed = (tok) => ({ x: before.x, y: before.y, width: tok.width, height: tok.height });
+    // #3859: the moved token's DESTINATION (the payload the caller noted with noteArrival), not its document, which keeps the old square until the animation lands.
+    const dest = positionOf(movedToken);
+    const arrived = (tok) => (tok?.id === movedToken.id ? { id: tok.id, x: dest.x, y: dest.y, width: dest.width ?? tok.width, height: dest.height ?? tok.height } : tok);
     for (const { bearer, item, entry } of auras) {
       const sized = { radiusFeet: effectiveRadiusFeet(entry, bearer.actor) };
-      const centerNow = deps.auraCenterOf(bearer);
+      const rawNow = deps.auraCenterOf(bearer);
+      const centerNow = rawNow === bearer.token ? arrived(bearer.token) : rawNow;
       // A moving bearer's centre before the move is its own token at the old position; a displaced halo point does not move with it.
-      const centerBefore = mover === bearer && centerNow === bearer.token ? placed(bearer.token) : centerNow;
+      const centerBefore = mover === bearer && rawNow === bearer.token ? placed(bearer.token) : centerNow;
       const within = (center, tok) => inAura(deps.distanceFeet(center, tok), sized);
       const creatures = mover === bearer ? all.filter((c) => c !== bearer) : [mover];
       for (const creature of creatures) {
         try {
           if (creature.id === bearer.id || creature.isDefeated || !creature.token || !creatureAllowed(entry, creature.actor)) continue;
           const key = insideKey(bearer.id, creature.id);
-          const after = within(centerNow, creature.token);
+          const after = within(centerNow, arrived(creature.token));
           if (!after) {
             if (inside.delete(key)) await persist();
             await releaseHeld(combat, { creatureId: creature.id, bearerId: bearer.id }, deps);

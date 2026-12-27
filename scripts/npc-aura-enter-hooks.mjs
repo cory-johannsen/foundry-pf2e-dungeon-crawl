@@ -79,11 +79,11 @@ export async function checkAuraEntry(tokenDoc, changes, core) {
     if (!before || !core.isActiveGmClient()) return;
     const combat = activeCombatFor(tokenDoc.parent);
     if (!combat) return;
+    noteArrival(tokenDoc, changes); // #3815, #3859: v14 keeps the document on its old square until the animation lands; the destination is in the payload (first: both entry checks read it)
     await loadAuraEnterTable();
     const deps = makeAuraEnterDeps(combat, core);
     await runAuraEntry(combat, tokenDoc, before, deps);
     await loadAuraHealTable();
-    noteArrival(tokenDoc, changes); // #3815: v14 keeps the document on its old square until the animation lands; the destination is in the payload
     await runAuraHealEnter(combat, tokenDoc, before, deps); // #3815
   } catch (err) {
     console.error(`${MODULE_ID} | #2545: the aura entry check failed:`, err?.message ?? err);

@@ -20,6 +20,7 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 import { hasConditionExpiry } from "./npc-condition-expiry.mjs"; // #2727
+import { noteArrival, positionOf } from "./token-destination.mjs"; // #3859
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG = "blindheimLight";
@@ -252,7 +253,7 @@ function creaturesInLight(combat, scene, blindTok, entry, core) {
   return Array.from(scene?.tokens ?? [])
     .filter((t) => t.id !== blindTok.id && isCreatureToken(t))
     .map((t) => asCombatant(combat, t))
-    .filter((c) => !c.isDefeated && core.pf2eDistanceFeet(blindTok, c.token, gridSize, gridFeet) <= entry.bright);
+    .filter((c) => !c.isDefeated && core.pf2eDistanceFeet(positionOf(blindTok), positionOf(c.token), gridSize, gridFeet) <= entry.bright); // #3859: where each WILL be (the document keeps the old square until the animation lands)
 }
 
 /** One creature: the save, its immunity window, its degree. Returns `{ line, gmNote }` or null (immune, already being rolled, no save to roll). */
@@ -382,6 +383,7 @@ export async function checkLightEntry(tokenDoc, changes, core) {
     const scene = tokenDoc?.parent;
     const lit = Array.from(scene?.tokens ?? []).filter((t) => lightFlagOf(t).on);
     if (!lit.length) return;
+    noteArrival(tokenDoc, changes); // #3859: first, so every distance below reads the destination (after the light-off exit: nothing to judge, nothing left pending)
     await loadBlindheimTable();
     const combat = activeCombatFor(scene);
     const gridSize = scene.grid?.size ?? 100;
@@ -395,7 +397,7 @@ export async function checkLightEntry(tokenDoc, changes, core) {
       else {
         if (!isCreatureToken(tokenDoc)) continue;
         const mover = asCombatant(combat, tokenDoc);
-        if (mover.isDefeated || core.pf2eDistanceFeet(blindTok, tokenDoc, gridSize, gridFeet) > found.entry.bright) continue;
+        if (mover.isDefeated || core.pf2eDistanceFeet(positionOf(blindTok), positionOf(tokenDoc), gridSize, gridFeet) > found.entry.bright) continue;
         creatures = [mover];
       }
       const { lines, notes } = await sweep({ combat, blind, blindTok, item: found.item, entry: found.entry, core, creatures });
