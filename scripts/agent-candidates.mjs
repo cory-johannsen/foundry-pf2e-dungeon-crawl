@@ -2389,7 +2389,12 @@ export function applyCandidateToTurnState(turnState, candidate) {
   else if (turnState.pendingSpellshape) next.pendingSpellshape = null;
   // #2169: the free action sets the record; any other action (the combined blast included, which consumes it) drops it.
   if (candidate.type === 'feat' && candidate.kind === 'twoElementInfusion') next.pendingInfusion = pendingInfusionRecord(candidate, turnState, MAX_ACTIONS_PER_TURN);
-  else if (turnState.pendingInfusion) next.pendingInfusion = null;
+  else if (turnState.pendingInfusion) {
+    // #4004: with the infusion pending the vocabulary was the pair blasts only, so the turn's picks (fetched then) name no single blast
+    // or infusion; dropping the record brings those back, so drop the picks too and the next decision re-reads them (as kineticAura does).
+    next.pendingInfusion = null;
+    next.maneuverPicks = null;
+  }
   // #983: a command is issued once per minion per turn.
   if (candidate.type === "commandMinion") next.commanded = [...(turnState.commanded ?? []), ...(candidate.minionIds ?? [])];
   if (candidate.type === 'feat' || candidate.type === 'npcMove' || candidate.type === 'npcStrike' || candidate.type === 'npcSelf') {
