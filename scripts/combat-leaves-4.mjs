@@ -155,7 +155,7 @@ import { takeCoverEntry } from "./take-cover.mjs"; // #3339
 import { seekableSneakerIds, detectableOpponents, computeReadyNpcAbilities, resolveReactions, collectAllyAcBonusOptions, collectChampionOptions, npcSelfRequirementHolds, grabbedCountOf, resolveAllyBuffTargets, resolveHearCommandTargets, soulPolicyFor, resolvePuppeteerSubjects, burstCounts, mountSummonReadiness, webDeps, runeDeps, runeInteractDeps, featureContextFor, movementBlockedEdges, otherCombatantFootprints, pickDyingStrike, walkLeapMove, collectSaveReactionOptions, executeSaveReaction, executeConditionReaction, coverInputFor, swallowCandidate, swallowEscapeCandidates, heldStrikeEntry, blockingTerrainKind, strideStrikeActions, towCreature, npcStrikeActions, npcStrikeActionsMany, originalFootprintFree, clearAntagonizeOnHostileAction, timedSelfStateCandidates, cleanupAgentSelfEffectsPass, endSustainedOnTarget } from "./combat-leaves-3.mjs";
 import { combatantForTokenId, combatantTokenIds, combatantTokenId } from "./troop-combatants.mjs"; // #3495
 import { placeToken } from "./scripted-move.mjs"; // #3820
-import { isFrequencyAvailable } from "./frequency-refill.mjs"; // #3335
+import { frequencySpendUpdate, isFrequencyAvailable } from "./frequency-refill.mjs"; // #3335
 
 /** Starts a combat that was waiting on player initiative. Idempotent and
  * safe to call concurrently: resolves true only for the call that started it. */
@@ -1335,7 +1335,7 @@ export async function computeTargetedSelfEffectVocabularyEntries(actor, opponent
       if (raging && traits.includes("concentrate") && !traits.includes("rage")) continue;
       const cost = featActionCost(item);
       if (cost === null || cost > actionsRemaining) continue;
-      if (item.system?.frequency && !(item.system.frequency.value > 0)) continue;
+      if (!isFrequencyAvailable(item, globalThis.game?.time?.worldTime)) continue; // #3335: a PT1M/PT10M/PT1H use refills by the world clock (Enforce Oath, Strix Vengeance)
       if (hasUnresolvedChoiceSet(item)) continue;
       const effect = await fromUuid(uuid);
       if (typeof effect?.toObject !== "function") continue;
@@ -5216,9 +5216,9 @@ export async function executeTargetedSelfEffectFeat(combat, combatant, candidate
   } catch (err) {
     console.warn(`#922: posting ${item.name}'s usage card failed:`, err.message);
   }
-  if (item.system.frequency && item.system.frequency.value > 0) {
-    await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
-  }
+  // #3335: an hourly use also stamps its refill time and spends from max when due (frequency-refill.mjs); any other frequency spends one use as before.
+  const spend = frequencySpendUpdate(item, globalThis.game?.time?.worldTime);
+  if (spend && isFrequencyAvailable(item, globalThis.game?.time?.worldTime)) await item.update(spend);
   // #925: reported on the AI turn card (which replaced this executor's own
   // GM whisper). The Devise a Stratagem d20 is the GM's to know -- GM-only.
   const d20 = created.system?.badge?.value;
