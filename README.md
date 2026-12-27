@@ -501,6 +501,8 @@ you roll twice and take the better result, and the feat's daily use is spent. Sa
 for a skill check, and a save a player rolls on their own client is not touched. The +1 circumstance bonus applies only at night
 when you can see the stars, which is never the case underground, so it is never granted.
 
+Since #4104 this covers every save the module rolls: spell saves, breath weapons and area bursts as well as NPC ability saves (#3319 hooked only the NPC-ability path, so a breath weapon or a Frostbite cast never offered it). When a creature has the feat but it is not applied (no use left, a friendly origin, a player-controlled character), the browser console logs the reason at debug level.
+
 An AI-controlled gunslinger (and any non-party creature) with Living Fortification uses it when it rolls initiative: it draws a
 firearm or crossbow it carries at the ready (or uses one it already holds) when it has the hands free, preferring a weapon with
 the parry trait, and gains a +2 circumstance bonus to AC (+1 without the parry trait) until the end of its first turn. With no

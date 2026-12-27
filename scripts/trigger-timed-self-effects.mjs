@@ -70,9 +70,16 @@ export async function applyGuidedByTheStars(combatant, deps = {}) {
   const none = { applied: false };
   try {
     const actor = combatant?.actor;
-    if (actor?.type !== "character" || !isAi(combatant) || !SAVES.has(deps.saveSlug) || !areHostile(deps.combat ?? null, deps.origin, combatant)) return none;
+    if (actor?.type !== "character" || !SAVES.has(deps.saveSlug)) return none;
     const feat = itemsOf(actor).find((i) => i?.type === "feat" && slugOf(i) === GUIDED_FEAT_SLUG);
-    if (!feat || !feat.system?.frequency || !isFrequencyAvailable(feat, deps.now) || hasEffect(actor, GUIDED_EFFECT_SLUG)) return none;
+    if (!feat) return none;
+    // #4104: from here the creature HAS the feat, so a decline says why (debug level: it is routine, but never silent)
+    const declined = (why) => { console.debug(`${MODULE_ID} | #3319: Guided by the Stars not applied for ${combatant?.name}: ${why}`); return none; };
+    if (!isAi(combatant)) return declined("player-controlled");
+    if (!areHostile(deps.combat ?? null, deps.origin, combatant)) return declined("the save's origin is not hostile to it");
+    if (!feat.system?.frequency) return declined("the feat has no frequency to spend");
+    if (!isFrequencyAvailable(feat, deps.now)) return declined("no use left");
+    if (hasEffect(actor, GUIDED_EFFECT_SLUG)) return declined("the effect is already on it");
     const effect = await loadSelfEffect(deps, feat, GUIDED_EFFECT_UUID);
     if (!effect) return skip(combatant, `the effect ${GUIDED_EFFECT_UUID} could not be loaded`);
     const source = deps.sourceOf?.(combatant, feat, effect);
