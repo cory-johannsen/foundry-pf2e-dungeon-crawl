@@ -1922,6 +1922,7 @@ graph LR
     scripts_combat_ability_reactions_mjs["combat-ability-reactions.mjs"]
     scripts_combat_base_reactions_mjs["combat-base-reactions.mjs"]
     scripts_combat_condition_reads_mjs["combat-condition-reads.mjs"]
+    scripts_combat_death_and_movement_mjs["combat-death-and-movement.mjs"]
     scripts_combat_glide_mjs["combat-glide.mjs"]
     scripts_combat_leaves_2_mjs["combat-leaves-2.mjs"]
     scripts_combat_leaves_3_mjs["combat-leaves-3.mjs"]
@@ -2860,6 +2861,61 @@ graph LR
   scripts_combat_base_reactions_mjs --> scripts_combat_seams_mjs
   scripts_combat_base_reactions_mjs --> scripts_combat_state_mjs
   scripts_combat_condition_reads_mjs --> scripts_troop_segments_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_corpselight_hooks_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_mist_escape_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_mist_escape_runtime_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_player_initiative_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_dungeon_runner_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_agent_candidates_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_regeneration_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_trigger_abilities_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_attach_rider_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_check_recall_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_check_marks_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_step_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_check_self_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_check_abilities_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_module_off_guard_effect_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_move_trailing_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_hear_and_understand_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_brain_collect_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_pc_corpses_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_timed_self_state_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_timed_setup_flags_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_suspended_effects_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_corpses_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_form_state_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_dungeon_sound_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_dungeon_strike_riders_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_trap_combat_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_feat_action_overrides_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_feint_off_guard_effect_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_fated_duel_guards_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_feat_action_sequences_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_ally_move_reactions_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_reactions_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_opportune_dodge_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_save_speaker_combatant_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_reactions_other_death_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_ostovite_chariot_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_ambush_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_combat_glide_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_diabolic_impalement_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_npc_glide_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_troop_segments_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_combat_primitives_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_combat_leaves_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_combat_leaves_2_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_combat_leaves_3_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_combat_leaves_4_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_troop_combatants_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_clear_flag_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_sequence_strike_fields_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_combat_seams_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_combat_base_reactions_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_combat_ability_reactions_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_combat_spell_executors_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_combat_strike_reactions_mjs
   scripts_combat_glide_mjs --> scripts_npc_glide_mjs
   scripts_combat_glide_mjs --> scripts_area_move_mjs
   scripts_combat_glide_mjs --> scripts_cat_fall_mjs
@@ -3703,17 +3759,12 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_bond_lifecycle_mjs
   scripts_dungeon_combat_mjs --> scripts_iwr_bypass_damage_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_apply_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_check_recall_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_check_marks_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_step_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_gated_self_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_gated_self_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_cast_with_ability_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_cast_with_ability_runtime_mjs
-  scripts_dungeon_combat_mjs --> scripts_npc_check_self_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_abilities_mjs
-  scripts_dungeon_combat_mjs --> scripts_module_off_guard_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_fire_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_carry_mjs
@@ -3747,7 +3798,6 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_pc_corpses_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_corpse_table_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_timed_self_state_mjs
-  scripts_dungeon_combat_mjs --> scripts_timed_setup_flags_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_suspended_effects_mjs
   scripts_dungeon_combat_mjs --> scripts_inhabit_body_mjs
   scripts_dungeon_combat_mjs --> scripts_corpses_mjs
@@ -3854,7 +3904,6 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_kinetic_overflow_mjs
   scripts_dungeon_combat_mjs --> scripts_fresh_produce_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_elemental_blast_mjs
-  scripts_dungeon_combat_mjs --> scripts_ally_move_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_two_element_blast_mjs
   scripts_dungeon_combat_mjs --> scripts_conflagration_walk_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_mjs
@@ -3927,14 +3976,13 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_combat_leaves_3_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_leaves_4_mjs
   scripts_dungeon_combat_mjs --> scripts_troop_combatants_mjs
-  scripts_dungeon_combat_mjs --> scripts_clear_flag_mjs
   scripts_dungeon_combat_mjs --> scripts_area_damage_option_mjs
-  scripts_dungeon_combat_mjs --> scripts_sequence_strike_fields_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_seams_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_base_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_ability_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_spell_executors_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_strike_reactions_mjs
+  scripts_dungeon_combat_mjs --> scripts_combat_death_and_movement_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_agent_service_client_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_time_of_day_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_trap_combat_mjs
