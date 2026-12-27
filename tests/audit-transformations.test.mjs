@@ -1,5 +1,9 @@
-import { describe, it, expect } from "vitest";
-import { classifyTransformation, rankTransformations, transformationRows, environmentCount, buildFixture, buildReport } from "../tools/audit-transformations.mjs";
+import { describe, it, expect, beforeAll } from "vitest";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import { classifyTransformation, NAMED_CLEAN_BY_GROUP, rankTransformations, transformationRows, environmentCount, buildFixture, buildReport } from "../tools/audit-transformations.mjs";
 
 // #1077: the transformation audit's pure pieces.
 const item = (name, html, over = {}) => ({
@@ -89,5 +93,63 @@ describe("transformationRows / rankTransformations (#1077)", () => {
     const two = JSON.stringify(buildFixture(rankTransformations([...rows].reverse(), { environments }), "src"));
     expect(two).toBe(one);
     expect(buildReport(rankTransformations(rows, { environments }))).toMatch(/table-clean: 1 groups/);
+  });
+});
+
+// #2180: the four modelled Change Shape / Fold Form groups are named by name + description hash,
+// so a changed text or another creature's Change Shape never rides on them.
+const data = checkPf2eDataDir();
+const FOUR = [
+  { slug: "quasit", name: "Change Shape", was: { cls: "needs-battleform", reason: "change-shape-stat-block" } },
+  { slug: "barrow-quasit", name: "Change Shape", was: { cls: "unsupported", reason: "change-shape-appearance" } },
+  { slug: "greater-barghest", name: "Change Shape", was: { cls: "unsupported", reason: "change-shape-appearance" } },
+  { slug: "kinzaruk", name: "Fold Form", was: { cls: "needs-battleform", reason: "battle-form-stat-block" } },
+];
+describe.skipIf(data.missing)("the four named groups (#2180)", () => {
+  const items = {};
+  beforeAll(() => {
+    requirePf2eDataDir();
+    const want = new Set(FOUR.map((f) => `${f.slug}.json`));
+    const walk = (dir) => {
+      for (const f of readdirSync(dir)) {
+        const p = join(dir, f);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (want.has(f)) {
+          const a = JSON.parse(readFileSync(p, "utf8"));
+          const slug = f.replace(/\.json$/, "");
+          const it = (a.items ?? []).find((i) => i.type === "action" && FOUR.some((x) => x.slug === slug && x.name === i.name));
+          if (it && !items[slug]) items[slug] = it;
+        }
+      }
+    };
+    walk(data.packsDir);
+  });
+  const keyOf = (it) => `${it.name}|${descriptionHash(String(it.system.description.value))}`;
+  const altered = (it) => ({ ...it, system: { ...it.system, description: { ...it.system.description, value: `${it.system.description.value}<p>Altered.</p>` } } });
+
+  it("the list names exactly four groups, found in the real packs", () => {
+    expect(Object.keys(NAMED_CLEAN_BY_GROUP)).toHaveLength(4);
+    for (const f of FOUR) expect(items[f.slug], `${f.slug} in the packs`).toBeTruthy();
+    expect(FOUR.map((f) => keyOf(items[f.slug])).sort()).toEqual(Object.keys(NAMED_CLEAN_BY_GROUP).sort());
+  });
+
+  for (const f of FOUR) {
+    it(`${f.slug} classifies table-clean as a named entry`, () => {
+      expect(classifyTransformation(items[f.slug])).toMatchObject({ cls: "table-clean", reason: "named-entry" });
+    });
+    it(`an altered ${f.slug} text falls back to its old class`, () => {
+      expect(classifyTransformation(altered(items[f.slug]))).toMatchObject(f.was);
+    });
+  }
+
+  it("a different Change Shape (another hash) stays out of the list", () => {
+    expect(classify("<p>The thing changes shape.</p>@Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]", {})).toMatchObject({ cls: "unsupported", reason: "change-shape-appearance" });
+    expect(classifyTransformation(item("Change Shape", "<p>It takes the form of a rat, using the statistics of pest form.</p>@Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"))).toMatchObject({ cls: "needs-battleform", reason: "change-shape-stat-block" });
+  });
+
+  it("the by-name NAMED_CLEAN entries are unchanged", () => {
+    for (const n of ["Revert Form", "Crystalline Dust Form", "Sand Form", "Cloud of Giggles"]) {
+      expect(classifyTransformation(item(n, "<p>The axiomite shifts into dust.</p>"))).toMatchObject({ cls: "table-clean", reason: "named-entry" });
+    }
   });
 });

@@ -23,13 +23,6 @@ const table = load("data/npc-prose-abilities.json");
 const isTransform = (e) => e.steps.some((s) => ["assumeForm", "leaveForm", "grantLinkedEffect"].includes(s.op));
 const transforms = table.filter(isTransform);
 
-/**
- * #1931: the form swaps that replace Strikes and Speeds. The audit fixture still classes their groups
- * needs-battleform / unsupported (it is regenerated in #1909's chain, not here), so they are tolerated as
- * pending regeneration: each must still be in the audit by name and hash, and turns table-clean on regeneration.
- */
-const PENDING_REGENERATION = new Set(["change-shape|quasit", "change-shape|barrow-quasit", "change-shape|greater-barghest", "fold-form|kinzaruk"]);
-
 /** Raise when more transformations are modeled, never lower. */
 const MIN_TRANSFORM_ENTRIES = 10;
 /** Planning-time cap on the first batch (3 named + up to 27 more). */
@@ -67,10 +60,6 @@ describe("transformation inventory (#1077)", () => {
   it("every transformation entry corresponds to a table-clean audit group", () => {
     for (const e of transforms) {
       const g = audit.groups.find((x) => x.name === e.name && x.hash === e.fixture.descriptionHash);
-      if (PENDING_REGENERATION.has(e.key)) {
-        expect(g, `${e.key} must be in the audit by name and hash`).toBeTruthy();
-        continue;
-      }
       expect(g?.cls, `${e.key} not in the audit as table-clean`).toBe("table-clean");
     }
   });
