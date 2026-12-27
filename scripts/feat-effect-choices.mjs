@@ -193,6 +193,23 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     endsWithCombat: false,
     note: "choose cold iron or silver (adamantine from 14th level): your next arrow or bolt shot before the end of your turn counts as that precious material",
   }),
+  // #3315: Invoke Defense / Invoke Movement. `requiresFeatRequirements`: the feat's own Requirements ("You're under the effects of Enter
+  // Spirit Trance", the reviewed hasEffect predicate) must hold, at offer time and again at execution; the choices are the feat text's
+  // (resist bludgeoning, piercing or slashing; burrow, climb, fly or swim), unrestricted. The speed itself is the pack's own rule element.
+  "invoke-defense": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    requiresFeatRequirements: true,
+    note: "while in your spirit trance: resistance equal to half your level to the chosen physical damage type (bludgeoning, piercing or slashing); choosing again swaps it",
+  }),
+  "invoke-movement": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    requiresFeatRequirements: true,
+    note: "while in your spirit trance: a Speed in the chosen movement type (burrow, climb, fly or swim) equal to your base Speed, half of it for burrow; choosing again swaps it",
+  }),
   "turn-aside-ambient-magic": Object.freeze({
     allowDays: false,
     requiresRaging: false,

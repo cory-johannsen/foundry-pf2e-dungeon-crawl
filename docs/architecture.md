@@ -342,6 +342,7 @@ that `marked-target-requirements.mjs` parses from exact Requirement text.
 `feat-action-shapes.mjs` now imports `marked-target-requirements.mjs` so the
 offline audit stops rejecting those four predicates (it accepts nothing else, and
 the allowlist stays the owner-approval gate).
+#3315 adds a fifth, `hasEffect` ("You're under the effects of <Name>", names only from the reviewed `REVIEWED_EFFECT_NAMES` table in `marked-target-requirements.mjs`, which also exports `actorHasEffectSlug`); `combat-leaves-3.mjs` evaluates it and `combat-leaves-2.mjs` re-checks it when a choice feat with `requiresFeatRequirements` executes.
 #1672 adds `ability-memory.mjs`, a per-combat memory (combat flag `abilityMemory`,
 `{combatantId: {key: value}}`) that `dungeon-combat.mjs` writes when a reviewed
 ability succeeds and reads through `npcSelfRequirementHolds`'s new

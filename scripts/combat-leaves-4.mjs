@@ -794,6 +794,11 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
       // #991: the reviewed choice/Off-Guard-grant feats take their own path.
       const choiceConfig = CHOICE_EFFECT_ALLOWLIST[item.slug];
       if (choiceConfig) {
+        // #3315: the feat's own Requirements (closed set; unparsable or unmet = not offered).
+        if (choiceConfig.requiresFeatRequirements) {
+          const requirements = parseFeatRequirements(item.system?.description?.value);
+          if (!requirements || !requirements.every((p) => npcSelfRequirementHolds(p, actor, []))) continue;
+        }
         scored.push(...(await choiceSelfEffectEntries(actor, item, effect, choiceConfig, { cost, isStance })));
         continue;
       }

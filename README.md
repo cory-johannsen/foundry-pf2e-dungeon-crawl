@@ -476,6 +476,14 @@ runs a follow-up only after a breath weapon, which needs the ability's text to c
 the swarm's space") carries none, so it is never offered as a breath weapon, and the trigger table's own-damage event is emitted only
 from Strikes and tracked damage. Resolve the Mandragora Swarm's Blood Drain by hand.
 
+### Invoke Defense and Invoke Movement (#3315)
+
+An AI character with the Rivethun Invoker feats Invoke Defense or Invoke Movement is offered them (1 action) only while it
+carries the Enter Spirit Trance effect, which is the feats' own Requirement ("You're under the effects of Enter Spirit
+Trance"). The module does not apply Enter Spirit Trance for the character: a player or the GM applies that effect. Invoke
+Defense offers one entry per damage type (bludgeoning, piercing, slashing) and Invoke Movement one per movement type (burrow,
+climb, fly, swim); the resistance and the Speed values come from the compendium effect's own rule elements.
+
 ### Irabel of Eiseth: Asp Stance and Flurry of Blows (#2272)
 
 An AI Irabel of Eiseth (The Dead God's Hand, level 3) can enter Asp Stance (1 action): she gains the compendium's own
