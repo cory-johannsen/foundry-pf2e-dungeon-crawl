@@ -739,6 +739,38 @@
      }
     }
    }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "name": "Song of the Skies",
+   "descriptionHash": "022a655e3de3a4",
+   "actors": [
+    "Warden of Peaks and Skies"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Song of the Skies",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "air",
+       "auditory",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The warden trills a cheerful birdsong, granting a boon to all allies within @Template[emanation|distance:60]{60 feet} and evoking the freedom of flight. For the next minute, affected allies gain @UUID[Compendium.pf2e.spells-srd.Item.Unfettered Movement], a fly speed of 60 feet, and treat creatures on the ground as @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] when they are airborne.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Song of the Skies]</p>"
+     }
+    }
+   }
   }
  ],
  "unaffected": [
@@ -1393,6 +1425,25 @@
     "value": 1
    },
    "rules": []
+  },
+  "CdAyAiMGESvgNQtz": {
+   "name": "Spell Effect: Unfettered Movement",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 10
+   },
+   "rules": [
+    {
+     "key": "AdjustModifier",
+     "predicate": [
+      "penalty:type:circumstance"
+     ],
+     "selector": "land-speed",
+     "suppress": true
+    }
+   ]
   }
  },
  "actors": {
@@ -1813,38 +1864,6 @@
      "selfEffect": null,
      "description": {
       "value": "<p>The favored thrall Strides up to their speed, ending their move adjacent to Ilnaphrae or Xarbaene. Until the beginning of their next turn, they grant any adjacent vampires a +1 circumstance bonus to AC, as they use their body as a shield. This bonus is in addition to any bonuses granted by cover they would provide.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Body Shield]</p>"
-     }
-    }
-   }
-  },
-  {
-   "pack": "howl-of-the-wild-bestiary",
-   "name": "Song of the Skies",
-   "descriptionHash": "022a655e3de3a4",
-   "actors": [
-    "Warden of Peaks and Skies"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Song of the Skies",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "value": [
-       "air",
-       "auditory",
-       "primal"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": null,
-     "description": {
-      "value": "<p>The warden trills a cheerful birdsong, granting a boon to all allies within @Template[emanation|distance:60]{60 feet} and evoking the freedom of flight. For the next minute, affected allies gain @UUID[Compendium.pf2e.spells-srd.Item.Unfettered Movement], a fly speed of 60 feet, and treat creatures on the ground as @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] when they are airborne.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Song of the Skies]</p>"
      }
     }
    }

@@ -35,7 +35,7 @@ import { loadChooseOneTable, matchChooseOneEntry, expandOptions, debilitationUse
 import { loadOwnStateTable, ownStateEntryFor } from "./npc-own-state.mjs";
 import { isApplicableOwnState, describeOwnState, recheckParry } from "./npc-own-state-apply.mjs";
 import { loadRiderTable, matchRiderEntry, hasRiderEffect } from "./npc-spell-weapon-riders.mjs";
-import { applyAllyArea } from "./npc-ally-area-apply.mjs";
+import { applyAllyArea, withDurationOverride, moduleEffectDoc } from "./npc-ally-area-apply.mjs"; // #1945: the row's duration override and authored effect
 import { withEndFlags } from "./troop-defence.mjs"; // #2270
 import { syncWhileAdjacentNow } from "./troop-defence-hooks.mjs"; // #3224
 import { withForcedStrikeFlag, withRolledDuration, withBadge, withExpiry } from "./forced-strike.mjs"; // #2835
@@ -4589,6 +4589,14 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
   await loadIncomingEndsTable(); // #3599
   const effect = params.effectUuid ? await fromUuid(params.effectUuid) : null;
   if (params.effectUuid ? typeof effect?.toObject !== "function" : !params.heal) return { performed: false };
+  // #1945: a row's other linked effects (Unfettered Movement) and its authored effect (the Off-Guard benefit) ride with the first; one that does not resolve spends nothing.
+  const extraEffects = [];
+  for (const uuid of params.extraEffectUuids ?? []) {
+    const more = await fromUuid(uuid);
+    if (typeof more?.toObject !== "function") return { performed: false };
+    extraEffects.push(more);
+  }
+  if (params.moduleEffect) extraEffects.push(moduleEffectDoc(params.moduleEffect));
   const immuneOut = []; // #3130: allies the live board now finds immune to the ability's emotion / mental traits (named in the summary)
   let targets = resolveAllyBuffTargets(combat, combatant, descriptor, item, effect?.slug, immuneOut);
   if (descriptor.family === "allyEffectSingle") targets = targets.filter((t) => t.id === candidate.targetId);
@@ -4631,10 +4639,10 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
   const flagged = (source) => (designator ? withSpotlightSource(source, designator) : source);
   // #1758: the table's extras (Inspired Recitation's window, Healing Pulse's heal) run in npc-ally-area-apply.mjs.
   const applied = await applyAllyArea(
-    { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant, durationRounds: rolledRounds, immune: descriptor.family === "allyEffectSingle" ? immuneOut.filter((i) => i.target.id === candidate.targetId) : immuneOut },
+    { item, params, effectName: effect ? [effect, ...extraEffects].map((e) => e.name ?? item.name).join(", ") : null, targets, self: combatant, durationRounds: rolledRounds, immune: descriptor.family === "allyEffectSingle" ? immuneOut.filter((i) => i.target.id === candidate.targetId) : immuneOut },
     {
       // #1967: Chaotic Spawning's effect carries the recurring named extra-action restriction.
-      createEffect: async (target) => { if (!(await createCopiesOnEachSegment(target, forStoke(flagged(withEndFlags(withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra), params, combatant, target))), { skipPresent: true })).ok) throw new Error("the creature dropped the effect"); }, // #3445: every segment of a troop ally; #2270: the end-condition flags; #2271: the designator flag; #2835: the rolled duration and the forced-Strike marker
+      createEffect: async (target) => { for (const eff of [effect, ...extraEffects]) { if (!(await createCopiesOnEachSegment(target, withDurationOverride(forStoke(flagged(withEndFlags(withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, eff, target)), params.restrictedExtra), params, combatant, target))), params.durationOverride), { skipPresent: true })).ok) throw new Error("the creature dropped the effect"); } }, // #3445: every segment of a troop ally; #2270: the end-condition flags; #2271: the designator flag; #2835: the rolled duration and the forced-Strike marker
       writeTempHp: (target, amount) => writeLargerTempHp(target.actor, amount),
       isAgentControlled: (target) => target.getFlag?.(MODULE_ID, "agentControlled") === true, // #2835
       onHealed: () => playHealSound(), // #2120

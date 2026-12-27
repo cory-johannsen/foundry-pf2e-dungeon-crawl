@@ -167,20 +167,18 @@ describe("an entry WITHOUT expiry produces exactly the effect it did before", ()
   });
 });
 
-describe("LEFT_OUT: Call to Action, Recount Epic, Song of the Skies and Living Shields stay never offered", () => {
-  it("names exactly those four (and the two #1946 rows) with reasons", () => {
-    expect(LEFT_OUT.map((l) => l.name).sort()).toEqual(["Body Shield", "Call to Action", "Cleansing Earth", "Living Shields", "Recount Epic", "Song of the Skies"]);
+describe("LEFT_OUT: Call to Action, Recount Epic and Living Shields stay never offered (Song of the Skies is a row since #1945)", () => {
+  it("names exactly those (and the #1946 rows) with reasons", () => {
+    expect(LEFT_OUT.map((l) => l.name).sort()).toEqual(["Body Shield", "Call to Action", "Cleansing Earth", "Living Shields", "Recount Epic"]);
     for (const l of LEFT_OUT) expect(l.reason.length, l.name).toBeGreaterThan(40);
-    expect(LEFT_OUT.find((l) => l.name === "Song of the Skies").reason).toMatch(/Unfettered Movement/);
-    expect(LEFT_OUT.find((l) => l.name === "Song of the Skies").reason).toMatch(/Off-Guard/i);
     expect(LEFT_OUT.find((l) => l.name === "Living Shields").reason).toMatch(/\+2/);
     expect(LEFT_OUT.find((l) => l.name === "Living Shields").reason).toMatch(/Archon's Aegis/);
   });
-  it.each([["Song of the Skies"], ["Living Shields"]])("the real %s item gets no table entry and no parse", (name) => {
-    const f = slice.neverOffered.find((x) => x.name === name);
+  it("the real Living Shields item gets no table entry and no parse", () => {
+    const f = slice.neverOffered.find((x) => x.name === "Living Shields");
     expect(descriptionHash(f.item.system.description.value)).toBe(f.descriptionHash);
     expect(allyAreaEntryFor(f.item, entries)).toBeNull();
-    expect(entries.some((e) => e.name === name)).toBe(false);
+    expect(entries.some((e) => e.name === "Living Shields")).toBe(false);
     expect(parseSelfAbility(f.item)).toBeNull();
   });
 });

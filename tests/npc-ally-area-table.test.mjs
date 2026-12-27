@@ -27,11 +27,11 @@ const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@Template\[[^\]
 afterEach(() => setAllyAreaTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 23 built texts, the 3 same-name items that are other abilities and the 4 texts without an entry", () => {
-    expect(slice.entries).toHaveLength(23); // #3044: + No Quarter! (Naiad Commander) and Reminder of Doom; #3142: + Call Dancers; #2835: + the two Stoke the Fervent texts; #1946: + Stay in the Fight! and the three Prepare Fangs texts
+  it("holds the 24 built texts, the 3 same-name items that are other abilities and the 4 texts without an entry", () => {
+    expect(slice.entries).toHaveLength(24); // #1945: + Song of the Skies; #3044: + No Quarter! (Naiad Commander) and Reminder of Doom; #3142: + Call Dancers; #2835: + the two Stoke the Fervent texts; #1946: + Stay in the Fight! and the three Prepare Fangs texts
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
-    expect(counts).toEqual({ "Battle Cry": 4, "Call Dancers": 1, "Call to Blood": 1, "Chaotic Spawning": 1, "Commanding Shout": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "No Quarter!": 1, "Prepare Fangs": 3, "Reminder of Doom": 1, "Scraping Clamor": 1, "Stay in the Fight!": 1, "Stoke the Fervent": 3 });
+    expect(counts).toEqual({ "Battle Cry": 4, "Call Dancers": 1, "Call to Blood": 1, "Chaotic Spawning": 1, "Commanding Shout": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "No Quarter!": 1, "Song of the Skies": 1, "Prepare Fangs": 3, "Reminder of Doom": 1, "Scraping Clamor": 1, "Stay in the Fight!": 1, "Stoke the Fervent": 3 });
     expect(slice.unaffected.map((f) => f.name)).toEqual(["Battle Cry", "Battle Cry", "Battle Cry"]);
     expect(slice.unaffected.flatMap((f) => f.actors)).toHaveLength(4);
     const left = {};
@@ -105,6 +105,7 @@ describe("radius, subject and filters equal the item's own text", () => {
     "1671f2e6bcf89d": { name: "Stoke the Fervent", feet: "scene", self: true, filters: [{ type: "notDeafened" }], effect: "J6EwMsXtXg30eaiB", cost: 2 }, // #2835
     "17d4edc20cf0d2": { name: "No Quarter!", feet: 20, self: false, filters: [{ type: "levelAtMost", value: "self" }, { type: "hears", understand: true }], effect: "TjRZbd52qWPjTbNT", cost: 1 }, // #3044: expiry turn-end
     "1f22575e032650": { name: "Reminder of Doom", feet: 60, self: true, filters: [{ type: "hears", understand: true }], effect: "IrXb05caCTkP792e", cost: 1 }, // #3044: expiry turn-end
+    "022a655e3de3a4": { name: "Song of the Skies", feet: 60, self: false, filters: [{ type: "notDeafened" }], effect: undefined, cost: 1 }, // #1945: effectUuids (the fly effect and Unfettered Movement) and a moduleEffect
     "0141a581c5d7db": { name: "Call Dancers", feet: "scene", self: false, filters: [{ type: "nameMatches", value: ["Dancing Night Parade", "vf59nmtYaF0se9Ui"] }, { type: "notDeafened" }], effect: undefined, cost: 2 }, // #3142
   };
   it("each entry states the radius, subject, filters, effect and cost its own text names", () => {
@@ -157,7 +158,7 @@ describe("radius, subject and filters equal the item's own text", () => {
         continue;
       }
       if (named[e.descriptionHash]) expect(t, e.key).toMatch(named[e.descriptionHash]);
-      else expect(t, e.key).toMatch(/\b(?:All allies|All allied creatures|Good allies|all allied animals|All vescavor swarms)\b/);
+      else expect(t, e.key).toMatch(/\b(?:All allies|All allied creatures|Good allies|granting a boon to all allies|all allied animals|All vescavor swarms)\b/);
       expect(e.includeSelf, e.key).toBe(Boolean(named[e.descriptionHash]));
     }
   });
@@ -289,7 +290,7 @@ describe("the real traits the filters read (8.7.2)", () => {
 });
 
 describe("the left-out texts", () => {
-  const names = ["Call to Action", "Recount Epic", "Song of the Skies", "Living Shields"]; // #3044: No Quarter! and Reminder of Doom are table entries (expiry turn-end); Song of the Skies and Living Shields are added
+  const names = ["Call to Action", "Recount Epic", "Living Shields"]; // #3044: No Quarter! and Reminder of Doom are table entries (expiry turn-end); #1945: Song of the Skies is a table row too
   const noSlice = ["Cleansing Earth", "Body Shield"]; // #1946: recorded as left out with a reason; no text in the slice (#3142: Body Shield's real item is in slice.neverOffered)
   it("are listed with a reason naming the missing part and never have an entry", () => {
     expect(LEFT_OUT.map((l) => l.name).sort()).toEqual([...names, ...noSlice].sort());
@@ -302,7 +303,7 @@ describe("the left-out texts", () => {
       expect(allyAreaEntryFor(f.item, entries), f.name).toBeNull();
     }
     expect(new Set(slice.leftOut.map((f) => f.name))).toEqual(new Set(["Call to Action", "Recount Epic", "No Quarter!"]));
-    for (const n of ["Song of the Skies", "Living Shields"]) {
+    for (const n of ["Living Shields"]) {
       const f = slice.neverOffered.find((x) => x.name === n);
       expect(entries.some((e) => e.name === n), n).toBe(false);
       expect(allyAreaEntryFor(f.item, entries), n).toBeNull();
@@ -316,8 +317,8 @@ describe("the left-out texts", () => {
       expect(entries.find((e) => e.name === name).expiry, name).toBe("turn-end");
     }
   });
-  it("Song of the Skies and Living Shields: the linked effect carries less than the text grants", () => {
-    const song = slice.neverOffered.find((x) => x.name === "Song of the Skies");
+  it("Song of the Skies (a row since #1945) and Living Shields: the linked effect carries less than the text grants", () => {
+    const song = slice.entries.find((x) => x.name === "Song of the Skies");
     expect(plain(song)).toMatch(/Unfettered Movement.*fly speed of 60 feet.*Off-Guard.*airborne/);
     expect(slice.effects.dZDpfgU63rXbBHpe.rules).toEqual([{ key: "BaseSpeed", selector: "fly", value: 60 }]);
     const shields = slice.neverOffered.find((x) => x.name === "Living Shields");
@@ -376,7 +377,7 @@ describe("validateAllyAreaTable", () => {
   it("rejects an entry with neither an effectUuid nor a heal, and a bad effect link", () => {
     const { effectUuid: _e, ...noEffect } = good;
     expect(run(noEffect).entries).toHaveLength(0);
-    expect(run({ ...good, effectUuid: "Compendium.pf2e.spell-effects.Item.abcdefghijklmnop" }).entries).toHaveLength(0);
+    expect(run({ ...good, effectUuid: "Compendium.pf2e.spells-srd.Item.abcdefghijklmnop" }).entries).toHaveLength(0);
     expect(run({ ...good, effectUuid: "Compendium.pf2e.bestiary-effects.Item.Effect: Dire Warning" }).entries).toHaveLength(0);
     const { effectUuid: _p, ...noUuid } = pulse;
     expect(run(noUuid).entries).toHaveLength(1);

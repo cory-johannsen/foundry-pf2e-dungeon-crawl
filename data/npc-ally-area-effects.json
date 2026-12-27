@@ -532,6 +532,55 @@
         "cost": 1,
         "descriptionHash": "1f22575e032650"
       }
+    },
+    {
+      "key": "ally-area|song-of-the-skies",
+      "name": "Song of the Skies",
+      "descriptionHash": "022a655e3de3a4",
+      "cost": 1,
+      "distanceFeet": 60,
+      "includeSelf": false,
+      "filters": [
+        {
+          "type": "notDeafened"
+        }
+      ],
+      "effectUuids": [
+        "Compendium.pf2e.bestiary-effects.Item.dZDpfgU63rXbBHpe",
+        "Compendium.pf2e.spell-effects.Item.CdAyAiMGESvgNQtz"
+      ],
+      "durationOverride": {
+        "value": 1,
+        "unit": "minutes"
+      },
+      "moduleEffect": {
+        "name": "Song of the Skies: Off-Guard when airborne",
+        "rules": [
+          {
+            "key": "RollOption",
+            "option": "song-of-the-skies:airborne",
+            "toggleable": true,
+            "label": "Airborne: treat creatures on the ground as Off-Guard (Song of the Skies)"
+          },
+          {
+            "key": "EphemeralEffect",
+            "selectors": [
+              "strike-attack-roll"
+            ],
+            "predicate": [
+              "song-of-the-skies:airborne"
+            ],
+            "uuid": "Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg"
+          }
+        ]
+      },
+      "note": "allies auto-succeed Escapes against the effects Unfettered Movement covers (not automated); the Off-Guard benefit is the effect's Airborne toggle, which the ally turns on while flying (whether the target is on the ground is not checked)",
+      "reviewer": "#1945 worker, read against the real pf2e 8.7.2 item text (Warden of Peaks and Skies, 1 action; air, auditory, primal): 'granting a boon to all allies within 60 feet ... For the next minute, affected allies gain Unfettered Movement, a fly speed of 60 feet, and treat creatures on the ground as Off-Guard when they are airborne.' Allies only (includeSelf false); auditory, so a deafened ally is unaffected (notDeafened). Effect: Song of the Skies (dZDpfgU63rXbBHpe) carries only BaseSpeed fly 60, so Spell Effect: Unfettered Movement (CdAyAiMGESvgNQtz, AdjustModifier suppressing the circumstance land-speed penalty; its own duration is 10 minutes) and an authored Off-Guard effect are applied too, each with the text's 1 minute. pf2e has no airborne or on-the-ground roll option, so the Off-Guard encoding is the one Stance: Divine Presence uses (a toggleable RollOption and an EphemeralEffect on strike-attack-roll).",
+      "fixture": {
+        "name": "Song of the Skies",
+        "cost": 1,
+        "descriptionHash": "022a655e3de3a4"
+      }
     }
   ]
 }

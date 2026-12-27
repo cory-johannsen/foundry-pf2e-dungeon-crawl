@@ -8,6 +8,33 @@
 
 import { FORCED_STRIKE_TEXT } from "./forced-strike.mjs"; // #2835
 
+/** #1945: `source` (an effect's creation data) with the table's `durationOverride` ({ value, unit }): the text's own duration ("for the next minute") where a
+ * linked effect carries another (Unfettered Movement's own is 10 minutes). Every other duration field (expiry, sustained) is the effect's own. No override
+ * returns `source` itself, so a row without the field keeps exactly the effect it had. */
+export function withDurationOverride(source, override) {
+  if (!override) return source;
+  return { ...source, system: { ...source.system, duration: { ...source.system?.duration, value: override.value, unit: override.unit } } };
+}
+
+/** #1945: the effect document a row's `moduleEffect` stands for, in the shape `agentSelfEffectSource` reads (`name`, `slug`, `toObject()`): an effect item
+ * whose rules are the row's own (a toggleable RollOption and an EphemeralEffect, the encoding Stance: Divine Presence uses), with an unlimited
+ * placeholder duration that the row's `durationOverride` replaces. Never shared: each call builds fresh data. */
+export function moduleEffectDoc(moduleEffect) {
+  const slug = String(moduleEffect.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return {
+    name: moduleEffect.name,
+    slug,
+    toObject: () => ({
+      _id: null,
+      name: moduleEffect.name,
+      type: "effect",
+      ...(moduleEffect.img ? { img: moduleEffect.img } : {}),
+      system: { slug, description: { value: "" }, rules: structuredClone(moduleEffect.rules), duration: { value: -1, unit: "unlimited", expiry: null, sustained: false }, traits: { value: [] } },
+      flags: {},
+    }),
+  };
+}
+
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 const list = (xs) => xs.map(nameOf).join(", ");
 
