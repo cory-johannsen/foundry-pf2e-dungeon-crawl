@@ -122,6 +122,7 @@ const GROUPS = [
         "scripts/combat-strike-reactions.mjs", // #2728 PR 6
         "scripts/combat-death-and-movement.mjs", // #2728 PR 7
         "scripts/combat-strike-executors.mjs", // #2728 PR 8
+        "scripts/combat-npc-abilities.mjs", // #2728 PR 9
         "scripts/agent-candidates.mjs",
         "scripts/stride-refusal.mjs", // #3710
         "scripts/immobilized-candidates.mjs", // #3828

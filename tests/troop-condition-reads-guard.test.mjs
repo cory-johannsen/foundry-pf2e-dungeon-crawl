@@ -43,7 +43,7 @@ export const ALLOWED = {
   "stance-requirements.mjs": { count: 1, reason: "the readability guard (null when the conditions cannot be iterated) in front of troopHasCondition" },
   "combat-ability-reactions.mjs": { count: 1, reason: "#2728 PR 4: the Sustain refresh check moved here from dungeon-combat.mjs (marked `// per-actor:`)" },
   "combat-spell-executors.mjs": { count: 3, reason: "#2728 PR 5: the raise (two) and lower reads that edit the segment's own condition item moved here from dungeon-combat.mjs (marked `// per-actor:`)" },
-  "dungeon-combat.mjs": { count: 1, reason: "frozen file (#2388, call-through lines only): #3602 moved the decide-only reads to combat-condition-reads.mjs; the one left is the raise read that edit the segment's own condition item, each marked `// per-actor:` (tests/dungeon-combat-condition-reads-guard.test.mjs)" },
+  "combat-npc-abilities.mjs": { count: 1, reason: "#2728 PR 9: the raise read that edits the segment's own condition item moved here from dungeon-combat.mjs (marked `// per-actor:`); dungeon-combat.mjs now has none" },
 };
 
 /** The flagged lines of one file's source: `[{ line, text }]`. */

@@ -37,11 +37,11 @@ const EXPORTED = [
 ];
 /** The moved names the core still uses: imported back into it. */
 // #2728 PR 8: names that only the PR 8 code used are no longer imported back into the core (the new module imports them from here): startCombat, npcFlyAfterStrike, raiseCoordinatedCharge.
+// #2728 PR 9: names that only the PR 9 code used are no longer imported back into the core (the new module imports them from here): sequenceStepExecutors, offerReactiveStrikesAgainst, SIEGEBREAKER_CORE.
 const IMPORT_BACK = [
   "applyDefeatIfReducedToZero", "strideByPosture", "executeAttackTriggeredReaction", "GLIDE_CORE", "ALLY_REACTION_GRANT_CORE",
   "timedSelfStateEntries", "stepToward", "walkNpcMoveSteps", "executeStrideStrikeChain", "applyNpcCheckVsDc",
-  "applyNpcTimedSelfState", "applyNpcTelepathicStride", "sequenceStepExecutors", "spellstrikeFeint",
-  "offerReactiveStrikesAgainst", "SIEGEBREAKER_CORE", "executeSuddenCharge",
+  "applyNpcTimedSelfState", "applyNpcTelepathicStride", "spellstrikeFeint", "executeSuddenCharge",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): none in PR 7. */
 const LETS = [];

@@ -193,7 +193,11 @@ describe("the real dungeon-combat.mjs", () => {
     for (const [f, c] of perModule) expect(c, `${f} contributes no symbols`).toBeGreaterThanOrEqual(1);
     const names = new Set(symbols.map((s) => s.name));
     expect(names.has("executeNpcSelfCandidate")).toBe(true);
-    const deps = symbolDeps(symbols, src);
+    // The dependency-depth check runs over the core PLUS every series module as one source (#2728): the core alone loses depth as its
+    // layers leave it (PR 9 took it from 11 to 10), but the combined graph keeps every cross-module edge (35 deep after PR 9), so the
+    // threshold of 10 is NOT lowered.
+    const combined = [src, ...SERIES_MODULES.map((f) => readFileSync(join(ROOT, "scripts", f), "utf8"))].join("\n");
+    const deps = symbolDeps(parseSymbols(combined), combined);
     const l = layers(deps);
     expect(Math.max(...l.values())).toBeGreaterThan(10);
   });
