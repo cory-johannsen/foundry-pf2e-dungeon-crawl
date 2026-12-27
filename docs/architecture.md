@@ -2259,6 +2259,7 @@ graph LR
     scripts_rock_earth_terrain_mjs["rock-earth-terrain.mjs"]
     scripts_rocketing_strafe_pistol_mjs["rocketing-strafe-pistol.mjs"]
     scripts_rust_ability_mjs["rust-ability.mjs"]
+    scripts_sacred_defense_mjs["sacred-defense.mjs"]
     scripts_safe_register_mjs["safe-register.mjs"]
     scripts_save_outcome_effects_mjs["save-outcome-effects.mjs"]
     scripts_save_outcome_hooks_mjs["save-outcome-hooks.mjs"]
@@ -2812,6 +2813,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_clear_flag_mjs
   scripts_combat_leaves_2_mjs --> scripts_scripted_move_mjs
   scripts_combat_leaves_3_mjs --> scripts_rage_rounds_mjs
+  scripts_combat_leaves_3_mjs --> scripts_sacred_defense_mjs
   scripts_combat_leaves_3_mjs --> scripts_damage_types_taken_mjs
   scripts_combat_leaves_3_mjs --> scripts_marked_target_requirements_mjs
   scripts_combat_leaves_3_mjs --> scripts_save_speaker_combatant_mjs
@@ -3173,6 +3175,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_timed_hook_trace_mjs
   scripts_combat_leaves_mjs --> scripts_restricted_quickened_merge_mjs
   scripts_combat_leaves_mjs --> scripts_scripted_move_mjs
+  scripts_combat_leaves_mjs --> scripts_frequency_refill_mjs
   scripts_combat_primitives_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_primitives_mjs --> scripts_roll_for_actor_mjs
   scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
@@ -3231,6 +3234,7 @@ graph LR
   scripts_combat_primitives_mjs --> scripts_npc_check_heal_mjs
   scripts_combat_primitives_mjs --> scripts_stealth_detection_mjs
   scripts_combat_primitives_mjs --> scripts_troop_combatants_mjs
+  scripts_combat_primitives_mjs --> scripts_frequency_refill_mjs
   scripts_combat_rewards_mjs --> scripts_encounter_roster_mjs
   scripts_combat_three_ranged_strikes_mjs --> scripts_flurry_of_blows_logic_mjs
   scripts_combat_three_ranged_strikes_mjs --> scripts_stunning_blows_mjs
@@ -3609,6 +3613,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_mythic_points_mjs
   scripts_dungeon_combat_mjs --> scripts_imprison_turn_mjs
   scripts_dungeon_combat_mjs --> scripts_furious_finish_steps_mjs
+  scripts_dungeon_combat_mjs --> scripts_sacred_defense_mjs
   scripts_dungeon_combat_mjs --> scripts_feat_action_sequences_mjs
   scripts_dungeon_combat_mjs --> scripts_antagonize_mjs
   scripts_dungeon_combat_mjs --> scripts_clear_as_air_feat_mjs
@@ -4954,6 +4959,8 @@ graph LR
   scripts_room_terrain_regions_mjs --> scripts_room_terrain_mjs
   scripts_room_terrain_regions_mjs --> scripts_encounter_maps_mjs
   scripts_room_terrain_mjs --> scripts_prng_mjs
+  scripts_sacred_defense_mjs --> scripts_feat_effect_choices_mjs
+  scripts_sacred_defense_mjs --> scripts_frequency_refill_mjs
   scripts_save_outcome_effects_mjs --> scripts_troop_segments_mjs
   scripts_save_outcome_effects_mjs --> scripts_npc_save_outcome_parse_mjs
   scripts_save_outcome_effects_mjs --> scripts_breath_math_mjs
