@@ -8,7 +8,7 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 5,973 |
+| file size (lines) | 33,050 | 5,978 |
 | top-level symbols | 1,236 | 40 |
 | exported symbols (declaration lines starting `export`) | 437 | 30 |
 | module-level state bindings | 48 | 0 |
@@ -48,15 +48,15 @@ A symbol in layer N depends only on layers below N (or on its own component), so
 |---|---|---|---|---|---|
 | 0 | 17 | 547 | 13 | 0 | 43% |
 | 1 | 26 | 1760 | 20 | 0 | 65% |
-| 2 | 29 | 2785 | 21 | 0 | 73% |
-| 3 | 30 | 2789 | 22 | 0 | 75% |
-| 4 | 32 | 2839 | 23 | 0 | 80% |
-| 5 | 33 | 3465 | 24 | 0 | 83% |
-| 6 | 35 | 3757 | 26 | 0 | 88% |
-| 7 | 36 | 3833 | 26 | 0 | 90% |
-| 8 | 38 | 3845 | 28 | 0 | 95% |
-| 9 | 39 | 3924 | 29 | 0 | 98% |
-| 10 | 40 | 3988 | 30 | 0 | 100% |
+| 2 | 29 | 2787 | 21 | 0 | 73% |
+| 3 | 30 | 2791 | 22 | 0 | 75% |
+| 4 | 32 | 2841 | 23 | 0 | 80% |
+| 5 | 33 | 3467 | 24 | 0 | 83% |
+| 6 | 35 | 3759 | 26 | 0 | 88% |
+| 7 | 36 | 3835 | 26 | 0 | 90% |
+| 8 | 38 | 3847 | 28 | 0 | 95% |
+| 9 | 39 | 3926 | 29 | 0 | 98% |
+| 10 | 40 | 3990 | 30 | 0 | 100% |
 
 ## Bands (the ticket's 13 clusters mapped onto symbols)
 
@@ -68,7 +68,7 @@ A symbol in layer N depends only on layers below N (or on its own component), so
 | self-entries | soul abilities, self/heal/area entries, corpses, maneuvers, feats | 2 | 302 | 2 | 0 | 4 | 2 |
 | vocabulary-entries | vocabulary and candidate entries, runes, kinetic, movement walk state | 8 | 776 | 6 | 0 | 4 | 2 |
 | other-reactions | death-triggered and other-creature reactions, own-event triggers, save/condition reactions | 2 | 86 | 2 | 0 | 3 | 1 |
-| agent-turns | external agent-controlled turn decisions, Swallow Whole | 4 | 1071 | 3 | 0 | 3 | 2 |
+| agent-turns | external agent-controlled turn decisions, Swallow Whole | 4 | 1073 | 3 | 0 | 3 | 2 |
 | strike-move-planning | strike and move planning, carry, stride, trample, posture | 0 | 0 | 0 | 0 | 0 | 0 |
 | executors | executors: cast/spell, damage, save, area, multi-strike, riders, dispel | 5 | 275 | 3 | 0 | 0 | 5 |
 | timed-self-effects | timed and self effects, maneuvers, antagonize, curses, turn state | 11 | 535 | 8 | 0 | 4 | 6 |
@@ -78,11 +78,11 @@ A symbol in layer N depends only on layers below N (or on its own component), so
 
 ## Foundation list
 
-Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **28 symbols, 3671 lines** (70% of the symbols).
+Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **28 symbols, 3673 lines** (70% of the symbols).
 
 | Group | Symbols | Lines | Layer range | State bindings |
 |---|---|---|---|---|
-| foundation-agent-turns | 3 | 1044 | 2-6 | 0 |
+| foundation-agent-turns | 3 | 1046 | 2-6 | 0 |
 | foundation-feat-executors | 3 | 659 | 0-5 | 0 |
 | foundation-vocabulary-entries | 3 | 621 | 1-8 | 0 |
 | foundation-timed-self-effects | 8 | 509 | 0-1 | 0 |
@@ -167,20 +167,20 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 
 ## Load-time statements (column-0 statements that are not declarations)
 
-- line 1240: `registerSeam("applyDefeatIfReducedToZero", applyDefeatIfReducedToZero);`
-- line 1241: `registerSeam("strideByPosture", strideByPosture);`
-- line 1242: `registerSeam("executeAllyProtectionBody", executeAllyProtectionBody);`
-- line 1243: `registerSeam("executeAttackTriggeredReaction", executeAttackTriggeredReaction);`
-- line 1244: `registerSeam("interceptSpellCasting", interceptSpellCasting);`
-- line 1245: `registerSeam("armAgentTimeout", armAgentTimeout);`
-- line 1246: `registerSeam("computeNpcSelfEntries", computeNpcSelfEntries);`
-- line 1247: `registerSeam("executeNpcSelfCandidate", executeNpcSelfCandidate);`
-- line 2808: `registerTurnStartFeatDeps(() => ({`
-- line 2819: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
-- line 5052: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
-- line 5053: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
+- line 1243: `registerSeam("applyDefeatIfReducedToZero", applyDefeatIfReducedToZero);`
+- line 1244: `registerSeam("strideByPosture", strideByPosture);`
+- line 1245: `registerSeam("executeAllyProtectionBody", executeAllyProtectionBody);`
+- line 1246: `registerSeam("executeAttackTriggeredReaction", executeAttackTriggeredReaction);`
+- line 1247: `registerSeam("interceptSpellCasting", interceptSpellCasting);`
+- line 1248: `registerSeam("armAgentTimeout", armAgentTimeout);`
+- line 1249: `registerSeam("computeNpcSelfEntries", computeNpcSelfEntries);`
+- line 1250: `registerSeam("executeNpcSelfCandidate", executeNpcSelfCandidate);`
+- line 2811: `registerTurnStartFeatDeps(() => ({`
+- line 2822: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
+- line 5057: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
+- line 5058: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
 
 ## Size target
 
-The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.10), plus the 1588-line import block, plus 20 percent: **under 1,950 lines** (from 5,973 now). The foundation's 28 symbols and the 0 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.10), plus the 1591-line import block, plus 20 percent: **under 1,950 lines** (from 5,978 now). The foundation's 28 symbols and the 0 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 
