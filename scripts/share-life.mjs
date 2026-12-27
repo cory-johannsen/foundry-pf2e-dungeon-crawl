@@ -5,7 +5,12 @@
  * weaknesses, or other abilities you have to that damage; you simply take that amount of damage. ... If either you or the target is reduced to 0 Hit
  * Points, any damage from this spell is resolved and then the spell ends." The 10-minute duration and the 30-foot range do not apply (shared space).
  *
- * RECORDED DEVIATION D1 (owner decision on #2359, 2026-12-14, option c): this module splits the damage that LANDED on the host AFTER the host's own
+ * #2827: a hit through `applyDamage` (the system's apply-damage button, the module's own damage paths) is split in the RAW order by share-life-seam.mjs:
+ * halve first, then the host's IWR, the guardian taking the remainder. While such a call is in flight (`isSeamInFlight`) the pair below stands down, so a
+ * hit is never split twice. The pair is the FALLBACK for direct HP writes (a GM's edit, a third-party update) and for a client that is not the active GM,
+ * where no `applyDamage` call exists to halve first; D1 applies only to those.
+ *
+ * RECORDED DEVIATION D1 (owner decision on #2359, 2026-12-14, option c; now only the fallback): this module splits the damage that LANDED on the host AFTER the host's own
  * immunities, weaknesses and resistances (`options.damageTaken`, or the stashed net HP drop). RAW, and the pf2e system's own order, is the reverse: halve
  * first, then the host's IWR. Example: the host has resistance 5 to fire and takes 20 fire damage. RAW: the host takes half (10), resists 5 and loses 5;
  * the guardian takes the remainder, 10, with no IWR. This module: 15 lands on the host, so the host loses 7 and the guardian 8. The two agree whenever the
@@ -28,6 +33,19 @@ export const SHARE_LIFE_REVERT = "pf2edcShareLifeRevert";
 export const SHARE_LIFE_GUARDIAN = "pf2edcShareLifeGuardian";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+const seamInFlight = new Map(); // #2827: host actor id -> seam calls in flight (the pair below stands down while > 0)
+/** #2827: marks `actor` as inside a seam `applyDamage` call; returns the function that clears the mark. */
+export function markSeamInFlight(actor) {
+  const id = actor?.id ?? actor?.uuid ?? null;
+  if (id === null) return () => {};
+  seamInFlight.set(id, (seamInFlight.get(id) ?? 0) + 1);
+  return () => {
+    const n = (seamInFlight.get(id) ?? 1) - 1;
+    if (n > 0) seamInFlight.set(id, n);
+    else seamInFlight.delete(id);
+  };
+}
+export const isSeamInFlight = (actor) => seamInFlight.has(actor?.id ?? actor?.uuid ?? null);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const warn = (what, err) => console.warn(`${MODULE_ID} | #2359: ${what}:`, err?.message ?? err);
 const isGm = (deps) => (deps?.isActiveGm ?? (() => !!(globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM)))() === true;
@@ -81,7 +99,7 @@ const tokensOf = (actor) => {
 };
 
 /** The first live bonded guardian of the host actor (`{ hostToken, guardian }`, `guardian` a token document), or null. `deps.guardiansBondedTo(scene, hostTokenId)` is injected by bond-lifecycle.mjs. */
-function findGuardian(actor, deps) {
+export function findGuardian(actor, deps) {
   const scan = deps?.guardiansBondedTo;
   if (typeof scan !== "function") return null;
   for (const hostToken of tokensOf(actor)) {
@@ -109,7 +127,7 @@ function findGuardian(actor, deps) {
  */
 export function stashShareLifeHp(actor, changes, options, deps = {}) {
   try {
-    if (!actor || !options || typeof options !== "object" || options[SHARE_LIFE_REVERT] || options[SHARE_LIFE_GUARDIAN]) return;
+    if (!actor || !options || typeof options !== "object" || options[SHARE_LIFE_REVERT] || options[SHARE_LIFE_GUARDIAN] || isSeamInFlight(actor)) return;
     const hp = hpChanges(changes);
     if (!isNum(hp?.value) && !isNum(hp?.temp)) return;
     if (!findGuardian(actor, deps)) return;
@@ -120,6 +138,7 @@ export function stashShareLifeHp(actor, changes, options, deps = {}) {
   }
 }
 
+export const isActiveGm = isGm;
 const note = (deps, html) => (deps?.whisper ?? whisperGmContent)(html).catch?.(() => {});
 
 /**
@@ -132,7 +151,7 @@ const note = (deps, html) => (deps?.whisper ?? whisperGmContent)(html).catch?.((
 export async function handleShareLifeHpChange({ actor, changes, options, deps = {} } = {}) {
   const none = { handled: false, split: null };
   try {
-    if (!actor || !options || options[SHARE_LIFE_REVERT] || options[SHARE_LIFE_GUARDIAN] || !isGm(deps)) return none;
+    if (!actor || !options || options[SHARE_LIFE_REVERT] || options[SHARE_LIFE_GUARDIAN] || !isGm(deps) || isSeamInFlight(actor)) return none;
     const hp = hpChanges(changes);
     if (!isNum(hp?.value) && !isNum(hp?.temp)) return none;
     const before = options[SHARE_LIFE_BEFORE];
@@ -168,4 +187,15 @@ export async function handleShareLifeHpChange({ actor, changes, options, deps = 
     console.error(`${MODULE_ID} | #2359: Share Life failed:`, err?.message ?? err);
     return none;
   }
+}
+
+/**
+ * #2827: the guardian's share from the seam: `amount` taken as a plain HP loss (no IWR, temp HP first) through the marked guardian write, recorded as damage
+ * the guardian took. `{ guardianTaken, guardianZero }`; throws when the write fails (the seam turns that into a GM note).
+ */
+export async function writeGuardianShare(guardianActor, amount) {
+  const next = takeFrom(hpPair(guardianActor.system?.attributes?.hp), amount);
+  await guardianActor.update({ "system.attributes.hp.value": next.value, "system.attributes.hp.temp": next.temp }, { [SHARE_LIFE_GUARDIAN]: true });
+  await recordDamageTakenFor(guardianActor, amount);
+  return { guardianTaken: amount, guardianZero: next.value === 0 };
 }

@@ -105,6 +105,7 @@ import { adjustmentsFor, describeChanges, getTimedAdjustments, withIwrAdjustment
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { markDamageWrapperInstalled, noteIwrKeySeen, IWR_ARGS_KEY } from "./damage-wrapper-state.mjs"; // #3329
 import { forwardHazardDamage } from "./hazard-damage-seam.mjs"; // #3452
+import { shareLifeApplyDamage } from "./share-life-seam.mjs"; // #2827
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const SETTING = "reactionInterception";
@@ -847,7 +848,7 @@ export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.A
       if (hasKey) noteIwrKeySeen(); // #3329: proof for the sender that this wrapper (not just a marker) received the key
       const { [IWR_ARGS_KEY]: _key, ...rest2 } = hasKey ? a : {};
       const clean = hasKey ? rest2 : a;
-      return withIwrAdjustments(this, clean, (b) => original.call(this, b, ...rest), iwrContext(this, a));
+      return shareLifeApplyDamage(this, clean, (h) => withIwrAdjustments(this, h, (b) => original.call(this, b, ...rest), iwrContext(this, a))); // #2827: Share Life halves first, the host's IWR then applies to its half
     };
     let adjusted = args;
     if (!inIntercept) {
