@@ -1,4 +1,7 @@
 /**
+ * #2773: this pair is the ONE ends-when-healed mechanism: it also deletes the condition items flagged `endsOnHealing` (Feed on Blood's Drained, #1688),
+ * through `endsOnHealingTargets`; the old #1688 pair is gone.
+ *
  * #2367: "Drained until it receives healing" (the Blood Drain family: Giant Leech, Giant Mosquito, the Mandragoras, Manananggal,
  * Bloodsiphon, Wraithvine Offshoot). The Drained is a module-managed effect, not the plain condition: an `effect` item that grants
  * the Drained condition in memory (the `GrantItem` + `badge-value` pattern of the other module effects) and carries the flag
@@ -104,11 +107,28 @@ export async function applyUntilHealed(target, { source, value, conditionSlug = 
   }
 }
 
-/** preUpdateActor: remembers the HP before an update that sets it, only for an actor carrying the effect. Never throws. */
+/** #2773: Condition items on `actor` flagged to end when the actor is healed (`flags[MODULE].endsOnHealing`, written by Feed on Blood's riders, #1688). */
+function flaggedConditionsOn(actor) {
+  try {
+    return Array.from(actor?.items ?? []).filter((i) => i?.type === "condition" && i.flags?.[MODULE_ID]?.endsOnHealing);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * #2773: everything that ends when `actor` is healed, the ONE selector of the shared pair: the `untilHealed` effect items (the Blood Drain family, Gnaw,
+ * #2367) plus the condition items flagged `endsOnHealing` (Feed on Blood's Drained, #1688). The stash gate and the delete both read it.
+ */
+export function endsOnHealingTargets(actor) {
+  return [...untilHealedOn(actor), ...flaggedConditionsOn(actor)];
+}
+
+/** preUpdateActor: remembers the HP before an update that sets it, only for an actor carrying a target. Never throws. */
 export function stashHp(actor, changes, options) {
   try {
     if (!options || typeof options !== "object" || !isNum(hpValueChange(changes))) return;
-    if (!untilHealedOn(actor).length) return;
+    if (!endsOnHealingTargets(actor).length) return;
     const hp = hpOf(actor);
     if (isNum(hp)) options[HP_BEFORE_OPTION] = hp;
   } catch (err) {
@@ -133,7 +153,7 @@ export async function handleHpRise({ actor, changes, options, deps = {} } = {}) 
     const after = isNum(hpOf(actor)) ? hpOf(actor) : hpValueChange(changes);
     const rose = isNum(before) ? isNum(after) && after > before : isNum(options?.damageTaken) && options.damageTaken < 0;
     if (!rose) return none;
-    const ids = untilHealedOn(actor).map((e) => e.id).filter(Boolean);
+    const ids = endsOnHealingTargets(actor).map((e) => e.id).filter(Boolean);
     if (!ids.length) return none;
     await actor.deleteEmbeddedDocuments("Item", ids);
     return { removed: ids.length };
