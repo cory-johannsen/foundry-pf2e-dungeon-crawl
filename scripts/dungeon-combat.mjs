@@ -462,6 +462,7 @@ import {
 import { canSpendMythic, gainMythic, mythicPoints, spendMythic } from "./mythic-points.mjs";
 import { ROUND_SECONDS, durationSecondsOf, imprisonTurnOutcome, shortenedDuration } from "./imprison-turn.mjs";
 import { rageFinishExecutors } from "./furious-finish-steps.mjs"; // #3318
+import { isSelfSequence, selfCheckExecutors } from "./sacred-defense.mjs"; // #3338
 import { REMOVED_FROM_PLAY_FLAG, applyApproximate, classDcOf, resolveFeatDC, restoreFromPlay, runSequence, sequenceRequirementsHold } from "./feat-action-sequences.mjs";
 import {
   ANTAGONIZE_FEAT_SLUG,
@@ -14703,6 +14704,7 @@ async function executeSequenceFeat(combat, combatant, item, descriptor, target) 
   const deps = {
     ...sequenceStepExecutors(combat, combatant, item, descriptor),
     ...rageFinishExecutors({ combatant, item, loadEffect: (uuid) => fromUuid(uuid), sourceOf: agentSelfEffectSource }), // #3318
+    ...selfCheckExecutors({ combatant, item, loadEffect: (uuid) => fromUuid(uuid), sourceOf: agentSelfEffectSource, localize: localizeKey }), // #3338
     requirementsHold: () =>
       sequenceRequirementsHold({
         requires: params.requires,
@@ -14790,7 +14792,7 @@ export async function executeTargetedActionFeat(combat, combatant, candidate) {
   const item = findFeatItem(combatant.actor, candidate.itemId);
   const descriptor = item ? parseTargetedFeat(item) : null;
   if (!descriptor) return { performed: false };
-  const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
+  const target = isSelfSequence(descriptor.params) ? combatant : resolveOpponentForTurn(combat, combatant, candidate.targetId); // #3338: Sacred Defense is on the actor itself
   if (!target) return { performed: false };
   // #1120: the offer is re-checked against the live state (the aura may have gone
   // down since the list was built); nothing is spent when it no longer holds.

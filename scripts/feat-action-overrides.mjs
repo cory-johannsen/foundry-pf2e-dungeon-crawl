@@ -123,6 +123,16 @@ export const COORDINATED_CHARGE_PARAMS = Object.freeze({
   ],
 });
 
+// #3338: Sacred Defense (skill feat, once per hour). A Religion check on the actor itself (DC 30, or the better of DC 30 and DC 40 at
+// legendary: scripts/sacred-defense.mjs), then the feat's own effect with both ChoiceSets derived from the roll: the DC pick, and 1 for a
+// success (5 / 15 temporary HP) or 1.5 for a critical success (10 / 25). A failure applies nothing; a critical failure locks the feat for a day.
+const SACRED_DEFENSE_PARAMS = Object.freeze({
+  steps: [
+    { kind: "selfSkillCheck", skill: "religion", dcFrom: "sacredDefense" },
+    { kind: "applyEffectItem", effect: "selfEffect", dcFlag: "dc", degreeFlag: "degree", fromDegree: { success: { degree: 1 }, criticalSuccess: { degree: 1.5 } }, lockOnCriticalFailureSeconds: 86400 },
+  ],
+});
+
 const FURIOUS_FINISH_PARAMS = Object.freeze({
   steps: [
     { kind: "selfEffect", valueFrom: "rageRounds" },
@@ -258,6 +268,22 @@ export const FEAT_ACTION_OVERRIDES = new Map([
     },
   ],
   [
+    // #3338: Sacred Defense.
+    "sacred-defense",
+    {
+      shape: "sequence",
+      params: SACRED_DEFENSE_PARAMS,
+      verifiedText: [
+        "You call upon your deity to grant you their protective blessing.",
+        "to increase the temporary Hit Points you gain on a successful check to 15 (25 on a critical success).",
+        "Critical Success You gain 10 temporary Hit Points. You lose any remaining temporary Hit Points after 1 minute.",
+        "Success You gain 5 temporary Hit Points. You lose any remaining temporary Hit Points after 1 minute.",
+        "Critical Failure Your deity withholds their blessing. You cannot attempt to call to your deity again for 1 day.",
+      ],
+      reviewer: "#3338 worker (owner-approved design), read against pf2e 8.7.2 sacred-defense and effect-sacred-defense",
+    },
+  ],
+  [
     "scouts-charge",
     {
       shape: "sequence",
@@ -307,7 +333,7 @@ export const FEAT_ACTION_OVERRIDES = new Map([
 /** The ratchet (#1118): the table never shrinks below this without the
  * golden file tests/fixtures/feat-action-override-audit.json changing with it.
  * Raise it when entries are added. */
-export const MIN_OVERRIDE_ENTRIES = 9;
+export const MIN_OVERRIDE_ENTRIES = 10;
 
 /** Entries already warned about, so a rejected or drifted entry logs once. */
 const warned = new WeakMap();

@@ -61,6 +61,7 @@ import { GO_DARK_TOGGLE } from "./go-dark-reveal.mjs";
 import { degreeName } from "./npc-check-heal.mjs";
 import { DETECTION, avoidingNoticeActorIds } from "./stealth-detection.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
+import { frequencySpendUpdate, isFrequencyAvailable } from "./frequency-refill.mjs"; // #3338
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 // #361 revert of #141's own fix -- see dungeon-follow.mjs's own matching
@@ -3256,9 +3257,10 @@ export async function spendTargetedFeatUse(item) {
   } catch (err) {
     console.warn(`#947: posting ${item.name}'s usage card failed:`, err.message);
   }
-  if (item.system?.frequency && item.system.frequency.value > 0) {
-    await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
-  }
+  // #3338: an hourly use is spent with its refill stamp (#2289), so the feat returns an hour on; a daily one is spent as before.
+  const now = globalThis.game?.time?.worldTime;
+  const spend = isFrequencyAvailable(item, now) ? frequencySpendUpdate(item, now) : null;
+  if (spend) await item.update(spend);
 }
 
 export async function removeMythicExtraDiceEffect(actor, effectId) {

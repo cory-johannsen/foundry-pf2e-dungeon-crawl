@@ -21,7 +21,8 @@ import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { lastActionSatisfies } from "./npc-strike-shapes.mjs";
 
 // #3318: selfEffect / endEffect / applyConditionUntilRest are the closed bookkeeping steps Furious Finish needs (furious-finish-steps.mjs).
-export const STEP_KINDS = Object.freeze(["stride", "skillCheck", "strike", "save", "applyEffect", "selfEffect", "endEffect", "applyConditionUntilRest"]);
+// #3338: selfSkillCheck / applyEffectItem are Sacred Defense's steps (sacred-defense.mjs): a check on the actor itself whose degree the next step maps onto its own effect's choices.
+export const STEP_KINDS = Object.freeze(["stride", "skillCheck", "strike", "save", "applyEffect", "selfEffect", "endEffect", "applyConditionUntilRest", "selfSkillCheck", "applyEffectItem"]);
 
 const SKILLS = new Set([
   "acrobatics", "arcana", "athletics", "crafting", "deception", "diplomacy", "intimidation", "medicine",
@@ -225,6 +226,24 @@ function checkStep(step, index, params) {
       allowedKeys(step, new Set(["kind", "slug"]), where);
       if (step.slug !== "fatigued") fail(`${where}: applyConditionUntilRest supports only fatigued`);
       break;
+    case "selfSkillCheck":
+      allowedKeys(step, new Set(["kind", "skill", "dcFrom"]), where);
+      if (!SKILLS.has(step.skill)) fail(`${where}: unknown skill ${JSON.stringify(step.skill)}`);
+      if (step.dcFrom !== "sacredDefense") fail(`${where}: selfSkillCheck needs dcFrom: "sacredDefense"`);
+      break;
+    case "applyEffectItem": {
+      allowedKeys(step, new Set(["kind", "effect", "dcFlag", "degreeFlag", "fromDegree", "lockOnCriticalFailureSeconds"]), where);
+      if (step.effect !== "selfEffect") fail(`${where}: applyEffectItem needs effect: "selfEffect"`);
+      for (const key of ["dcFlag", "degreeFlag"]) if (!(typeof step[key] === "string" && /^[A-Za-z0-9_-]+$/.test(step[key]))) fail(`${where}: bad ${key}`);
+      if (!isObj(step.fromDegree) || !Object.keys(step.fromDegree).length) fail(`${where}: fromDegree must be a non-empty object`);
+      for (const [degree, pick] of Object.entries(step.fromDegree)) {
+        if (degree !== "success" && degree !== "criticalSuccess") fail(`${where}: fromDegree maps only success and criticalSuccess, not ${degree}`);
+        if (!isObj(pick) || Object.keys(pick).some((k) => k !== "degree") || !isPosNum(pick.degree)) fail(`${where}: fromDegree ${degree} needs { degree: a positive number }`);
+      }
+      if (step.lockOnCriticalFailureSeconds !== undefined && !isPosNum(step.lockOnCriticalFailureSeconds)) fail(`${where}: bad lockOnCriticalFailureSeconds`);
+      if (!params.steps.slice(0, index).some((st) => st?.kind === "selfSkillCheck")) fail(`${where}: applyEffectItem reads the check before it`);
+      break;
+    }
     default:
   }
 }
@@ -356,6 +375,12 @@ export function summarizeSequence(params, targetName, { dc = null } = {}) {
         case "applyConditionUntilRest":
           parts.push(`${step.slug} until rest`);
           break;
+        case "selfSkillCheck":
+          parts.push(`${step.skill[0].toUpperCase()}${step.skill.slice(1)} check on yourself (DC 30, or 40 at legendary)`);
+          break;
+        case "applyEffectItem":
+          parts.push("temporary Hit Points by the degree (critical failure: locked for a day)");
+          break;
         default:
       }
     }
@@ -459,7 +484,7 @@ export function sequenceRequirementsHold({ requires, lastAction, lastEvent, targ
 // --- the runner ---------------------------------------------------------------
 
 const errText = (err) => String(err?.message ?? err ?? "error");
-const STEP_DEP = { stride: "stride", skillCheck: "skillCheck", strike: "strike", save: "save", applyEffect: "applyEffect", selfEffect: "selfEffect", endEffect: "endEffect", applyConditionUntilRest: "applyConditionUntilRest" };
+const STEP_DEP = { stride: "stride", skillCheck: "skillCheck", strike: "strike", save: "save", applyEffect: "applyEffect", selfEffect: "selfEffect", endEffect: "endEffect", applyConditionUntilRest: "applyConditionUntilRest", selfSkillCheck: "selfSkillCheck", applyEffectItem: "applyEffectItem" };
 
 /**
  * Runs a validated `sequence` descriptor against `target`, step by step,

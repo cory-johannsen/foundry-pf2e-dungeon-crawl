@@ -320,7 +320,7 @@ export function explainTargetedFeat(item, opts = {}) {
       }
     }
     // #3318: an override whose own `selfEffect` step applies the feat's effect handles the selfEffect itself.
-    const overrideAppliesSelfEffect = !!override && override.shape === "sequence" && override.params?.steps?.some((st) => st?.kind === "selfEffect");
+    const overrideAppliesSelfEffect = !!override && override.shape === "sequence" && override.params?.steps?.some((st) => st?.kind === "selfEffect" || st?.kind === "applyEffectItem");
     if (item.system?.selfEffect && !overrideAppliesSelfEffect) return { descriptor: null, reason: "has a selfEffect (#910/#914/#922/#946)" };
     if (COMPOSITE_SLUGS.has(item.slug)) return { descriptor: null, reason: "#910 composite feat" };
     if (traits.some((t) => EXCLUDED_TRAITS.has(t))) return { descriptor: null, reason: "exploration/downtime" };

@@ -4,6 +4,7 @@
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
 import { rageRoundsRemaining } from "./rage-rounds.mjs"; // #3318
+import { isSelfSequence, selfSequenceOffer } from "./sacred-defense.mjs"; // #3338
 import { energyTypesTakenWithin } from "./damage-types-taken.mjs";
 import { actorHasEffectSlug } from "./marked-target-requirements.mjs";
 import { findCombatantForSpeaker } from "./save-speaker-combatant.mjs";
@@ -1658,6 +1659,8 @@ export function runeInteractDeps(scene) {
  * be affordable and the `requires` must hold for that target. */
 export function sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt, lastEvent = null) {
   const { params } = descriptor;
+  // #3338: a sequence that starts with a check on the actor itself (Sacred Defense) has no opponent: one entry with no target.
+  if (isSelfSequence(params)) return selfSequenceOffer(actor, item, descriptor, summarizeTargetedFeat);
   const dc = params.dc !== undefined ? resolveFeatDC(actor, params.dc) : null;
   if (params.dc !== undefined && dc === null) return [];
   if (params.spend?.mythic && !canSpendMythic(actor, params.spend.mythic)) return [];

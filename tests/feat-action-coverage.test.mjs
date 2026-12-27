@@ -89,6 +89,6 @@ describe("#947 targeted feat action coverage audit (pf2e 8.5.0)", () => {
     // #3318: Furious Finish has a selfEffect, which the first-slice audit leaves out; its entry is pinned to the real pack text in rage-rounds.test.mjs.
     // #3163: the five Strike-sequence feats come from the Magus/Gunslinger population (tests/fixtures/magus-gunslinger-feat-audit.json), pinned to the real pack text in feat-strike-sequence-feats.test.mjs.
     const magusGunslinger = new Set(JSON.parse(readFileSync(new URL("./fixtures/magus-gunslinger-feat-audit.json", import.meta.url), "utf8")).entries.map((e) => e.slug));
-    for (const slug of FEAT_ACTION_OVERRIDES.keys()) expect(slugs.has(slug) || slug === "furious-finish" || magusGunslinger.has(slug), slug).toBe(true);
+    for (const slug of FEAT_ACTION_OVERRIDES.keys()) expect(slugs.has(slug) || slug === "furious-finish" || slug === "sacred-defense" || magusGunslinger.has(slug), slug).toBe(true);
   });
 });

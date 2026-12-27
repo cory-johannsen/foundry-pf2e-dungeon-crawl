@@ -37,7 +37,7 @@ const withEntries = (entries) => {
 // The fixture tests run against a table of their own; the shipped entries are
 // put back afterwards.
 const SHIPPED = new Map(FEAT_ACTION_OVERRIDES);
-const CLASS_FEAT_ENTRIES = ["furious-finish", "triggerbrand-salvo", "stab-and-blast", "break-them-down", "two-weapon-fusillade", "finish-the-job"]; // #3318; #3163 (their pins to the real pack text: tests/feat-strike-sequence-feats.test.mjs)
+const CLASS_FEAT_ENTRIES = ["sacred-defense", "furious-finish", "triggerbrand-salvo", "stab-and-blast", "break-them-down", "two-weapon-fusillade", "finish-the-job"]; // #3318; #3163 (their pins to the real pack text: tests/feat-strike-sequence-feats.test.mjs)
 beforeEach(() => FEAT_ACTION_OVERRIDES.clear());
 afterEach(() => {
   FEAT_ACTION_OVERRIDES.clear();
@@ -46,7 +46,7 @@ afterEach(() => {
 
 describe("the shipped table (ratchet)", () => {
   it("ships the owner-approved entries (#1118) plus Coordinated Charge (#1859), and the golden file agrees with it", () => {
-    expect([...SHIPPED.keys()].sort()).toEqual(["break-them-down", "coordinated-charge", "finish-the-job", "furious-finish", "imprison-foe", "scouts-charge", "stab-and-blast", "triggerbrand-salvo", "two-weapon-fusillade"]);
+    expect([...SHIPPED.keys()].sort()).toEqual(["break-them-down", "coordinated-charge", "finish-the-job", "furious-finish", "imprison-foe", "sacred-defense", "scouts-charge", "stab-and-blast", "triggerbrand-salvo", "two-weapon-fusillade"]);
     expect(MIN_OVERRIDE_ENTRIES).toBe(SHIPPED.size);
     expect(GOLDEN.minEntries).toBe(SHIPPED.size);
     FEAT_ACTION_OVERRIDES.clear();
