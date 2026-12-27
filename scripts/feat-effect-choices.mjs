@@ -268,7 +268,8 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     allowDays: false,
     requiresRaging: false,
     endsWithCombat: false,
-    note: "the chosen melee weapon gains the ghost touch rune for 10 minutes (once per day; the level-10 second weapon is not modelled), useful against incorporeal creatures",
+    oncePerDay: true, // #4034: the pack item has no system.frequency; the use is recorded on the item's own day frequency (frequency-refill.mjs dailyUseRecordUpdate), which rest restores
+    note: "the chosen melee weapon gains the ghost touch rune for 10 minutes (once per day, recorded on the feat's own frequency and restored by rest; the level-10 second weapon is not modelled), useful against incorporeal creatures",
   }),
   "prayer-touched-weapon": Object.freeze({
     allowDays: false,
