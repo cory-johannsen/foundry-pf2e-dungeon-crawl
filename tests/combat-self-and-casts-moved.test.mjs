@@ -35,10 +35,9 @@ const EXPORTED = [
 ];
 /** The moved names the core still uses: imported back into it. */
 // #2728 PR 11: names that only the PR 11 code used are no longer imported back into the core (the new module imports them from here): executeFastSwallowReaction, computeKineticAuraEntries, executeSpellstrike, executeSpellstrikeSupport.
+// #2728 PR 12: names that only the PR 12 code used are no longer imported back into the core (the new module imports them from here): applySaveSpellOutcome, castSpellAndApplySave, castAreaSpellAndApplySaves, castAttackSpellAndApplyRoll, executeNpcMoveCandidate, executeCommandMinionCandidate, executeNpcStrikeCandidate.
 const IMPORT_BACK = [
-  "computeNpcSelfEntries", "executeNpcSelfCandidate", "applySaveSpellOutcome", "castSpellAndApplySave",
-  "castAreaSpellAndApplySaves", "castAttackSpellAndApplyRoll", "executeNpcMoveCandidate", "executeCommandMinionCandidate",
-  "executeNpcStrikeCandidate",
+  "computeNpcSelfEntries", "executeNpcSelfCandidate",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): none in PR 10. */
 const LETS = [];
@@ -90,7 +89,8 @@ describe("combat-self-and-casts.mjs: where the moved code lives (#2728 PR 10)", 
     const inMod = names(modSrc);
     const inCore = names(coreSrc);
     expect(SEAMS_MOVED.filter((n) => !inMod.has(n) || inCore.has(n))).toEqual([]);
-    expect(SEAMS.filter((n) => !SEAMS_MOVED.includes(n) && !SEAMS_EARLIER.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
+    expect(inMod.has("armAgentTimeout")).toBe(false); // #2728 PR 12: the last seam function moved to combat-agent-loop.mjs (its registration stays in the core, checked below); the filter on the next line covers the other seams only
+    expect(SEAMS.filter((n) => n !== "armAgentTimeout" && !SEAMS_MOVED.includes(n) && !SEAMS_EARLIER.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
     for (const n of SEAMS) expect(coreSrc).toContain(`registerSeam("${n}", ${n});`);
     expect(modSrc).not.toMatch(/registerSeam\(/);
     // ALLY_REACTION_GRANT_CORE (frozen at load in combat-death-and-movement.mjs) holds the seam WRAPPERS, which only throw when CALLED: moving the raw functions needs no edit there.

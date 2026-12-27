@@ -44,10 +44,9 @@ const EXPORTED = [
 // #2728 PR 9: names that only the PR 9 code used are no longer imported back into the core (the new module imports them from here): npcStrikeSeries, executeTargetedStrikeFeat, RELOAD_COMPOSITION_CORE, executeMisfireFeat, SHOT_FEAT_CORE, CALLED_SHOT_CORE.
 // #2728 PR 10: names that only the PR 10 code used are no longer imported back into the core (the new module imports them from here): INFESTED_SHADOW_CORE, executeHeldStrike, applyCarryRider, applyPathDamage, executeStrikeAgainstGrabbed, executeExtendedReachStrike, executeTwoTargetStrikes, executeEachInReach, executeStrikePlusSelfBuff, executeStrikeWithBleedOnDamage, executeCastThenStrike, applyNpcReleaseCorpse, applyNpcCorpseMoveBlast.
 // #2728 PR 11: names that only the PR 11 code used are no longer imported back into the core (the new module imports them from here): TRICK_SHOT_CORE, executeLunge, executeTwinFeint.
+// #2728 PR 12: names that only the PR 12 code used are no longer imported back into the core (the new module imports them from here): executeCounterStrikeReaction, castDualHealAndApply, castDebuffSpellAndApplyCondition, castMultiStrikeBundleAndApply, castHealSpellAndApply, castDualAreaAndApply, castTargetCountSpellAndApply.
 const IMPORT_BACK = [
-  "executeAllyProtectionBody", "interceptSpellCasting", "executeCounterStrikeReaction", "rollAndApplyStrikeAtVariant",
-  "castDualHealAndApply", "castDebuffSpellAndApplyCondition", "castMultiStrikeBundleAndApply", "castHealSpellAndApply",
-  "castDualAreaAndApply", "castTargetCountSpellAndApply",
+  "executeAllyProtectionBody", "interceptSpellCasting", "rollAndApplyStrikeAtVariant",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): none in PR 6. */
 const LETS = [];
@@ -101,7 +100,8 @@ describe("combat-strike-reactions.mjs: where the moved code lives (#2728 PR 6)",
     const inMod = names(modSrc);
     const inCore = names(coreSrc);
     expect(SEAMS_MOVED.filter((n) => !inMod.has(n) || inCore.has(n))).toEqual([]);
-    expect(SEAMS.filter((n) => !SEAMS_MOVED.includes(n) && !SEAMS_PR7.includes(n) && !SEAMS_PR10.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
+    expect(inMod.has("armAgentTimeout")).toBe(false); // #2728 PR 12: the last seam function moved to combat-agent-loop.mjs (its registration stays in the core, checked below); the filter on the next line covers the other seams only
+    expect(SEAMS.filter((n) => n !== "armAgentTimeout" && !SEAMS_MOVED.includes(n) && !SEAMS_PR7.includes(n) && !SEAMS_PR10.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
     for (const n of SEAMS) expect(coreSrc).toContain(`registerSeam("${n}", ${n});`);
     expect(modSrc).not.toMatch(/registerSeam\(/);
   });

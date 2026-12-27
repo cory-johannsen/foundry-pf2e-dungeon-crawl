@@ -48,8 +48,9 @@ const EXPORTED = [
 // #2728 PR 9: names that only the PR 9 code used are no longer imported back into the core (the new module imports them from here): CHAOTIC_CORE.
 // #2728 PR 10: names that only the PR 10 code used are no longer imported back into the core (the new module imports them from here): armyDeps, MIMICRY_CORE, ONGOING_CORE, BLINDHEIM_CORE, afflictionDeps, applyNpcAbilityDegree, HOARD_DIVE_CORE, executePostMoveSave, hatCore, applyNpcAreaSaveCondition, applyNpcChooseOne, applyNpcAreaHeal.
 // #2728 PR 11: names that only the PR 11 code used are no longer imported back into the core (the new module imports them from here): rollNpcAbilitySave, BLAST_PARITY_CORE.
+// #2728 PR 12: names that only the PR 12 code used are no longer imported back into the core (the new module imports them from here): ENDED_BY_CORE, FLYER_CORE, executeAreaMoveCandidate, executeSolidifyMistCandidate.
 const IMPORT_BACK = [
-  "ENDED_BY_CORE", "FLYER_CORE", "executeAreaMoveCandidate", "executeSolidifyMistCandidate",
+
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each). */
 const LETS = ["inChampionReaction"];

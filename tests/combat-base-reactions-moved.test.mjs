@@ -48,9 +48,9 @@ const EXPORTED = [
 // #2728 PR 9: names that only the PR 9 code used are no longer imported back into the core (the new module imports them from here): applyConditionWithReactions, resolvePlayerShieldBlock, applyManeuverOutcome, runKineticJunctionStep, OSTENTATIOUS_RELOAD_CORE.
 // #2728 PR 10: names that only the PR 10 code used are no longer imported back into the core (the new module imports them from here): rollNpcAbilitySaveDetailed, answerSaveReaction, CONSUME_SOUL_CORE, executeForcedMoveOutcome, executeStrikeWithOnHit, applyNpcAfterStrikeUse, applyNpcMarkedTarget.
 // #2728 PR 11: names that only the PR 11 code used are no longer imported back into the core (the new module imports them from here): fatedDuelDeps, PISTOL_CORE.
+// #2728 PR 12: names that only the PR 12 code used are no longer imported back into the core (the new module imports them from here): nextAgentTimerGeneration, rollSaveWithReactions, mistEscapeDeps, executeManeuverCandidate, requestSoulConfirm, executeNpcSummonCandidate, executeDismissSummonCandidate.
 const IMPORT_BACK = [
-  "nextAgentTimerGeneration", "rollSaveWithReactions", "CHANGE_CHARACTERS_CORE", "mistEscapeDeps", "withSaveCover",
-  "executeManeuverCandidate", "requestSoulConfirm", "executeNpcSummonCandidate", "executeDismissSummonCandidate",
+  "CHANGE_CHARACTERS_CORE", "withSaveCover",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each). */
 const LETS = [
