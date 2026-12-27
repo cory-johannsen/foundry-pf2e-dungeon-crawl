@@ -166,7 +166,7 @@ import { swarmingBitesEntries, executeSwarmingBites, runFollowUp, SWARMING_BITES
 import { loadPleromaTable, pleromaEntries, executeGenerateSphere, executePropelSphere, GENERATE_FAMILY, PROPEL_FAMILY } from "./pleroma-spheres.mjs"; // #2981
 import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
 import { bondEntries, executeBondAbility, bondedCandidateFilter, isHiddenBondedGuardian, retaliateGate, applyRetaliateRiders, BOND_FAMILY, RELEASE_FAMILY } from "./bond-lifecycle.mjs"; // #2011
-import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chitin ignores the first 5 of a resistance
+import { applyDamageWithResistanceBypass } from "./iwr-bypass-damage.mjs"; // #2023, #3546: Crush Chitin ignores the first 5 of a resistance
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { applyNpcRecallCheck } from "./npc-check-recall.mjs"; // #3266
 import { applyMarkOutcomes, recordUse as recordDayUse } from "./npc-check-marks.mjs"; // #3268
@@ -13647,7 +13647,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
       const args = { damage: scaled, token: victim.token };
       if (bypassResistance > 0) {
         const adjustments = [{ source: item.name, stackKey: item.name, kind: "resistanceReduction", amount: bypassResistance, types: ["physical", entry.damage.type], appliesTo: "creatures" }];
-        await withIwrAdjustments(victim.actor, args, (a) => victim.actor.applyDamage(a), { adjustments });
+        await applyDamageWithResistanceBypass(victim.actor, args, adjustments); // #3546: the wrapper-safe path
       } else {
         await victim.actor.applyDamage(args);
       }

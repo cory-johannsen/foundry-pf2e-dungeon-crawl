@@ -101,7 +101,7 @@ import { naturalD20 } from "./dungeon-critical-deck.mjs";
 import { markDeactivatedFor } from "./npc-regeneration.mjs"; // #1671
 import { adjustmentsFor, describeChanges, getTimedAdjustments, withIwrAdjustments } from "./iwr-adjustments.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
-import { markDamageWrapperInstalled, noteIwrKeySeen } from "./damage-wrapper-state.mjs"; // #3329
+import { markDamageWrapperInstalled, noteIwrKeySeen, IWR_ARGS_KEY } from "./damage-wrapper-state.mjs"; // #3329
 import { forwardHazardDamage } from "./hazard-damage-seam.mjs"; // #3452
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -658,7 +658,7 @@ function moduleCombatFor(actor, args) {
 /** #3329: the module-owned, one-shot applyDamage arg key carrying `immunityIgnore`
  * adjustments (Propel Sphere); the wrapper merges it inside its synchronous IWR
  * window and strips it before pf2e sees the args. */
-export const IWR_ARGS_KEY = "pf2edcIwr";
+export { IWR_ARGS_KEY };
 
 /** One-time GM whisper per session when the IWR shape check fails. */
 let warnedIwr = false;
@@ -667,9 +667,9 @@ let warnedIwr = false;
  * adjustment) when the layer is off, there is no module combat, or it throws. */
 function iwrContext(actor, args) {
   try {
-    // #3329: the one-shot bypass key in the args; a closed list of kinds (immunityIgnore, #3726 weakerOf), so it can never carry a resistance reduction.
+    // #3329: the one-shot bypass key in the args; a closed list of kinds (immunityIgnore, #3726 weakerOf, #3546 resistanceReduction: Crush Chitin).
     const raw = args?.[IWR_ARGS_KEY];
-    const keyAdjustments = Array.isArray(raw) ? raw.filter((a) => a && typeof a === "object" && (a.kind === "immunityIgnore" || a.kind === "weakerOf")) : [];
+    const keyAdjustments = Array.isArray(raw) ? raw.filter((a) => a && typeof a === "object" && (a.kind === "immunityIgnore" || a.kind === "weakerOf" || a.kind === "resistanceReduction")) : [];
     let combatAdjustments = [];
     let targetName = null;
     if (interceptionEnabled("applyDamage")) {
