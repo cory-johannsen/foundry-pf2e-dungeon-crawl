@@ -139,12 +139,6 @@ export function markedTargetsOf(actor) {
 
 const rowSourceMatches = (row, mark) => (row.source === DESIGNATED_PREY ? mark.kind === "designated" : mark.kind === "effect" && mark.source === row.source);
 
-/** The carrier document of `row` on `actor` (the creature's own ability item, or the mark effect for `carrier: "effect"`), or null. */
-function carrierOf(actor, row) {
-  const pool = row.carrier === "effect" ? Array.from(actor?.itemTypes?.effect ?? []) : Array.from(actor?.items ?? []);
-  return pool.find((i) => i?.name === row.name && descriptionHash(i?.system?.description?.value) === row.descriptionHash) ?? null;
-}
-
 const HIT = new Set(["success", "criticalSuccess"]);
 const hitOf = (result) => HIT.has(typeof result === "string" ? result : result?.outcome);
 const usedThisRound = (carrier, combat) => {
@@ -165,20 +159,19 @@ export async function withFirstAttackToggle(combat, combatant, target, action, r
   const targetUuid = target?.token?.uuid;
   let applied = [];
   try {
-    const table = deps.table ?? (await loadFirstAttackTable());
-    if (actor && targetUuid && table.length) {
-      const marks = markedTargetsOf(actor).filter((m) => m.tokenUuid === targetUuid);
-      if (marks.length) {
-        for (const item of Array.from(actor.items ?? [])) {
-          const row = firstAttackRowFor(item, table);
-          if (!row || row.carrier !== "item" || !marks.some((m) => rowSourceMatches(row, m))) continue;
-          applied.push({ row, carrier: item });
-        }
-        for (const effect of Array.from(actor.itemTypes?.effect ?? [])) {
-          const row = firstAttackRowFor(effect, table);
-          if (!row || row.carrier !== "effect" || !marks.some((m) => rowSourceMatches(row, m))) continue;
-          applied.push({ row, carrier: effect });
-        }
+    // Marks first: an actor with no mark on this target (almost every Strike) never loads the table.
+    const marks = actor && targetUuid ? markedTargetsOf(actor).filter((m) => m.tokenUuid === targetUuid) : [];
+    const table = marks.length ? (deps.table ?? (await loadFirstAttackTable())) : [];
+    if (marks.length && table.length) {
+      for (const item of Array.from(actor.items ?? [])) {
+        const row = firstAttackRowFor(item, table);
+        if (!row || row.carrier !== "item" || !marks.some((m) => rowSourceMatches(row, m))) continue;
+        applied.push({ row, carrier: item });
+      }
+      for (const effect of Array.from(actor.itemTypes?.effect ?? [])) {
+        const row = firstAttackRowFor(effect, table);
+        if (!row || row.carrier !== "effect" || !marks.some((m) => rowSourceMatches(row, m))) continue;
+        applied.push({ row, carrier: effect });
       }
     }
   } catch (err) {
