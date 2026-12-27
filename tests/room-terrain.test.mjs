@@ -141,6 +141,16 @@ describe("edge cases", () => {
 
 describe("planCorridorRubble", () => {
   const seg = [{ x1: 10, y1: 5, x2: 30, y2: 5 }, { x1: 30, y1: 5, x2: 30, y2: 12 }];
+  // a long single segment with NO door or transit: its two end cells (the corner joins) must still stay clear
+  it("never puts rubble on a segment's end cells even with no door listed", () => {
+    for (let i = 0; i < 600; i++) {
+      for (const z of planCorridorRubble({ seed: "e", edgeId: `x${i}`, segments: [{ x1: 0, y1: 0, x2: 5, y2: 0 }] }).zones) {
+        const xs = z.cells.map(([x]) => x);
+        expect(Math.min(...xs)).toBeGreaterThan(0);
+        expect(Math.max(...xs)).toBeLessThan(5);
+      }
+    }
+  });
   it("is at most one patch of up to 3 cells on a straight segment, never on a door or transit cell, and deterministic", () => {
     let patches = 0;
     for (let i = 0; i < 400; i++) {

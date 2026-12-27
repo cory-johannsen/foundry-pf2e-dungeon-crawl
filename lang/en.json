@@ -708,6 +708,8 @@
   "PF2EDC.SceneControl.MarchingOrderLabel": "Marching Order",
   "PF2EDC.Settings.ActionPaceDelayMs.Hint": "Milliseconds AI-controlled combatants pause between one action and the next. Paces AI-controlled combat.",
   "PF2EDC.Settings.ActionPaceDelayMs.Name": "AI combat: pause between actions (ms)",
+  "PF2EDC.Settings.GenerateTerrainRegions.Hint": "New dungeon runs add terrain to their rooms and corridors: rubble and shallow water slow movement, deep water, chasms and stone block it. Existing runs are unchanged. Takes effect for rooms built after the change.",
+  "PF2EDC.Settings.GenerateTerrainRegions.Name": "Generate terrain in dungeon rooms",
   "PF2EDC.Settings.SoulAbilitiesOnPcs.Name": "Soul-devouring abilities against dying PCs",
   "PF2EDC.Settings.SoulAbilitiesOnPcs.Hint": "How monsters may use Drain Soul and Trap Soul on dying player characters.",
   "PF2EDC.Settings.SoulAbilitiesOnPcs.Automatic": "Automatic (monsters may use them)",

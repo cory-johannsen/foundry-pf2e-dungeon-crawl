@@ -188,3 +188,23 @@ function segmentCells({ x1, y1, x2, y2 }) {
   else if (x1 === x2) for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) out.push([x1, y]);
   return out;
 }
+
+/**
+ * Cells on the border of `rect` along the given faces ("north" | "south" | "east" | "west"): the conservative stand-in for a
+ * room's doors. A face that carries any opening counts as open along its whole length, so the planner keeps every cell of it
+ * connected and keeps blocking terrain two cells off it (named limit: small rooms with doors on two faces rarely get chasms).
+ */
+export function doorFaceCells(rect, faces = []) {
+  const out = new Map();
+  const add = (x, y) => out.set(key(x, y), { gx: x, gy: y });
+  for (const face of faces) {
+    if (face === "north" || face === "south") {
+      const y = face === "north" ? rect.gy : rect.gy + rect.gh - 1;
+      for (let x = rect.gx; x < rect.gx + rect.gw; x++) add(x, y);
+    } else if (face === "east" || face === "west") {
+      const x = face === "west" ? rect.gx : rect.gx + rect.gw - 1;
+      for (let y = rect.gy; y < rect.gy + rect.gh; y++) add(x, y);
+    }
+  }
+  return [...out.values()];
+}
