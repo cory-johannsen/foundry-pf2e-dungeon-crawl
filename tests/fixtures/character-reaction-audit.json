@@ -1,12 +1,12 @@
 {
-  "generatedFrom": "pf2e 8.5.0",
+  "generatedFrom": "pf2e 8.7.2",
   "counts": {
-    "total": 472,
+    "total": 490,
     "byGroup": {
-      "none": 268,
-      "ancestry": 110,
+      "none": 276,
+      "ancestry": 119,
       "class": 81,
-      "general-skill": 13
+      "general-skill": 14
     },
     "offered": 2,
     "offeredByGroup": {
@@ -14,8 +14,8 @@
       "ancestry": 1
     },
     "byReason": {
-      "group": 268,
-      "trigger": 202,
+      "group": 276,
+      "trigger": 212,
       "offered": 2
     }
   },
@@ -208,6 +208,15 @@
       "offered": false,
       "reason": "group",
       "html": ""
+    },
+    {
+      "item": "Astral Insight",
+      "group": "ancestry",
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "trigger",
+      "html": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> A willing ally you can see within 30 feet critically fails a skill check or saving throw.</p><hr /><p>You call out to an ally, imparting an insight you acquired while stargazing. The ally can reroll the triggering check or saving throw but must use the new result.</p>"
     },
     {
       "item": "Avatar's Protection",
@@ -624,6 +633,15 @@
       "html": "<p><strong>Trigger</strong> An adjacent ally becomes frightened or stupefied.</p>\n<hr />\n<p>You use your occult connection to your allies to take on the fear and confusion they feel. Focus on your own calmness and pull in your nearby allies' emotions. Reduce the @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened} and @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied} condition values of adjacent allies by 1, and increase your frightened and stupefied condition values by the same amount.</p>"
     },
     {
+      "item": "Comical Recovery",
+      "group": "general-skill",
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "trigger",
+      "html": "<p><strong>Trigger</strong> You critically fail a skill check that would cause you to fall @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}, or an enemy succeeds at a skill check that would cause you to fall prone.</p><hr /><p>When you're about to fall, you twirl your arms comically to attempt to keep your balance. Attempt a @Check[performance] check against the same DC of the triggering skill check that you critically failed or the enemy's skill DC for the skill it used to knock you prone.</p><hr /><p><strong>Critical Success</strong> You don't fall prone. A creature of your choice adjacent to you finds your performance so funny it can't use reactions for 1 round; this is a mental and emotion effect.</p>\n<p><strong>Success</strong> You don't fall prone.</p>"
+    },
+    {
       "item": "Commitment to Valor",
       "group": null,
       "trigger": null,
@@ -777,6 +795,15 @@
       "html": ""
     },
     {
+      "item": "Coursing Weave",
+      "group": "ancestry",
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "trigger",
+      "html": "<p><strong>Trigger</strong> A creature misses you with a ranged attack.</p><hr /><p>Your easy movements mock those who try to shoot you down. Stride up to your Speed. If you have a fly Speed, you can instead Fly up to your fly Speed.</p>"
+    },
+    {
       "item": "Coven Spell",
       "group": null,
       "trigger": null,
@@ -829,6 +856,15 @@
       "offered": false,
       "reason": "trigger",
       "html": "<p><strong>Trigger</strong> A creature you are aware of critically succeeds on a Strike against you and would deal damage to you.</p><hr /><p>With pitiful posturing, you cause your foe to pull back a deadly attack. The attacking creature takes a circumstance penalty to the damage of the triggering Strike equal to your level + 2. This penalty applies after doubling the damage for a critical hit. The attacker is then immune to your Cringe for 24 hours.</p>"
+    },
+    {
+      "item": "Crop Protection",
+      "group": null,
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "group",
+      "html": ""
     },
     {
       "item": "Crosscurrent Counter",
@@ -1173,6 +1209,15 @@
       "html": ""
     },
     {
+      "item": "Double Take",
+      "group": null,
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "group",
+      "html": ""
+    },
+    {
       "item": "Drive Back",
       "group": null,
       "trigger": null,
@@ -1461,6 +1506,15 @@
       "html": ""
     },
     {
+      "item": "Fey Flicker",
+      "group": "ancestry",
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "trigger",
+      "html": "<p><strong>Frequency</strong> once per 10 minutes</p>\n<p><strong>Trigger</strong> A creature you can see within 30 feet deals damage to you.</p><hr /><p>As you get hurt, your body releases a glint of First World energy that overwhelms your foe. The triggering creature becomes @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled} until the end of its next turn. The creature can use an Interact action to acclimate and remove the dazzled condition.</p>"
+    },
+    {
       "item": "Fiery Retort",
       "group": null,
       "trigger": null,
@@ -1477,6 +1531,15 @@
       "offered": false,
       "reason": "trigger",
       "html": "<p><strong>Access</strong> You're from the Shackles</p>\n<p><strong>Trigger</strong> You gain the frightened condition.</p><hr /><p>You've learned to make use of the surge of adrenaline that comes with fear. You can make a melee Strike against a creature that gave you the frightened condition if it's within range, or you can Stride up to your speed away from the effect or creature that gave you the frightened condition.</p>"
+    },
+    {
+      "item": "Figure of the Celestial Truth",
+      "group": null,
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "group",
+      "html": ""
     },
     {
       "item": "Fish From the Falls' Edge",
@@ -1531,6 +1594,24 @@
       "offered": false,
       "reason": "group",
       "html": ""
+    },
+    {
+      "item": "Free the Bound",
+      "group": null,
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "group",
+      "html": ""
+    },
+    {
+      "item": "Frenzied Dance",
+      "group": "ancestry",
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "trigger",
+      "html": "<p><strong>Trigger</strong> You gain the @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} condition.</p><hr /><p>Bounding jumps and whirls spin you out of control and set aside all restraints. Attempt to Escape. If you succeed, you can immediately Step as a free action and gain a +2 circumstance bonus to your DCs to avoid being grabbed or restrained until the start of your next turn.</p>"
     },
     {
       "item": "Furious Vengeance",
@@ -1668,6 +1749,15 @@
       "html": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> A creature within 60 feet is about to attempt an attack roll or skill check.</p><hr /><p>You caw ominously, cursing the creature with misfortune. The target creature must roll the triggering check twice and take the lower result.</p>"
     },
     {
+      "item": "Hardening Necrosis",
+      "group": "ancestry",
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "trigger",
+      "html": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Trigger</strong> You would take a critical hit that deals physical damage.</p><hr /><p>Your partly undead flesh becomes resistant to the strongest physical attacks. You gain resistance 6 to the triggering damage; this resistance increases to 8 at 13th level, and to 10 at 17th level. However, you are @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed 1} for 1 round as your joints seize up and your hardened flesh makes it difficult to move.</p>"
+    },
+    {
       "item": "Hasty Celebration",
       "group": "ancestry",
       "trigger": null,
@@ -1801,6 +1891,15 @@
       "offered": false,
       "reason": "trigger",
       "html": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> You would critically fail a skill check or suffer an effect with the misfortune trait.</p><hr /><p>You shift the underlying fabric of reality to impose a baseline of order. If the trigger was a skill check, you instead receive a result of 10 + your proficiency bonus (don't apply any other bonuses, penalties, or modifiers). If the trigger was an effect with the misfortune trait, the misfortune and fortune effects cancel each other out as normal, negating the triggering misfortune effect.</p>"
+    },
+    {
+      "item": "Impose Order (Infernal Pactbreaker)",
+      "group": null,
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "group",
+      "html": ""
     },
     {
       "item": "Impossible Technique",
@@ -1947,6 +2046,15 @@
       "html": "<p><strong>Trigger</strong> A creature in your reach that you're aware of attempts to @UUID[Compendium.pf2e.actionspf2e.Item.Dt6B1slsBy8ipJu9]{Disarm} you, or damage or @UUID[Compendium.pf2e.actionspf2e.Item.RDXXE7wMrSPCLv5k]{Steal} an item in your possession.</p><hr /><p>You are protective of your hoard, and woe betide anyone who tries to take what's yours. Make a melee Strike against the triggering creature. If your attack is a critical hit and the triggering action was a manipulate action, you disrupt that action. This Strike doesn't count toward your multiple attack penalty, and your multiple attack penalty doesn't apply to this Strike.</p>"
     },
     {
+      "item": "Just a Flesh Wound",
+      "group": null,
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "group",
+      "html": ""
+    },
+    {
       "item": "Keep Pace",
       "group": null,
       "trigger": null,
@@ -1954,6 +2062,15 @@
       "offered": false,
       "reason": "group",
       "html": ""
+    },
+    {
+      "item": "Keep the Party Going",
+      "group": "ancestry",
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "trigger",
+      "html": "<p><strong>Trigger</strong> An ally you can see is reduced to 0 HP.</p><hr /><p>Though your friends might fall, you're determined to be the last one standing. Attempt a @Check[performance|dc:@self.level] check against a standard DC of your level.</p><hr /><p><strong>Critical Success</strong> You grant yourself or one ally within 30 feet of you temporary Hit Points equal to double your level. These temporary Hit Points last for 1 minute.</p>\n<p><strong>Success</strong> As critical success, but the temporary Hit Points are equal to your level.</p>"
     },
     {
       "item": "Keep up Appearances",
@@ -3009,6 +3126,15 @@
       "html": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Trigger</strong> You would gain the @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} condition.</p>\n<hr />\n<p>Even when tired, you refuse to give up, pushing yourself to extreme feats of endurance. You delay the effects of the fatigued condition for 3 rounds. If the fatigued condition has a duration, the duration begins to elapse only after the delay. You can't further delay or prevent the fatigued condition after this ability ends.</p>"
     },
     {
+      "item": "Ride-By Recovery",
+      "group": null,
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "group",
+      "html": ""
+    },
+    {
       "item": "Ringmaster's Introduction",
       "group": null,
       "trigger": null,
@@ -3151,6 +3277,15 @@
       "offered": false,
       "reason": "group",
       "html": ""
+    },
+    {
+      "item": "Savor the Hunt",
+      "group": "ancestry",
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "trigger",
+      "html": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Trigger</strong> You cause a creature you can see to become frightened.</p><hr /><p>Watching horror take hold of your victims is a delicious sustenance to you. You gain temporary Hit Points equal to half your level rounded up, which last until the start of your next turn.</p>"
     },
     {
       "item": "Say That Again!",
@@ -3358,6 +3493,15 @@
       "offered": false,
       "reason": "group",
       "html": ""
+    },
+    {
+      "item": "Sickening Pollen",
+      "group": "ancestry",
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "trigger",
+      "html": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> A creature critically hits you with a melee Strike.</p><hr /><p>Your wound emits a cloud of disorienting pollen. The triggering creature must succeed at a @Check[fortitude|against:class-spell] saving throw against the higher of your class DC or spell DC or be @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened 1} (@UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened 2} on a critical failure).</p>"
     },
     {
       "item": "Sidestep",
@@ -3627,7 +3771,7 @@
       "effect": null,
       "offered": false,
       "reason": "trigger",
-      "html": "<p><strong>Frequency</strong> once per 10 minutes</p>\n<p><strong>Trigger</strong> You, or a strix ally you can see, are damaged by an enemy's critical hit.</p><hr /><p>You dedicate yourself to destroying those who harm your kin. Until the end of your next turn, you deal an additional +1d6 damage on Strikes against the triggering enemy. The bonus increases to +2d6 damage if you use a Striking weapon or unarmed attack and +3d6 damage if you use a Striking (Major) weapon or unarmed attack.</p>"
+      "html": "<p><strong>Frequency</strong> once per 10 minutes</p>\n<p><strong>Trigger</strong> You, or a strix ally you can see, are damaged by an enemy's critical hit.</p><hr /><p>You dedicate yourself to destroying those who harm your kin. Until the end of your next turn, you deal an additional 1d6 precision damage on Strikes against the triggering enemy. The bonus increases to 2d6 if you use a striking weapon or unarmed attack and 3d6 if you use a <em>major striking</em> weapon or unarmed attack.</p>"
     },
     {
       "item": "Such a Disgrace!",
@@ -3837,6 +3981,15 @@
       "html": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> You succeed at a @UUID[Compendium.pf2e.actionspf2e.Item.2u915NdUyQan6uKF]{Demoralize} check.</p><hr /><p>You can call upon your former lives and project all of your accumulated frustration, failure, and despair through your eyes at a target, overwhelming their senses. One creature you successfully Demoralized becomes @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened} instead of frightened, with the same condition value. The DC to recover from the sickened condition is your Intimidation DC.</p>"
     },
     {
+      "item": "Thwart Evil",
+      "group": null,
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "group",
+      "html": ""
+    },
+    {
       "item": "Tight Follower",
       "group": null,
       "trigger": null,
@@ -3970,6 +4123,15 @@
       "offered": false,
       "reason": "trigger",
       "html": "<p><strong>Trigger</strong> A creature within your reach critically fails to Strike you.</p>\n<p><strong>Requirements</strong> You are benefiting from @UUID[Compendium.pf2e.feats-srd.Item.Y8LHfkzGyOhPlUou]{Twin Parry}.</p>\n<hr />\n<p>A clever parry with one weapon leaves your opponent open to an attack with the other weapon. Make a melee Strike or @UUID[Compendium.pf2e.actionspf2e.Item.Dt6B1slsBy8ipJu9]{Disarm} action against the triggering opponent.</p>"
+    },
+    {
+      "item": "Ultimate Prank",
+      "group": "ancestry",
+      "trigger": null,
+      "effect": null,
+      "offered": false,
+      "reason": "trigger",
+      "html": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Trigger</strong> An enemy targets you with a Strike.</p>\n<p><strong>Requirements</strong> There's at least one creature other than the triggering creature within 30 feet.</p><hr /><p>You play the ultimate prank on your foe, causing their blow to strike their own ally as you reveal you were somewhere else entirely. Choose a creature within 30 feet other than the triggering enemy; you switch places with that creature, and the triggering attack is resolved against it as if it were the original target. An unwilling creature can attempt to resist the effect with a @Check[will|against:class-spell] save against the higher of your class DC or spell DC; on a success, neither of you teleport, and the attack isn't redirected.</p>"
     },
     {
       "item": "Unbelievable Interception",
