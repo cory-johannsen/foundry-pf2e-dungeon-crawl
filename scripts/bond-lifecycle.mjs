@@ -220,6 +220,25 @@ async function rollback(actor, token, { record, x, y, hidden }) {
 }
 
 /**
+ * #2012: the write half of a bond, with no combat and no legality check (the callers decide that): writes the record
+ * `{ hostTokenId: hostToken.id, state: "bonded" }`, hides `token` and puts it on the host's square (Share Life needs nothing
+ * more: its hooks read the record). A failure after the record is written undoes all three and returns false. Never throws.
+ */
+export async function writeBond(actor, token, hostToken, { label } = {}) {
+  const undo = { record: null, x: token.x, y: token.y, hidden: token.hidden === true };
+  try {
+    await actor.setFlag(MODULE_ID, "bond", { hostTokenId: hostToken.id, state: "bonded" });
+    await token.update({ hidden: true });
+    await moveToken(token, hostToken.x, hostToken.y);
+  } catch (err) {
+    warn(`${label ?? "Bond"} failed, rolling back`, err);
+    await rollback(actor, token, undo);
+    return false;
+  }
+  return true;
+}
+
+/**
  * Bond with Host / Ward: re-checks live that the entry is a bond entry, the guardian has no record and the host (the
  * combatant whose token is `hostTokenId`) is an adjacent willing creature, then writes the record
  * `{ hostTokenId, state: "bonded" }`, hides the guardian's token and puts it on the host's square. A failure after the
@@ -231,16 +250,7 @@ export async function performBond(combat, combatant, item, entry, hostTokenId, d
   if (entry?.ability !== "bond" || !actor || !token) return { performed: false };
   const host = combatantOfToken(combat, hostTokenId);
   if (!host || readBond(actor, combat.scene) || !isLegalHost(combat, combatant, host, resolveDeps(combat, deps))) return { performed: false };
-  const undo = { record: null, x: token.x, y: token.y, hidden: token.hidden === true };
-  try {
-    await actor.setFlag(MODULE_ID, "bond", { hostTokenId, state: "bonded" });
-    await token.update({ hidden: true });
-    await moveToken(token, host.token.x, host.token.y);
-  } catch (err) {
-    warn(`${item?.name ?? "Bond"} failed, rolling back`, err);
-    await rollback(actor, token, undo);
-    return { performed: false };
-  }
+  if (!(await writeBond(actor, token, host.token, { label: item?.name }))) return { performed: false };
   return { performed: true, text: `enters the space of ${nameOf(host)} and moves with it, hidden`, tone: "success" };
 }
 

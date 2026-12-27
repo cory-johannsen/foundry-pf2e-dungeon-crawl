@@ -89,6 +89,7 @@ import {
 import { canRetreat, hasNoWayForward, roomDisplayLabel, roomTileName, openChildren } from "./dungeon-retreat.mjs";
 import { depthBiasFor, applyDifficultyShift, trapRollSucceeds, corridorTrapRollSucceeds } from "./dungeon-deck.mjs";
 import { startCombatForRoom } from "./dungeon-combat.mjs";
+import { isHiddenBondedGuardian } from "./bond-lifecycle.mjs"; // #2012
 import { sweepEmptiedCorpses } from "./corpse-cleanup.mjs";
 import { withActorFolder } from "./module-actor-folder.mjs"; // #1650
 import { refillMythicPoints } from "./mythic-points.mjs";
@@ -1514,14 +1515,15 @@ export async function populateSlotTrap(
 }
 
 /** Un-hides slot's tagged tokens (discovery). Returns the ids revealed.
- * Trap hazard tokens (#753) are skipped: they stay hidden until detected or
+ * A bonded guardian (#2012) is skipped: it stays hidden on its host. Trap hazard tokens (#753) are skipped: they stay hidden until detected or
  * triggered (handleTrapTokenMove), not merely because the door opened. */
 export async function revealSlotTokens(scene, slot) {
   const tokens = scene.tokens.filter(
     (t) =>
       t.getFlag(MODULE_ID, "dungeonSlot") === slot &&
       t.hidden &&
-      !t.getFlag(MODULE_ID, "trapHazard"),
+      !t.getFlag(MODULE_ID, "trapHazard") &&
+      !isHiddenBondedGuardian({ token: t, actor: t.actor }), // #2012: a guardian generated bonded stays hidden on its host
   );
   const ids = tokens.map((t) => t.id);
   if (ids.length)
