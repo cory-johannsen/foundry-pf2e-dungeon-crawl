@@ -4,7 +4,8 @@ import Ajv from "ajv";
 import {
   validateSwarmingBitesTable, loadSwarmingBitesTable, getSwarmingBitesTable, setSwarmingBitesTable, swarmingBitesEntryFor, describeSwarmingBitesOffer,
 } from "../scripts/swarming-bites.mjs";
-import { swarmItem, hashOfItem } from "./helpers/swarm-pack.mjs";
+import { swarmItem, swarmDoc, hashOfItem } from "./helpers/swarm-pack.mjs";
+import { BATCHES } from "./fixtures/swarming-bites-shapes.mjs";
 
 // #2799: the reviewed Swarming Bites table, pinned per item by descriptionHash against the REAL pf2e 8.7.2 items.
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
@@ -13,16 +14,18 @@ const schema = load("data/schema/npc-swarming-bites.schema.json");
 const { entries, problems } = validateSwarmingBitesTable(raw);
 const MANDRAGORA = "160ab60252af83";
 const FLEA = "131c347161efa6";
+const SHAPE_ROWS = BATCHES.flatMap((b) => b.rows);
+const FIELDS = ["cost", "damage", "save", "audience", "exposure", "degrees", "tempHpFromDamage", "gmNote"];
 const entryOf = (hash) => entries.find((e) => e.descriptionHash === hash);
 const good = (hash) => structuredClone(raw.entries.find((e) => e.descriptionHash === hash));
 afterEach(() => setSwarmingBitesTable(null));
 
 describe("the shipped table", () => {
-  it("validates against its JSON schema and the runtime validator and holds exactly the two reviewed rows", () => {
+  it("validates against its JSON schema and the runtime validator and holds Mandragora, Flea and one row per reviewed shape row", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries.map((e) => e.descriptionHash).sort()).toEqual([FLEA, MANDRAGORA].sort());
+    expect(entries.map((e) => e.key).sort()).toEqual(["swarming-bites|flea-swarm", "swarming-bites|mandragora-swarm", ...SHAPE_ROWS.map((r) => `swarming-bites|${r.slug}`)].sort());
     expect(new Set(entries.map((e) => e.key)).size).toBe(entries.length);
     for (const e of entries) {
       expect(e.reviewer.length).toBeGreaterThan(10);
@@ -46,6 +49,30 @@ describe("the shipped table", () => {
     expect(entryOf(FLEA).exposure).toEqual({ affliction: "flea-fever", on: ["failure", "criticalFailure"] });
     expect(entryOf(MANDRAGORA).followUp).toEqual({ name: "Blood Drain", descriptionHash: "0bdff90c779d95" });
     expect(entryOf(FLEA).followUp).toBeUndefined();
+  });
+});
+
+describe("the other swarms' rows (#2993), each pinned to its real pack item", () => {
+  const cases = BATCHES.flatMap((b) => b.rows.map((r) => [b.shape, r.slug, r]));
+  it.each(cases)("%s: %s", (_shape, slug, shape) => {
+    const e = entries.find((x) => x.key === `swarming-bites|${slug}`);
+    expect(e, `no row for ${slug}`).toBeDefined();
+    expect(e.heldBy).toEqual(shape.heldBy);
+    expect(Object.fromEntries(FIELDS.map((f) => [f, e[f]]))).toEqual(Object.fromEntries(FIELDS.map((f) => [f, shape.row[f]])));
+    expect(e.fixture).toEqual({ name: "Swarming Bites", descriptionHash: e.descriptionHash });
+    for (const who of shape.heldBy) {
+      const item = swarmItem(who, "Swarming Bites");
+      expect(swarmDoc(who).name, `${who} is the pack's own actor name`).toBe(who);
+      expect(hashOfItem(item), `${who}'s item text hash`).toBe(e.descriptionHash);
+      expect(item.system.actions.value, `${who} cost`).toBe(e.cost);
+      expect(swarmingBitesEntryFor({ name: who, items: [item] }, item, entries)?.key, `${who} matches its row (the item's own @Damage and @Check numbers)`).toBe(e.key);
+      expect(swarmingBitesEntryFor({ name: `${who} (not reviewed)`, items: [item] }, item, entries)).toBeNull();
+    }
+  });
+  it("every reviewed carrier is listed once, and a row's carriers share one text", () => {
+    const names = SHAPE_ROWS.flatMap((r) => r.heldBy);
+    expect(new Set(names).size).toBe(names.length);
+    for (const name of ["Mandragora Swarm", "Flea Swarm"]) expect(names).not.toContain(name);
   });
 });
 
@@ -124,11 +151,11 @@ describe("loading", () => {
   it("loads once from the module's data path and caches; a failure yields no entries and is not cached", async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, json: async () => raw }));
     globalThis.fetch = fetchMock;
-    expect((await loadSwarmingBitesTable()).map((e) => e.descriptionHash).sort()).toEqual([FLEA, MANDRAGORA].sort());
+    expect((await loadSwarmingBitesTable()).map((e) => e.descriptionHash).sort()).toEqual(entries.map((e) => e.descriptionHash).sort());
     await loadSwarmingBitesTable();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe("modules/pf2e-dungeon-crawl/data/npc-swarming-bites.json");
-    expect(getSwarmingBitesTable()).toHaveLength(2);
+    expect(getSwarmingBitesTable()).toHaveLength(entries.length);
     setSwarmingBitesTable(null);
     globalThis.fetch = vi.fn(async () => ({ ok: false, status: 404 }));
     vi.spyOn(console, "error").mockImplementation(() => {});

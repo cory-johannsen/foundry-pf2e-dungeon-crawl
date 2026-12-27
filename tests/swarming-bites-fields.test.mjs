@@ -280,7 +280,7 @@ describe("gmNote", () => {
 });
 
 describe("the Mandragora Swarm and Flea Swarm rows are byte-identical", () => {
-  const TABLE = validateSwarmingBitesTable(load("data/npc-swarming-bites.json")).entries;
+  const TABLE = validateSwarmingBitesTable(load("data/npc-swarming-bites.json")).entries.filter((e) => ["160ab60252af83", "131c347161efa6"].includes(e.descriptionHash)); // #2993: the other swarms' rows sit beside them
   it("neither real row carries any new field", () => {
     for (const e of TABLE) for (const k of ["audience", "degrees", "tempHpFromDamage", "gmNote"]) expect(e[k]).toBeUndefined();
     expect(Array.isArray(TABLE[0].damage)).toBe(false);

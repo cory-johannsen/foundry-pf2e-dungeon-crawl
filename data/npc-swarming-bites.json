@@ -71,6 +71,107 @@
         "name": "Swarming Bites",
         "descriptionHash": "131c347161efa6"
       }
+    },
+    {
+      "key": "swarming-bites|cockroach-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "1459ab5813e16b",
+      "cost": 1,
+      "heldBy": [
+        "Cockroach Swarm",
+        "Hoarding Bat Swarm"
+      ],
+      "damage": {
+        "formula": "1d8",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 18
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy in the swarm's space takes 1d8 piercing (basic Reflex DC 18). Carried by: Cockroach Swarm (pathfinder-monster-core-2), Hoarding Bat Swarm (pfs-season-5-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "1459ab5813e16b"
+      }
+    },
+    {
+      "key": "swarming-bites|locust-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "151b4f78ad515a",
+      "cost": 1,
+      "heldBy": [
+        "Locust Swarm"
+      ],
+      "damage": {
+        "formula": "1d8",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 17
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 1d8 piercing (basic Reflex DC 17). Carried by: Locust Swarm (pfs-season-5-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "151b4f78ad515a"
+      }
+    },
+    {
+      "key": "swarming-bites|ravenous-locust-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "0ac049c016e245",
+      "cost": 1,
+      "heldBy": [
+        "Ravenous Locust Swarm"
+      ],
+      "damage": {
+        "formula": "2d8",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 20
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 2d8 piercing (basic Reflex DC 20). Carried by: Ravenous Locust Swarm (pfs-season-5-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "0ac049c016e245"
+      }
+    },
+    {
+      "key": "swarming-bites|vibrant-pup-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "0806f08f415aaa",
+      "cost": 1,
+      "heldBy": [
+        "Vibrant Pup Swarm"
+      ],
+      "damage": {
+        "formula": "2d6",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 30
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes (2d6) piercing (basic Reflex DC 30). Carried by: Vibrant Pup Swarm (howl-of-the-wild-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "0806f08f415aaa"
+      }
     }
   ]
 }
