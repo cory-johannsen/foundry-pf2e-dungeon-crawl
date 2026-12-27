@@ -928,7 +928,10 @@ Regions behaves exactly as before; generated dungeons do not place any.
   paths around these walls like any wall and never plans a flight over a chasm.
   **GM override:** move a flier across with the scripted move (`displace`), which
   skips walls, or delete the wall. A hand-drawn `chasm` Region (above) is not a
-  wall and stays open to flyers.
+  wall and stays open to flyers. A live experiment (#4008) found no wall-side fix:
+  Foundry levels are discrete floors keyed by the token's `level` id, and a token's
+  `level` does not change with its elevation, so a level-bound wall cannot tell a
+  flier at elevation 30 from a walker.
 - Difficult terrain also comes from PF2e's own *Environment Feature* behavior and
   Foundry's *Modify Movement Cost* behavior; the highest applies. Flyers,
   swimmers and burrowers ignore it, and a creature that ignores difficult
