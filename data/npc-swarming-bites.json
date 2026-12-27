@@ -769,6 +769,45 @@
         "name": "Swarming Bites",
         "descriptionHash": "07eb5b6ea6b19d"
       }
+    },
+    {
+      "key": "swarming-bites|riptide-octopus-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "15928ca0614841",
+      "cost": 1,
+      "heldBy": [
+        "Riptide Octopus Swarm"
+      ],
+      "damage": {
+        "formula": "1d4",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 16
+      },
+      "degrees": {
+        "failure": {
+          "persistent": {
+            "formula": "1d4",
+            "type": "piercing"
+          }
+        },
+        "criticalFailure": {
+          "persistent": {
+            "formula": "1d4",
+            "type": "piercing"
+          }
+        }
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 1d4 piercing (basic Reflex DC 16); a creature that fails its save takes 1d4 persistent piercing (failure or critical failure, applied as written). Carried by: Riptide Octopus Swarm (myth-speaker-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "15928ca0614841"
+      }
     }
   ]
 }

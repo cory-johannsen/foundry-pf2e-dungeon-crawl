@@ -53,4 +53,10 @@ export const BATCHES = [
       { slug: "vicious-abyssal-bunny-swarm", heldBy: ["Vicious Abyssal Bunny Swarm"], read: "each enemy takes 5d4 piercing (basic Reflex DC 21); a failure becomes Clumsy 1 for 1 round; on a critical failure the creature ALSO takes 1d6 persistent bleed (applied as written, not doubled)", row: { cost: 1, damage: piercing("5d4"), save: reflex(21), degrees: { failure: { conditions: [{ slug: "clumsy", value: 1, durationSeconds: R }] }, criticalFailure: { conditions: [{ slug: "clumsy", value: 1, durationSeconds: R }], persistent: { formula: "1d6", type: "bleed" } } } } },
     ],
   },
+  {
+    shape: "persistent damage on a failed save",
+    rows: [
+      { slug: "riptide-octopus-swarm", heldBy: ["Riptide Octopus Swarm"], read: "each enemy takes 1d4 piercing (basic Reflex DC 16); a creature that fails its save takes 1d4 persistent piercing (failure or critical failure, applied as written)", row: { cost: 1, damage: piercing("1d4"), save: reflex(16), degrees: { failure: { persistent: { formula: "1d4", type: "piercing" } }, criticalFailure: { persistent: { formula: "1d4", type: "piercing" } } } } },
+    ],
+  },
 ];
