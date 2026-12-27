@@ -35,6 +35,7 @@ import {
 } from "./encounter-scene.mjs";
 import { repairTokenLevels } from "./scene-level.mjs";
 import { pairGuardians } from "./guardian-pairing.mjs"; // #2012
+import { setGeneratedFormFlags } from "./generated-form-flags.mjs"; // #2181
 import { weigherForNow, isTimeOfDayEnabled } from "./time-of-day.mjs";
 import { findCreatureArt } from "./creature-art.mjs";
 import { creatureArtUrl } from "./art-module.mjs";
@@ -231,6 +232,7 @@ async function spawnEncounterTokens(
     spawned.push(...((await api.spawnCreatures(entries, { ...place(true), disposition: foeDisposition })) ?? []));
   }
   await pairGuardians(scene, spawned); // #2012: a generated Chakanaj / Tattoo / Thorn Guardian starts bonded to its group (never throws)
+  await setGeneratedFormFlags(scene, spawned, { seed: extraFlags?.[MODULE_ID]?.encounterId ?? extraFlags?.[MODULE_ID]?.dungeonSlot ?? "" }); // #2181: a generated Barghest gets its goblinoid form, once (never throws)
   return spawned;
 }
 
