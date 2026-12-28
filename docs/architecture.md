@@ -2063,6 +2063,7 @@ graph LR
     scripts_grit_and_tenacity_mjs["grit-and-tenacity.mjs"]
     scripts_guardian_defenses_mjs["guardian-defenses.mjs"]
     scripts_guardian_pairing_mjs["guardian-pairing.mjs"]
+    scripts_guided_hazard_save_mjs["guided-hazard-save.mjs"]
     scripts_gunslinger_ally_reactions_mjs["gunslinger-ally-reactions.mjs"]
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
     scripts_hat_toss_mjs["hat-toss.mjs"]
@@ -2174,6 +2175,7 @@ graph LR
     scripts_npc_aura_save_mjs["npc-aura-save.mjs"]
     scripts_npc_basic_burst_execute_mjs["npc-basic-burst-execute.mjs"]
     scripts_npc_basic_burst_mjs["npc-basic-burst.mjs"]
+    scripts_npc_battle_form_mjs["npc-battle-form.mjs"]
     scripts_npc_blood_drain_apply_mjs["npc-blood-drain-apply.mjs"]
     scripts_npc_brain_collect_mjs["npc-brain-collect.mjs"]
     scripts_npc_carry_rider_mjs["npc-carry-rider.mjs"]
@@ -2337,6 +2339,7 @@ graph LR
     scripts_shadow_chain_mjs["shadow-chain.mjs"]
     scripts_share_life_seam_mjs["share-life-seam.mjs"]
     scripts_share_life_mjs["share-life.mjs"]
+    scripts_shield_cantrip_mjs["shield-cantrip.mjs"]
     scripts_shield_wall_mjs["shield-wall.mjs"]
     scripts_siegebreaker_mjs["siegebreaker.mjs"]
     scripts_siphon_mind_mjs["siphon-mind.mjs"]
@@ -2677,6 +2680,8 @@ graph LR
   scripts_battle_form_spells_mjs --> scripts_npc_prose_table_mjs
   scripts_battle_form_spells_mjs --> scripts_battle_form_mjs
   scripts_battle_form_spells_mjs --> scripts_feat_effect_choices_mjs
+  scripts_battle_form_spells_mjs --> scripts_form_state_mjs
+  scripts_battle_form_spells_mjs --> scripts_npc_battle_form_mjs
   scripts_battle_form_spells_mjs --> scripts_agent_candidates_mjs
   scripts_battle_form_mjs --> scripts_marked_target_requirements_mjs
   scripts_battle_form_mjs --> scripts_pathfinding_mjs
@@ -2872,6 +2877,8 @@ graph LR
   scripts_combat_agent_loop_mjs --> scripts_clear_as_air_feat_mjs
   scripts_combat_agent_loop_mjs --> scripts_kinetic_overflow_mjs
   scripts_combat_agent_loop_mjs --> scripts_battle_form_spells_mjs
+  scripts_combat_agent_loop_mjs --> scripts_shield_cantrip_mjs
+  scripts_combat_agent_loop_mjs --> scripts_barrier_shield_mjs
   scripts_combat_agent_loop_mjs --> scripts_smoke_cone_execute_mjs
   scripts_combat_agent_loop_mjs --> scripts_npc_ended_by_execute_mjs
   scripts_combat_agent_loop_mjs --> scripts_combat_primitives_mjs
@@ -2951,6 +2958,7 @@ graph LR
   scripts_combat_agent_turn_mjs --> scripts_trick_shot_mjs
   scripts_combat_agent_turn_mjs --> scripts_spellstrike_recharge_feats_mjs
   scripts_combat_agent_turn_mjs --> scripts_battle_form_spells_mjs
+  scripts_combat_agent_turn_mjs --> scripts_shield_cantrip_mjs
   scripts_combat_agent_turn_mjs --> scripts_wall_of_fire_execute_mjs
   scripts_combat_agent_turn_mjs --> scripts_dropped_weapon_mjs
   scripts_combat_agent_turn_mjs --> scripts_npc_ongoing_effects_mjs
@@ -3196,6 +3204,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_clear_flag_mjs
   scripts_combat_leaves_2_mjs --> scripts_scripted_move_mjs
   scripts_combat_leaves_3_mjs --> scripts_rage_rounds_mjs
+  scripts_combat_leaves_3_mjs --> scripts_shield_cantrip_mjs
   scripts_combat_leaves_3_mjs --> scripts_sacred_defense_mjs
   scripts_combat_leaves_3_mjs --> scripts_damage_types_taken_mjs
   scripts_combat_leaves_3_mjs --> scripts_marked_target_requirements_mjs
@@ -4646,6 +4655,7 @@ graph LR
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_damage_seam_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_save_speaker_combatant_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_clear_flag_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_guided_hazard_save_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_forced_actions_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_combat_primitives_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_activity_mjs
@@ -4824,6 +4834,7 @@ graph LR
   scripts_module_off_guard_effect_mjs --> scripts_troop_segments_mjs
   scripts_module_mjs --> scripts_spell_never_offered_mjs
   scripts_module_mjs --> scripts_battle_form_spells_mjs
+  scripts_module_mjs --> scripts_shield_cantrip_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
   scripts_module_mjs --> scripts_hazard_sheet_hint_mjs
@@ -5156,6 +5167,9 @@ graph LR
   scripts_npc_basic_burst_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_basic_burst_mjs --> scripts_burst_riders_mjs
   scripts_npc_basic_burst_mjs --> scripts_burst_frequency_mjs
+  scripts_npc_battle_form_mjs --> scripts_battle_form_mjs
+  scripts_npc_battle_form_mjs --> scripts_form_strikes_mjs
+  scripts_npc_battle_form_mjs --> scripts_form_state_mjs
   scripts_npc_blood_drain_apply_mjs --> scripts_npc_grab_save_apply_mjs
   scripts_npc_blood_drain_apply_mjs --> scripts_quickened_minute_mjs
   scripts_npc_carry_rider_mjs --> scripts_troop_segments_mjs
@@ -5596,6 +5610,9 @@ graph LR
   scripts_share_life_mjs --> scripts_bond_mjs
   scripts_share_life_mjs --> scripts_combat_primitives_mjs
   scripts_share_life_mjs --> scripts_damage_taken_record_mjs
+  scripts_shield_cantrip_mjs --> scripts_npc_prose_table_mjs
+  scripts_shield_cantrip_mjs --> scripts_agent_candidates_mjs
+  scripts_shield_cantrip_mjs --> scripts_barrier_shield_mjs
   scripts_shield_wall_mjs --> scripts_npc_prose_table_mjs
   scripts_shield_wall_mjs --> scripts_devoted_guardian_mjs
   scripts_shield_wall_mjs --> scripts_placement_mjs
@@ -5763,6 +5780,7 @@ graph LR
   scripts_trap_combat_mjs --> scripts_strike_damage_mjs
   scripts_trap_combat_mjs --> scripts_hazard_turn_mjs
   scripts_trap_combat_mjs --> scripts_trap_trace_mjs
+  scripts_trap_combat_mjs --> scripts_guided_hazard_save_mjs
   scripts_trap_combat_mjs --> scripts_pathfinding_mjs
   scripts_trap_mechanics_mjs --> scripts_prng_mjs
   scripts_treasure_dive_mjs --> scripts_npc_prose_table_mjs
@@ -5792,6 +5810,7 @@ graph LR
   scripts_trigger_timed_live_mjs --> scripts_combat_leaves_mjs
   scripts_trigger_timed_live_mjs --> scripts_npc_initiative_actions_mjs
   scripts_trigger_timed_live_mjs --> scripts_trigger_timed_self_effects_mjs
+  scripts_trigger_timed_live_mjs --> scripts_troop_combatants_mjs
   scripts_trigger_timed_self_effects_mjs --> scripts_frequency_refill_mjs
   scripts_trigger_timed_self_effects_mjs --> scripts_feat_effect_choices_mjs
   scripts_trigger_timed_self_effects_mjs --> scripts_firearm_state_mjs
