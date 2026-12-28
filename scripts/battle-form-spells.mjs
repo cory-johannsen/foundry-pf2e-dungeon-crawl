@@ -1,6 +1,8 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { inBattleForm, hugeFootprintFits, SIZE_SQUARES, squaresOfSize as squaresOf } from "./battle-form.mjs";
 import { applyChoice, weaponAverageDamage } from "./feat-effect-choices.mjs";
+import { currentForm } from "./form-state.mjs"; // #4013
+import { applyNpcBattleForm, npcFormRefusal, npcOwnBestStrikeDamage } from "./npc-battle-form.mjs"; // #4013: NPC casters take the form through the module's own rules (BattleForm is character-only)
 import { hasSpellUsesRemaining, hasSpellSlotRemaining } from "./agent-candidates.mjs";
 
 /**
@@ -236,8 +238,8 @@ export function castRankOf(spell, entry) {
 
 /** Why no form is offered to `actor` with `spellCandidates` (the cast candidates already built) and `actionsRemaining`; null when the policy allows it. */
 export function formOfferRefusal(actor, spellCandidates, actionsRemaining) {
-  if (!actor || actor.type !== "character") return "not a character";
-  if (inBattleForm(actor)) return "already in a battle form";
+  if (!actor || (actor.type !== "character" && actor.type !== "npc")) return "not a character"; // #4013: an NPC is offered through npc-battle-form.mjs
+  if (inBattleForm(actor) || (actor.type === "npc" && currentForm(actor))) return "already in a battle form";
   if (!(actionsRemaining >= 2)) return "fewer than 2 actions";
   if ((spellCandidates ?? []).some((c) => READY_SPELL_CANDIDATE_TYPES.includes(c?.type))) return "a ready spell candidate";
   return null;
@@ -294,7 +296,8 @@ function summaryOf(spell, row, pick, ownDamage) {
 export function battleFormCandidates(actor, ctx) {
   if (!shouldOfferForm(actor, ctx)) return [];
   const out = [];
-  const ownDamage = ownBestStrikeDamage(actor);
+  const isNpc = actor.type === "npc";
+  const ownDamage = isNpc ? npcOwnBestStrikeDamage(actor) : ownBestStrikeDamage(actor);
   const scene = ctx.scene ?? ctx.tokenDoc?.parent ?? null;
   const fits = (squares) => !!ctx.tokenDoc && hugeFootprintFits(ctx.tokenDoc, scene, squares);
   for (const entry of actor.spellcasting?.contents ?? []) {
@@ -305,6 +308,7 @@ export function battleFormCandidates(actor, ctx) {
       if (castRank === null || castRank < row.rank) continue;
       const pick = chooseForm(row, castRank, fits);
       if (!pick || !(pick.damage > ownDamage)) continue;
+      if (isNpc && npcFormRefusal(actor, { form: pick.form, tier: pick.tier, castRank })) continue; // #4013: the NPC's level, AC or Strikes cannot be read
       out.push({
         id: `${BATTLE_FORM_CANDIDATE_TYPE}:${spell.slug ?? row.key}`, type: BATTLE_FORM_CANDIDATE_TYPE, cost: row.actions,
         label: nameOfPick(spell, pick), spellId: spell.id, entryId: entry.id, rowKey: row.key, effectUuid: pick.effect.uuid, formValue: pick.form.value, castRank,
@@ -340,7 +344,7 @@ export async function executeBattleFormSpell(combat, combatant, candidate, core)
   let cast = false;
   try {
     const actor = combatant?.actor;
-    if (!actor || actor.type !== "character" || inBattleForm(actor)) return noop;
+    if (!actor || (actor.type !== "character" && actor.type !== "npc") || inBattleForm(actor) || (actor.type === "npc" && currentForm(actor))) return noop;
     const entry = actor.spellcasting?.contents?.find((e) => e.id === candidate.entryId);
     const spell = entry?.spells?.contents?.find((s) => s.id === candidate.spellId);
     const row = spell ? findBattleFormRow(spell) : null;
@@ -354,6 +358,7 @@ export async function executeBattleFormSpell(combat, combatant, candidate, core)
     const tokenDoc = tokenDocOf(combatant);
     const squares = squaresOf(tier.size);
     if (squares && !(tokenDoc && hugeFootprintFits(tokenDoc, tokenDoc.parent ?? combat?.scene, squares))) return noop;
+    if (actor.type === "npc" && npcFormRefusal(actor, { form, tier, castRank })) return noop; // #4013: nothing is cast when the NPC cannot take the form
 
     const user = core.user?.();
     const prev = user?.flags?.pf2e?.settings?.showCheckDialogs;
@@ -364,6 +369,11 @@ export async function executeBattleFormSpell(combat, combatant, candidate, core)
       const label = form.value ?? effectLabel(effectRow.name);
       const done = (extra = {}) => ({ performed: true, attacks: 0, text: `${spell.name}: becomes ${label} (rank ${castRank})`, tone: "success", ...extra });
       const hand = (why) => done({ text: `${spell.name} cast at rank ${castRank}, but ${why}`, tone: "failure", gmNote: `${spell.name}: the slot is spent but the ${label} form was not applied (${why}) -- create "${effectRow.name}" on ${actor.name} by hand and pick ${label}` });
+      if (actor.type === "npc") {
+        // #4013: pf2e's BattleForm rule skips NPCs, so the module applies the form itself (npc-battle-form.mjs); a failure here is a GM note, the slot is spent.
+        const applied = await applyNpcBattleForm(combat, combatant, { spell, row, effectUuid: candidate.effectUuid, formValue: candidate.formValue, castRank }, core);
+        return applied.performed ? done({ text: applied.text }) : hand(applied.text);
+      }
       const effectDoc = await core.fromUuid(effectRow.uuid);
       if (typeof effectDoc?.toObject !== "function") return hand("the effect could not be found");
       let source = effectDoc.toObject();
