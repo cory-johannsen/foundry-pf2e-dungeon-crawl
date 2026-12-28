@@ -69,6 +69,7 @@ import { trickShotObjectsOf } from "./trick-shot.mjs"; // #2251
 import { RECHARGE_FEAT_KINDS, spellCrashVictims } from "./spellstrike-recharge-feats.mjs"; // #3165
 import { battleFormOfferFor } from "./battle-form-spells.mjs"; // #3958
 import { shieldOfferFor } from "./shield-cantrip.mjs"; // #4026
+import { commandOfferFor } from "./command-companion.mjs"; // #4113
 import { wallOfFireEntries, executeWallOfFire } from "./wall-of-fire-execute.mjs"; // #1991
 import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
 import { loadOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
@@ -81,7 +82,7 @@ import { MODULE_ID, combatantAllies, isSpellInScope, spellRangeSquares, isDualNa
 import { isModuleCombat, noteAgentPhase, chebyshevSquares, pf2eDistanceFeet, nearestHazardousRegionPoint, actionReachSquares, isVariableCostSpellInScope, minimumTierRangeSquares, resolveAreaSpellTiers, isHealSpellInScope, healSpellCost, isBuffSpellInScope, computeConePlacements, computeAreaPlacements, computeManeuverAttackerProfile, getDemoralizeImmunityUntil, immuneToDemoralize, executeReload, hasLineOfSight, executeSpellshapeFeat } from "./combat-leaves.mjs"; // #2388
 import { healSpellRangeSquares, isAbilityRecharged, computeSpellshapeEntries, computeElementalTransformationEntries, getAgentTurnState, setAgentTurnState, swallowRecordOf, carriedNameFor, tokensAdjacent, executeSelfEffectFeat, executeKineticAuraFeat, executeElementalTransformationFeat, withCompulsion, withForcedStrike } from "./combat-leaves-2.mjs"; // #2388
 import { seekableSneakerIds, resolveReactions, collectGrabReactorOptions, computeCompositeVocabularyEntries, featureContextFor, coverInputFor, withSustainCandidates } from "./combat-leaves-3.mjs"; // #2388
-import { combatantTargets, hiddenTargets, hiddenOpponentFacts, resolveOpponentForTurn, collectFastSwallowOptions, computeSelfEffectVocabularyEntries, computeNpcSummonEntries, computeTargetedSelfEffectVocabularyEntries, computeGunslingerVocabularyEntries, computeSpellstrikeVocabularyEntries, planStrideToward, computeNpcAbilityVocabulary, computeNpcMoveEntries, computeNpcStrikeEntries, computeNpcProseEntries, executeTargetedSelfEffectFeat } from "./combat-leaves-4.mjs"; // #2388
+import { nearestOpponent, combatantTargets, hiddenTargets, hiddenOpponentFacts, resolveOpponentForTurn, collectFastSwallowOptions, computeSelfEffectVocabularyEntries, computeNpcSummonEntries, computeTargetedSelfEffectVocabularyEntries, computeGunslingerVocabularyEntries, computeSpellstrikeVocabularyEntries, planStrideToward, computeNpcAbilityVocabulary, computeNpcMoveEntries, computeNpcStrikeEntries, computeNpcProseEntries, executeTargetedSelfEffectFeat } from "./combat-leaves-4.mjs"; // #2388
 import { seam } from "./combat-seams.mjs"; // #2728
 import { fatedDuelDeps, PISTOL_CORE } from "./combat-base-reactions.mjs"; // #2728 PR 3
 import { rollNpcAbilitySave, FLYER_CORE, BLAST_PARITY_CORE } from "./combat-ability-reactions.mjs"; // #2728 PR 4
@@ -1123,6 +1124,7 @@ async function buildPendingAgentTurn(combat, timer) {
     immobilized: actorHasAnyConditionOf(combatant.actor, IMMOBILIZING_CONDITION_SLUGS), // #3828
     battleFormOffer: battleFormOfferFor(combatant), // #3958
     shieldOffer: shieldOfferFor(combatant), // #4026
+    commandOffer: commandOfferFor(combatant, { nearestOpponent }), // #4113
   }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts), combatant.actor, combat.scene), combatant.actor), combat, combatant); // #2127: a creature in its Mist Escape keeps only a Stride toward its coffin and End Turn; #1668: the rage wraps the speech restriction; #2011: a bonded guardian keeps only its release and End Turn; #2301: a wisp-form corpselight keeps only Claim Corpse, a move and End Turn
   const offeredCandidates = withoutRefusedStrides(withThrallOrders(candidates, combat, combatant), turnState); // #2965: a spectral thrall does not obey obviously self-destructive orders; #3710: nor is a Stride this turn already refused offered again (the mist escape and a compulsion build their own)
   return {

@@ -2318,7 +2318,7 @@ export function isExcluded(candidate, excluded) {
 }
 
 /** Full candidate list for one decision iteration. */
-export function buildCandidateList({ opponents, hiddenOpponents = [], readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null, landMount = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [], grabHolds = {}, immobilized = false, battleFormOffer = null, shieldOffer = null }) {
+export function buildCandidateList({ opponents, hiddenOpponents = [], readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null, landMount = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [], grabHolds = {}, immobilized = false, battleFormOffer = null, shieldOffer = null, commandOffer = null }) {
   // #978: with no normal action left, only a live restricted extra action
   // (Quickened for Strike/Stride) keeps the turn going.
   if (turnState.actionsRemaining <= 0) return candidatesFromExtraActions(turnState, (next) => buildCandidateList({ ...arguments[0], turnState: next }));
@@ -2358,6 +2358,8 @@ export function buildCandidateList({ opponents, hiddenOpponents = [], readyActio
   if (typeof battleFormOffer === 'function') candidates.splice(candidates.length - 1, 0, ...battleFormOffer(candidates, turnState.actionsRemaining));
   // #4026: the Shield cantrip, a last-action filler after the battle form (shield-cantrip.mjs; injected like the form offer); before endTurn.
   if (typeof shieldOffer === 'function') candidates.splice(candidates.length - 1, 0, ...shieldOffer(candidates, turnState.actionsRemaining));
+  // #4113: Command the companion (a united minion companion has no combatant; command-companion.mjs, injected), before endTurn.
+  if (typeof commandOffer === 'function') candidates.splice(candidates.length - 1, 0, ...commandOffer(candidates, turnState.actionsRemaining, turnState));
   // #947: "Once you use a finisher, you can't use actions that have the
   // attack trait for the rest of your turn."
   // #1188: the one join point every builder passes through -- drop a pair the
@@ -2416,7 +2418,7 @@ export function applyCandidateToTurnState(turnState, candidate) {
     next.maneuverPicks = null;
   }
   // #983: a command is issued once per minion per turn.
-  if (candidate.type === "commandMinion") next.commanded = [...(turnState.commanded ?? []), ...(candidate.minionIds ?? [])];
+  if (candidate.type === "commandMinion" || candidate.type === "commandCompanion") next.commanded = [...(turnState.commanded ?? []), ...(candidate.minionIds ?? [])];
   if (candidate.type === 'feat' || candidate.type === 'npcMove' || candidate.type === 'npcStrike' || candidate.type === 'npcSelf') {
     // #932: a movement ability's Strike (Swoop, Rush, Eagle Dive) counts
     // toward MAP the same way.

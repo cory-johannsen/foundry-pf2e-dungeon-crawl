@@ -416,7 +416,7 @@ describe("the wiring in dungeon-combat.mjs (source pins, #3958)", () => {
   });
 
   it("pins the closure parameter and its single splice before End turn in agent-candidates.mjs", () => {
-    expect(AC).toContain("immobilized = false, battleFormOffer = null, shieldOffer = null }) {");
+    expect(AC).toContain("immobilized = false, battleFormOffer = null, shieldOffer = null, commandOffer = null }) {");
     expect(AC).toContain("if (typeof battleFormOffer === 'function') candidates.splice(candidates.length - 1, 0, ...battleFormOffer(candidates, turnState.actionsRemaining));");
     expect(AC).not.toMatch(/from ['"]\.\/battle-form-spells\.mjs['"]/);
   });

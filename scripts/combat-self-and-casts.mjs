@@ -1848,11 +1848,11 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
 export async function playMinionCommand(
   combat,
   minion,
-  { move = stepToward, strike = rollAndApplyStrike, strikeAt = rollAndApplyStrikeAtVariant } = {},
+  { move = stepToward, strike = rollAndApplyStrike, strikeAt = rollAndApplyStrikeAtVariant, actions = 2 } = {}, // #4113: a united companion's Command is ONE action
 ) {
   let strikes = 0;
   let moves = 0;
-  for (let action = 0; action < 2; action += 1) {
+  for (let action = 0; action < actions; action += 1) {
     if (!isLiveMinion(minion)) break;
     const target = nearestOpponent(combat, minion);
     if (!target) break;

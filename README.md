@@ -519,6 +519,15 @@ its squares, other tokens and the scene's edge ("you must have enough space to e
 ends with the combat because the AI never Dismisses it. In a battle form the AI casts no spells, except the Worm Form hybrid,
 which keeps spellcasting; while Spirit Guide Form lasts it uses none of the Scions of Domora archetype's other actions.
 
+### United companion token seams (#4113)
+
+A united minion companion (We Are One) has no combatant: pf2e refuses one for a minion, and the Minion trait has it act on its lord's
+turn. A hit on its token now reaches the module's reaction seam through its lord, so the lord's reactions (and any reaction that
+protects an ally) see the hit. And an AI lord whose Unified Stance gave the companion its effect is offered "Command the
+companion": it spends one of the lord's actions and the companion takes one action, a Strike on the nearest foe in reach or else a
+Stride toward it, once per turn. Limits: AI foes still do not target the companion, it has no turn or initiative of its own, and only
+the Unified Stance companion is commanded this way.
+
 ### NPC battle forms (#4013)
 
 An AI NPC that holds a battle-form spell (Animal Form, Elemental Form, Dinosaur Form and the other table spells) is offered it

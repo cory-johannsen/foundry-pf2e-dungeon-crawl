@@ -140,6 +140,34 @@ export function sharingSpace(combat, a, b) {
  * business, defeat included), its footprint overlaps the combatant's, and its actor is not at 0 HP or dead. Returns a combatant-shaped stand-in
  * `{ id: <token id>, token, actor, tokenOnly: true }` (every consumer reads `.id` or its truthiness), or null.
  */
+export const standInOf = (t) => ({ id: t.id, token: t, actor: t.actor, name: t.name ?? t.actor?.name ?? null, isDefeated: false, tokenOnly: true });
+
+/**
+ * #4113: the lord's combatant and the stand-in for `token`, a united companion's scene token that has no combatant (a hit on it reaches the reaction seam through this).
+ * Null when `token` has a real combatant in `combat` (that path wins), when no living combatant's pair flag names this token AND the token's actor's flag names the
+ * combatant's token back (the recorded `tokenId` decides: two unlinked tokens of one base actor share `actor.id`), or when the companion is at 0 HP or dead. Never throws.
+ */
+export function companionStandInFor(combat, token) {
+  try {
+    if (!token?.id || !token.actor) return null;
+    const members = listOf(combat?.combatants);
+    if (members.some((c) => (c.tokenId ?? c.token?.id) === token.id)) return null;
+    const hp = token.actor.system?.attributes?.hp?.value;
+    if ((typeof hp === "number" && hp <= 0) || token.actor.statuses?.has?.("dead")) return null;
+    const back = pairOf(token.actor);
+    if (!back) return null;
+    for (const lord of members) {
+      if (lord.isDefeated) continue;
+      const own = tokenOfCombatant(combat, lord);
+      if (!own || own.id === token.id) continue;
+      if (pointsAt(pairOf(lord.actor), token) && pointsAt(back, own)) return { combatant: lord, standIn: standInOf(token) };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function tokenOnlyPartnerOf(combat, combatant) {
   const own = tokenOfCombatant(combat, combatant);
   const pair = pairOf(combatant?.actor);
@@ -152,7 +180,7 @@ function tokenOnlyPartnerOf(combat, combatant) {
     if (!overlaps(footprint(own, grid), footprint(t, grid))) continue;
     const hp = t.actor.system?.attributes?.hp?.value;
     if ((typeof hp === "number" && hp <= 0) || t.actor.statuses?.has?.("dead")) continue;
-    return { id: t.id, token: t, actor: t.actor, isDefeated: false, tokenOnly: true };
+    return standInOf(t);
   }
   return null;
 }

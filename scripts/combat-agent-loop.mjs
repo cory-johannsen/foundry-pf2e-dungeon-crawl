@@ -49,6 +49,7 @@ import { afterHostileActionForClearAsAir } from "./clear-as-air-feat.mjs"; // #2
 import { afterOverflowImpulse } from "./kinetic-overflow.mjs"; // #2915
 import { executeBattleFormSpell } from "./battle-form-spells.mjs"; // #3958
 import { executeShieldCantrip } from "./shield-cantrip.mjs"; // #4026
+import { COMMAND_COMPANION_KIND, executeCommandCompanion } from "./command-companion.mjs"; // #4113
 import { loadBarrierShieldPin } from "./barrier-shield.mjs"; // #4026
 import { recordSmoke } from "./smoke-cone-execute.mjs"; // #2418
 import { executeInteract } from "./npc-ended-by-execute.mjs"; // #2382
@@ -65,7 +66,7 @@ import { executeCounterStrikeReaction, rollAndApplyStrikeAtVariant, castDualHeal
 import { applyDefeatIfReducedToZero, strideByPosture, stepToward } from "./combat-death-and-movement.mjs"; // #2728 PR 7
 import { castBreathWeaponAndApplyDamage, SMOKE_CORE } from "./combat-strike-executors.mjs"; // #2728 PR 8
 import { rollAndApplyStrike, applyAttackSpellOutcome, saveOutcomeDeps, castTierScalingAreaSpellAndApplySaves, castAutoHitAreaSpellAndApplyDamage, executeNpcAbilityCandidate } from "./combat-npc-abilities.mjs"; // #2728 PR 9
-import { executeNpcSelfCandidate, applySaveSpellOutcome, castSpellAndApplySave, castAreaSpellAndApplySaves, castAttackSpellAndApplyRoll, executeNpcMoveCandidate, executeCommandMinionCandidate, executeNpcStrikeCandidate } from "./combat-self-and-casts.mjs"; // #2728 PR 10
+import { executeNpcSelfCandidate, applySaveSpellOutcome, castSpellAndApplySave, castAreaSpellAndApplySaves, castAttackSpellAndApplyRoll, executeNpcMoveCandidate, executeCommandMinionCandidate, playMinionCommand, executeNpcStrikeCandidate } from "./combat-self-and-casts.mjs"; // #2728 PR 10
 import { getPendingAgentTurn, skipUnperformedFeat, executeFeatCandidate } from "./combat-agent-turn.mjs"; // #2728 PR 11
 
 /**
@@ -1122,6 +1123,11 @@ export async function applyAgentDecision(
     // #983: a summon or conjure -- not hostile, no attack; a failed spawn
     // spends nothing.
     const result = await executeNpcSummonCandidate(combat, combatant, candidate);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === COMMAND_COMPANION_KIND) {
+    // #4113: Command the companion: the lord spends its action, the companion (no combatant) takes one Stride-or-Strike through its token stand-in.
+    const result = await executeCommandCompanion(combat, combatant, candidate, { playMinionCommand });
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "commandMinion") {
