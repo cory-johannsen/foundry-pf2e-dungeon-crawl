@@ -57,7 +57,8 @@ import { noCauseForAlarmEntries, executeNoCauseForAlarm } from "./no-cause-for-a
 import { fatedDuelEntries, executeFatedDuel } from "./fated-duel-feat.mjs"; // #2175
 import { filterDuelOpponents } from "./fated-duel-guards.mjs"; // #2175
 import { readyRange } from "./spellshape-state.mjs";
-import { splitSpellFields } from "./spellshape-extra-targets.mjs"; // #2162
+import { splitSpellFields, castRankField } from "./spellshape-extra-targets.mjs"; // #2162, #4038
+import { opponentEnergyTally } from "./energy-ablation.mjs"; // #4038
 import { computeClearAsAirEntries, executeClearAsAirFeat } from "./clear-as-air-feat.mjs"; // #2167
 import { computeFreshProduceEntries, computeEatProduceEntries, executeFreshProduceFeat, executeEatProduce } from "./fresh-produce-feat.mjs"; // #2170
 import { executeElementalBlast } from "./elemental-blast.mjs"; // #2494, #3391
@@ -545,6 +546,7 @@ async function buildPendingAgentTurn(combat, timer) {
         basic: spell.system.defense.save.basic,
         entryId: entry.id,
         damageTypes: spellDamageTypes(spell), // #2163
+        ...castRankField(spell), // #4038
         placements,
       });
     }
@@ -1125,6 +1127,7 @@ async function buildPendingAgentTurn(combat, timer) {
     battleFormOffer: battleFormOfferFor(combatant), // #3958
     shieldOffer: shieldOfferFor(combatant), // #4026
     commandOffer: commandOfferFor(combatant, { nearestOpponent }), // #4113
+    opponentEnergy: opponentEnergyTally(rawOpponents.map((c) => c.actor)), // #4038: Energy Ablation's offer policy and type pick
   }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts), combatant.actor, combat.scene), combatant.actor), combat, combatant); // #2127: a creature in its Mist Escape keeps only a Stride toward its coffin and End Turn; #1668: the rage wraps the speech restriction; #2011: a bonded guardian keeps only its release and End Turn; #2301: a wisp-form corpselight keeps only Claim Corpse, a move and End Turn
   const offeredCandidates = withoutRefusedStrides(withThrallOrders(candidates, combat, combatant), turnState); // #2965: a spectral thrall does not obey obviously self-destructive orders; #3710: nor is a Stride this turn already refused offered again (the mist escape and a compulsion build their own)
   return {

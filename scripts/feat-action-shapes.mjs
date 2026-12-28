@@ -43,7 +43,8 @@ import { KINETIC_STATE_TEXT_RE, parseStateRequirement } from "./kinetic-requires
 import { isReviewedClearAsAir, CLEAR_AS_AIR_HASH } from "./clear-as-air.mjs";
 import { isReviewedFreshProduce, FRESH_PRODUCE_HASH } from "./fresh-produce.mjs";
 import { isReviewedConflagration, CONFLAGRATION_HASH } from "./conflagration-walk.mjs";
-import { classifySpellshape, modificationExecutable, sameModification } from "./spellshape-state.mjs";
+import { classifySpellshape, modificationExecutable, sameModification, ENERGY_ABLATION_PIN_HASH } from "./spellshape-state.mjs";
+import { descriptionHash } from "./npc-prose-table.mjs";
 import {
   ARCHETYPE_MYTHIC_ALLOWLIST,
   featStateMeta,
@@ -321,7 +322,9 @@ export function explainTargetedFeat(item, opts = {}) {
     }
     // #3318: an override whose own `selfEffect` step applies the feat's effect handles the selfEffect itself.
     const overrideAppliesSelfEffect = !!override && override.shape === "sequence" && override.params?.steps?.some((st) => st?.kind === "selfEffect" || st?.kind === "applyEffectItem");
-    if (item.system?.selfEffect && !overrideAppliesSelfEffect) return { descriptor: null, reason: "has a selfEffect (#910/#914/#922/#946)" };
+    // #4038: the ONE pinned feat whose selfEffect the spellshape executor applies itself (Energy Ablation: by slug and text hash; a drifted text or another feat keeps the refusal).
+    const spellshapeAppliesSelfEffect = item.slug === "energy-ablation" && descriptionHash(item.system?.description?.value ?? "") === ENERGY_ABLATION_PIN_HASH;
+    if (item.system?.selfEffect && !overrideAppliesSelfEffect && !spellshapeAppliesSelfEffect) return { descriptor: null, reason: "has a selfEffect (#910/#914/#922/#946)" };
     if (COMPOSITE_SLUGS.has(item.slug)) return { descriptor: null, reason: "#910 composite feat" };
     if (traits.some((t) => EXCLUDED_TRAITS.has(t))) return { descriptor: null, reason: "exploration/downtime" };
     const cost = actionCost(item);

@@ -542,6 +542,7 @@ const GROUPS = [
         "scripts/spellshape-state.mjs",
         "scripts/spellshape-extra-targets.mjs", // #2162
         "scripts/chaotic-spell.mjs", // #2163
+        "scripts/energy-ablation.mjs", // #4038
         "scripts/antagonize.mjs",
         "scripts/remorseless-lash.mjs",
         "scripts/remorseless-lash-hooks.mjs",

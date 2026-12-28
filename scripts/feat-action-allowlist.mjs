@@ -10,7 +10,7 @@
  * point-spending rows. Empty today -- no point-spending slug is approved.
  */
 import { validateKineticRequires } from "./kinetic-requires.mjs";
-import { validateModification, CHAOTIC_SPELL_MODIFICATION } from "./spellshape-state.mjs";
+import { validateModification, CHAOTIC_SPELL_MODIFICATION, ENERGY_ABLATION_MODIFICATION } from "./spellshape-state.mjs";
 
 export const ARCHETYPE_MYTHIC_ALLOWLIST = new Set([]);
 
@@ -54,7 +54,8 @@ export const FEAT_ALLOWLIST = {
   // modifications are in FEAT_STATE_META.
   // #2162: Split Shot (sorcerer 4) and Split Hex (witch 18), hash-pinned in spellshape-state.mjs EXTRA_TARGETS_PINS.
   // #2163: Chaotic Spell (shared level 8), hash-pinned in spellshape-state.mjs CHAOTIC_SPELL_PIN_HASH.
-  caster: new Set(["dizzying-spell", "reach-spell", "split-shot", "split-hex", "chaotic-spell"]),
+  // #4038: Energy Ablation (wizard 2), hash-pinned in spellshape-state.mjs ENERGY_ABLATION_PIN_HASH.
+  caster: new Set(["dizzying-spell", "reach-spell", "split-shot", "split-hex", "chaotic-spell", "energy-ablation"]),
   ancestrySkill: new Set([]),
   // #997/#3148: empty on purpose: none of the 88 audited feats classifies "parses"; every other feat's route and reason is in tests/fixtures/magus-gunslinger-review.json.
   // #3134: Arcane Cascade is NOT offered through this list: the stance is a self-effect action on the reviewed choice-effect list
@@ -125,6 +126,8 @@ export const FEAT_STATE_META = {
   "split-hex": { modification: { kind: "extraTargets", count: 1, mode: "lowerRank" } },
   // #2163: Chaotic Spell (pf2e 8.7.2): the d6 table of damage type and added effect (spellshape-pending.mjs CHAOTIC_SPELL_TABLE, the one table the validator accepts).
   "chaotic-spell": { modification: CHAOTIC_SPELL_MODIFICATION },
+  // #4038: Energy Ablation (pf2e 8.7.2): one selfResistance entry carrying the eight energy types (spellshape-pending.mjs ENERGY_ABLATION_MODIFICATION).
+  "energy-ablation": { modification: ENERGY_ABLATION_MODIFICATION },
 };
 
 /** The reviewed state metadata for `slug`, or null (not allowlisted, none, or

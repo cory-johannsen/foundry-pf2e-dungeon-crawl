@@ -33,7 +33,8 @@ import { explainTargetedFeat } from "../scripts/feat-action-shapes.mjs";
 import { parseMythicSpend, spendsMythicPoints } from "../scripts/feat-action-allowlist.mjs";
 import { classifyImpulseState } from "../scripts/kinetic-state.mjs";
 import { validateTriggerTable, matchTriggerEntry } from "../scripts/npc-trigger-abilities.mjs"; // #2166
-import { classifySpellshape } from "../scripts/spellshape-state.mjs";
+import { classifySpellshape, ENERGY_ABLATION_PIN_HASH } from "../scripts/spellshape-state.mjs";
+import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { findMagusFeat } from "../scripts/spellstrike.mjs";
 import { findGunslingerFeat } from "../scripts/firearm-state.mjs";
 
@@ -77,7 +78,9 @@ export const GROUPS = {
 export function inPopulation(entry, group = "archetype-mythic") {
   if (entry.type !== "feat" && entry.type !== "action") return false;
   if (entry.actionType !== "action" && entry.actionType !== "free") return false;
-  if (entry.selfEffect) return false;
+  // #4038: the one pinned spellshape whose selfEffect its executor applies itself (Energy Ablation) is audited like any spellshape.
+  const pinnedSelfEffect = entry.slug === "energy-ablation" && descriptionHash(entry.description) === ENERGY_ABLATION_PIN_HASH;
+  if (entry.selfEffect && !pinnedSelfEffect) return false;
   return GROUPS[group].match(entry.traits ?? []);
 }
 

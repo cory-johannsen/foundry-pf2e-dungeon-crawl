@@ -15,7 +15,15 @@
  * Chaotic Spell table (`changeDamageType`; the `{ from, to }` variant is VALID but never executable -- a spellshape
  * of an unexecutable kind is never offered, and while one is somehow pending every spell candidate is filtered
  * rather than silently ignoring the modification). */
-export const EXECUTABLE_KINDS = Object.freeze(["addDamageType", "extraDice", "addRider", "extendRange", "extraTargets", "changeDamageType"]);
+export const EXECUTABLE_KINDS = Object.freeze(["addDamageType", "extraDice", "addRider", "extendRange", "extraTargets", "changeDamageType", "selfResistance"]);
+
+/** #4038: the eight energy types of the Energy Ablation text (acid, cold, electricity, fire, force, sonic, vitality, void), in table order. Fire is
+ * included: the text lists it (the pack's own card-link predicate omits it, #4095). Equal to cast-derived-choices.mjs ENERGY_TYPES (a test pins it; this file is import-free). */
+export const ENERGY_ABLATION_TYPES = Object.freeze(["acid", "cold", "electricity", "fire", "force", "sonic", "vitality", "void"]);
+
+/** #4038: the system's own `Effect: Energy Ablation` (feat-effects, pf2e 8.7.2: ChoiceSets `energyAblationType` and `energyAblationRank`, a Resistance rule, 1 round, turn-end). */
+export const ENERGY_ABLATION_EFFECT_UUID = "Compendium.pf2e.feat-effects.Item.WEP9Oe1D9WsWSOU8";
+export const ENERGY_ABLATION_MODIFICATION = Object.freeze({ kind: "selfResistance", types: ENERGY_ABLATION_TYPES, effectUuid: ENERGY_ABLATION_EFFECT_UUID });
 
 /** #2163: the damage types Chaotic Spell retypes (the pack text lists acid, cold, electricity, fire and sonic; force is only a result). */
 export const CHAOTIC_FROM = Object.freeze(["acid", "cold", "electricity", "fire", "sonic"]);
@@ -36,6 +44,11 @@ export const CHAOTIC_SPELL_TABLE = deepFreeze([
   { roll: 6, type: "sonic", effect: { kind: "condition", slug: "deafened", value: null, durationRounds: 2 } },
 ]);
 export const CHAOTIC_SPELL_MODIFICATION = deepFreeze({ kind: "changeDamageType", from: CHAOTIC_FROM, table: CHAOTIC_SPELL_TABLE });
+
+/** #4038: whether `mod` is exactly the reviewed Energy Ablation modification (a shortened or extended type list, another effect or an extra key is not). */
+export function isEnergyAblationModification(mod) {
+  return mod !== null && typeof mod === "object" && mod.kind === "selfResistance" && sameModification(mod, ENERGY_ABLATION_MODIFICATION);
+}
 
 const cloneJson = (v) => JSON.parse(JSON.stringify(v));
 
@@ -65,6 +78,7 @@ export function modificationRunnable(mod) {
   if (mod.kind === "extendRange") return posInt(mod.feet) && (mod.touchFeet === undefined || posInt(mod.touchFeet));
   if (mod.kind === "extraTargets") return mod.count === 1 && EXTRA_TARGET_MODES.includes(mod.mode);
   if (mod.kind === "changeDamageType") return isChaoticModification(mod); // #2163: only the reviewed table runs, never `{ from, to }`
+  if (mod.kind === "selfResistance") return isEnergyAblationModification(mod); // #4038
   return typeof mod.dice === "string" && typeof mod.damageType === "string";
 }
 export const modificationExecutable = modificationRunnable;
@@ -152,6 +166,8 @@ export function describeModification(mod) {
       return `+${mod.feet} ft range`;
     case "extraTargets":
       return `+${mod.count} target${mod.count === 1 ? "" : "s"}${mod.mode === "singleRollHalf" ? " (half damage)" : mod.mode === "lowerRank" ? " (rank -2)" : ""}`;
+    case "selfResistance":
+      return "resistance to an energy type equal to the spell's rank"; // #4038
     case "changeDamageType":
       return mod.table ? "damage retyped by a d6" : `damage becomes ${mod.to}`; // #2163
     default:
@@ -194,8 +210,41 @@ function applies(mod, c) {
   if (mod.kind === "extraTargets") return extraTargetsApplies(mod, c);
   // #2163: the spell must deal one of the types the table retypes (read from the item, `damageTypes` on the candidate)
   if (mod.kind === "changeDamageType") return Array.from(c.damageTypes ?? []).some((t) => mod.from.includes(t));
+  // #4038: the spell must deal one of the eight energy types (no damage has to land); `damageTypes` is an Array live (a Set read too)
+  if (mod.kind === "selfResistance") return Array.from(c.damageTypes ?? []).some((t) => mod.types.includes(t));
   // extra damage: a basic-save spell's damage scales with the save; an attack spell's with the hit
   return c.type === "castAttack" || c.basic === true;
+}
+
+/**
+ * #4038: the energy type Energy Ablation resists for `spell`: the one the opponents are most known to deal (`tally`: `{ [type]: count }` over their
+ * Strikes' and spells' damage types), ties by table order; with none known, the cast spell's own first energy type. Null when neither exists.
+ */
+export function pickResistanceType(tally, spell) {
+  let best = null;
+  for (const t of ENERGY_ABLATION_TYPES) {
+    const n = Number(tally?.[t]);
+    if (n > 0 && (best === null || n > Number(tally[best]))) best = t;
+  }
+  return best ?? ENERGY_ABLATION_TYPES.find((t) => Array.from(spell?.damageTypes ?? []).includes(t)) ?? null;
+}
+
+/** #4038: whether any opponent is known to deal an energy type. */
+const knowsEnergy = (tally) => ENERGY_ABLATION_TYPES.some((t) => Number(tally?.[t]) > 0);
+
+/**
+ * #4038: the offer policy of a selfResistance spellshape feat candidate: kept only when at least 2 actions remain, an opponent is known to deal an
+ * energy type, and a ready spell candidate it applies to is castable with the actions left after the feat (cost <= remaining - 1). Every other
+ * candidate (every other spellshape, every non-spellshape) passes untouched; with no such feat candidate the SAME array comes back.
+ */
+export function withoutIdleSelfResistance(candidates, { opponentEnergy, actionsRemaining } = {}) {
+  const idle = (c) => c?.type === "feat" && c.kind === "spellshape" && c.modification?.kind === "selfResistance";
+  if (!candidates.some(idle)) return candidates;
+  const offerable = (c) => {
+    if (!(actionsRemaining >= 2) || !knowsEnergy(opponentEnergy)) return false;
+    return candidates.some((s) => isSpellCandidate(s) && s.cost <= actionsRemaining - 1 && applies(c.modification, s) && Number.isFinite(s.castRank));
+  };
+  return candidates.filter((c) => !idle(c) || offerable(c));
 }
 
 /**
@@ -208,7 +257,7 @@ function applies(mod, c) {
  * (#2190; `endTurn` stays plain). With nothing pending the SAME array is
  * returned. Pure.
  */
-export function applyPendingSpellshape(candidates, pending) {
+export function applyPendingSpellshape(candidates, pending, ctx = {}) {
   if (!pending) return candidates;
   const mod = pending.modification;
   const suffix = ` [${spellshapeName(pending.slug)}: ${describeModification(mod)}]`;
@@ -220,6 +269,13 @@ export function applyPendingSpellshape(candidates, pending) {
       continue;
     }
     if (!applies(mod, c)) continue;
+    if (mod.kind === "selfResistance") {
+      // #4038: the type and the cast rank are fixed here; a spell whose rank cannot be read is not offered (no guessed rank)
+      const type = pickResistanceType(ctx?.opponentEnergy, c);
+      if (!type || !Number.isFinite(c.castRank) || c.castRank < 1) continue;
+      out.push({ ...c, spellshape: { slug: pending.slug, modification: mod, baseSummary: c.summary, selfResistance: { type, rank: c.castRank } }, summary: `${c.summary} [${spellshapeName(pending.slug)}: ${type} resistance ${c.castRank} after the cast]` });
+      continue;
+    }
     if (mod.kind === "extraTargets") {
       // #2162: offered as a pair; a candidate with no sibling is filtered (the shape would be wasted on a lone target)
       const second = pickSecondTarget(c, candidates);
@@ -246,6 +302,10 @@ export function applyModificationToCast({ candidate, modification } = {}) {
   if (modification.kind === "extraTargets") {
     const second = candidate.spellshape?.extraTargets?.secondTargetId;
     return second ? { extraTargets: { mode: modification.mode, secondTargetId: second }, label } : null; // #2162: an unpaired record has no options
+  }
+  if (modification.kind === "selfResistance") {
+    const pick = candidate.spellshape?.selfResistance; // #4038: fixed by applyPendingSpellshape; an unpaired record has no options
+    return pick ? { selfResistance: { type: pick.type, rank: pick.rank }, label: `Energy Ablation: ${label}` } : null;
   }
   if (modification.kind === "changeDamageType") return { chaotic: { table: cloneJson(modification.table), from: [...modification.from] }, label: `Chaotic Spell: ${label}` }; // #2163: a fresh object per cast
   if (modification.kind === "addRider") {
