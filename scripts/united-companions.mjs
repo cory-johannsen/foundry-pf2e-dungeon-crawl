@@ -152,15 +152,29 @@ export function companionStandInFor(combat, token) {
     if (!token?.id || !token.actor) return null;
     const members = listOf(combat?.combatants);
     if (members.some((c) => (c.tokenId ?? c.token?.id) === token.id)) return null;
+    const lord = unitedLordOf(combat, token);
+    return lord ? { combatant: lord, standIn: standInOf(token) } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * #4089: the living combatant whose united companion `token` is (the pair flags point at each other by the recorded `tokenId`, so two unlinked tokens of one base
+ * actor are told apart), whether or not the token has a combatant of its own; null when the companion is at 0 HP or dead, or on any doubt. Never throws.
+ */
+export function unitedLordOf(combat, token) {
+  try {
+    if (!token?.id || !token.actor) return null;
     const hp = token.actor.system?.attributes?.hp?.value;
     if ((typeof hp === "number" && hp <= 0) || token.actor.statuses?.has?.("dead")) return null;
     const back = pairOf(token.actor);
     if (!back) return null;
-    for (const lord of members) {
+    for (const lord of listOf(combat?.combatants)) {
       if (lord.isDefeated) continue;
       const own = tokenOfCombatant(combat, lord);
       if (!own || own.id === token.id) continue;
-      if (pointsAt(pairOf(lord.actor), token) && pointsAt(back, own)) return { combatant: lord, standIn: standInOf(token) };
+      if (pointsAt(pairOf(lord.actor), token) && pointsAt(back, own)) return lord;
     }
     return null;
   } catch {

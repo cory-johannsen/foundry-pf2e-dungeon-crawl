@@ -62,6 +62,7 @@ CALLERS.push(
   { file: "marshal-stance-riders.mjs", fn: "onDevrinsAttack", sound: "none" }, // #3326: locks the struck enemy's reaction through deps
   { file: "shield-wall.mjs", fn: "defaultDeps", sound: "none" }, // #3983 Shield Wall: executeShieldWall spends through deps.markUsed, the generic slot
   { file: "ally-reaction-grants.mjs", fn: "spend", sound: "none" }, // #1949 I Am the Law! / Bark Orders: via core.markReactionUsed, the generic slot
+  { file: "defend-our-union.mjs", fn: "defendOurUnionFor", sound: "none" }, // #4089 Defend Our Union: via core.markReactionUsed, the generic slot (reaction-intercept.mjs passes ALLY_REACTION_GRANT_CORE)
 );
 /** Deliberate non-callers: npc-ambush.mjs bypasses markReactionUsed (its header says so) and stays silent. */
 const NON_CALLERS = ["npc-ambush.mjs"];

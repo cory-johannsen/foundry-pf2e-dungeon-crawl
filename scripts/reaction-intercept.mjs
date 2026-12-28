@@ -107,6 +107,8 @@ import { markDamageWrapperInstalled, noteIwrKeySeen, IWR_ARGS_KEY } from "./dama
 import { forwardHazardDamage } from "./hazard-damage-seam.mjs"; // #3452
 import { shareLifeApplyDamage } from "./share-life-seam.mjs"; // #2827
 import { companionStandInFor } from "./united-companions.mjs"; // #4113
+import { defendOurUnionFor, loadDefendOurUnionPin } from "./defend-our-union.mjs"; // #4089
+import { ALLY_REACTION_GRANT_CORE } from "./combat-death-and-movement.mjs"; // #4089: the Stride and Strike primitives of ally-reaction-grants (#1949)
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const SETTING = "reactionInterception";
@@ -718,6 +720,12 @@ function iwrContext(actor, args) {
   }
 }
 
+/** #4089: the primitives Defend Our Union runs on; a test seam replaces them. */
+let defendUnionCore = () => ALLY_REACTION_GRANT_CORE;
+export function setDefendOurUnionCore(fn) {
+  defendUnionCore = typeof fn === "function" ? fn : () => ALLY_REACTION_GRANT_CORE;
+}
+
 const escapeHtml = (v) => foundry.utils.escapeHTML?.(String(v ?? "")) ?? String(v ?? "");
 
 /**
@@ -772,8 +780,13 @@ export async function interceptDamage(actor, args) {
         await executeShieldBlock(combat, ward, attacker, { source: "policy", rationale: null }); // dispatches to executeEnergyWardReaction on the option's kind
       }
     }
+    // #4089: Defend Our Union: the lord of a united companion Strides and Strikes the attacker; a successful Strike reduces the damage (applied as the champion's resistance is, below).
+    await loadDefendOurUnionPin();
+    const union = await defendOurUnionFor({ combat, target, attacker, args, total, core: defendUnionCore(), note: whisperGm });
+    if (union?.text) await whisperGm(`<p>${escapeHtml(union.text)}</p>`);
     // #962: a champion's Retributive Strike / Flash of Grandeur for the damaged ally.
     const protection = await resolveAllyProtection(combat, attacker, target, { incomingDamage: total, allowNpc: true }); // #1887: #1392 (a)(b)(c) identify the attacker, and the resistance lands before the damage
+    if (union?.reduction > 0) protection.resistance = Math.max(protection.resistance ?? 0, union.reduction); // #4089: one resistance slot (pf2e resistances of one type do not add)
     if (protection.resistance || protection.negate || protection.after) {
       adjusted = { ...(adjusted ?? args), __allyProtection: protection };
     }
