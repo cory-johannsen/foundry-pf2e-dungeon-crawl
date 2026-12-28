@@ -254,6 +254,25 @@
               "$ref": "#/definitions/slug"
             }
           }
+        },
+        {
+          "type": "object",
+          "required": [
+            "predicate",
+            "feet"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "predicate": {
+              "const": "unitedCompanionWithin"
+            },
+            "feet": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 120,
+              "multipleOf": 5
+            }
+          }
         }
       ]
     },

@@ -40,6 +40,7 @@ import { markWispTurnStart, wispEndOfTurn } from "./corpselight-hooks.mjs"; // #
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
 import { handleStanceEffectCreated } from "./stance-guard.mjs"; // #2587
 import { handleStanceActorHook, handleStanceItemHook } from "./stance-requirement-watch.mjs"; // #3129
+import { onUnifiedStanceEntered, onUnifiedStanceEnded } from "./unified-stance.mjs"; // #4015
 import { loadStanceRequirementTable } from "./stance-requirements.mjs"; // #3124
 import { emitTurnStart } from "./turn-start-feat-trigger.mjs"; // #2166
 import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
@@ -1991,7 +1992,11 @@ Hooks.on("deleteItem", (item) => handleMaelstromFlowEffectDeleted(item));
 Hooks.on("createItem", (item) => handleMountainStanceEffectChange(item));
 /** #2587: a stance a player enters ends the other stance, a repeat entry makes no second copy, Mountain Stance is refused in armor (the creating user's client acts). */
 Hooks.on("createItem", (item, _options, userId) => handleStanceEffectCreated(item, userId));
+/** #4015: Unified Stance entered gives its companion the Quickened effect (the creating user's client acts, as the stance guard does). */
+Hooks.on("createItem", (item, _options, userId) => (userId === globalThis.game?.user?.id ? onUnifiedStanceEntered(item) : undefined));
 Hooks.on("deleteItem", (item) => handleMountainStanceEffectChange(item));
+/** #4015: Unified Stance ending takes its companion's Quickened effect back (the deleting user's client acts, as the stance guard does). */
+Hooks.on("deleteItem", (item, _options, userId) => (userId === globalThis.game?.user?.id ? onUnifiedStanceEnded(item) : undefined));
 /** #3129: a later change that violates an active stance's Requirements ends it with a whisper (the changing user's client acts, after a one-frame settle). */
 Hooks.on("updateItem", (item, changes, _options, userId) => handleStanceItemHook("update", item, changes, userId));
 Hooks.on("createItem", (item, _options, userId) => handleStanceItemHook("create", item, undefined, userId));

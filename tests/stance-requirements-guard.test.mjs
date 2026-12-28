@@ -164,7 +164,7 @@ describe("a stance whose Requirement holds, is unchecked, or cannot be read is e
     expect(post).toHaveBeenCalledOnce();
     expect(post.mock.calls[0][0]).toBe("<p>Crane Stance needs you unarmored: that could not be read, check it by hand.</p>");
   });
-  it("the seven not-enforceable stances are never refused, in armor or bare-handed", async () => {
+  it("the six not-enforceable stances are never refused, in armor or bare-handed", async () => {
     for (const s of NOT_ENFORCEABLE_STANCES) {
       const feat = featOf(s.slug);
       const a = actorWith({ feats: [feat], worn: chain });

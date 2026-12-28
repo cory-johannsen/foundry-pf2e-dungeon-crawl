@@ -157,6 +157,75 @@ function tokenOnlyPartnerOf(combat, combatant) {
   return null;
 }
 
+// --- #4015: "your united companion" for a stance that names it -------------------------------------------------------------------------------
+
+/** The scene token `pair` names on `scene`: `{ token }`, `{ none: true }` or `{ many: true }` (the recorded token id when there is one, else the actor id when exactly one token matches). */
+function companionTokenOn(scene, pair) {
+  const tokens = listOf(scene?.tokens);
+  if (pair.tokenId) {
+    const t = tokens.find((x) => x?.id === pair.tokenId);
+    return t ? { token: t } : { none: true };
+  }
+  const found = tokens.filter((x) => (x?.actor?.id ?? null) === pair.actorId);
+  return found.length === 1 ? { token: found[0] } : found.length ? { many: true } : { none: true };
+}
+
+/** pf2e's measure ("Measuring Distance": the first diagonal 5 ft, the second 10 ft, ...) edge to edge between two tokens, in feet (the same math as combat-leaves' pf2eDistanceFeet, kept here so this leaf stays out of the combat import graph). */
+function edgeDistanceFeet(a, b, gridSize, gridDistanceFt = 5) {
+  const axis = (aPos, aSize, bPos, bSize) => {
+    const aMin = aPos / gridSize;
+    const bMin = bPos / gridSize;
+    return Math.max(aMin - (bMin + (Math.max(bSize ?? 1, 1) - 1)), bMin - (aMin + (Math.max(aSize ?? 1, 1) - 1)), 0);
+  };
+  const dx = axis(a.x, a.width, b.x, b.width);
+  const dy = axis(a.y, a.height, b.y, b.height);
+  const diagonal = Math.min(dx, dy);
+  return (Math.max(dx, dy) + Math.floor(diagonal / 2)) * gridDistanceFt;
+}
+
+/**
+ * #4015: the united companion of `actor` for a stance that names it (Unified Stance). Reads the pair flag and finds the companion's TOKEN (it may have
+ * no combatant: #4077), by the recorded `tokenId` first (an unlinked token's actor id is the base actor's, shared by every duplicate), else by
+ * `actorId` when exactly one scene token matches. Both flags must point at each other and the two tokens must be different actors; otherwise the answer
+ * is unreadable. `opts`: `ownToken` (the actor's own token; else the one scene token of that actor), `scenes` (every scene, to say "another scene").
+ * Returns `{ ok: true, token, feet }` (edge-to-edge distance, pf2e diagonals), `{ ok: false, why }` (no pair recorded, another scene, dead, unconscious
+ * or at 0 HP) or `{ ok: null }` (check it by hand). Never throws.
+ */
+export function unitedCompanionOf(actor, scene, opts = {}) {
+  try {
+    const pair = pairOf(actor);
+    if (!pair) return { ok: false, why: "no united companion is recorded" };
+    const own = opts.ownToken ?? (() => {
+      const mine = listOf(scene?.tokens).filter((t) => (t?.actor?.id ?? null) === actor?.id);
+      return mine.length === 1 ? mine[0] : null;
+    })();
+    if (!own) return { ok: null };
+    if (pair.actorId === actor?.id && !pair.tokenId) return { ok: null };
+    const here = companionTokenOn(scene, pair);
+    if (here.many) return { ok: null };
+    let token = here.token ?? null;
+    if (!token) {
+      for (const other of listOf(opts.scenes)) {
+        if (!other || other.id === scene?.id) continue;
+        const there = companionTokenOn(other, pair);
+        if (there.many) return { ok: null };
+        if (there.token) return { ok: false, why: "your united companion is on another scene" };
+      }
+      return { ok: false, why: "your united companion is not on this scene" };
+    }
+    if (token.id === own.id || !token.actor) return { ok: null };
+    if (!pointsAt(pairOf(token.actor), own) || !pointsAt(pair, token)) return { ok: null };
+    const hp = token.actor.system?.attributes?.hp?.value;
+    const statuses = token.actor.statuses;
+    if (statuses?.has?.("dead") || (typeof hp === "number" && hp <= 0 && !statuses?.has?.("unconscious"))) return { ok: false, why: statuses?.has?.("dead") ? "your united companion is dead" : "your united companion is at 0 HP" };
+    if (statuses?.has?.("unconscious")) return { ok: false, why: "your united companion is unconscious" };
+    const grid = scene?.grid?.size ?? 100;
+    return { ok: true, token, feet: edgeDistanceFeet(own, token, grid, scene?.grid?.distance ?? 5) };
+  } catch {
+    return { ok: null };
+  }
+}
+
 /** The living united partner of `combatant` that shares its space, or null: a combatant first, else (#4077) a scene token with no combatant. */
 export function sharingPartnerOf(combat, combatant) {
   try {

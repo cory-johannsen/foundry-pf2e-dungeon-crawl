@@ -555,6 +555,20 @@
       "reviewer": "#3124: \"You're unarmored.\""
     },
     {
+      "key": "unified-stance",
+      "name": "Unified Stance",
+      "featSlug": "unified-stance",
+      "descriptionHash": "0a701b045d8f67",
+      "requirement": "within 15 feet of your united companion",
+      "requires": [
+        {
+          "predicate": "unitedCompanionWithin",
+          "feet": 15
+        }
+      ],
+      "reviewer": "#4015: \"You and your united companion are within 15 feet of each other.\""
+    },
+    {
       "key": "whirlwind-stance",
       "name": "Whirlwind Stance",
       "featSlug": "whirlwind-stance",

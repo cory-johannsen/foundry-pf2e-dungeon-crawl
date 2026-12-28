@@ -583,6 +583,7 @@ const GROUPS = [
         "scripts/stance-guard.mjs",
         "scripts/stance-requirement-watch.mjs", // #3129
         "scripts/stance-requirements.mjs",
+        "scripts/unified-stance.mjs", // #4015
         "scripts/triangle-shot-logic.mjs",
         "scripts/triangle-shot.mjs",
         "scripts/combat-three-ranged-strikes.mjs",

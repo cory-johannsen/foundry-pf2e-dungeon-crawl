@@ -308,9 +308,9 @@ describe("stanceRequirementEntryFor", () => {
 });
 
 describe("NOT_ENFORCEABLE_STANCES", () => {
-  it("is frozen and lists the seven stances with a reason each", () => {
+  it("is frozen and lists the six stances with a reason each", () => {
     expect(Object.isFrozen(NOT_ENFORCEABLE_STANCES)).toBe(true);
-    expect(NOT_ENFORCEABLE_STANCES.map((s) => s.slug).sort()).toEqual(["anchor-stance", "forests-heart", "intensified-element-stance", "jesters-gambol", "rough-terrain-stance", "spear-of-doom", "unified-stance"]);
+    expect(NOT_ENFORCEABLE_STANCES.map((s) => s.slug).sort()).toEqual(["anchor-stance", "forests-heart", "intensified-element-stance", "jesters-gambol", "rough-terrain-stance", "spear-of-doom"]);
     for (const s of NOT_ENFORCEABLE_STANCES) expect(s.reason.length).toBeGreaterThan(20);
   });
 });

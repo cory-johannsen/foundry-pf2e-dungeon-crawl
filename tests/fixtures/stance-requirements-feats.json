@@ -384,7 +384,7 @@
   "file": "feats/archetype/beast-lord/level-16/unified-stance.json",
   "requirements": "You and your united companion are within 15 feet of each other.",
   "descriptionHash": "0a701b045d8f67",
-  "group": "notEnforceable"
+  "group": "enforceable"
  },
  {
   "slug": "whirlwind-stance",
