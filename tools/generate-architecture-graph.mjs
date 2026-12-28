@@ -428,6 +428,7 @@ const GROUPS = [
         "scripts/furious-finish-steps.mjs", // #3318
         "scripts/trigger-timed-self-effects.mjs", // #3319
         "scripts/trigger-timed-live.mjs", // #3319
+        "scripts/guided-hazard-save.mjs", // #4112
         "scripts/rage-temp-lockout.mjs", // #2834
         "scripts/pc-corpses.mjs",
         "scripts/corpse-cleanup.mjs",

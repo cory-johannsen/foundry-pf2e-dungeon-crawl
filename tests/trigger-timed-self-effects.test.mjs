@@ -121,6 +121,21 @@ describe("applyGuidedByTheStars (#3319)", () => {
     }
   });
 
+  it("originIsHazard (#4112) skips the hostility test: a hazard has no side, so even a friendly-looking or missing origin applies; without it the same origin still declines", async () => {
+    for (const origin of [foe(1), null, { id: "hz", type: "hazard" }]) {
+      const s = lizardfolk();
+      const r = await applyGuidedByTheStars(s.combatant, { ...deps(), origin, saveSlug: "reflex", originIsHazard: true });
+      expect(r.applied, JSON.stringify(origin)).toBe(true);
+      expect(s.item.update).toHaveBeenCalledWith({ "system.frequency.value": 0 });
+    }
+    const declined = lizardfolk();
+    expect((await applyGuidedByTheStars(declined.combatant, { ...deps(), origin: foe(1), saveSlug: "reflex" })).applied).toBe(false);
+    // the flag skips ONLY the hostility test: the other gates still apply
+    for (const s of [lizardfolk({ ai: false }), lizardfolk({ value: 0 }), lizardfolk({ feat: false })]) {
+      expect((await applyGuidedByTheStars(s.combatant, { ...deps(), origin: null, saveSlug: "reflex", originIsHazard: true })).applied).toBe(false);
+    }
+  });
+
   it("does not stack: an unspent Guided by the Stars effect already on the actor is left alone", async () => {
     const s = lizardfolk({ effects: [{ id: "old", slug: "effect-guided-by-the-stars", type: "effect" }] });
     const r = await applyGuidedByTheStars(s.combatant, { ...deps(), origin: foe(), saveSlug: "fortitude" });

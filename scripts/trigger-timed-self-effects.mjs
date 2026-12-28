@@ -62,7 +62,7 @@ function skip(combatant, why, feat = "Guided by the Stars") {
 
 
 /**
- * Guided by the Stars, run immediately before the module rolls a save for `combatant`. deps: { combat (the combat both belong to, for the sides), origin (the combatant the effect
+ * Guided by the Stars, run immediately before the module rolls a save for `combatant`. deps: { combat (the combat both belong to, for the sides), originIsHazard (#4112: the origin is a hazard or trap, which has no side: the hostility test is skipped), origin (the combatant the effect
  * comes from), saveSlug (the statistic about to be rolled), loadEffect(uuid), sourceOf(combatant, item, effect), now }.
  * Resolves `{ applied: boolean }`; never throws. Nothing is spent unless the effect was created.
  */
@@ -76,7 +76,7 @@ export async function applyGuidedByTheStars(combatant, deps = {}) {
     // #4104: from here the creature HAS the feat, so a decline says why (debug level: it is routine, but never silent)
     const declined = (why) => { console.debug(`${MODULE_ID} | #3319: Guided by the Stars not applied for ${combatant?.name}: ${why}`); return none; };
     if (!isAi(combatant)) return declined("player-controlled");
-    if (!areHostile(deps.combat ?? null, deps.origin, combatant)) return declined("the save's origin is not hostile to it");
+    if (!deps.originIsHazard && !areHostile(deps.combat ?? null, deps.origin, combatant)) return declined("the save's origin is not hostile to it");
     if (!feat.system?.frequency) return declined("the feat has no frequency to spend");
     if (!isFrequencyAvailable(feat, deps.now)) return declined("no use left");
     if (hasEffect(actor, GUIDED_EFFECT_SLUG)) return declined("the effect is already on it");
