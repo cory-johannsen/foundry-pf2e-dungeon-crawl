@@ -43,6 +43,7 @@ import { buildDecisionAlternatives } from "./ui/ai-decision-details.mjs";
 import { withBondedGuardians } from "./guardian-defenses.mjs"; // #2360
 import { divineSlotCastRecorded, markLastActionDivineCast, recordStrikeHarm } from "./agent-feature-state.mjs";
 import { spellshapeCastFailed } from "./spellshape-state.mjs";
+import { applyEnergyAblationAfterCast } from "./energy-ablation.mjs"; // #4038
 import { castSplit } from "./spellshape-extra-targets.mjs"; // #2162
 import { hostileTargetIdsOf } from "./antagonize.mjs";
 import { afterHostileActionForClearAsAir } from "./clear-as-air-feat.mjs"; // #2167
@@ -1224,6 +1225,9 @@ export async function applyAgentDecision(
   if (spellshapeCastFailed(candidate, executionResult)) {
     return skipUnperformedFeat(combat, combatant, { ...candidate, name: candidate.summary ?? candidate.id }, rationale);
   }
+
+  // #4038: Energy Ablation: the resistance effect follows a cast that started (the failed start returned above keeps the record and creates nothing).
+  await applyEnergyAblationAfterCast({ candidate, executionResult, actor: combatant.actor });
 
   // #1389: casting a conflux spell recharges the Spellstrike.
   await rechargeSpellstrikeFromConflux(combat, combatant, candidate, executionResult);

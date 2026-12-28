@@ -31,9 +31,16 @@ const hasDurationOf = (spell) => !!String(spell?.system?.duration?.value ?? "").
  * hex only, `lowerRankCastable` (a cantrip hex always; any other hex when its base rank is no higher than the Split Hex rank
  * and a slot of that rank remains, read as `hasSpellSlotRemaining` reads the slot of a heightened spell).
  */
+/** #4038: the rank `spell` is cast at, `{ castRank }` or `{}`: the item's own rank first (`spell.rank`, the heightened rank; a cantrip's auto-heightened rank), else
+ * `system.level.value`, the same reading as the cast stamp (agent-feature-state.mjs markLastActionSpellCast). `level.value` alone is the BASE rank and is wrong for a heightened spell. */
+export function castRankField(spell) {
+  const rank = Number(spell?.rank ?? spell?.system?.level?.value);
+  return Number.isFinite(rank) && rank >= 1 ? { castRank: rank } : {};
+}
+
 export function splitSpellFields(spell, entry, actor) {
   const traits = traitsOf(spell);
-  const out = { traits, hasDuration: hasDurationOf(spell) };
+  const out = { traits, hasDuration: hasDurationOf(spell), ...castRankField(spell) };
   if (!traits.includes("hex")) return out;
   if (traits.includes("cantrip")) return { ...out, lowerRankCastable: true };
   const rank = splitHexRank(actor);

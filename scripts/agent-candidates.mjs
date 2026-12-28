@@ -12,7 +12,7 @@ import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
 import { permitsCandidate } from "./restricted-quickened-merge.mjs"; // #2960
 import { buildNpcSummonCandidates } from "./npc-summon-vocabulary.mjs";
 import { pendingInfusionRecord } from './two-element-infusion.mjs'; // #2169
-import { applyPendingSpellshape, modificationExecutable, pendingRecord, widenSpellRanges } from './spellshape-pending.mjs';
+import { applyPendingSpellshape, modificationExecutable, pendingRecord, widenSpellRanges, withoutIdleSelfResistance } from './spellshape-pending.mjs';
 import { riderMatches, riderNote } from './strike-target-riders.mjs'; // #2790
 import { isEscapeCandidate } from './escape-block.mjs'; // #3111
 import { withoutRefusedStrides } from './stride-refusal.mjs'; // #3710
@@ -287,6 +287,7 @@ const spellFacts = (spell) => ({
   ...(spell.hasDuration !== undefined ? { hasDuration: spell.hasDuration } : {}),
   ...(spell.lowerRankCastable !== undefined ? { lowerRankCastable: spell.lowerRankCastable } : {}),
   ...(spell.damageTypes !== undefined ? { damageTypes: spell.damageTypes } : {}), // #2163: the damage types Chaotic Spell reads
+  ...(spell.castRank !== undefined ? { castRank: spell.castRank } : {}), // #4038: the rank Energy Ablation grants
 });
 
 export function buildSpellCandidates({ readySpells, opponents, actionsRemaining }) {
@@ -2318,7 +2319,7 @@ export function isExcluded(candidate, excluded) {
 }
 
 /** Full candidate list for one decision iteration. */
-export function buildCandidateList({ opponents, hiddenOpponents = [], readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null, landMount = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [], grabHolds = {}, immobilized = false, battleFormOffer = null, shieldOffer = null, commandOffer = null }) {
+export function buildCandidateList({ opponents, hiddenOpponents = [], readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null, landMount = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [], grabHolds = {}, opponentEnergy = {}, immobilized = false, battleFormOffer = null, shieldOffer = null, commandOffer = null }) {
   // #978: with no normal action left, only a live restricted extra action
   // (Quickened for Strike/Stride) keeps the turn going.
   if (turnState.actionsRemaining <= 0) return candidatesFromExtraActions(turnState, (next) => buildCandidateList({ ...arguments[0], turnState: next }));
@@ -2367,7 +2368,8 @@ export function buildCandidateList({ opponents, hiddenOpponents = [], readyActio
   const unexcluded = withoutMoveActions(candidates, immobilized).filter((c) => !isExcluded(c, turnState.excludedCandidates)); // #3828: an Immobilized creature takes no action with the move trait
   // #1120: a pending spellshape modifies the spells it can and filters the ones it cannot
   // (the same array comes back when nothing is pending).
-  const offered = applyPendingSpellshape(unexcluded, turnState.pendingSpellshape);
+  // #4038: Energy Ablation's offer policy (a ready energy spell, 2+ actions, an opponent known to deal energy), then the type pick reads the same tally.
+  const offered = applyPendingSpellshape(withoutIdleSelfResistance(unexcluded, { opponentEnergy, actionsRemaining: turnState.actionsRemaining }), turnState.pendingSpellshape, { opponentEnergy });
   return turnState.finisherUsed ? offered.filter((c) => !isAttackCandidate(c)) : offered;
 }
 

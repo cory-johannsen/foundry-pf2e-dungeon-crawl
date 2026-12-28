@@ -2,7 +2,7 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"caster\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "caster",
  "counts": {
-  "parses-with-modification": 5,
+  "parses-with-modification": 6,
   "partial": 14,
   "unsupported": 61,
   "noMechanicalOutcome": 16,
@@ -130,6 +130,40 @@
      "value": 3,
      "durationRounds": 1
     }
+   }
+  },
+  {
+   "name": "Energy Ablation",
+   "slug": "energy-ablation",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": {
+    "name": "Effect: Energy Ablation",
+    "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Energy Ablation"
+   },
+   "description": "<p>As you direct destructive energy at a foe, you can divert some of its power into a protective barrier that shields you from harm. If your next action is to Cast a Spell that deals at least one type of energy damage (acid, cold, electricity, fire, force, sonic, vitality, or void), you gain resistance to an energy damage type of your choice equal to the spell's rank. The resistance lasts until the end of your next turn. You get the resistance regardless of whether or not your spell dealt damage.</p>",
+   "outcome": "parses-with-modification",
+   "reason": null,
+   "modification": {
+    "kind": "selfResistance",
+    "types": [
+     "acid",
+     "cold",
+     "electricity",
+     "fire",
+     "force",
+     "sonic",
+     "vitality",
+     "void"
+    ],
+    "effectUuid": "Compendium.pf2e.feat-effects.Item.WEP9Oe1D9WsWSOU8"
    }
   },
   {

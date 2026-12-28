@@ -2,16 +2,17 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "caster" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: parses-with-modification: 5, partial: 14, unsupported: 61, noMechanicalOutcome: 16, spellshape: 52
+Counts: parses-with-modification: 6, partial: 14, unsupported: 61, noMechanicalOutcome: 16, spellshape: 52
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs caster`
 
-## parses-with-modification (5)
+## parses-with-modification (6)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Chaotic Spell | chaotic-spell | 1 |  | modification: changeDamageType |
 | Dizzying Spell | dizzying-spell | 1 |  | modification: addRider |
+| Energy Ablation | energy-ablation | 1 |  | modification: selfResistance |
 | Reach Spell | reach-spell | 1 |  | modification: extendRange |
 | Split Hex | split-hex | 1 |  | modification: extraTargets |
 | Split Shot | split-shot | 1 |  | modification: extraTargets |
