@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-27-defend-our-union-design.md` (Refs #4089, #4015, #3985, #4077).
 
-**Depends on:** #4015's code (`unitedCompanionOf` in `united-companions.mjs` and the `unitedCompanionWithin` predicate; plan PR #4088, code NOT on `main`: `unitedCompanionOf` does not exist yet). #3985 (`united-companions.mjs`, `pairOf`) and #4077's fix (42bd11ade, a united minion without a combatant is found through its token) are merged. The ticket therefore also carries `blocked` until #4015's code merges.
+**Depends on:** #4113's code (the token-based reaction seam: `moduleCombatFor` finds the lord's combat through a united minion's token, plan `2026-12-27-united-companion-token-seams.md`; without it a GM or player hit on a minion companion never reaches `collectDefensiveReactionOptions`). #4015's code is now on `main` (`unitedCompanionOf` in `united-companions.mjs:194`, the `unitedCompanionWithin` predicate, `unified-stance.mjs`), as are #3985 and #4077's fix (42bd11ade). The ticket therefore carries `blocked` until #4113's code merges.
 
 ## Global Constraints
 
