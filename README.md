@@ -519,6 +519,19 @@ its squares, other tokens and the scene's edge ("you must have enough space to e
 ends with the combat because the AI never Dismisses it. In a battle form the AI casts no spells, except the Worm Form hybrid,
 which keeps spellcasting; while Spirit Guide Form lasts it uses none of the Scions of Domora archetype's other actions.
 
+### NPC battle forms (#4013)
+
+An AI NPC that holds a battle-form spell (Animal Form, Elemental Form, Dinosaur Form and the other table spells) is offered it
+under the same rules as an AI character: 2 actions, no ready spell on the list, and only when the form's best Strike beats the
+NPC's own (its melee items' damage). pf2e's own battle-form rule skips NPCs, so the module applies the form itself: the form's
+size, Speeds, temporary hit points, Strikes and AC (the form's "N + level" formula, kept as a bonus over the NPC's own AC so its
+other AC effects still apply), plus the senses, resistances and weaknesses the spell effect lists for the chosen form. The
+NPC's own Strikes are hidden and it casts no spells while in the form; the form ends when the spell expires, at Unconscious, or
+if the effect is removed, and a Large or Huge form needs room, like the character version. Limits: a conditional extra damage
+die and a resistance or weakness written as a formula of the spell's rank are not copied (the effect description says so); the
+AI never Dismisses the spell. The NPC's attack modifier in the form is the form's, or its own best melee modifier when that is
+higher ("if your unarmed attack bonus is higher, you can use it instead").
+
 ### Null Field (#3317)
 
 The module records the damage types a creature takes (the types of the roll, when the damage lowered its hit points or

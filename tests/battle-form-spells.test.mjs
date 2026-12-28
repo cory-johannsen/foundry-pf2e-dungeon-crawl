@@ -145,8 +145,8 @@ describe.skipIf(!PACK.ok)("the battle-form spell offer (#3958)", () => {
     expect(battleFormCandidates(actor, ctxOf({ actionsRemaining: 2 }))).toHaveLength(1);
   });
 
-  it("refuses an NPC actor (pf2e's BattleForm rule is character-only)", () => {
-    const { actor } = casterOf("Animal Form", { type: "npc" });
+  it("refuses an actor that is neither a character nor an NPC (#4013 rewrote this: an NPC is now offered through npc-battle-form.mjs, tests/npc-battle-form.test.mjs)", () => {
+    const { actor } = casterOf("Animal Form", { type: "vehicle" });
     expect(formOfferRefusal(actor, [], 3)).toBe("not a character");
     expect(battleFormCandidates(actor, ctxOf())).toEqual([]);
   });
