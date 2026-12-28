@@ -2318,7 +2318,7 @@ export function isExcluded(candidate, excluded) {
 }
 
 /** Full candidate list for one decision iteration. */
-export function buildCandidateList({ opponents, hiddenOpponents = [], readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null, landMount = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [], grabHolds = {}, immobilized = false, battleFormOffer = null }) {
+export function buildCandidateList({ opponents, hiddenOpponents = [], readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null, landMount = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [], grabHolds = {}, immobilized = false, battleFormOffer = null, shieldOffer = null }) {
   // #978: with no normal action left, only a live restricted extra action
   // (Quickened for Strike/Stride) keeps the turn going.
   if (turnState.actionsRemaining <= 0) return candidatesFromExtraActions(turnState, (next) => buildCandidateList({ ...arguments[0], turnState: next }));
@@ -2356,6 +2356,8 @@ export function buildCandidateList({ opponents, hiddenOpponents = [], readyActio
   ];
   // #3958: a battle-form spell the actor may cast on itself, decided from the cast candidates above (battle-form-spells.mjs; injected, this file cannot import it); before endTurn.
   if (typeof battleFormOffer === 'function') candidates.splice(candidates.length - 1, 0, ...battleFormOffer(candidates, turnState.actionsRemaining));
+  // #4026: the Shield cantrip, a last-action filler after the battle form (shield-cantrip.mjs; injected like the form offer); before endTurn.
+  if (typeof shieldOffer === 'function') candidates.splice(candidates.length - 1, 0, ...shieldOffer(candidates, turnState.actionsRemaining));
   // #947: "Once you use a finisher, you can't use actions that have the
   // attack trait for the rest of your turn."
   // #1188: the one join point every builder passes through -- drop a pair the

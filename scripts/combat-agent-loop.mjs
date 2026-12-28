@@ -48,6 +48,8 @@ import { hostileTargetIdsOf } from "./antagonize.mjs";
 import { afterHostileActionForClearAsAir } from "./clear-as-air-feat.mjs"; // #2167
 import { afterOverflowImpulse } from "./kinetic-overflow.mjs"; // #2915
 import { executeBattleFormSpell } from "./battle-form-spells.mjs"; // #3958
+import { executeShieldCantrip } from "./shield-cantrip.mjs"; // #4026
+import { loadBarrierShieldPin } from "./barrier-shield.mjs"; // #4026
 import { recordSmoke } from "./smoke-cone-execute.mjs"; // #2418
 import { executeInteract } from "./npc-ended-by-execute.mjs"; // #2382
 import { MODULE_ID, partyActorIds, endUnawareTurn, unpauseIfGmLessRun, AUTO_PLAY_DELAY_MS, AGENT_TIMEOUT_MS, CANDIDATES_TIMEOUT_MS, isTimeoutError, combatantAllies, actionItemSlug, soulI18n, soulEsc, SOUL_RESULT_KEYS, soulConfirmationRecord, actorAlreadyHasEffectFrom, formBlocksStrikeSlug, spellshapeCastOptions, reportStrikeOutOfReach, strikeRecordsOf, combatantById, rechargeSpellstrikeFromConflux, whisperGmContent } from "./combat-primitives.mjs"; // #2388
@@ -1043,6 +1045,7 @@ export async function applyAgentDecision(
         candidate.cost,
         { centerType: candidate.centerType, centerId: candidate.centerId },
       );
+  } else if (candidate.type === "castShield") { const result = await executeShieldCantrip(combat, combatant, candidate, { castSpellEntry, fromUuid: (uuid) => fromUuid(uuid), user: () => game.user, loadBarrierPin: loadBarrierShieldPin, sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }); if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale); executionResult = result; // #4026
   } else if (candidate.type === "castBattleForm") { const result = await executeBattleFormSpell(combat, combatant, candidate, BATTLE_FORM_SPELL_CORE); if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale); executionResult = result; // #3958
   } else if (candidate.type === "maneuver") {
     executionResult = await executeManeuverCandidate(combat, combatant, candidate);

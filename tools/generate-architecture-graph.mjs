@@ -555,6 +555,7 @@ const GROUPS = [
         "scripts/token-destination.mjs", // #2586
         "scripts/shield-wall.mjs", // #3983
         "scripts/barrier-shield.mjs", // #3984
+        "scripts/shield-cantrip.mjs", // #4026
         "scripts/take-cover-level.mjs", // #3339
         "scripts/take-cover.mjs", // #3339
         "scripts/take-cover-watch.mjs", // #3339
