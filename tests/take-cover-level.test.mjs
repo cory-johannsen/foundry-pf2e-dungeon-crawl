@@ -377,14 +377,21 @@ describe("the offer and the effect it applies", () => {
         const cover = f.flags.pf2e.rulesSelections.cover;
         for (const r of f.system.rules) if (r.key === "RollOption") options.add(subst(r.option, cover));
       }
-      let best = 0;
+      // #4078 (live: melee still failed): pf2e's StatisticModifier keeps ONE modifier per slug, the larger absolute value winning even when the larger one is
+      // DISABLED by its predicate (pf2e.mjs, StatisticModifier constructor: `!e[slug]?.enabled || Math.abs(t.modifier) > Math.abs(e[slug].modifier)`), and a FlatModifier's slug is the
+      // rule's own `slug` else the sluggified label ("cover" for every rule of Effect: Cover). The old helper took the best passing modifier over ALL rules and so could not see a
+      // collision. The type stacking after that: the highest enabled circumstance bonus applies.
+      const bySlug = {};
       for (const f of fx) {
         const cover = f.flags.pf2e.rulesSelections.cover;
         for (const r of f.system.rules) {
           if (r.key !== "FlatModifier" || r.selector !== selector) continue;
-          if (testPredicate(r.predicate ?? [], options)) best = Math.max(best, Number(subst(r.value, cover)) || 0);
+          const mod = { slug: r.slug ?? "cover", modifier: Number(subst(r.value, cover)) || 0, enabled: testPredicate(r.predicate ?? [], options) };
+          const have = bySlug[mod.slug];
+          if (!have?.enabled || Math.abs(mod.modifier) > Math.abs(have.modifier)) bySlug[mod.slug] = mod;
         }
       }
+      const best = Math.max(0, ...Object.values(bySlug).filter((m) => m.enabled).map((m) => m.modifier));
       return best;
     };
     const proneFx = async () => {
@@ -398,6 +405,18 @@ describe("the offer and the effect it applies", () => {
       expect(bonusOn(fx, "ac", ["item:melee"])).toBe(2);
       expect(bonusOn(fx, "ac", ["item:ranged"])).toBe(4);
       expect(bonusOn(fx, "ac", [])).toBe(2); // no attack type named: the standard half
+    });
+    it("the two copies' modifiers carry DISTINCT slugs on every selector (pf2e keeps one modifier per slug); the standard copy keeps the pack's default", async () => {
+      const fx = await proneFx();
+      const slugsOf = (level) => fx.find((f) => f.flags.pf2e.rulesSelections.cover.level === level).system.rules.filter((r) => r.key === "FlatModifier").map((r) => r.slug ?? "cover");
+      const standard = slugsOf("standard");
+      const prone = slugsOf("greater-prone");
+      expect(standard).toEqual(["cover", "cover", "cover", "cover"]);
+      expect(prone).toHaveLength(4);
+      for (const slug of prone) expect(standard).not.toContain(slug);
+      // only the FlatModifiers are re-slugged: every other rule of the greater-prone copy is as the pack's baked rule
+      const gp = fx.find((f) => f.flags.pf2e.rulesSelections.cover.level === "greater-prone");
+      for (const r of gp.system.rules.filter((x) => x.key !== "FlatModifier")) expect("slug" in r).toBe(false);
     });
     it("the standard half still reaches Reflex against an area effect, Stealth to hide or sneak, and initiative to avoid notice", async () => {
       const fx = await proneFx();
