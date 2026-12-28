@@ -1955,5 +1955,49 @@
       "cost": 0,
       "descriptionHash": "1db7e449a8ad59"
     }
+  },
+  {
+    "key": "cleansing-earth|humanitarian-hermit",
+    "name": "Cleansing Earth",
+    "source": "pathfinder-npc-core",
+    "cost": 3,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "createZone",
+        "shape": "emanation",
+        "distanceFeet": 30,
+        "center": "self",
+        "terrain": {
+          "kind": "rubble",
+          "levels": {
+            "land": 1,
+            "climb": 1
+          },
+          "enemyOnly": true
+        },
+        "duration": 60,
+        "followsSource": false
+      },
+      {
+        "op": "applyEffectToAllies",
+        "shape": "emanation",
+        "distanceFeet": 30,
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.wLQEa9xChzWEc7Mn"
+      }
+    ],
+    "limitations": [
+      "The pack text says the plants make difficult terrain and that allies ignore it; it does not name enemies. Everyone who is not an ally pays it (a neutral creature too): the user and its allies pay nothing, a foe or a neutral pays 1 extra per square on land and climb moves, a flyer, swimmer or burrower pays nothing (the same reading as other zones)",
+      "The 20 temporary Hit Points go once, at the moment of use, to each ally standing in the 30-foot emanation then (the pack effect: 20 temporary Hit Points, 1 minute); an ally that walks in later gets none, and one that leaves keeps them",
+      "The user is not its own ally (the owner-approved reading in the spec); the zone stays where it was made and does not follow the user",
+      "The rubble applies to the module's own pathing, not to a player dragging a token; once per hour is the item's own frequency"
+    ],
+    "summary": "Cleansing Earth: a 30-foot emanation of difficult terrain for 1 minute that costs non-allies extra movement; allies in it gain 20 temporary Hit Points for 1 minute",
+    "reviewer": "Text read against the real Humanitarian Hermit item (pathfinder-npc-core/healer/humanitarian-hermit.json, pf2e 8.7.2): 3 actions (plant, primal), once per hour, \"In a 30-foot emanation, plants grow and become difficult terrain. Additionally, all allies in the emanation gain 20 temporary Hit Points and can ignore the difficult terrain. These effects last for 1 minute.\" Effect: Cleansing Earth is one TempHP 20 rule, 1 minute (id wLQEa9xChzWEc7Mn).",
+    "fixture": {
+      "name": "Cleansing Earth",
+      "cost": 3,
+      "descriptionHash": "01effe3221f6a0"
+    }
   }
 ]

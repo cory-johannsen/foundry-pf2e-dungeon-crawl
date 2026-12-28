@@ -1,0 +1,66 @@
+{
+  "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): the Humanitarian Hermit (pathfinder-npc-core, healer)",
+  "abilities": {
+    "Cleansing Earth": [
+      {
+        "pack": "pathfinder-npc-core",
+        "actors": [
+          "Humanitarian Hermit"
+        ],
+        "item": {
+          "_id": "r8lrGkBUsGoxK92U",
+          "img": "systems/pf2e/icons/actions/ThreeActions.webp",
+          "name": "Cleansing Earth",
+          "sort": 2800000,
+          "system": {
+            "actionType": {
+              "value": "action"
+            },
+            "actions": {
+              "value": 3
+            },
+            "category": "offensive",
+            "description": {
+              "value": "<p><strong>Frequency</strong> once per hour</p><hr /><p><strong>Effect</strong> The humanitarian blesses the land and their allies. In a @Template[type:emanation|distance:30], plants grow and become difficult terrain. Additionally, all allies in the emanation gain 20 temporary Hit Points and can ignore the difficult terrain. These effects last for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Cleansing Earth]</p>"
+            },
+            "frequency": {
+              "max": 1,
+              "per": "PT1H"
+            },
+            "publication": {
+              "license": "ORC",
+              "remaster": true,
+              "title": ""
+            },
+            "rules": [],
+            "slug": null,
+            "traits": {
+              "value": [
+                "plant",
+                "primal"
+              ]
+            }
+          },
+          "type": "action"
+        }
+      }
+    ]
+  },
+  "effects": {
+    "wLQEa9xChzWEc7Mn": {
+      "name": "Effect: Cleansing Earth",
+      "rules": [
+        {
+          "key": "TempHP",
+          "value": 20
+        }
+      ],
+      "duration": {
+        "expiry": "turn-start",
+        "sustained": false,
+        "unit": "minutes",
+        "value": 1
+      }
+    }
+  }
+}

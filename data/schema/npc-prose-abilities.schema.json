@@ -1096,6 +1096,32 @@
           "type": "object",
           "required": [
             "op",
+            "shape",
+            "distanceFeet",
+            "effectUuid"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "applyEffectToAllies"
+            },
+            "shape": {
+              "const": "emanation"
+            },
+            "distanceFeet": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "effectUuid": {
+              "type": "string",
+              "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
             "radiusFeet",
             "effect",
             "seconds"

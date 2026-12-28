@@ -14,7 +14,7 @@ export { hashText };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "claimWealth", "lightOfAvarice", "chooseControlTarget"]);
+export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "applyEffectToAllies", "claimWealth", "lightOfAvarice", "chooseControlTarget"]);
 /** #1077: BaseSpeed/CreatureSize/ActorTraits/Weakness let a form effect change
  * speed, size, traits and weaknesses; the set stays closed (BattleForm, which
  * replaces the whole stat block, is never allowed). */
@@ -323,6 +323,11 @@ function validateStep(step, where, problems) {
       if (!(isNum(step.radiusFeet) && step.radiusFeet > 0)) problems.push(`${where}: radiusFeet must be a positive number`);
       if (!LINKED_EFFECT_UUID_RE.test(String(step.effect ?? ""))) problems.push(`${where}: effect must be a Compendium.pf2e.bestiary-effects.Item.<id> link`);
       if (!(Number.isInteger(step.seconds) && step.seconds > 0)) problems.push(`${where}: seconds must be a positive integer`);
+      break;
+    case "applyEffectToAllies": // #3094: Cleansing Earth -- the pack's effect once to each ally in an emanation at that moment
+      if (step.shape !== "emanation") problems.push(`${where}: shape must be "emanation"`);
+      if (!(isNum(step.distanceFeet) && step.distanceFeet > 0)) problems.push(`${where}: distanceFeet must be a positive number`);
+      if (!LINKED_EFFECT_UUID_RE.test(String(step.effectUuid ?? ""))) problems.push(`${where}: effectUuid must be a Compendium.pf2e.bestiary-effects.Item.<id> link`);
       break;
     default:
   }

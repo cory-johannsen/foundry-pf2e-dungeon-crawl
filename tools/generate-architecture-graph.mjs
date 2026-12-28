@@ -448,6 +448,7 @@ const GROUPS = [
         "scripts/npc-prose-toggle.mjs",
         "scripts/npc-prose-abilities.mjs",
         "scripts/npc-prose-execute.mjs",
+        "scripts/npc-prose-allies.mjs", // #3094
         "scripts/stolen-items.mjs",
         "scripts/arcane-consumption-item.mjs", // #2334
         "scripts/mundane-item-restore.mjs", // #2334
