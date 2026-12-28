@@ -2414,6 +2414,7 @@ graph LR
     scripts_two_element_infusion_mjs["two-element-infusion.mjs"]
     scripts_unarmed_escape_mjs["unarmed-escape.mjs"]
     scripts_undying_myth_mjs["undying-myth.mjs"]
+    scripts_unified_stance_mjs["unified-stance.mjs"]
     scripts_united_companion_hud_mjs["united-companion-hud.mjs"]
     scripts_united_companions_mjs["united-companions.mjs"]
     scripts_unleash_psyche_mjs["unleash-psyche.mjs"]
@@ -4854,6 +4855,7 @@ graph LR
   scripts_module_mjs --> scripts_mountain_stance_mjs
   scripts_module_mjs --> scripts_stance_guard_mjs
   scripts_module_mjs --> scripts_stance_requirement_watch_mjs
+  scripts_module_mjs --> scripts_unified_stance_mjs
   scripts_module_mjs --> scripts_stance_requirements_mjs
   scripts_module_mjs --> scripts_turn_start_feat_trigger_mjs
   scripts_module_mjs --> scripts_maelstrom_flow_mjs
@@ -5666,6 +5668,7 @@ graph LR
   scripts_stance_requirements_mjs --> scripts_npc_prose_table_mjs
   scripts_stance_requirements_mjs --> scripts_mountain_stance_mjs
   scripts_stance_requirements_mjs --> scripts_troop_segments_mjs
+  scripts_stance_requirements_mjs --> scripts_united_companions_mjs
   scripts_start_combat_entry_mjs --> scripts_dungeon_combat_mjs
   scripts_start_combat_entry_mjs --> scripts_scratch_rewards_mjs
   scripts_start_combat_entry_mjs --> scripts_scratch_hold_ai_mjs
@@ -5883,6 +5886,11 @@ graph LR
   scripts_ui_sound_preview_app_mjs --> scripts_sound_slots_mjs
   scripts_unarmed_escape_mjs --> scripts_trap_combat_mjs
   scripts_undying_myth_mjs --> scripts_npc_prose_table_mjs
+  scripts_unified_stance_mjs --> scripts_condition_uuid_mjs
+  scripts_unified_stance_mjs --> scripts_stance_guard_mjs
+  scripts_unified_stance_mjs --> scripts_stance_requirements_mjs
+  scripts_unified_stance_mjs --> scripts_mountain_stance_mjs
+  scripts_unified_stance_mjs --> scripts_united_companions_mjs
   scripts_united_companion_hud_mjs --> scripts_united_companions_mjs
   scripts_united_companions_mjs --> scripts_placement_mjs
   scripts_united_companions_mjs --> scripts_mount_mjs
