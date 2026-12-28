@@ -6,17 +6,32 @@
 import { agentSelfEffectSource, ambushChatDeps } from "./combat-leaves.mjs";
 import { initiativeActionItemFor, loadInitiativeActionsTable } from "./npc-initiative-actions.mjs";
 import { applyGuidedByTheStars, useLivingFortification } from "./trigger-timed-self-effects.mjs";
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #4112
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const loadEffect = (uuid) => globalThis.fromUuid(uuid);
 
 /** Guided by the Stars for `target` (the combatant about to roll `saveSlug` against an effect of `origin`). */
-export async function guidedByTheStarsBeforeSave(origin, target, saveSlug, combat = null) {
+export async function guidedByTheStarsBeforeSave(origin, target, saveSlug, combat = null, opts = {}) {
   try {
     if (!target?.actor) return;
-    await applyGuidedByTheStars(target, { combat: combat ?? target.combat ?? origin?.combat ?? globalThis.game?.combat ?? null, origin, saveSlug, loadEffect, sourceOf: agentSelfEffectSource, now: globalThis.game?.time?.worldTime });
+    await applyGuidedByTheStars(target, { combat: combat ?? target.combat ?? origin?.combat ?? globalThis.game?.combat ?? null, origin, saveSlug, loadEffect, sourceOf: agentSelfEffectSource, now: globalThis.game?.time?.worldTime, originIsHazard: opts.originIsHazard === true });
   } catch (err) {
     console.error(`${MODULE_ID} | #3319: Guided by the Stars wiring failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * #4112: Guided by the Stars for the creature at `token` (a placeable or a token document) about to roll `saveSlug` against `origin`, a hazard or trap ACTOR (it has no side, so
+ * the hostility test is skipped). The target's combatant comes from the token's id in `combat ?? game.combat`; with no combat or no combatant for the token (a trap fired
+ * outside any combat) nothing is offered. Never throws, and never stops the save.
+ */
+export async function guidedByTheStarsForToken(origin, who, saveSlug, combat = null) {
+  try {
+    const inCombat = combat ?? globalThis.game?.combat ?? null;
+    await guidedByTheStarsBeforeSave(origin, combatantForTokenId(inCombat, who?.token?.id), saveSlug, inCombat, { originIsHazard: true });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #4112: Guided by the Stars for a hazard save failed:`, err?.message ?? err);
   }
 }
 

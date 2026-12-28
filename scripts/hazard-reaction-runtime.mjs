@@ -47,6 +47,7 @@ import { IMMUNITY_TYPES, addHazardImmunity, hasHazardImmunity, isBelowMaxHp } fr
 import { setHazardDamageHandler } from "./hazard-damage-seam.mjs"; // #3452
 import { findSceneTokenForSpeaker } from "./save-speaker-combatant.mjs"; // #3186
 import { clearFlag } from "./clear-flag.mjs"; // #3517
+import { guidedBeforeHazardSave } from "./guided-hazard-save.mjs"; // #4112
 import { setForcedActions, applyDancingEffect, clearAllForcedActions, lockReactions } from "./forced-actions.mjs"; // #3450
 import { footprintGapSquares, postPublicChat, whisperGmContent } from "./combat-primitives.mjs"; // #3450, #3452
 import { stampActivity, stampIfMissing, resetIfQuiet } from "./hazard-activity.mjs"; // #3683
@@ -202,6 +203,7 @@ async function fireChoiceSave(entry, { hazardToken, hazardActor, scene, mover },
   }
   await announceFired(entry, hazardActor, mover.name ?? actor.name, svc);
   await postNotes(entry, hazardActor, actor.name, svc);
+  await guidedBeforeHazardSave(hazardActor, { actor, token: mover.object ?? mover }, save); // #4112
   const roll = await svc.suppress(() => stat.roll({ dc: { value: spec.dc }, origin: hazardActor, item, token: mover.object ?? mover, createMessage: true }));
   const outcome = DEGREE_OUTCOMES[roll?.degreeOfSuccess] ?? null;
   if (outcome === null) {
@@ -464,6 +466,7 @@ async function fireDegreeSave(entry, { hazardToken, hazardActor, scene, mover },
   await announceFired(entry, hazardActor, actor.name, svc);
   await postNotes(entry, hazardActor, actor.name, svc);
   const token = mover.object ?? mover;
+  await guidedBeforeHazardSave(hazardActor, { actor, token }, spec.save); // #4112
   const roll = await svc.suppress(() => stat.roll({ dc: { value: spec.dc }, origin: hazardActor, item, token, extraRollOptions: ["damaging-effect"], createMessage: true }));
   const outcome = DEGREE_OUTCOMES[roll?.degreeOfSuccess] ?? null;
   if (!outcome) {
@@ -504,6 +507,7 @@ async function firePrelude(entry, { hazardToken, hazardActor, scene, mover }, sv
   await announceFired(entry, hazardActor, actor.name, svc);
   await stampActivity(hazardActor, worldNow(deps)); // #3683: the Prelude is the orchestra's activity; the hour of quiet runs from here
   await postNotes(entry, hazardActor, actor.name, svc);
+  await guidedBeforeHazardSave(hazardActor, { actor, token: mover.object ?? mover }, spec.save); // #4112
   const roll = await svc.suppress(() => stat.roll({ dc: { value: spec.dc }, origin: hazardActor, item, token: mover.object ?? mover, extraRollOptions: preludeRollOptions(item), createMessage: true })); // #3682: the item's traits as roll options so the system's incapacitation shift applies; harmless if it also derives them (a Set)
   const outcome = DEGREE_OUTCOMES[roll?.degreeOfSuccess] ?? null;
   const count = outcome === null ? undefined : entry.resolve.degrees[outcome];

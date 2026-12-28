@@ -31,6 +31,7 @@ import { playTrapTriggerSound } from "./dungeon-sound.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { joinHazard, leaveHazard, moduleCombatOn } from "./hazard-turn.mjs"; // #2664
 import { traceTrap } from "./trap-trace.mjs"; // #3581
+import { guidedBeforeHazardSave } from "./guided-hazard-save.mjs"; // #4112
 import { blockedEdgesFromWalls, hasLineOfSight, wallBlocksMovement } from "./pathfinding.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -290,8 +291,9 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
         // #1452: an area trap's Reflex save is an area-effect save, so standard
         // or greater cover between the trap's origin and the creature applies.
         const areaSave = !!parsed.areaFeet && parsed.save === "reflex";
-        const doSave = () =>
-          saveStat.roll({
+        const doSave = async () => {
+          await guidedBeforeHazardSave(hazardActor, { actor, token }, parsed.save, deps.combat); // #4112
+          return saveStat.roll({
             dc: { value: controlDc(deps.combat ?? game.combat, hazardActor, { actor, token }, parsed.dc) }, // #2340
             origin: hazardActor,
             item: actionItem,
@@ -305,6 +307,7 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
             ],
             createMessage: true,
           });
+        };
         const cover = deps.saveCover ?? trapSaveCover;
         const trapScene = deps.scene ?? target.token?.document?.parent;
         const saveRoll = saveStat?.roll
