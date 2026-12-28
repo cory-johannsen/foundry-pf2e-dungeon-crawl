@@ -106,6 +106,7 @@ import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { markDamageWrapperInstalled, noteIwrKeySeen, IWR_ARGS_KEY } from "./damage-wrapper-state.mjs"; // #3329
 import { forwardHazardDamage } from "./hazard-damage-seam.mjs"; // #3452
 import { shareLifeApplyDamage } from "./share-life-seam.mjs"; // #2827
+import { companionStandInFor } from "./united-companions.mjs"; // #4113
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const SETTING = "reactionInterception";
@@ -646,6 +647,19 @@ const damageTypesOf = (damage) => {
   }
 };
 
+/** #4113: a united minion companion has no combatant (pf2e refuses one), so a hit on its token finds the LORD's module combat, with the companion's stand-in as the target. */
+function companionFallback(tokenId, args) {
+  if (!tokenId) return null;
+  const token = args?.token?.document ?? args?.token ?? null;
+  for (const c of game.combats?.contents ?? []) {
+    if (!isModuleCombat(c)) continue;
+    const sceneToken = Array.from(c.scene?.tokens ?? []).find((t) => t?.id === tokenId) ?? token;
+    const found = companionStandInFor(c, sceneToken);
+    if (found) return { combat: c, target: found.standIn };
+  }
+  return null;
+}
+
 /** The module combat holding the damaged creature and its combatant, or null.
  * The token id wins; the actor id is the fallback. */
 function moduleCombatFor(actor, args) {
@@ -653,7 +667,7 @@ function moduleCombatFor(actor, args) {
   const isTarget = (x) => x.actor?.id === actor?.id;
   const targetIn = (c) => (tokenId ? combatantForTokenId(c, tokenId) : Array.from(c.combatants ?? []).find(isTarget)); // #3495: any troop segment
   const combat = (game.combats?.contents ?? []).find((c) => isModuleCombat(c) && targetIn(c));
-  if (!combat) return null;
+  if (!combat) return companionFallback(tokenId, args);
   const target = targetIn(combat);
   return target ? { combat, target } : null;
 }

@@ -289,6 +289,7 @@ export const CANDIDATE_TYPE_CLASS = Object.freeze({
   castDualHeal: "spell", castHeal: "spell", castTargetCount: "spell",
   castBattleForm: "spell", // #3958: a battle-form spell cast on its caster
   castShield: "spell", // #4026: the Shield cantrip cast on its caster
+  commandCompanion: "other", // #4113: Command the companion (a united minion companion's extra action)
   feat: "other", // by kind: FEAT_KIND_CLASS
   stride: "other", strike: "other", multiStrike: "other", maneuver: "other", seek: "other", endTurn: "other",
   breathWeapon: "other", npcAbility: "other", npcMove: "other", npcStrike: "other", npcSelf: "other",

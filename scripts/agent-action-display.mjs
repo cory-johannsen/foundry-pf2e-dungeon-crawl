@@ -138,8 +138,8 @@ export function publicActionLabel(candidate) {
     return "Move";
   }
   if (type === "maneuver") return MANEUVER_DEFS[candidate.slug]?.label ?? candidate.slug ?? "Maneuver";
-  if ((type === "castBattleForm" || type === "castShield") && typeof candidate.label === "string" && candidate.label) return candidate.label; // #3958: "Animal Form (bear)"
-  if (type === "feat" || type === "npcAbility" || type === "npcMove" || type === "npcStrike" || type === "npcSelf" || type === "npcSummon" || type === "commandMinion" || type === "dismissSummon" || type === "dismissBeauty" || type === "areaMove" || type === "solidifyMist" || type === "entanglingRune" || type === "escapeMist" || type === "escapeRune" || type === "escapeWeb" || type === "escapeSwallow" || type === "escapeAttach" || type === "escapeGrab" || type === "endTimedSelfState" || type === "swirlTimedSelfState" || type === "endedByInteract" || type === "sustain" || type === "dismissMark" || type === "retch") return candidate.name ?? candidate.slug ?? type;
+  if ((type === "castBattleForm" || type === "castShield" || type === "commandCompanion") && typeof candidate.label === "string" && candidate.label) return candidate.label; // #3958: "Animal Form (bear)"
+  if (type === "feat" || type === "npcAbility" || type === "npcMove" || type === "npcStrike" || type === "npcSelf" || type === "npcSummon" || type === "commandMinion" || type === "commandCompanion" || type === "dismissSummon" || type === "dismissBeauty" || type === "areaMove" || type === "solidifyMist" || type === "entanglingRune" || type === "escapeMist" || type === "escapeRune" || type === "escapeWeb" || type === "escapeSwallow" || type === "escapeAttach" || type === "escapeGrab" || type === "endTimedSelfState" || type === "swirlTimedSelfState" || type === "endedByInteract" || type === "sustain" || type === "dismissMark" || type === "retch") return candidate.name ?? candidate.slug ?? type;
   // Every other builder in agent-candidates.mjs leads its summary with the
   // action/spell label, followed by one of these separators.
   const cut = summary.search(/ vs | \(hits | on | heals | \(variant | \(\d+ actions?\)| — | \[/);
@@ -264,7 +264,7 @@ function resultFor(candidate, executionResult, nameOf) {
     }
     return describePerTarget(r.results, nameOf);
   }
-  if (type === "npcSelf" || type === "castBattleForm" || type === "castShield" || type === "npcSummon" || type === "commandMinion" || type === "dismissSummon" || type === "dismissBeauty" || type === "escapeMist" || type === "escapeRune" || type === "escapeWeb" || type === "escapeSwallow" || type === "escapeAttach" || type === "escapeGrab" || type === "endTimedSelfState" || type === "swirlTimedSelfState" || type === "endedByInteract" || type === "sustain" || type === "dismissMark" || type === "retch") {
+  if (type === "npcSelf" || type === "castBattleForm" || type === "castShield" || type === "npcSummon" || type === "commandMinion" || type === "commandCompanion" || type === "dismissSummon" || type === "dismissBeauty" || type === "escapeMist" || type === "escapeRune" || type === "escapeWeb" || type === "escapeSwallow" || type === "escapeAttach" || type === "escapeGrab" || type === "endTimedSelfState" || type === "swirlTimedSelfState" || type === "endedByInteract" || type === "sustain" || type === "dismissMark" || type === "retch") {
     // #934: executeNpcSelfCandidate's {performed, text, tone[, healed]}.
     if (!r || typeof r !== "object" || typeof r.text !== "string" || !r.text) return null;
     return { text: r.text, tone: r.tone ?? "success" };
