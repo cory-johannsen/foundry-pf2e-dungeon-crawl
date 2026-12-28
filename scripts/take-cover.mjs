@@ -67,6 +67,14 @@ export function withoutGreaterProneExclusion(rules) {
   });
 }
 
+/** #4078: the modifier slug of the greater-prone copy. pf2e keeps ONE modifier per slug (the larger absolute value wins even when its predicate disables it), and every FlatModifier of Effect: Cover is slugged "cover" from its label, so the greater-prone copy's disabled +4 replaced the standard copy's +2 and a melee attack, Reflex, Stealth and initiative got nothing. */
+export const GREATER_PRONE_MODIFIER_SLUG = "cover-greater-prone";
+
+/** The rules with every FlatModifier given `slug` (the other rules are untouched). */
+export function withModifierSlug(rules, slug) {
+  return (rules ?? []).map((rule) => (rule?.key === "FlatModifier" ? { ...rule, slug } : rule));
+}
+
 /**
  * The creation data for a Take Cover effect: `effectSource` (the pack's Effect: Cover, `toObject()`) with the ChoiceSet baked to the choice whose
  * level is `level`, flagged for the sweep and the watch. Null when the pack effect has no `cover` ChoiceSet or no such level (a drifted pack).
@@ -83,7 +91,7 @@ export function buildTakeCoverSource(effectSource, level, { actorUuid = null, to
   return {
     ...source,
     _stats: { ...source._stats, compendiumSource: COVER_EFFECT_UUID },
-    system: { ...source.system, ...(standardHalf ? { rules: withoutGreaterProneExclusion(source.system?.rules) } : {}), context: { origin: { actor: actorUuid, token: tokenUuid, item: null, spellcasting: null, rollOptions: [] }, target: null, roll: null } },
+    system: { ...source.system, ...(standardHalf ? { rules: withoutGreaterProneExclusion(source.system?.rules) } : {}), ...(level === "greater-prone" ? { rules: withModifierSlug(source.system?.rules, GREATER_PRONE_MODIFIER_SLUG) } : {}), context: { origin: { actor: actorUuid, token: tokenUuid, item: null, spellcasting: null, rollOptions: [] }, target: null, roll: null } },
     flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], agentSelfEffect: true, endsWithCombat: true, [TAKE_COVER_FLAG]: { level, group }, ...(fromBarrier ? { [FROM_BARRIER_SHIELD_FLAG]: true } : {}) } },
   };
 }
