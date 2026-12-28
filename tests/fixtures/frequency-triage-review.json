@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "note": "#4039: twelve feats with a prose frequency and no system.frequency in pf2e 8.7.2. (b) = real once-per-day, needs oncePerDay on its allow-list entry the day it gets an offering route; (c) = false positive. Phrases are substrings of the stripped pack description.",
+  "rows": [
+    {
+      "slug": "call-sprite-swarm",
+      "name": "Call Sprite Swarm",
+      "category": "b",
+      "phrase": "Frequency once per day",
+      "reason": "a real frequency block; the shape parser refuses any feat with one (feat-action-shapes.mjs), so it needs oncePerDay the day it gets an offering route",
+      "pack": "ancestry/sprite/level-17/call-sprite-swarm.json"
+    },
+    {
+      "slug": "draxie-dust",
+      "name": "Draxie Dust",
+      "category": "b",
+      "phrase": "Frequency once per day",
+      "reason": "a real frequency block; same as Call Sprite Swarm",
+      "pack": "ancestry/sprite/level-5/draxie-dust.json"
+    },
+    {
+      "slug": "profane-bargain",
+      "name": "Profane Bargain",
+      "category": "b",
+      "phrase": "Once per day, you can take control of the target as an activity that takes three actions",
+      "reason": "a real daily limit on one activity inside a multi-part mythic feat",
+      "pack": "archetype/archfiend/level-18/profane-bargain.json"
+    },
+    {
+      "slug": "terrifying-countenance",
+      "name": "Terrifying Countenance",
+      "category": "b",
+      "phrase": "Once per day, you can cast @UUID[Compendium.pf2e.spells-srd.Item.Mask of Terror] as an innate occult spell",
+      "reason": "the spell is not granted (rules: []), so it needs a spell-grant route too",
+      "pack": "archetype/gray-gardener/terrifying-countenance.json"
+    },
+    {
+      "slug": "glass-skin",
+      "name": "Glass Skin",
+      "category": "b",
+      "phrase": "Once per day, you can cast @UUID[Compendium.pf2e.spells-srd.Item.Mountain Resilience] on yourself as an innate primal spell",
+      "reason": "the same missing spell grant",
+      "pack": "miscellaneous/aftermath/glass-skin.json"
+    },
+    {
+      "slug": "true-shapeshifter",
+      "name": "True Shapeshifter",
+      "category": "b",
+      "phrase": "Once per day you can cast @UUID[Compendium.pf2e.spells-srd.Item.Nature Incarnate]",
+      "reason": "Nature Incarnate is never offered (#3958 group B), so this is blocked on that",
+      "pack": "class/druid/level-20/true-shapeshifter.json"
+    },
+    {
+      "slug": "fearsome-familiar",
+      "name": "Fearsome Familiar",
+      "category": "c",
+      "phrase": "more than once per day, it dies",
+      "reason": "a penalty clause, not a use limit",
+      "pack": "class/kineticist/level-6/fearsome-familiar.json"
+    },
+    {
+      "slug": "seal-of-the-golden-dragon",
+      "name": "Seal of the Golden Dragon",
+      "category": "c",
+      "phrase": "Once per day, if your familiar's resistance is a different damage type",
+      "reason": "a sub-clause of a reaction that is not itself daily",
+      "pack": "archetype/familiar-sage/seal-of-the-golden-dragon.json"
+    },
+    {
+      "slug": "high-speed-regeneration",
+      "name": "High-Speed Regeneration",
+      "category": "c",
+      "phrase": "Once per day, you can use High-Speed Regeneration when your Hit Points would be reduced to 0 instead of the usual trigger",
+      "reason": "the Awakening variant of one trigger, not the main use",
+      "pack": "miscellaneous/deviant/high-speed-regeneration.json"
+    },
+    {
+      "slug": "improvise-strategy",
+      "name": "Improvise Strategy",
+      "category": "c",
+      "phrase": "Once per day, if you lead a troop that has a skirmish bond",
+      "reason": "a troop-leader variant, not the main action (settled as (c) for #4039; a record is needed only if the troop work adopts it)",
+      "pack": "skill/level-7/improvise-strategy.json"
+    },
+    {
+      "slug": "seasoned-command",
+      "name": "Seasoned Command",
+      "category": "c",
+      "phrase": "Once per hour, you can Take the Lead of a troop as a free action",
+      "reason": "the same troop-leader kind (the only hourly clause; no hourly record is built)",
+      "pack": "skill/level-7/seasoned-command.json"
+    },
+    {
+      "slug": "brightness-seeker",
+      "name": "Brightness Seeker",
+      "category": "c",
+      "phrase": "Once per day, you can spend 10 minutes studying your surroundings",
+      "reason": "an exploration activity the AI never uses in combat",
+      "pack": "ancestry/elf/level-9/brightness-seeker.json"
+    }
+  ]
+}
