@@ -528,6 +528,16 @@ companion": it spends one of the lord's actions and the companion takes one acti
 Stride toward it, once per turn. Limits: AI foes still do not target the companion, it has no turn or initiative of its own, and only
 the Unified Stance companion is commanded this way.
 
+### Defend Our Union (#4089)
+
+An AI Beast Lord with the Defend Our Union feat reacts when a foe successfully Strikes its united companion while the two are within
+15 feet: it Strides toward the foe (its full Speed, no reactions triggered) and makes a melee Strike at its first attack. A
+successful Strike reduces the damage to the companion by the lord's level, a critical success by twice its level (never below 0);
+the reaction is spent either way. The reduction is applied as a resistance of that amount, the way the champion's Retributive Strike
+is, so damage of several types is reduced per type. A player-controlled lord gets a GM note instead. Limits: only a melee Strike
+(not a ranged weapon's first range increment); only hits from human-driven or GM attackers (AI foes do not target a minion
+companion); a hit by a spell is not a Strike.
+
 ### NPC battle forms (#4013)
 
 An AI NPC that holds a battle-form spell (Animal Form, Elemental Form, Dinosaur Form and the other table spells) is offered it
