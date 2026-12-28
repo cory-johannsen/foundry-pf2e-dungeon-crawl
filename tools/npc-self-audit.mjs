@@ -100,8 +100,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   // #3047: group G is gone: Close Ranks is modeled (the own-state table, plain predicate always; its abilityTickets echo stays in the golden) and Chant of Dominance
   // was reviewed and never offered (#3271 models it: the own-state table row plus scripts/chant-rider.mjs, so its neverOffered entry is gone). #2270: Commanding Shout is modeled.
   // #1946: Stay in the Fight! and Prepare Fangs are modeled (the ally-area table: hasAuraEffect filter, badge); their abilityTickets echo stays in the golden.
-  // Cleansing Earth is left out (its terrain half needs #2740's zones) and owned by its own ticket.
-  K: Object.freeze({ owner: 3094, abilities: Object.freeze(["Cleansing Earth"]) }),
+  // #3094: group K (Cleansing Earth) is gone: it is a reviewed prose entry now (the createZone and applyEffectToAllies ops); its abilityTickets echo stays in the golden.
   // #3225: Change Shape (the Sublime Breath, new in pf2e 8.7.2) is an observer-keyed disguise like the other Change Shape texts (#1743).
   L: Object.freeze({ owner: 1743, abilities: Object.freeze(["Change Shape"]) }),
   // #2149: group H (Icy Protection) is gone: it is a reviewed bodyguard effect now (the trigger table's `bodyguard` entries).

@@ -568,6 +568,8 @@ async function runStep(step, ctx) {
       return await runCounteractFire(step, ctx);
     case "buffHazards":
       return await runBuffHazards(step, ctx);
+    case "applyEffectToAllies":
+      return await runApplyEffectToAllies(step, ctx);
     case "claimWealth":
       return await runClaimWealth(step, ctx);
     case "lightOfAvarice":
@@ -601,6 +603,26 @@ async function runBuffHazards(step, ctx) {
   if (!buffed) throw new Error("no hazard could be buffed");
   report.applied.push(`buffed ${buffed} ${buffed === 1 ? "hazard" : "hazards"}`);
   report.text = `${item.name}: buffed ${buffed} ${buffed === 1 ? "hazard" : "hazards"}`;
+}
+
+/**
+ * #3094: Cleansing Earth -- the pack's own effect (20 temporary HP, 1 minute) once to each ally standing in the emanation AT THIS MOMENT, re-read live
+ * (same side, standing, never the user). An ally that cannot be given it is named for the GM and the rest still get it.
+ */
+async function runApplyEffectToAllies(step, ctx) {
+  const { combat, combatant, item, deps, report } = ctx;
+  const allies = deps.alliesInEmanation?.(combat, combatant, step.distanceFeet) ?? [];
+  let given = 0;
+  for (const ally of allies) {
+    try {
+      if (await deps.createEffectOn?.(combatant, item, ally, step.effectUuid)) given += 1;
+      else report.notes.push(`could not give ${ally.name ?? "an ally"} the effect`);
+    } catch (err) {
+      report.notes.push(`could not give ${ally.name ?? "an ally"} the effect: ${err?.message ?? err}`);
+    }
+  }
+  if (!given) throw new Error(allies.length ? "no ally could be given the effect" : "no ally in the emanation");
+  report.applied.push(`effect on ${given} ${given === 1 ? "ally" : "allies"}`);
 }
 
 /**
@@ -656,7 +678,7 @@ async function runChooseControlTarget(step, ctx) {
 }
 
 /** Zones and forms are the steps whose failure leaves the action unspent. */
-const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "claimWealth", "lightOfAvarice", "chooseControlTarget"]);
+const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "applyEffectToAllies", "claimWealth", "lightOfAvarice", "chooseControlTarget"]);
 
 /**
  * #3234: turns the actor's own prose toggle `abilityName` (Go Dark) off when it is on, the way the executor's own
@@ -711,6 +733,9 @@ export async function executeNpcProseCandidate(combat, combatant, candidate, dep
     const ctx = { grabbedCount: deps.grabbedCountOf?.(combat, combatant) };
     if (grabReqs.some((r) => !proseRequirementHolds(r, actor, ctx))) return { performed: false };
   }
+  // #3094: Cleansing Earth is not used (no zone, nothing spent) when no ally is left in its emanation by now.
+  const alliesStep = entry.steps.find((s) => s.op === "applyEffectToAllies");
+  if (turnOn && alliesStep && !(deps.alliesInEmanation?.(combat, combatant, alliesStep.distanceFeet) ?? []).length) return { performed: false };
   const frequency = item.system?.frequency;
   if (turnOn && frequency && !(frequency.value > 0)) return { performed: false };
   if (entry.toggleVia && turnOn === isProseToggleOn(actor, entry)) return { performed: false };

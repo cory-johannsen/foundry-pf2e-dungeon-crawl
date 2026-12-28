@@ -23,14 +23,14 @@
   },
   "shapeCounts": {
     "conditionalRider": 18,
-    "handledElsewhere": 237,
+    "handledElsewhere": 238,
     "multiStep": 1,
     "notSelfBuff": 98,
     "requirementPredicate": 47,
     "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
     "strikeRider": 44,
-    "unmodeledTarget": 53
+    "unmodeledTarget": 52
   },
   "remainder": {
     "ranked": [
@@ -772,8 +772,8 @@
       {
         "ability": "Cleansing Earth",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 3094
       },
       {
@@ -6662,8 +6662,11 @@
       "ability": "Cleansing Earth",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "prose"
+      ]
     },
     {
       "creature": "Iruxi Masked Mummer",

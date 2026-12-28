@@ -783,6 +783,7 @@ and calls it once after `castSpellEntry` in `castAreaSpellAndApplySavesMarked` a
 leaf `fire-sources.mjs` (no imports of its own), which also gains `fireSquaresNear` and
 `fireSourcesInSquare`; `dungeon-combat.mjs` wires both into `proseDeps`. The two Water Wisp entries
 are in `data/npc-prose-abilities.json` with `squareFeet: 5`.
+#3094 adds Cleansing Earth: the new closed prose step `applyEffectToAllies` (validator in `npc-prose-table.mjs`, executor in `npc-prose-execute.mjs`) and the leaf `npc-prose-allies.mjs` (`alliesInEmanation`: imports `creaturesInEmanation` from `combat-leaves-2.mjs` and `sameSideAs` from `combat-primitives.mjs`; `combat-leaves-4.mjs` wires it and the pack-effect grant into the prose deps).
 #1748 adds the NPC abilities that cast a spell as part of themselves (Don Mask, Telepathic Ballad):
 `npc-cast-with-ability.mjs` (reviewed table `data/npc-cast-with-ability.json`, pinned per item by
 `descriptionHash`, schema `data/schema/npc-cast-with-ability.schema.json`; imports

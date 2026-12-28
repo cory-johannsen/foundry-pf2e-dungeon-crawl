@@ -180,6 +180,9 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
         if (!hazards.length || !deps.opposingCanReach?.(combat, combatant, hazards)) continue;
         summary = `${item.name}: ${hazards.length} ${hazards.length === 1 ? "hazard" : "hazards"} within ${buffStep.radiusFeet} ft gain a +1 status bonus to attack and damage rolls for 1 round`;
       }
+      // #3094: Cleansing Earth is offered only while an ally stands in its emanation (so the grant is not wasted).
+      const alliesStep = on ? null : entry.steps.find((s) => s.op === "applyEffectToAllies");
+      if (alliesStep && !(deps.alliesInEmanation?.(combat, combatant, alliesStep.distanceFeet) ?? []).length) continue;
       // #2340: Technology Control is offered once, for the best (technological target, creature to attack) pair within range.
       const controlStep = on ? null : entry.steps.find((s) => s.op === "chooseControlTarget");
       if (controlStep) {
