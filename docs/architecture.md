@@ -2000,6 +2000,7 @@ graph LR
     scripts_damage_types_taken_mjs["damage-types-taken.mjs"]
     scripts_damage_wrapper_state_mjs["damage-wrapper-state.mjs"]
     scripts_death_curse_mjs["death-curse.mjs"]
+    scripts_defend_our_union_mjs["defend-our-union.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
     scripts_demoralize_on_hit_mjs["demoralize-on-hit.mjs"]
@@ -4087,6 +4088,8 @@ graph LR
   scripts_death_curse_mjs --> scripts_curse_common_mjs
   scripts_default_generator_mjs --> scripts_dungeon_deck_mjs
   scripts_default_generator_mjs --> scripts_encounter_roster_mjs
+  scripts_defend_our_union_mjs --> scripts_npc_prose_table_mjs
+  scripts_defend_our_union_mjs --> scripts_united_companions_mjs
   scripts_defensive_advance_mjs --> scripts_dungeon_combat_mjs
   scripts_defensive_advance_mjs --> scripts_force_hostility_mjs
   scripts_defensive_advance_mjs --> scripts_defensive_advance_logic_mjs
@@ -5550,6 +5553,8 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_hazard_damage_seam_mjs
   scripts_reaction_intercept_mjs --> scripts_share_life_seam_mjs
   scripts_reaction_intercept_mjs --> scripts_united_companions_mjs
+  scripts_reaction_intercept_mjs --> scripts_defend_our_union_mjs
+  scripts_reaction_intercept_mjs --> scripts_combat_death_and_movement_mjs
   scripts_regurgitate_hud_mjs --> scripts_combat_leaves_2_mjs
   scripts_regurgitate_hud_mjs --> scripts_combat_leaves_mjs
   scripts_regurgitate_hud_mjs --> scripts_stolen_items_mjs
