@@ -274,3 +274,33 @@ describe("#4071: no alter() and no parse unless the host has a live bonded guard
     expect(hpv(w.guardians[0])).toBe(90);
   });
 });
+
+// #4071 remainder: pf2e's own DamageRoll#alter rebuilds an evaluated roll through Foundry's Roll.fromTerms (an empty formula), so the system logs 'Failed to parse damage
+// formula ""' (once per DamageInstance) and '"{}"' (the DamageRoll) on EVERY alter, however well-formed the roll is. Its own half-damage button does the same
+// (chat-message/helpers.ts: `roll.alter(multiplier, addend)`). The module does not suppress a dependency's logging (owner/dispatcher decision); what it owns is the NUMBER of alters.
+describe("#4071 remainder: the bonded path alters the roll once per application, and never without terms", () => {
+  const multi = (total, n) => ({ ...roll(total), formula: "10[fire] + 10[cold] + 5[acid]", instances: Array.from({ length: n }, () => ({})) });
+  it("one bonded application calls alter exactly once, however many instances the roll has (so pf2e's own logging is 1 + instances lines, not more)", async () => {
+    for (const n of [1, 3]) {
+      const w = makeScene({ host: { iwr: { resistance: 5 } } });
+      const r = multi(20, n);
+      await hit(w, { damage: r });
+      expect(r.alter, `${n} instances`).toHaveBeenCalledTimes(1);
+      expect(r.alter).toHaveBeenCalledWith(0.5, 0);
+    }
+  });
+  it("two applications alter two rolls once each; a hit with no bond or no terms alters nothing", async () => {
+    const w = makeScene();
+    const a = multi(20, 1);
+    const b = multi(8, 1);
+    await hit(w, { damage: a });
+    await hit(w, { damage: b });
+    expect([a.alter.mock.calls.length, b.alter.mock.calls.length]).toEqual([1, 1]);
+    const bare = makeScene({ guardians: [] });
+    const c = multi(20, 1);
+    await hit(bare, { damage: c });
+    const d = { ...multi(20, 0) };
+    await hit(makeScene(), { damage: d });
+    expect([c.alter.mock.calls.length, d.alter.mock.calls.length]).toEqual([0, 0]);
+  });
+});

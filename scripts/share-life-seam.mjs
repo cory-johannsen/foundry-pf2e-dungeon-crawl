@@ -11,6 +11,9 @@
  * NAMED LIMITS: only the active GM's client splits here (a guardian write needs the GM); another client's `applyDamage` falls to the HP-diff pair (the old D1 order).
  * The rounding of `DamageRoll#alter(0.5, 0)` is the system's own (the remainder is `roll.total - half.total`, so the two shares always sum to the damage). A host
  * immune to the damage takes 0 and the guardian still takes the unreduced other half (the specifier's reading of "the remainder of the damage").
+ * NAMED LIMIT (#4071): pf2e's own `DamageRoll#alter` logs 'Failed to parse damage formula ""' (once per instance) and '"{}"' (once) to the console while it builds the halved roll
+ * (Roll.fromTerms constructs with an empty formula); its own half-damage button (chat-message/helpers.ts `roll.alter`) logs the same. The module calls alter ONCE per bonded
+ * application, only for a host with a live guardian and a roll with terms, and does not suppress the system's logging.
  * Imports no combat module (#2388).
  */
 import { guardiansBondedTo } from "./bond.mjs";
