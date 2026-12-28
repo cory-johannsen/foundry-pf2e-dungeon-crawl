@@ -1735,7 +1735,7 @@ const SPELLSTRIKE_KINDS = new Set(['spellstrike', 'spellstrikeRecharge', 'cascad
  * an `itemId`/`kind` the model volunteers anyway must agree too. A
  * composite pick whose opponent is gone is dropped.
  */
-export function buildFeatCandidates({ featVocabulary = [], picks = null, opponents = null }) {
+export function buildFeatCandidates({ featVocabulary = [], picks = null, opponents = null, hiddenOpponents = [] }) {
   if (!picks) return [];
   const candidates = [];
   const seen = new Set();
@@ -1763,10 +1763,12 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
       label = `${match.name} (${match.effectSummary}${match.durationLabel ? `, ${match.durationLabel}` : ''})`;
     }
     if (match.targetId && opponents && !match.recipientTarget) { // #2170: a Fresh Produce recipient is not an opponent
-      const opponent = opponents.find((o) => o.id === match.targetId);
+      // #4075: the SINGLE Elemental Blast alone may name a light-hidden target (executeElementalBlast rolls the DC 11 flat check); every other kind reads the observed list only.
+      const opponent = opponents.find((o) => o.id === match.targetId) ?? (match.kind === 'elementalBlast' ? (hiddenOpponents ?? []).find((o) => o.id === match.targetId) : undefined);
       if (!opponent) continue;
       // #922: a targeted self-effect's summary already names the target.
       label = match.effectSummary ? `${match.name} (${match.effectSummary})` : `${match.name} vs ${opponent.name}`;
+      label = hiddenNote(opponent, label);
     }
     seen.add(id);
     const candidate = {
@@ -2333,7 +2335,7 @@ export function buildCandidateList({ opponents, hiddenOpponents = [], readyActio
     ...withoutRefusedStrides(buildMovementCandidates({ opponents, hazard, hasRangedOrReach, carrying, takeoff, landMount }), turnState), // #3710: a Stride this turn already refused is not offered again
     ...buildStrikeCandidates({ readyActions, opponents: [...opponents, ...hiddenOpponents], mapIncrement: turnState.mapIncrement, riders, grabHolds }), // #4075: Strike also names a light-hidden opponent (it rolls the DC 11 flat check); no other builder reads hiddenOpponents
     ...buildManeuverCandidates({ maneuverVocabulary, maneuverPicks, opponents }),
-    ...buildFeatCandidates({ featVocabulary, picks: maneuverPicks, opponents }),
+    ...buildFeatCandidates({ featVocabulary, picks: maneuverPicks, opponents, hiddenOpponents }), // #4075: only the single Elemental Blast reads hiddenOpponents here
     ...buildNpcAbilityCandidates({ npcAbilityVocabulary, picks: maneuverPicks, opponents }),
     ...buildNpcMoveCandidates({ npcMoveVocabulary, picks: maneuverPicks, opponents }),
     ...buildNpcStrikeCandidates({ npcStrikeVocabulary, picks: maneuverPicks, opponents }),
