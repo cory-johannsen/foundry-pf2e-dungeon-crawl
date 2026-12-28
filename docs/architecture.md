@@ -1966,6 +1966,7 @@ graph LR
     scripts_combatant_flag_guard_mjs["combatant-flag-guard.mjs"]
     scripts_combatant_transform_mjs["combatant-transform.mjs"]
     scripts_combatant_write_relay_mjs["combatant-write-relay.mjs"]
+    scripts_command_companion_mjs["command-companion.mjs"]
     scripts_condition_timers_mjs["condition-timers.mjs"]
     scripts_condition_uuid_mjs["condition-uuid.mjs"]
     scripts_conflagration_walk_feat_mjs["conflagration-walk-feat.mjs"]
@@ -2880,6 +2881,7 @@ graph LR
   scripts_combat_agent_loop_mjs --> scripts_kinetic_overflow_mjs
   scripts_combat_agent_loop_mjs --> scripts_battle_form_spells_mjs
   scripts_combat_agent_loop_mjs --> scripts_shield_cantrip_mjs
+  scripts_combat_agent_loop_mjs --> scripts_command_companion_mjs
   scripts_combat_agent_loop_mjs --> scripts_barrier_shield_mjs
   scripts_combat_agent_loop_mjs --> scripts_smoke_cone_execute_mjs
   scripts_combat_agent_loop_mjs --> scripts_npc_ended_by_execute_mjs
@@ -2961,6 +2963,7 @@ graph LR
   scripts_combat_agent_turn_mjs --> scripts_spellstrike_recharge_feats_mjs
   scripts_combat_agent_turn_mjs --> scripts_battle_form_spells_mjs
   scripts_combat_agent_turn_mjs --> scripts_shield_cantrip_mjs
+  scripts_combat_agent_turn_mjs --> scripts_command_companion_mjs
   scripts_combat_agent_turn_mjs --> scripts_wall_of_fire_execute_mjs
   scripts_combat_agent_turn_mjs --> scripts_dropped_weapon_mjs
   scripts_combat_agent_turn_mjs --> scripts_npc_ongoing_effects_mjs
@@ -4001,6 +4004,8 @@ graph LR
   scripts_combat_three_ranged_strikes_mjs --> scripts_flurry_of_blows_logic_mjs
   scripts_combat_three_ranged_strikes_mjs --> scripts_stunning_blows_mjs
   scripts_combat_three_ranged_strikes_mjs --> scripts_triangle_shot_logic_mjs
+  scripts_command_companion_mjs --> scripts_united_companions_mjs
+  scripts_command_companion_mjs --> scripts_unified_stance_mjs
   scripts_condition_sounds_mjs --> scripts_sound_slots_mjs
   scripts_condition_sounds_mjs --> scripts_dungeon_sound_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_feat_action_shapes_mjs
@@ -5535,6 +5540,7 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_damage_wrapper_state_mjs
   scripts_reaction_intercept_mjs --> scripts_hazard_damage_seam_mjs
   scripts_reaction_intercept_mjs --> scripts_share_life_seam_mjs
+  scripts_reaction_intercept_mjs --> scripts_united_companions_mjs
   scripts_regurgitate_hud_mjs --> scripts_combat_leaves_2_mjs
   scripts_regurgitate_hud_mjs --> scripts_combat_leaves_mjs
   scripts_regurgitate_hud_mjs --> scripts_stolen_items_mjs
