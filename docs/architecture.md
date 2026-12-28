@@ -2018,6 +2018,7 @@ graph LR
     scripts_elemental_blast_mjs["elemental-blast.mjs"]
     scripts_ended_by_gm_card_mjs["ended-by-gm-card.mjs"]
     scripts_enemy_choice_mjs["enemy-choice.mjs"]
+    scripts_energy_ablation_mjs["energy-ablation.mjs"]
     scripts_equipment_damage_mjs["equipment-damage.mjs"]
     scripts_escape_block_mjs["escape-block.mjs"]
     scripts_escape_crit_fail_reaction_mjs["escape-crit-fail-reaction.mjs"]
@@ -2875,6 +2876,7 @@ graph LR
   scripts_combat_agent_loop_mjs --> scripts_guardian_defenses_mjs
   scripts_combat_agent_loop_mjs --> scripts_agent_feature_state_mjs
   scripts_combat_agent_loop_mjs --> scripts_spellshape_state_mjs
+  scripts_combat_agent_loop_mjs --> scripts_energy_ablation_mjs
   scripts_combat_agent_loop_mjs --> scripts_spellshape_extra_targets_mjs
   scripts_combat_agent_loop_mjs --> scripts_antagonize_mjs
   scripts_combat_agent_loop_mjs --> scripts_clear_as_air_feat_mjs
@@ -2952,6 +2954,7 @@ graph LR
   scripts_combat_agent_turn_mjs --> scripts_fated_duel_guards_mjs
   scripts_combat_agent_turn_mjs --> scripts_spellshape_state_mjs
   scripts_combat_agent_turn_mjs --> scripts_spellshape_extra_targets_mjs
+  scripts_combat_agent_turn_mjs --> scripts_energy_ablation_mjs
   scripts_combat_agent_turn_mjs --> scripts_clear_as_air_feat_mjs
   scripts_combat_agent_turn_mjs --> scripts_fresh_produce_feat_mjs
   scripts_combat_agent_turn_mjs --> scripts_elemental_blast_mjs
@@ -4438,6 +4441,9 @@ graph LR
   scripts_encounter_scene_mjs --> scripts_scene_level_mjs
   scripts_ended_by_gm_card_mjs --> scripts_npc_ended_by_mjs
   scripts_ended_by_gm_card_mjs --> scripts_npc_ended_by_execute_mjs
+  scripts_energy_ablation_mjs --> scripts_spellshape_pending_mjs
+  scripts_energy_ablation_mjs --> scripts_feat_effect_choices_mjs
+  scripts_energy_ablation_mjs --> scripts_combat_scoped_effect_mjs
   scripts_equipment_damage_mjs --> scripts_weapon_material_mjs
   scripts_escape_grab_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_escape_grab_mjs --> scripts_combat_primitives_mjs
@@ -4491,6 +4497,7 @@ graph LR
   scripts_feat_action_shapes_mjs --> scripts_fresh_produce_mjs
   scripts_feat_action_shapes_mjs --> scripts_conflagration_walk_mjs
   scripts_feat_action_shapes_mjs --> scripts_spellshape_state_mjs
+  scripts_feat_action_shapes_mjs --> scripts_npc_prose_table_mjs
   scripts_feat_action_shapes_mjs --> scripts_feat_action_allowlist_mjs
   scripts_feat_effect_choices_mjs --> scripts_choice_resolvers_mjs
   scripts_feat_effect_choices_mjs --> scripts_battle_form_mjs
