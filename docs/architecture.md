@@ -2233,6 +2233,7 @@ graph LR
     scripts_npc_powerful_dive_execute_mjs["npc-powerful-dive-execute.mjs"]
     scripts_npc_powerful_dive_mjs["npc-powerful-dive.mjs"]
     scripts_npc_prose_abilities_mjs["npc-prose-abilities.mjs"]
+    scripts_npc_prose_allies_mjs["npc-prose-allies.mjs"]
     scripts_npc_prose_execute_mjs["npc-prose-execute.mjs"]
     scripts_npc_prose_table_mjs["npc-prose-table.mjs"]
     scripts_npc_prose_toggle_mjs["npc-prose-toggle.mjs"]
@@ -3374,6 +3375,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_hazard_buffs_mjs
   scripts_combat_leaves_4_mjs --> scripts_stolen_items_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_prose_execute_mjs
+  scripts_combat_leaves_4_mjs --> scripts_npc_prose_allies_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_rage_execute_mjs
   scripts_combat_leaves_4_mjs --> scripts_timed_fatigued_mjs
   scripts_combat_leaves_4_mjs --> scripts_rage_temp_lockout_mjs
@@ -5321,6 +5323,8 @@ graph LR
   scripts_npc_prose_abilities_mjs --> scripts_technology_control_mjs
   scripts_npc_prose_abilities_mjs --> scripts_clear_flag_mjs
   scripts_npc_prose_abilities_mjs --> scripts_troop_segments_mjs
+  scripts_npc_prose_allies_mjs --> scripts_combat_leaves_2_mjs
+  scripts_npc_prose_allies_mjs --> scripts_combat_primitives_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_prose_execute_mjs --> scripts_linked_effect_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_prose_toggle_mjs
