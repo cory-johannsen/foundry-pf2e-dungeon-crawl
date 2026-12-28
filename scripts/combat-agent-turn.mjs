@@ -68,6 +68,7 @@ import { initNpcFirearms } from "./stat-block-firearm.mjs"; // #2744
 import { trickShotObjectsOf } from "./trick-shot.mjs"; // #2251
 import { RECHARGE_FEAT_KINDS, spellCrashVictims } from "./spellstrike-recharge-feats.mjs"; // #3165
 import { battleFormOfferFor } from "./battle-form-spells.mjs"; // #3958
+import { shieldOfferFor } from "./shield-cantrip.mjs"; // #4026
 import { wallOfFireEntries, executeWallOfFire } from "./wall-of-fire-execute.mjs"; // #1991
 import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
 import { loadOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
@@ -1121,6 +1122,7 @@ async function buildPendingAgentTurn(combat, timer) {
     landMount: landMountFor(combat, combatant, { actionsRemaining: turnState.actionsRemaining }), // #3643: an NPC owner's AI lands its airborne Marvelous Mount
     immobilized: actorHasAnyConditionOf(combatant.actor, IMMOBILIZING_CONDITION_SLUGS), // #3828
     battleFormOffer: battleFormOfferFor(combatant), // #3958
+    shieldOffer: shieldOfferFor(combatant), // #4026
   }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts), combatant.actor, combat.scene), combatant.actor), combat, combatant); // #2127: a creature in its Mist Escape keeps only a Stride toward its coffin and End Turn; #1668: the rage wraps the speech restriction; #2011: a bonded guardian keeps only its release and End Turn; #2301: a wisp-form corpselight keeps only Claim Corpse, a move and End Turn
   const offeredCandidates = withoutRefusedStrides(withThrallOrders(candidates, combat, combatant), turnState); // #2965: a spectral thrall does not obey obviously self-destructive orders; #3710: nor is a Stride this turn already refused offered again (the mist escape and a compulsion build their own)
   return {

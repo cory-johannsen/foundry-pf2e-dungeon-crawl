@@ -106,7 +106,7 @@ describe.skipIf(!PACK.ok)("the battle-form spell offer (#3958)", () => {
   });
 
   it("the ready-spell types are exactly the spell-class candidate types (form-state's table) but its own", () => {
-    const spellTypes = Object.entries(CANDIDATE_TYPE_CLASS).filter(([, c]) => c === "spell").map(([t]) => t).filter((t) => t !== BATTLE_FORM_CANDIDATE_TYPE);
+    const spellTypes = Object.entries(CANDIDATE_TYPE_CLASS).filter(([, c]) => c === "spell").map(([t]) => t).filter((t) => t !== BATTLE_FORM_CANDIDATE_TYPE && t !== "castShield"); // #4026: Shield is a self-cast filler like a form, not a ready spell that blocks one
     expect([...READY_SPELL_CANDIDATE_TYPES].sort()).toEqual(spellTypes.sort());
     expect(CANDIDATE_TYPE_CLASS[BATTLE_FORM_CANDIDATE_TYPE]).toBe("spell");
   });
@@ -416,7 +416,7 @@ describe("the wiring in dungeon-combat.mjs (source pins, #3958)", () => {
   });
 
   it("pins the closure parameter and its single splice before End turn in agent-candidates.mjs", () => {
-    expect(AC).toContain("immobilized = false, battleFormOffer = null }) {");
+    expect(AC).toContain("immobilized = false, battleFormOffer = null, shieldOffer = null }) {");
     expect(AC).toContain("if (typeof battleFormOffer === 'function') candidates.splice(candidates.length - 1, 0, ...battleFormOffer(candidates, turnState.actionsRemaining));");
     expect(AC).not.toMatch(/from ['"]\.\/battle-form-spells\.mjs['"]/);
   });

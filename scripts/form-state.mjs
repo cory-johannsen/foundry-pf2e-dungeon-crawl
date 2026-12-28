@@ -288,6 +288,7 @@ export const CANDIDATE_TYPE_CLASS = Object.freeze({
   castBuff: "spell", castChain: "spell", castDebuff: "spell", castDualArea: "spell", castDualHarm: "spell",
   castDualHeal: "spell", castHeal: "spell", castTargetCount: "spell",
   castBattleForm: "spell", // #3958: a battle-form spell cast on its caster
+  castShield: "spell", // #4026: the Shield cantrip cast on its caster
   feat: "other", // by kind: FEAT_KIND_CLASS
   stride: "other", strike: "other", multiStrike: "other", maneuver: "other", seek: "other", endTurn: "other",
   breathWeapon: "other", npcAbility: "other", npcMove: "other", npcStrike: "other", npcSelf: "other",

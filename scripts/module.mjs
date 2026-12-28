@@ -1,5 +1,6 @@
 import { loadSpellNeverOffered } from "./spell-never-offered.mjs"; // #3924
 import { loadBattleFormSpells } from "./battle-form-spells.mjs"; // #3958
+import { loadShieldCantripPin } from "./shield-cantrip.mjs"; // #4026
 import { PHYSICAL_DICE_SETTING, PHYSICAL_DICE_TIMEOUT_SETTING, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS, registerPhysicalDiceSocket, announcePhysicalDiceState } from "./roll-for-actor.mjs"; // #2863
 import { loadRoutineTable, routineFor } from "./hazard-turn.mjs"; // #2664; #3759
 import { renderHazardSheetHint } from "./hazard-sheet-hint.mjs"; // #3759
@@ -1009,6 +1010,7 @@ Hooks.once("ready", () => registerNpcConditionClockHooks(Hooks, { sweep: sweepEx
 Hooks.once("ready", () => loadFireTable());
 Hooks.once("ready", () => loadSpellNeverOffered()); // #3924: the reviewed spells an NPC caster is never offered
 Hooks.once("ready", () => loadBattleFormSpells()); // #3958: the reviewed battle-form spells the AI casts on itself
+Hooks.once("ready", () => loadShieldCantripPin()); // #4026: the pinned Shield cantrip the AI casts on itself
 Hooks.once("ready", () => loadWallTable()); // #1991: the AI Wall of Fire row
 Hooks.once("ready", () => loadSaveOverridesTable()); // #1613: the reviewed save-ability outcomes the parser consults
 Hooks.once("ready", () => loadHazardReactionTable().then(() => installHazardReactions())); // #2311: hazard reactions fired by a check, an attack or a room entry

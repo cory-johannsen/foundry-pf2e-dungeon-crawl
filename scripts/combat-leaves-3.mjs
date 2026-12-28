@@ -4,6 +4,7 @@
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
 import { rageRoundsRemaining } from "./rage-rounds.mjs"; // #3318
+import { shieldBlockStateOf, afterShieldBlock } from "./shield-cantrip.mjs"; // #4026
 import { isSelfSequence, selfSequenceOffer } from "./sacred-defense.mjs"; // #3338
 import { energyTypesTakenWithin } from "./damage-types-taken.mjs";
 import { actorHasEffectSlug } from "./marked-target-requirements.mjs";
@@ -980,7 +981,9 @@ export function collectGrabReactorOptions(combat, grabber, target, limb) {
  */
 export async function applyDamageWithProtection(actor, args, protection) {
   if (protection?.negate) return undefined;
+  const shieldState = args?.shieldBlockRequest ? shieldBlockStateOf(actor) : null; // #4026: read before the damage; the spell ends only after it
   const outcome = await applyDamageWithAllyResistance(actor, args, protection?.resistance ?? 0);
+  if (shieldState) await afterShieldBlock(actor, shieldState); // #4026: Shield ends after a Shield Block (never before the damage: pf2e reads its hardness)
   if (typeof protection?.after === "function") {
     try {
       await protection.after();
