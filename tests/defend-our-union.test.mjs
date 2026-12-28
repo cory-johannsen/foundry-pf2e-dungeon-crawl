@@ -238,4 +238,31 @@ describe.skipIf(!PACK.ok)("#4089: through interceptDamage", () => {
       expect(core.strideByPosture).not.toHaveBeenCalled();
     } finally { inter.setDefendOurUnionCore(null); }
   });
+  // Two protections on one hit share ONE resistance slot (a pf2e `all-damage` resistance of one value: resistances of one type do not add), so the LARGER wins, never the later overwriting the earlier.
+  const withChampion = (w, level) => {
+    const champActor = mkActor("champ-actor", { level, flags: { agentControlled: true }, items: [{ type: "action", name: "Retributive Strike", system: { actionType: { value: "reaction" }, rules: [] } }] });
+    champActor.hasPlayerOwner = false;
+    champActor.attributes = { shield: null };
+    champActor.conditions = [];
+    champActor.hasCondition = () => false;
+    champActor.system.actions = [{ type: "strike", ready: true, slug: "sword", label: "sword", traits: [], item: { slug: "sword", isRanged: false, system: { attackEffects: { value: [] } } }, variants: [{ roll: async () => {} }], damage: async () => ({ total: 6 }) }];
+    const tok = { id: "cht1", name: "champ", x: 200, y: 0, width: 1, height: 1, actor: champActor, disposition: 1, parent: w.combat.scene };
+    const champ = { id: "champ", name: "champ", token: tok, tokenId: "cht1", actor: champActor, isDefeated: false, getFlag: (_m, k) => (k === "agentControlled" ? true : undefined) };
+    w.combat.combatants.push(champ);
+    w.combat.scene.tokens.push(tok);
+  };
+  it("with a champion's Retributive Strike on the same hit: the larger of the two resistances applies, in either direction", async () => {
+    for (const [lordLevel, champLevel, want] of [[16, 5, 16], [3, 16, 18]]) { // union 16 vs champion 2+5=7; union 3 vs champion 2+16=18
+      installStubs();
+      const w = scene({ level: lordLevel });
+      withChampion(w, champLevel);
+      const core = coreOf({ ...w, foe: w.pc });
+      core.detectableOpponents = vi.fn(() => [w.pc]);
+      inter.setDefendOurUnionCore(() => core);
+      try {
+        const out = await inter.interceptDamage(w.wolfActor, cardArgs(w));
+        expect(out?.__allyProtection?.resistance, `union ${lordLevel} vs champion ${champLevel}`).toBe(want);
+      } finally { inter.setDefendOurUnionCore(null); }
+    }
+  });
 });
