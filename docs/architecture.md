@@ -2447,6 +2447,7 @@ graph LR
     scripts_token_destination_mjs["token-destination.mjs"]
     scripts_toss_move_mjs["toss-move.mjs"]
     scripts_tracker_scripted_moves_mjs["tracker-scripted-moves.mjs"]
+    scripts_trap_placement_order_mjs["trap-placement-order.mjs"]
     scripts_treasure_dive_mjs["treasure-dive.mjs"]
     scripts_triangle_shot_logic_mjs["triangle-shot-logic.mjs"]
     scripts_triangle_shot_mjs["triangle-shot.mjs"]
@@ -4407,6 +4408,7 @@ graph LR
   scripts_dungeon_scene_mjs --> scripts_foundry_api_mjs
   scripts_dungeon_scene_mjs --> scripts_trap_library_mjs
   scripts_dungeon_scene_mjs --> scripts_scratch_force_trap_mjs
+  scripts_dungeon_scene_mjs --> scripts_trap_placement_order_mjs
   scripts_dungeon_scene_mjs --> scripts_trap_placement_mjs
   scripts_dungeon_scene_mjs --> scripts_trap_combat_mjs
   scripts_dungeon_scene_mjs --> scripts_trap_mechanics_mjs
