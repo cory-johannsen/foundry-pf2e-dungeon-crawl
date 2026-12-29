@@ -4,7 +4,8 @@
  * read: GM only, the combat's scene flagged `holdAi`, named "zz...", and not real play (the #3458 guard, `assertScratchHeldCombat`). `forced` and `strides` come from the
  * forced-action record (`spent.strides`, written by `spendDancingActions`), `actionsRemaining` from the turn state. `opts.includePending: true` also builds the held pending turn
  * (`pending`): that call is the production `getPendingAgentTurn`, which on a held combat stores the turn's vocabulary picks and may record NPC firearm models, so it is NOT read-only
- * and is off by default. A leaf: the combat core arrives in `deps`; `game` is read inside calls only.
+ * and is off by default: with it, THIS CALL WRITES module flags on the scratch combat (the turn state's `maneuverPicks` and `offeredKeys`, and the NPC firearm models); the verifier asks the owner first.
+ * The scratch guard (held, `zz`, not real play: `assertScratchHeldCombat`, run first for BOTH modes), not the `module.api` namespace, is what protects it. A leaf: the combat core arrives in `deps`; `game` is read inside calls only.
  */
 import { assertScratchHeldCombat } from "./scratch-hazard-turn.mjs";
 import { readForcedActions } from "./forced-actions.mjs";

@@ -48,6 +48,16 @@ describe("guards (each throws before any dep or record is read)", () => {
     await expect(readHeldTurn("c1", undefined, {}, w.deps)).rejects.toThrow(/real-play scene/);
     untouched(w);
   });
+  it("the includePending opt-in is refused on a real-play combat, a non-held scene and a non-zz scene, and builds nothing", async () => {
+    for (const scene of [sceneOf({ flags: { holdAi: true, encounterScene: true } }), sceneOf({ flags: {} }), sceneOf({ name: "Some Dungeon" })]) {
+      const w = world({ scene });
+      await expect(readHeldTurn("c1", undefined, { includePending: true }, w.deps)).rejects.toThrow(/holdAi:/);
+      untouched(w);
+    }
+    const w = world(); w.deps.isGm = () => false;
+    await expect(readHeldTurn("c1", undefined, { includePending: true }, w.deps)).rejects.toThrow(/GM only/);
+    untouched(w);
+  });
   it("an unknown combatant id", async () => {
     const w = world();
     await expect(readHeldTurn("c1", "ghost", {}, w.deps)).rejects.toThrow(/no combatant/);

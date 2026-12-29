@@ -860,7 +860,7 @@ Hooks.once("ready", async () => {
     }),
     // #3458: TEST/VERIFICATION entry point: runs the production hazard turn once on a scratch combat held by holdAi (throws elsewhere).
     runHazardTurn: (combatId, opts) => runHazardTurn(combatId, opts),
-    // #4192: TEST/VERIFICATION entry point, GM only: reads what a dancing AI creature did at the start of its held turn on a scratch combat (read-only; opts.includePending also builds the held pending turn, which is not read-only).
+    // #4192: TEST/VERIFICATION entry point, GM only: reads what a dancing AI creature did at the start of its held turn on a scratch combat (read-only by default; opts.includePending: true also builds the held pending turn, which WRITES the turn's vocabulary picks and NPC firearm models as flags on the scratch combat: ask the owner first). The scratch guard (held, zz, not real play), not this namespace, protects it.
     readHeldTurn: (combatId, combatantId, opts) => readHeldTurn(combatId, combatantId, opts, { getTurnState: getAgentTurnState, getPending: (combat) => getPendingAgentTurn(combat) }),
     applyAgentDecision: (
       combatId,
