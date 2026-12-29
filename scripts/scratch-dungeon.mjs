@@ -5,7 +5,7 @@
  * Safety comes from what the hook can touch, not from a setting:
  *  - `startDungeon` creates a NEW scene named `zz-scratch <runId>` carrying the scene flag `scratch: { runId, createdAt, actorIds }` (through startDungeonRun's `scratch` option, which
  *    skips exactly the party-facing steps: placePartyInRoom, scene.activate, unpauseIfGmLessRun, focusCameraOnRoom). Caps: <= 3 levels, <= 12 rooms per level, <= 2 scratch dungeons.
- *    It never starts a combat. The world's actor ids are snapshotted first; the NEW non-party actors with a token in the scratch scene are recorded in `scratch.actorIds`.
+ *    It never starts a combat and makes no agent-service (external LLM) call: room customizations stay pending unless `fulfillCustomizations: true` is passed (the verifier needs the owner's OK). The world's actor ids are snapshotted first; the NEW non-party actors with a token in the scratch scene are recorded in `scratch.actorIds`.
  *  - `deleteScratchDungeon` throws unless the scene carries the flag AND the name prefix. It deletes only the recorded actor ids (one with a token on a scene OUTSIDE the chain is kept,
  *    and a character or party actor is never deleted), only combats whose scene is IN the chain, and the chain's scenes (deepest first, only flagged ones of the same run). It never
  *    runs the dungeon teardown or the loose-NPC sweep (they activate the origin scene, heal the party and delete every non-party actor with a token in the scene), activates nothing,
@@ -131,7 +131,7 @@ export function createScratchDungeonApi(deps) {
         levelCount,
         requiredCreatures: Array.isArray(opts.requiredEnemies) ? opts.requiredEnemies : [],
         ...(opts.seed ? { seed: String(opts.seed) } : {}),
-        scratch: { runId, forceTrap },
+        scratch: { runId, forceTrap, fulfillCustomizations: opts.fulfillCustomizations === true },
       });
       await recordActors(scene, before);
       return {
@@ -158,13 +158,13 @@ export function createScratchDungeonApi(deps) {
     if (state.levels && !state.levels.goalResolved) await deps.replaceRunState(sceneId, deps.withGoalResolved(state)); // no XP or loot: the flag alone opens the stairs
     const before = actorIdsNow();
     const stairs = deps.defaultStairsDeps();
-    const scratch = state.scratch ?? { runId: scratchFlagOf(scene).runId, forceTrap: null };
+    const scratch = state.scratch ?? { runId: scratchFlagOf(scene).runId, forceTrap: null, fulfillCustomizations: false };
     const result = await deps.useStairs(sceneId, "down", {
       deps: {
         ...stairs,
         activateScene: async () => {}, // the party is not moved
         placePartyNearCell: async () => {},
-        startDungeonRun: (args) => stairs.startDungeonRun({ ...args, scratch: { runId: scratch.runId, forceTrap: scratch.forceTrap ?? null } }),
+        startDungeonRun: (args) => stairs.startDungeonRun({ ...args, scratch: { runId: scratch.runId, forceTrap: scratch.forceTrap ?? null, fulfillCustomizations: scratch.fulfillCustomizations === true } }),
       },
     });
     if (result?.status !== "moved") return { sceneId: null, requiredRemainder: state.requiredRemainder ?? [], status: result?.status ?? "locked" };

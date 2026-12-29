@@ -72,7 +72,7 @@ function makeDeps(over = {}) {
     });
     W.scenes.contents.push(scene);
     W.runs[sceneId] = {
-      seed: args.seed ?? "final-seed", scratch: { runId, forceTrap: args.scratch.forceTrap ?? null },
+      seed: args.seed ?? "final-seed", scratch: { ...args.scratch },
       levels: args.levelCount > 1 || args.level ? { levelIndex: args.level?.levelIndex ?? 0, levelCount: args.levelCount, parentSceneId: args.level?.parentSceneId ?? null, childSceneId: null, originSceneId: null, goalResolved: false, roomCount: args.roomCount } : null,
       requiredRemainder: args.requiredCreatures?.length ? [...args.requiredCreatures] : [],
     };
@@ -213,6 +213,21 @@ describe("startDungeon (#4177)", () => {
     expect(W.combats.contents).toEqual(realCombats);
     expect(game.settings.set).not.toHaveBeenCalled();
   });
+  it("fulfillCustomizations is false unless literally true; a truthy string does not opt in", async () => {
+    const deps = makeDeps();
+    await createScratchDungeonApi(deps).startDungeon({ fulfillCustomizations: "yes" });
+    expect(deps._build.mock.calls[0][0].scratch.fulfillCustomizations).toBe(false);
+  });
+  it("fulfillCustomizations defaults to false and is passed through only when true; a child inherits it", async () => {
+    const deps = makeDeps();
+    const api = createScratchDungeonApi(deps);
+    await api.startDungeon({ levelCount: 2 });
+    expect(deps._build.mock.calls[0][0].scratch.fulfillCustomizations).toBe(false);
+    const on = await api.startDungeon({ levelCount: 2, fulfillCustomizations: true });
+    expect(deps._build.mock.calls[1][0].scratch.fulfillCustomizations).toBe(true);
+    await api.descendDungeon(on.sceneId);
+    expect(deps._build.mock.calls[2][0].scratch.fulfillCustomizations).toBe(true);
+  });
   it("records the new non-party actors with a token in the scene; the pre-existing actors and a party character with a token there are not recorded", async () => {
     addRealWorld();
     const api = createScratchDungeonApi(makeDeps());
@@ -273,7 +288,7 @@ describe("descendDungeon (#4177)", () => {
     const res = await api.descendDungeon(top.sceneId);
     expect(W.runs[top.sceneId].levels.goalResolved).toBe(true);
     const childArgs = deps._build.mock.calls.at(-1)[0];
-    expect(childArgs.scratch).toEqual({ runId: top.runId, forceTrap: { name: "Made-Up Door Snare" } });
+    expect(childArgs.scratch).toEqual({ runId: top.runId, forceTrap: { name: "Made-Up Door Snare" }, fulfillCustomizations: false });
     expect(childArgs.requiredCreatures).toEqual(["Made-Up Ogre"]);
     expect(childArgs.level).toMatchObject({ levelIndex: 1, parentSceneId: top.sceneId });
     expect(stairs.placePartyNearCell).not.toHaveBeenCalled();

@@ -629,7 +629,7 @@ export async function startDungeonRun({
     maxRank,
     currentRoomId: 'room-entry',
     history: [],
-    ...(scratch ? { scratch: { runId: scratch.runId, forceTrap: scratch.forceTrap ?? null } } : {}), // #4177
+    ...(scratch ? { scratch: { runId: scratch.runId, forceTrap: scratch.forceTrap ?? null, fulfillCustomizations: !!scratch.fulfillCustomizations } } : {}), // #4177
   };
   // Persist the graph-shaped state BEFORE any room is built — every
   // ensure*State reducer buildPopulateAndUnlockGraphNode calls re-reads
@@ -777,7 +777,8 @@ export async function startDungeonRun({
   // customization kind can be pending at once now, which is why
   // fulfillPendingCustomizations (dungeon-customization-fulfillment.mjs)
   // drains every pending room per kind, not just the first.
-  fulfillPendingCustomizations(scene.id);
+  // #4177: a scratch run makes NO agent-service (external LLM) call unless it opts in (`scratch.fulfillCustomizations`): a test hook must not send anything out unasked.
+  if (!scratch || scratch.fulfillCustomizations) fulfillPendingCustomizations(scene.id);
   return scene;
 }
 

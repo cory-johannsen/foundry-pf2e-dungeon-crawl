@@ -90,12 +90,21 @@ describe("startDungeonRun scratch option (#4177)", () => {
     expect(arg.name).toBe("zz-scratch r1");
     expect(arg.flags.scratch).toMatchObject({ runId: "r1", actorIds: [] });
     expect(typeof arg.flags.scratch.createdAt).toBe("number");
-    expect(replaceRunState.mock.calls[0][1].scratch).toEqual({ runId: "r1", forceTrap: { name: "Made-Up Door Snare" } });
+    expect(replaceRunState.mock.calls[0][1].scratch).toEqual({ runId: "r1", forceTrap: { name: "Made-Up Door Snare" }, fulfillCustomizations: false });
     expect(placePartyInRoom).not.toHaveBeenCalled();
     expect(scene.activate).not.toHaveBeenCalled();
     expect(unpauseIfGmLessRun).not.toHaveBeenCalled();
     expect(focusCameraOnRoom).not.toHaveBeenCalled();
     expect(scene.createEmbeddedDocuments).toHaveBeenCalled(); // addLevelStairs still runs
+    expect(fulfill).not.toHaveBeenCalled(); // no external agent-service call from a test hook
+  });
+  it("a scratch run opts in to the agent-service customizations with fulfillCustomizations: true", async () => {
+    await startDungeonRun({ ...base, scratch: { runId: "r2", fulfillCustomizations: true } });
+    expect(fulfill).toHaveBeenCalledTimes(1);
+    expect(replaceRunState.mock.calls[0][1].scratch).toMatchObject({ runId: "r2" });
+  });
+  it("a real run still fulfils customizations", async () => {
+    await startDungeonRun({ ...base });
     expect(fulfill).toHaveBeenCalledTimes(1);
   });
 });
