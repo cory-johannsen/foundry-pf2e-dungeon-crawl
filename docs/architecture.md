@@ -2462,6 +2462,7 @@ graph LR
   end
   subgraph "Puzzle / trap / skill-challenge / treasure mechanics"
     scripts_choice_set_mjs["choice-set.mjs"]
+    scripts_door_trap_triggers_mjs["door-trap-triggers.mjs"]
     scripts_hazard_buffs_mjs["hazard-buffs.mjs"]
     scripts_hazard_reaction_runtime_mjs["hazard-reaction-runtime.mjs"]
     scripts_hazard_reactions_mjs["hazard-reactions.mjs"]
@@ -4114,6 +4115,8 @@ graph LR
   scripts_dispelling_spellstrike_mjs --> scripts_npc_dispel_mjs
   scripts_dispelling_spellstrike_mjs --> scripts_counteract_mjs
   scripts_dispelling_spellstrike_mjs --> scripts_combat_primitives_mjs
+  scripts_door_trap_triggers_mjs --> scripts_trap_placement_mjs
+  scripts_door_trap_triggers_mjs --> scripts_trap_combat_mjs
   scripts_drain_blood_rider_mjs --> scripts_npc_grab_save_mjs
   scripts_drain_blood_rider_mjs --> scripts_npc_drain_variants_mjs
   scripts_drain_blood_rider_mjs --> scripts_hear_and_understand_mjs
@@ -5026,6 +5029,7 @@ graph LR
   scripts_module_mjs --> scripts_trap_combat_mjs
   scripts_module_mjs --> scripts_hazard_reactions_mjs
   scripts_module_mjs --> scripts_hazard_reaction_runtime_mjs
+  scripts_module_mjs --> scripts_door_trap_triggers_mjs
   scripts_module_mjs --> scripts_flanking_indicator_mjs
   scripts_module_mjs --> scripts_troop_flankable_mjs
   scripts_module_mjs --> scripts_aura_overlay_mjs
@@ -5812,6 +5816,7 @@ graph LR
   scripts_trap_combat_mjs --> scripts_trap_trace_mjs
   scripts_trap_combat_mjs --> scripts_guided_hazard_save_mjs
   scripts_trap_combat_mjs --> scripts_pathfinding_mjs
+  scripts_trap_combat_mjs --> scripts_trap_placement_mjs
   scripts_trap_library_mjs --> scripts_trap_placement_mjs
   scripts_trap_mechanics_mjs --> scripts_prng_mjs
   scripts_trap_placement_mjs --> scripts_npc_prose_table_mjs
