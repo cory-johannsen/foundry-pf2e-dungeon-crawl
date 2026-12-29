@@ -2089,6 +2089,7 @@ graph LR
     scripts_guided_hazard_save_mjs["guided-hazard-save.mjs"]
     scripts_gunslinger_ally_reactions_mjs["gunslinger-ally-reactions.mjs"]
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
+    scripts_hash_gate_miss_mjs["hash-gate-miss.mjs"]
     scripts_hat_toss_mjs["hat-toss.mjs"]
     scripts_hazard_action_trigger_mjs["hazard-action-trigger.mjs"]
     scripts_hazard_activity_mjs["hazard-activity.mjs"]
@@ -2734,6 +2735,7 @@ graph LR
   scripts_blood_engorged_mjs --> scripts_npc_trample_mjs
   scripts_blood_engorged_mjs --> scripts_area_damage_option_mjs
   scripts_blood_target_mjs --> scripts_npc_strike_shapes_mjs
+  scripts_bond_lifecycle_mjs --> scripts_hash_gate_miss_mjs
   scripts_bond_lifecycle_mjs --> scripts_npc_prose_table_mjs
   scripts_bond_lifecycle_mjs --> scripts_bond_mjs
   scripts_bond_lifecycle_mjs --> scripts_guardian_defenses_mjs
@@ -5172,6 +5174,7 @@ graph LR
   scripts_npc_ability_parse_mjs --> scripts_troop_segments_mjs
   scripts_npc_ally_area_apply_mjs --> scripts_forced_strike_mjs
   scripts_npc_ally_area_table_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_ally_single_table_mjs --> scripts_hash_gate_miss_mjs
   scripts_npc_ally_single_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_ally_single_table_mjs --> scripts_creature_events_mjs
   scripts_npc_ally_single_table_mjs --> scripts_effect_trait_immunity_mjs
