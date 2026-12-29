@@ -17,6 +17,8 @@
  * real room builder against the SAME stored required-enemies plan, returning the pin counts before and after; a delete WAITS for every build or retry still running on its run (an in-flight registry,
  * runId -> promises), and a build that fails still records the actors it made, so none is left behind.
  *
+ * #4188: `deps.extraApi` (module.mjs: the forced-decision functions) is spread into the returned object; an optional `deps.afterDelete(sceneId)` runs after a successful delete for the root and each deleted scene (module.mjs drops that scene's forced reaction decisions); a throw in it never fails the delete.
+ *
  * Every collaborator is injected by module.mjs (`deps`), so this leaf imports no production module and no combat module (#2388). `game` is read only inside the calls.
  */
 
@@ -413,7 +415,9 @@ export function createScratchDungeonApi(deps) {
     deleting.add(runId);
     try {
       await settled(runId);
-      return await deleteChain(root, runId);
+      const result = await deleteChain(root, runId);
+      try { for (const id of new Set([sceneId, ...(result.deletedScenes ?? [])])) deps.afterDelete?.(id); } catch { /* #4188: a cleanup hook never fails the delete */ }
+      return result;
     } finally {
       deleting.delete(runId);
     }
@@ -473,5 +477,5 @@ export function createScratchDungeonApi(deps) {
     return result;
   }
 
-  return { startDungeon, descendDungeon, retryBuild, startScratchCombat, deleteScratchDungeon };
+  return { startDungeon, descendDungeon, retryBuild, startScratchCombat, deleteScratchDungeon, ...(deps.extraApi ?? {}) }; // #4188: module.mjs adds the forced-decision functions here
 }
