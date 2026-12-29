@@ -60,7 +60,7 @@ import { applyLevelGate, chooseTinkerDamageType, TINKER_FLAG } from "./npc-check
 import { segmentLabel, createCopiesOnEachSegment } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { MODULE_ID, combatantAllies, REACH_EPSILON, resolveAutoHitAreaTiers, actionItemSlug, actorActionItems, findAttackMessageForDamage, actorHasCondition, localizeKey, strikeUsable, spendFirearmRound, isMeleeStrikeAction, tokenCell, sameSideAs, beginDamageBy, strikeSoundContext, ensureImpaleTable, computeChargeDistance, strikeDamageType, resolveChargeRider, resolveCombatantName, NPC_STRIKE_HIT_TEXT, strikeTone, SAVE_OUTCOME_TEXT, actorHpPool, isActiveGmClient, applyNpcSelfHeal, writeLargerTempHp, rollSkillAgainstDc, spendTargetedFeatUse, HIT_TONES, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, combatantOpponents, lightFlatCheckMisses, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, resolveAreaSpellTiers, setAbilityRecharge, computeConePlacements, computeAreaPlacements, featGatingTraits, hasLineOfSight, deathHandledRounds, freeDeathCancelOffer, drawCriticalCardForStrike, applyBestiaryEffect, strikeResultText, getNpcAbilityImmunityUntil, agentSelfEffectSource, tinkerFallbackEffectSource, applyStakePickRepair, sequenceApproximateDeps } from "./combat-leaves.mjs"; // #2388
-import { strikeInReach, isAbilityRecharged, unarmedStrikeActionFor, sequenceWeaponMatches, twinFeintStrikePair, getAgentTurnState, saveAreaFor, beginCarryOrRelease, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, inStrikeReach, creaturesInEmanation, creaturesInShapeAt } from "./combat-leaves-2.mjs"; // #2388
+import { strikeInReach, isAbilityRecharged, unarmedStrikeActionFor, sequenceWeaponMatches, twinFeintStrikePair, getAgentTurnState, saveAreaFor, beginCarryOrRelease, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, inStrikeReach, creaturesInEmanation, areaGeometryNote, creaturesInShapeAt } from "./combat-leaves-2.mjs"; // #2388
 import { detectableOpponents, applyDamageWithProtection, resolveCheckHealTargets, coverInputFor, strideStrikeActions, npcStrikeActions } from "./combat-leaves-3.mjs"; // #2388
 import { combatantTargets, resolveOpponentForTurn, applyTargetedByAttackReactions, pushTokenAway, collectDeathReactionOptions, moveSaveSetOpts, finishCarry, planPostureWalk, planNpcTrample, applyPushOnHit } from "./combat-leaves-4.mjs"; // #2388
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
@@ -875,7 +875,9 @@ async function executeStrikeWithAreaSave(combat, combatant, item, descriptor, ta
   const results = [{ targetId: target.id, text: strikeText.join("; "), tone: strikeTone(outcomes) }];
   if (!params.areaOnHitOnly || hit) {
     const enemyIds = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
-    for (const creature of creaturesInEmanation(combat, combatant, params)) {
+    const caught = creaturesInEmanation(combat, combatant, params);
+    gmLines.push(...areaGeometryNote(combat, { kind: "emanation", feet: params.area.distanceFeet, name: item.name, user: combatant }, caught)); // #4190: GM-only, [] with no troop
+    for (const creature of caught) {
       try {
         const outcome = await rollNpcAbilitySave(combatant, creature, item, {
           save: params.save,

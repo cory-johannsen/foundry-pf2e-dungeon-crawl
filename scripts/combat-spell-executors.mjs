@@ -57,7 +57,7 @@ import { troopConditionValueOf } from "./combat-condition-reads.mjs"; // #3602: 
 import { tumbleThroughDeps } from "./tumble-through.mjs"; // #3610
 import { MODULE_ID, postPublicChat, isDownedCharacter, combatantAllies, actionItemSlug, actorActionItems, reactionDecisionNote, auraCenterOf, strikeUsable, isMeleeStrikeAction, tokenCell, sameSideAs, beginDamageBy, AREA_SHAPES, strikeSoundContext, ensureImpaleTable, SAVE_OUTCOME_TEXT, dispelLine, carryBypass, isActiveGmClient, combatantById, applyNpcSelfHeal, writeLargerTempHp, rollSkillAgainstDc, degreeVsDc, postNpcSelfUsage, escHtml, endOfTargetsNextTurn, sustainedAlive, extendSustainedMark, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, combatantOpponents, lightFlatCheckMisses, pf2eDistanceFeet, setAbilityRecharge, getReactionUsed, markReactionUsed, featGatingTraits, RUNE_SOCKET, runeTokenView, hasLineOfSight, executeSustainingSteel, areaOriginFor, drawCriticalCardForStrike, rollStrikeDamageOverride, runOnDamageRedirect, planDispelCast, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, rollSkillTotal, sustainHasEffect, appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs"; // #2388
-import { isAbilityRecharged, resolveAreaHealRecipients, runeRemovalDeps, getAgentTurnState, saveAreaFor, tokensAdjacent, creaturesInShapeAt, withMarkedToggle, sustainTargetInArea, sustainAlliesInView } from "./combat-leaves-2.mjs"; // #2388
+import { isAbilityRecharged, resolveAreaHealRecipients, runeRemovalDeps, getAgentTurnState, saveAreaFor, tokensAdjacent, creaturesInShapeAt, areaGeometryNote, withMarkedToggle, sustainTargetInArea, sustainAlliesInView } from "./combat-leaves-2.mjs"; // #2388
 import { resolveReactions, applyDamageWithProtection, runeInteractDeps, executeDivineWeapon } from "./combat-leaves-3.mjs"; // #2388
 import { combatantTargets, applyTargetedByAttackReactions, pushTokenAway, executeFrenzy, proseDeps } from "./combat-leaves-4.mjs"; // #2388
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
@@ -418,6 +418,7 @@ export async function executePointAreaSave(combat, combatant, item, { center, sh
   const results = [];
   const gmLines = [];
   const targets = creaturesInShapeAt(combat, center, { shape, feet, exclude });
+  gmLines.push(...areaGeometryNote(combat, { kind: shape === "emanation" ? "emanation" : "burst", feet, name: item.name, user: combatant, centre: center, exclude }, targets)); // #4190: GM-only, [] with no troop
   if (!targets.length) return { results, gmLines };
   const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
   const roll = new DamageRollClass(`(${formula})[${damageType}]`);
