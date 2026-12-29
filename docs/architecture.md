@@ -5004,6 +5004,7 @@ graph LR
   scripts_module_mjs --> scripts_dungeon_retreat_mjs
   scripts_module_mjs --> scripts_dungeon_stairs_mjs
   scripts_module_mjs --> scripts_scratch_dungeon_mjs
+  scripts_module_mjs --> scripts_forced_decisions_mjs
   scripts_module_mjs --> scripts_dungeon_levels_mjs
   scripts_module_mjs --> scripts_trap_placement_mjs
   scripts_module_mjs --> scripts_scratch_force_trap_mjs
