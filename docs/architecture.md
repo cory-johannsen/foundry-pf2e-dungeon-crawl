@@ -940,6 +940,9 @@ executors, the hook handlers that keep a bonded guardian's hidden token on its h
 deleted or defeated (registered by `module.mjs`), and Retaliate's bond gate and riders. `dungeon-combat.mjs` imports it
 for the candidate and executor dispatch, the bonded-guardian candidate filter and hidden-target check, and the Retaliate
 gate and riders.
+#4163 adds `hash-gate-miss.mjs` (no imports; imported by `bond-lifecycle.mjs` and `npc-ally-single-table.mjs`): when an ability's name
+matches a reviewed row but its text hash does not, the gate logs one warning per name and hash instead of silently not offering it.
+The bonded-guardian candidate filter now also keeps Interpose, whose text requires the guardian to be Bonded.
 #2359 adds the constant Share Life effect: `share-life.mjs` (imports `bond.mjs` and `combat-primitives.mjs`'s
 `whisperGmContent`; nothing from the core or from `bond-lifecycle.mjs`) holds the split (`landedDamage`, `splitDamage`,
 `isSplitEligible`) and the `preUpdateActor` / `updateActor` pair on the stashed-HP pattern of `fated-duel-guards.mjs`;

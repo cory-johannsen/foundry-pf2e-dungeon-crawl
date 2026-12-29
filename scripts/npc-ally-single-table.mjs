@@ -8,6 +8,7 @@
  *
  * Pure: no Foundry globals except `fetch` in the loader.
  */
+import { warnHashMiss } from "./hash-gate-miss.mjs"; // #4163
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { predicateProblems } from "./creature-events.mjs"; // #3356
 import { EFFECT_IMMUNITY_TRAITS } from "./effect-trait-immunity.mjs"; // #3122
@@ -212,7 +213,9 @@ export function setAllySingleTable(entries) {
 export function allySingleEntryFor(item, table = getAllySingleTable()) {
   if (!item || !Array.isArray(table) || !table.length) return null;
   const hash = descriptionHash(item?.system?.description?.value);
-  return table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
+  const found = table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
+  if (!found) warnHashMiss("ally-single table", item, hash, table); // #4163: a name that matches a row but not its hash is loud
+  return found;
 }
 
 /** A frequency whose remaining `value` is absent (the pack texts of a vizier dragon's per-round words) counts
