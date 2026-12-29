@@ -50,6 +50,7 @@ import { saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
 import { findCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3135, #3154
 import { castRank } from "./npc-reactions-spells.mjs"; // #1021
 import { ironCommandDice } from "./enemy-choice.mjs"; // #1030
+import { pickIronCommandType, ironCommandTypeProfile } from "./npc-reactions-ally.mjs"; // #4189
 import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { damageAmountsOf } from "./triggering-damage-type.mjs"; // #3336
 import { troopPresent } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
@@ -582,6 +583,7 @@ async function applyOtherTriggeredReactions(combat, attacker, target, attackMess
  */
 async function executeIronCommand(combat, chosen, attacker, decision, level) {
   const { reactor, def, ctx } = chosen;
+  const numbers = ctx?.ironCommand ?? null; // #4189: an NPC's own dice and extra damage (the champion has none: the level table)
   await markReactionUsed(combat, reactor.id, combat.round);
   const after = async () => {
     const hp = Number(reactor.actor?.system?.attributes?.hp?.value);
@@ -590,14 +592,14 @@ async function executeIronCommand(combat, chosen, attacker, decision, level) {
     const notes = [];
     const outcome = await chooseEnemyOutcome({
       combat,
-      reaction: def.id,
+      reaction: "iron-command", // #4189: the NPC row shares the champion's policy
       reactor,
       enemy: attacker,
       options: [
         { id: "kneel", label: game.i18n.localize("PF2EDC.Dungeon.Combat.EnemyChoiceKneel") },
         { id: "refuse", label: game.i18n.localize("PF2EDC.Dungeon.Combat.EnemyChoiceRefuse") },
       ],
-      inputs: { level, ...mentalDamageProfile(attacker.actor) },
+      inputs: { level, dice: numbers?.dice, ...mentalDamageProfile(attacker.actor) },
     });
     if (outcome.choice === "kneel") {
       try {
@@ -609,7 +611,7 @@ async function executeIronCommand(combat, chosen, attacker, decision, level) {
       }
     } else {
       try {
-        const dice = ironCommandDice(level);
+        const dice = numbers?.dice ?? ironCommandDice(level);
         const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
         const roll = new DamageRollClass(`${dice}d6[mental]`);
         await roll.evaluate();
@@ -621,11 +623,13 @@ async function executeIronCommand(combat, chosen, attacker, decision, level) {
         notes.push(`${attacker.name} refuses (${outcome.source}); the mental damage could not be applied -- apply it manually.`);
       }
     }
-    const marked = await applyIronCommandExtraDamage(reactor, attacker, ctx.item);
+    const extra = numbers ? { extra: numbers.extra, type: pickIronCommandType(ironCommandTypeProfile(attacker.actor)) } : null; // #4189: "spirit or void" is the reactor's choice each time
+    const marked = await applyIronCommandExtraDamage(reactor, attacker, ctx.item, extra);
+    const extraType = extra?.type ?? "spirit";
     notes.push(
       marked
-        ? `${reactor.name}'s Strikes against ${attacker.name} deal extra spirit damage until the end of their next turn.`
-        : "The extra spirit damage effect could not be applied -- apply the extra damage manually.",
+        ? `${reactor.name}'s Strikes against ${attacker.name} deal ${extra ? `${extra.extra} ` : ""}extra ${extraType} damage until the end of their next turn.`
+        : `The extra ${extraType} damage effect could not be applied -- apply the extra damage manually.`,
     );
     const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
     const content = game.i18n.format("PF2EDC.Dungeon.Combat.ReactionChat", {
