@@ -29,6 +29,7 @@ export const ALLOWED_PREFIXES = [
   "modules/gAudioBundle-3/",
   "modules/gAudioBundle-4/",
   `${SOUND_DIR}/`,
+  "modules/pf2e-dungeon-crawl-sounds/", // #4165: the owner's optional sound library module (recommended, never required)
 ];
 export const AUDIO_EXT = /\.(ogg|mp3|wav|flac|webm|m4a)$/i;
 
@@ -279,6 +280,35 @@ for (const [slot, folders] of Object.entries(BUNDLE_FOLDERS)) {
 // spear folder (#2469), and #2456 removed the whoosh-family folders from the thrown slot (hit slots offer impact names only);
 // a bundle car recording ("Amc Javelin") is never offered.
 SHORTLIST.strikeHitCrossbow = [...SHORTLIST.strikeHitCrossbow, `${PSFX}ranged-weapons/longbow`];
+
+// #4165: the optional sound library module (FOLDERS only; its audio is third-party and referenced in place, never copied).
+// The folders are curated by purpose, so a library file is listed unfiltered (no name pattern); hit slots still drop a
+// miss-family name through shortlistFileMatches (#2456). Appended after the PSFX and bundle folders so nothing already
+// auditioned moves. Acid and the trap trigger have no fitting folder and get none. No default or fallback names the library.
+const SOUNDS_LIB = "modules/pf2e-dungeon-crawl-sounds/assets/sounds/";
+const LIBRARY_FOLDERS = (() => {
+  const t = {};
+  const set = (slots, ...folders) => { for (const slot of slots) t[slot] = folders; };
+  set(["strikeHitSlashing", "strikeHitPiercing", "strikeSneakAttack", "reactionReactiveStrike", "strikeMiss", "strikeCriticalMiss", "reactionUsed"], "combat/melee");
+  set(["strikeHitBludgeoning", "strikeCriticalHit", "strikeBlocked", "reactionShieldBlock"], "combat/impacts");
+  set(["strikeHitBow", "strikeHitCrossbow", "strikeHitThrown"], "combat/ranged");
+  set(["doorOpen", "doorLock", "doorUnlock"], "foley/doors");
+  set(["creatureDeath"], "creatures/monsters");
+  set(["heal"], "magic/healing");
+  const byType = {
+    force: ["magic/arcane"], fire: ["magic/fire"], cold: ["magic/ice"], electricity: ["magic/electricity"], sonic: ["magic/sonic"],
+    poison: ["magic/poison"], void: ["magic/void", "magic/darkness"], mental: ["magic/debuffs"], vitality: ["magic/healing", "magic/buffs"],
+  };
+  set(["spellHit", "spellMiss"], "magic/arcane");
+  for (const type of SPELL_DAMAGE_TYPES) {
+    if (!byType[type]) continue; // acid
+    set([`spellHit${cap(type)}`, `spellMiss${cap(type)}`], ...byType[type]);
+  }
+  return t;
+})();
+for (const [slot, folders] of Object.entries(LIBRARY_FOLDERS)) {
+  SHORTLIST[slot] = [...(SHORTLIST[slot] ?? []), ...folders.map((f) => `${SOUNDS_LIB}${f}`)];
+}
 
 const BUNDLE_SEP = /[\s_.-]+/g;
 const BUNDLE_PREFIX = "modules/gAudioBundle-";

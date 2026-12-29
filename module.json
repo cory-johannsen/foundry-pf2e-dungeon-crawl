@@ -74,6 +74,10 @@
       {
         "id": "gAudioBundle-4",
         "type": "module"
+      },
+      {
+        "id": "pf2e-dungeon-crawl-sounds",
+        "type": "module"
       }
     ],
     "systems": [
