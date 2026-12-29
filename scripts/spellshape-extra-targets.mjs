@@ -10,7 +10,7 @@ import { degreeVsDc, DEGREE_OUTCOMES } from "./combat-primitives.mjs";
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
 import { immuneToCriticalHits } from "./npc-move-trailing.mjs";
 import { chebyshevSquares, hasLineOfSight, lightFlatCheckMisses } from "./combat-leaves.mjs";
-import { resolveOpponentForTurn } from "./combat-leaves-4.mjs";
+import { resolveOpponentForTurn, resolveAttackTargetForTurn } from "./combat-leaves-4.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -81,11 +81,17 @@ function defaultInRangeAndSight(combat, combatant, target, candidate) {
   return chebyshevSquares(combatant.token, target.token, combat.scene?.grid?.size ?? 100) <= range.rangeSquares && hasLineOfSight(combat, combatant.token, target.token);
 }
 
+/**
+ * #4108: the target resolver for a candidate: an ATTACK (`castAttack`) may name a light-hidden target, because each spell-attack path rolls the DC 11
+ * flat check (#4081/#4107); the save form (`cast`, Split Hex) rolls none, so it keeps the observed-only resolver (#4132).
+ */
+const resolverFor = (core, candidate) => core?.resolveOpponent ?? (candidate?.type === "castAttack" ? resolveAttackTargetForTurn : resolveOpponentForTurn);
+
 /** The second target when it is still a legal one at execution (alive and detectable as an opponent, in range and sight), else null. */
 function legalSecond(combat, combatant, candidate, core) {
   const id = candidate.spellshape?.extraTargets?.secondTargetId;
   if (!id) return null;
-  const second = (core?.resolveOpponent ?? resolveOpponentForTurn)(combat, combatant, id);
+  const second = resolverFor(core, candidate)(combat, combatant, id);
   if (!second) return null;
   return (core?.inRangeAndSight ?? defaultInRangeAndSight)(combat, combatant, second, candidate) ? second : null;
 }
@@ -119,7 +125,7 @@ const acOf = (target) => target?.actor?.attributes?.ac?.value ?? target?.actor?.
  * hit unless immune), THEN halved, and nothing else. Returns the first target's outcome, or null when the cast never started.
  */
 export async function castSplitShot(combat, combatant, candidate, core) {
-  const first = (core?.resolveOpponent ?? resolveOpponentForTurn)(combat, combatant, candidate.targetId);
+  const first = resolverFor(core, candidate)(combat, combatant, candidate.targetId);
   const found = findSpell(combatant, candidate);
   if (!first || !found) return null;
   const { entry, spell } = found;
@@ -174,7 +180,7 @@ async function splitShotSecond(combatant, second, spell, total, natural, core) {
  * null when the cast never started (no target, no save statistic, no castable lowered rank, the entry refused the cast).
  */
 export async function castSplitHex(combat, combatant, candidate, core) {
-  const first = (core?.resolveOpponent ?? resolveOpponentForTurn)(combat, combatant, candidate.targetId);
+  const first = resolverFor(core, candidate)(combat, combatant, candidate.targetId);
   const found = findSpell(combatant, candidate);
   if (!first || !found) return null;
   const { entry, spell } = found;

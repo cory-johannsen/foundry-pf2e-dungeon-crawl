@@ -368,6 +368,7 @@ async function buildPendingAgentTurn(combat, timer) {
     spellstrikeEntries: timer.time("spellstrike", () =>
       computeSpellstrikeVocabularyEntries(combatant.actor, featTargetOpponents, turnState.actionsRemaining, {
         featureCtx: featureContextFor(combat, combatant, turnState),
+        hiddenOpponents: hiddenFacts.featTargets, // #4108: Cascading Ray only (its executor rolls the DC 11 flat check); the other Spellstrike kinds read the observed list
         gridDistanceFt,
         worldTime: globalThis.game?.time?.worldTime ?? 0, // #1874
         adjacent: (a, b) => !!a?.token && !!b?.token && tokensAdjacent(a, b, gridSize),

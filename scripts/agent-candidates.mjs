@@ -243,7 +243,7 @@ export function withLightFacts(candidates, facts) {
  * live against a real bestiary actor during planning).
  */
 /** #4075: a target the light model reads as hidden to the actor (total darkness, no darkvision): RAW Hidden needs a DC 11 flat check before an attack, which the Strike executor rolls. */
-const hiddenNote = (opponent, text) => (opponent?.visibility === 'hidden' ? `${text} [hidden: DC 11 flat check first]` : text);
+const hiddenNote = (opponent, text) => (opponent?.visibility === 'hidden' && !text.includes('[hidden: DC 11') ? `${text} [hidden: DC 11 flat check first]` : text);
 
 export function buildStrikeCandidates({ readyActions, opponents, mapIncrement, riders = [], grabHolds = {} }) {
   const candidates = [];
@@ -709,7 +709,7 @@ export function buildAttackSpellCandidates({ readyAttackSpells, opponents, actio
         id: `castAttack:${spell.slug}:${opponent.id}`, type: 'castAttack',
         spellId: spell.id, entryId: spell.entryId, targetId: opponent.id, cost: spell.cost,
         ...spellFacts(spell),
-        summary: `${spell.label} vs ${opponent.name}`
+        summary: hiddenNote(opponent, `${spell.label} vs ${opponent.name}`) // #4108: a light-hidden opponent (visibility 'hidden') names the DC 11 flat check, which the spell-attack executors roll first
       });
     }
   }
@@ -1763,8 +1763,8 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
       label = `${match.name} (${match.effectSummary}${match.durationLabel ? `, ${match.durationLabel}` : ''})`;
     }
     if (match.targetId && opponents && !match.recipientTarget) { // #2170: a Fresh Produce recipient is not an opponent
-      // #4075: the SINGLE Elemental Blast alone may name a light-hidden target (executeElementalBlast rolls the DC 11 flat check); every other kind reads the observed list only.
-      const opponent = opponents.find((o) => o.id === match.targetId) ?? (match.kind === 'elementalBlast' ? (hiddenOpponents ?? []).find((o) => o.id === match.targetId) : undefined);
+      // #4075, #4108: the SINGLE Elemental Blast and Cascading Ray alone may name a light-hidden target (their executors roll the DC 11 flat check); every other kind reads the observed list only.
+      const opponent = opponents.find((o) => o.id === match.targetId) ?? ((match.kind === 'elementalBlast' || match.kind === 'cascadingRay') ? (hiddenOpponents ?? []).find((o) => o.id === match.targetId) : undefined);
       if (!opponent) continue;
       // #922: a targeted self-effect's summary already names the target.
       label = match.effectSummary ? `${match.name} (${match.effectSummary})` : `${match.name} vs ${opponent.name}`;
@@ -2343,7 +2343,7 @@ export function buildCandidateList({ opponents, hiddenOpponents = [], readyActio
     ...buildNpcSummonCandidates({ npcSummonVocabulary, picks: maneuverPicks }).filter((c) => c.cost <= turnState.actionsRemaining),
     ...buildSpellCandidates({ readySpells, opponents, actionsRemaining: turnState.actionsRemaining }),
     ...buildAreaSpellCandidates({ readyAreaSpells, actionsRemaining: turnState.actionsRemaining }),
-    ...buildAttackSpellCandidates({ readyAttackSpells, opponents, actionsRemaining: turnState.actionsRemaining }), // #4075: not hiddenOpponents: castAttackSpellAndApplyRoll rolls no DC 11 flat check
+    ...buildAttackSpellCandidates({ readyAttackSpells, opponents: [...opponents, ...hiddenOpponents], actionsRemaining: turnState.actionsRemaining }), // #4108: a spell attack also names a light-hidden opponent (castAttackSpellAndApplyRoll, Split Shot/Hex and Cascading Ray roll the DC 11 flat check, #4081/#4107); the save, debuff and area builders below stay observed-only (#4132)
     ...buildDebuffSpellCandidates({ readyDebuffSpells, opponents, actionsRemaining: turnState.actionsRemaining }),
     ...buildBreathWeaponCandidates({ readyBreathWeapons, actionsRemaining: turnState.actionsRemaining }),
     ...buildMultiStrikeCandidates({ readyMultiStrikeBundles, opponents, actionsRemaining: turnState.actionsRemaining }),
