@@ -20,6 +20,7 @@
 
 import { sizeAtMost } from "./npc-trample.mjs";
 import { recordGrab } from "./dungeon-strike-riders.mjs";
+import { offerEnemyDamageReactions } from "./damage-reactions.mjs"; // #4236: a leaf
 
 const HIT = new Set(["success", "criticalSuccess"]);
 
@@ -131,7 +132,9 @@ export async function applyChargeExtraDamage(target, extra, outcome, fallbackTyp
   const roll = new DamageRollClass(`(${extra.formula})[${extra.type ?? fallbackType ?? "untyped"}]`);
   await roll.evaluate();
   const final = await doubleOnCrit(roll, outcome, target.actor);
-  await target.actor.applyDamage({ damage: final, token: target.token, outcome }); // dmg-reaction: wired pending-wire-4236
+  const args = { damage: final, token: target.token, outcome };
+  if (deps.by) await offerEnemyDamageReactions(deps.by.combat, deps.by.combatant, target, args); // dmg-reaction: wired a charge rider damages like the Strike does, when it is handed its attacker
+  else await target.actor.applyDamage(args); // dmg-reaction: counter no attacker was handed in, so no reactor can be offered it
   await deps.afterDamage?.(target);
   return `+${final.total ?? extra.formula} extra damage`;
 }

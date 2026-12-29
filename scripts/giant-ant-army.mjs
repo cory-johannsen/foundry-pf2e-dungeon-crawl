@@ -313,7 +313,7 @@ async function sting(combat, army, target, deps) {
   const { item, entry } = found;
   const afflictions = await deps.afflictions(combat);
   try {
-    await afflictions.applyDamage(target, { formula: entry.sting.formula, type: entry.sting.type }); // dmg-reaction: wired pending-wire-4236
+    await afflictions.applyDamage(target, { formula: entry.sting.formula, type: entry.sting.type }, { by: { combat, combatant: army } }); // dmg-reaction: dep the sting is offered reactions by the supplier through `by`
     await afflictions.post?.(`<p><strong>${esc(nameOf(target))}</strong> is stung by the ants clinging to it (${esc(item.name)}): ${esc(entry.sting.formula)} ${esc(entry.sting.type)} damage.</p>`);
   } catch (err) {
     console.error(`${MODULE_ID} | #2229: the Overwhelm sting on ${nameOf(target)} failed:`, err?.message ?? err);

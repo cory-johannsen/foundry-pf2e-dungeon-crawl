@@ -92,7 +92,7 @@ export async function executeThreeRangedStrikes({ combat, combatant, item, descr
       });
       const outcome = held.some((h) => h.outcome === "criticalSuccess") ? "criticalSuccess" : "success";
       const shieldBlock = await deps.resolveShieldBlockForHit(combat, combatant, target, combined);
-      const protection = await deps.resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(combined.total) || 0 });
+      const protection = await deps.resolveAllyProtection(combat, combatant, target, { allowNpc: true, allowPlayers: true, incomingDamage: Number(combined.total) || 0 });
       await deps.applyDamageWithProtection(target.actor, {
         damage: combined,
         token: target.token,

@@ -62,6 +62,7 @@ import { detectableOpponents, resolveReactions, applyDamageWithProtection } from
 import { applyDetection, collectAllyProtectionOptions, collectAllyGrabOptions, areaMoveDeps, pushTokenAway, pushTokenStraight, switchAttunementAtInitiative } from "./combat-leaves-4.mjs"; // #2388
 import { seam } from "./combat-seams.mjs"; // #2728
 import { resolveCombat, applyConditionWithReactions, rollNpcAbilitySaveDetailed, rollSaveWithReactions, applyFallToCombatant, withCoverBonus, applyOtherTriggeredReactions, resolveShieldBlockForHit, executeForcedMoveOutcome } from "./combat-base-reactions.mjs"; // #2728 PR 3
+import { offerEnemyDamageReactions } from "./damage-reactions.mjs"; // #4236: a leaf
 
 export async function rollStealthInitiativeAndDetect(combat, combatants, deps = {}) {
   const d = { ...stealthDefaults, ...deps };
@@ -1347,11 +1348,12 @@ async function afflictionDeps(combat) {
     removeCondition: async (target, slug) => {
       await target.actor?.decreaseCondition?.(slug, { forceRemove: true });
     },
-    applyDamage: async (target, { formula, type }) => {
+    applyDamage: async (target, { formula, type }, { by = null } = {}) => {
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       const roll = new DamageRollClass(`${formula}[${type}]`);
       await roll.evaluate();
-      await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: persistent the affliction deps supplier: stage damage and the ant sting
+      if (by) await offerEnemyDamageReactions(by.combat, by.combatant, target, { damage: roll, token: target.token }); // dmg-reaction: wired the giant ant sting, the one caller that names its attacker
+      else await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: persistent affliction stage damage has no attacker
       await seam.applyDefeatIfReducedToZero(target);
     },
     post: (html) => ChatMessage.create({ content: html }),

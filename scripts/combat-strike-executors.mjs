@@ -69,6 +69,7 @@ import { rollNpcAbilitySave, resolveAllyProtection, drainBloodRiderDeps, afflict
 import { applyBasicSaveDamage, finishDamageBy, runDispellingStrikeRider, rollSharedDamageAndSaves, castSpellEntry } from "./combat-spell-executors.mjs"; // #2728 PR 5
 import { interceptSpellCasting, rollAndApplyStrikeAtVariant, npcStrikeSeries } from "./combat-strike-reactions.mjs"; // #2728 PR 6
 import { applyDefeatIfReducedToZero, strideByPosture, startCombat, stepToward, walkNpcMoveSteps, npcFlyAfterStrike, sequenceStepExecutors, raiseCoordinatedCharge } from "./combat-death-and-movement.mjs"; // #2728 PR 7
+import { offerEnemyDamageReactions } from "./damage-reactions.mjs"; // #4236: a leaf
 
 // #93 pre-flight fix (Step 3d): renamed from startCombatForSlot/
 // getCombatForSlot — purely a name change, both are already generic
@@ -305,12 +306,14 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
 
 /** #1421, #1591: rolls `formula` as one DamageRoll and applies it to `target` through the module's damage seam
  * (resistances and immunities apply), then the defeat check. Returns the total. */
-async function rollAndApplyDamage(target, formula, flavor) {
+async function rollAndApplyDamage(target, formula, flavor, by = null) {
   const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
   const roll = new DamageRollClass(formula);
   await roll.evaluate();
   await roll.toMessage?.({ flavor });
-  await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: wired pending-wire-4236
+  const args = { damage: roll, token: target.token };
+  if (by) await offerEnemyDamageReactions(by.combat, by.combatant, target, args); // dmg-reaction: wired a foe-area ability's damage to each foe
+  else await target.actor.applyDamage(args); // dmg-reaction: counter swallow damage: the swallowed creature is inside its swallower, no other reactor is offered it
   await applyDefeatIfReducedToZero(target);
   return roll.total;
 }
@@ -395,7 +398,7 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
           // alter() returns a new roll, so the shared base stays intact.
           const scaled = multiplier === 1 ? damageRoll : await damageRoll.alter(multiplier, 0);
           if (Number.isFinite(scaled?.total)) amount = scaled.total;
-          await victim.actor.applyDamage({ damage: scaled, token: victim.token, outcome }); // dmg-reaction: wired pending-wire-4236
+          await offerEnemyDamageReactions(combat, combatant, victim, { damage: scaled, token: victim.token, outcome }); // dmg-reaction: wired the trample damage
           await applyDefeatIfReducedToZero(victim);
         }
         result.results.push({ targetId: victim.id, outcome, text: TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage", ...(amount === undefined ? {} : { amount }) });
@@ -430,7 +433,7 @@ function moveSaveDeps(combat, combatant, gridSize, gridDistanceFt) {
     rollDamage: (strike, target) => rollStrikeDamage(strike, { target: { document: target.token }, outcome: "success", createMessage: true }),
     rollBasicSave: (mover, target, type, dc) => rollSaveWithReactions(combat, mover, target, type, dc),
     rollSharedDamage: (mover, victims, opts) => rollSharedDamageAndSaves(combat, mover, victims, opts), // #3849: Blood Tide's damage line
-    applyDamage: (target, scaled, outcome) => target.actor.applyDamage({ damage: scaled, token: target.token, outcome }), // dmg-reaction: wired pending-wire-4236
+    applyDamage: (target, scaled, outcome) => offerEnemyDamageReactions(combat, combatant, target, { damage: scaled, token: target.token, outcome }), // dmg-reaction: wired the move-and-save ability damage
     applyDefeat: applyDefeatIfReducedToZero,
     quiet: withDialogsSuppressed,
   };
@@ -535,6 +538,7 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
       const strikeObj = (combatant.actor?.system?.actions ?? []).find((a) => a.type === "strike" && (a.item?.slug ?? a.slug ?? a.label) === action.slug);
       const extra = await applyChargeExtraDamage(target, plan.charge.extraDamage, outcome, strikeDamageType(strikeObj), {
         afterDamage: applyDefeatIfReducedToZero,
+        by: { combat, combatant }, // #4236
       });
       if (extra) riders.push(extra);
     }
@@ -726,7 +730,7 @@ async function executeSingleRollMultiAC(combat, combatant, item, descriptor, tar
           rollStrikeDamage(action.action, { target: { document: target.token }, outcome: degree, createMessage: true }),
         );
         if (damageRoll) {
-          await target.actor.applyDamage({ damage: damageRoll, token: target.token, outcome: degree }); // dmg-reaction: wired pending-wire-4236
+          await offerEnemyDamageReactions(combat, combatant, target, { damage: damageRoll, token: target.token, outcome: degree }); // dmg-reaction: wired the single-roll multi-AC ability
           await applyDefeatIfReducedToZero(target);
           await runPassiveEquipmentRiders(combat, combatant, target, degree, action.action, damageRoll, null);
         }
@@ -791,7 +795,7 @@ async function executeRend(combat, combatant, item, descriptor, target) {
       unmark();
     }
     if (damageRoll) {
-      await target.actor.applyDamage({ damage: damageRoll, token: target.token, outcome: "success" }); // dmg-reaction: wired pending-wire-4236
+      await offerEnemyDamageReactions(combat, combatant, target, { damage: damageRoll, token: target.token, outcome: "success" }); // dmg-reaction: wired Rend damage
       await applyDefeatIfReducedToZero(target);
       text = `${damageRoll.total ?? "?"} damage`;
       // #1763: Surgical Rend's wound on a living creature that is still standing.
@@ -859,7 +863,7 @@ async function executeStrikeWithAreaSave(combat, combatant, item, descriptor, ta
         const roll = new DamageRollClass(params.onHit.extraDamage);
         await roll.evaluate();
         const dealt = await doubleOnCrit(roll, outcomes[0], target.actor);
-        await target.actor.applyDamage({ damage: dealt, token: target.token, outcome: "success" }); // dmg-reaction: wired pending-wire-4236
+        await offerEnemyDamageReactions(combat, combatant, target, { damage: dealt, token: target.token, outcome: "success" }); // dmg-reaction: wired the Strike-then-area ability extra damage
         await applyDefeatIfReducedToZero(target);
         strikeText.push(`+${dealt.total ?? params.onHit.extraDamage} damage`);
       } catch (err) {
@@ -1024,7 +1028,7 @@ async function castTierScalingAreaSpellAndApplySavesMarked(
             : outcome === "criticalFailure"
               ? await roll.alter(2, 0)
               : roll;
-        await target.actor.applyDamage({ // dmg-reaction: wired pending-wire-4236
+        await offerEnemyDamageReactions(combatant.combat, combatant, target, { // dmg-reaction: wired the tier-scaling area spell
           damage: scaled,
           token: target.token,
           outcome,
@@ -1076,7 +1080,7 @@ async function castAutoHitAreaSpellAndApplyDamageMarked(
         const roll = await rollForActor(combatant.actor, new DamageRollClass(
           `(${tier.flatDamage})[${tier.damageType}]`,
         )); // #2863
-        await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: wired pending-wire-4236
+        await offerEnemyDamageReactions(combatant.combat, combatant, target, { damage: roll, token: target.token }); // dmg-reaction: wired the auto-hit area spell flat damage
         await applyDefeatIfReducedToZero(target);
         outcomes.push({ targetId: target.id, total: roll.total });
       }
@@ -1100,7 +1104,7 @@ async function castAutoHitAreaSpellAndApplyDamageMarked(
               : outcome === "criticalFailure"
                 ? await roll.alter(2, 0)
                 : roll;
-          await target.actor.applyDamage({ // dmg-reaction: wired pending-wire-4236
+          await offerEnemyDamageReactions(combatant.combat, combatant, target, { // dmg-reaction: wired the auto-hit area spell rolled damage
             damage: scaled,
             token: target.token,
             outcome,
@@ -1178,7 +1182,7 @@ export async function castBreathWeaponAndApplyDamage(
             : outcome === "criticalFailure"
               ? await roll.alter(2, 0)
               : roll;
-        await target.actor.applyDamage({ // dmg-reaction: wired pending-wire-4236
+        await offerEnemyDamageReactions(combat, combatant, target, { // dmg-reaction: wired the breath weapon
           damage: scaled,
           token: target.token,
           outcome,
@@ -1280,7 +1284,7 @@ async function applyNpcCheckHeal(combat, combatant, item, descriptor, candidate)
       const roll = new DamageRollClass(`${block.damage}[${type}]`);
       await roll.evaluate();
       await roll.toMessage?.({ flavor: `${item.name}: ${type} damage to ${targetName}` });
-      await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: wired pending-wire-4236
+      await offerEnemyDamageReactions(combat, combatant, target, { damage: roll, token: target.token }); // dmg-reaction: wired the check-or-damage ability
       if (!target.isHazardToken) await applyDefeatIfReducedToZero(target);
       result.damaged = roll.total;
       result.tone = "success";
@@ -1482,7 +1486,7 @@ export async function applyDevastatingEmanation(combat, combatant, target, { spe
       try {
         const roll = new DamageRollClass(`${damage}[${damageType}]`);
         await roll.evaluate();
-        await victim.actor.applyDamage({ damage: roll, token: victim.token }); // dmg-reaction: wired pending-wire-4236
+        await offerEnemyDamageReactions(combat, combatant, victim, { damage: roll, token: victim.token }); // dmg-reaction: wired the devastating emanation
         await applyDefeatIfReducedToZero(victim);
         hits.push({ targetId: victim.id, damage });
       } catch (err) {
