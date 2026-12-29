@@ -91,7 +91,7 @@ import { depthBiasFor, applyDifficultyShift, trapRollSucceeds, corridorTrapRollS
 import { startCombatForRoom } from "./dungeon-combat.mjs";
 import { isHiddenBondedGuardian } from "./bond-lifecycle.mjs"; // #2012
 import { sweepEmptiedCorpses } from "./corpse-cleanup.mjs";
-import { withActorFolder } from "./module-actor-folder.mjs"; // #1650
+import { withActorFolder, moduleCreatedActorIds } from "./module-actor-folder.mjs"; // #1650; #4194
 import { refillMythicPoints } from "./mythic-points.mjs";
 import { loadDungeonSetpieces, loadRoomFeatureArt, loadCreatureArt } from "./data-loader.mjs";
 import { findCreatureArt } from "./creature-art.mjs";
@@ -1731,9 +1731,11 @@ export async function sweepLooseNpcActors(scene, { deleteTokens = true } = {}) {
 
   if (deleteTokens && npcTokenIds.length)
     await scene.deleteEmbeddedDocuments("Token", npcTokenIds);
-  if (npcActorIds.length) await Actor.deleteDocuments(npcActorIds);
+  // #4194: only actors the module created (its "Dungeon Crawl" folder, never a character) are deleted; any other actor with a token here is kept.
+  const ownedIds = moduleCreatedActorIds(npcActorIds);
+  if (ownedIds.length) await Actor.deleteDocuments(ownedIds);
 
-  return npcActorIds.length;
+  return { deleted: ownedIds.length, kept: npcActorIds.length - ownedIds.length };
 }
 
 /** #902: removes emptied, unusable loot corpses from `scene` (active GM
@@ -1810,7 +1812,7 @@ export async function sweepCompletedDungeonScene(
 ) {
   await runPartyHealSafely(healAndClearParty);
   await sweepEmptiedCorpsesSafely(scene);
-  return sweepLooseNpcActors(scene);
+  return (await sweepLooseNpcActors(scene)).deleted; // #4194: the count of deleted actors, as before
 }
 
 /**
@@ -1844,7 +1846,7 @@ export async function teardownDungeonRun(
 
   await runPartyHealSafely(healAndClearParty);
   await sweepEmptiedCorpsesSafely(scene);
-  const deletedNpcActorCount = await sweepLooseNpcActors(scene);
+  const { deleted: deletedNpcActorCount } = await sweepLooseNpcActors(scene); // #4194: { deleted, kept }
   await scene.delete();
 
   return {

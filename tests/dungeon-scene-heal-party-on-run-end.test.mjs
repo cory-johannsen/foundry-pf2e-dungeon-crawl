@@ -7,7 +7,8 @@ import {
 
 function installGame(partyMembers) {
   globalThis.game = {
-    actors: { party: { members: partyMembers } },
+    actors: { party: { members: partyMembers }, get: (id) => ({ npc1: { id: "npc1", type: "npc", folder: { id: "FOLD" } } })[id] },
+    folders: [{ id: "FOLD", type: "Actor", name: "Dungeon Crawl", flags: { "pf2e-dungeon-crawl": { actorFolder: true } } }], // #4194: only module-folder actors are swept
     scenes: { get: () => null, find: () => null },
     i18n: { format: (k, d) => `${k}|${JSON.stringify(d)}`, localize: (k) => k },
   };

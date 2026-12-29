@@ -1671,3 +1671,21 @@ export async function applyTreasureCustomization(
   await persist(sceneId, newState, settingsRef);
   return newState;
 }
+
+/** #4194: a finished combat belongs to the run's current room: `dungeonSlot` is non-null and equals the run's `currentRoomId` (ids compared as strings). */
+export function combatIsRunsCurrentRoom(dungeonSlot, runState) {
+  return dungeonSlot != null && runState != null && runState.currentRoomId != null && String(runState.currentRoomId) === String(dungeonSlot);
+}
+
+/**
+ * #4194: what `onCombatAutoResolved` does with a resolve result. Resolves the current room only when the combat's room IS the run's current room;
+ * a combat of another room, or on a scene with no run, does nothing (no room resolved, no trap XP, no clock, no rest). Returns true when it resolved.
+ */
+export async function resolveRoomIfCurrent(result, { getRunState: runStateOf, resolveCurrentRoom: resolve }) {
+  if (result?.dungeonSlot == null) return false;
+  const sceneId = result.scene?.id;
+  const state = sceneId != null ? runStateOf(sceneId) : null;
+  if (!combatIsRunsCurrentRoom(result.dungeonSlot, state)) return false;
+  await resolve(result.outcome === "victory", { scene: result.scene });
+  return true;
+}
