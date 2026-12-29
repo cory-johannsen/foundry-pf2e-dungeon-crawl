@@ -188,6 +188,10 @@ A scene whose flag `pf2e-dungeon-crawl.holdAi` is `true` holds the AI: an AI-con
 
 To start a held fight from a script or macro, pass `holdAi: true` in the options: `module.api.startCombat(scene, flagKey, flagValue, { holdAi: true })`. It flags the scene before the combat is created and can be combined with `noRewards: true` (each works alone too). On a real-play scene (an encounter scene or a scene holding a dungeon run) it throws an error and starts no combat. Without the option nothing changes.
 
+#### Scratch dungeon test hook (#4177)
+
+For live checks that need a dungeon without touching the real one, a GM script can call `module.api.testing.startDungeon({ levelCount, roomCount, seed, difficulty, environment, requiredEnemies, forceTrap: { name, pack? } })`. It builds the dungeon on a new scene named `zz-scratch <id>` (up to 3 levels, 12 rooms per level, 2 scratch dungeons at a time), never moves the party, never activates the scene and never starts a combat; it returns the scene id and the traps it placed. `forceTrap` puts a named table trap on a slot that suits it (it still needs an `on` row in the trap table). `module.api.testing.descendDungeon(sceneId)` builds the next level without moving the party; `module.api.testing.deleteScratchDungeon(sceneId)` deletes the scratch scenes, the actors the build made and the combats on those scenes, and refuses any scene that is not a scratch one. It is for testing only.
+
 ### Always-visible auras
 
 With the world setting "Always show auras" on (the default), every client
