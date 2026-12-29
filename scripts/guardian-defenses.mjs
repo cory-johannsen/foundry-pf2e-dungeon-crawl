@@ -232,6 +232,20 @@ async function whisperChange(key, whisper, actor, wanted) {
   lastWhisper.delete(`end:${key}`); // #2857: a pair that is lending again can end again with its own whisper
 }
 
+/**
+ * #2857: true when another scene's bonded pair wants this effect. An actor's effects are read from every world actor (a deleted host token's linked actor), and a linked
+ * actor is the same object on every scene, so a scene that does not hold the pair used to delete the effect another scene's pass had just created: a flip-flop of
+ * create and delete (live: about every 300 ms, 39 "end" whispers to 1 "higher values").
+ */
+function wantedByAnotherScene(scene, actor, guardianActorId, deps) {
+  try {
+    const scenes = deps.otherScenes ?? Array.from(globalThis.game?.scenes ?? []);
+    return scenes.some((other) => desiredEffects(other).get(actor)?.has(guardianActorId));
+  } catch {
+    return false;
+  }
+}
+
 const warnedEnd = new Set();
 /** Test seam: forget which end whispers were already warned about. */
 export function resetEndWarnings() { warnedEnd.clear(); }
@@ -261,6 +275,7 @@ async function reconcileOnce(scene, deps) {
     const doomed = [];
     for (const { actor, item } of existing) {
       const wanted = desired.get(actor)?.get(defenseFlagOf(item).guardianActorId);
+      if (!wanted && wantedByAnotherScene(scene, actor, defenseFlagOf(item).guardianActorId, deps)) continue; // #2857: not this scene's pair, so not this pass's to delete
       if (!wanted || kept.has(`${actor.id}:${defenseFlagOf(item).guardianActorId}`)) { doomed.push({ actor, item }); continue; }
       kept.add(`${actor.id}:${defenseFlagOf(item).guardianActorId}`);
       const source = buildDefenseEffect({ guardian: wanted.guardian, host: actor, deltas: wanted.deltas });
@@ -432,7 +447,10 @@ export async function onRegionCreated(region, _options, userId, deps = {}) {
     if (!game?.users?.activeGM?.isSelf || !region) return;
     if (game.users.get?.(userId)?.isGM !== false) return;
     const note = playerAreaNote(region, region.parent);
-    if (note) await (deps.whisper ?? defaultWhisper)(`<p><strong>Guardian Defenses:</strong> ${esc(note)}</p>`);
+    if (!note) return;
+    const html = `<p><strong>Guardian Defenses:</strong> ${esc(note)}</p>`;
+    if (isRepeat(`region:${region.parent?.id ?? ""}`, html)) return; // #2857: once within WHISPER_DEDUPE_MS, as the template note (a new region id each burst, so the key is the scene)
+    await (deps.whisper ?? defaultWhisper)(html);
   } catch (err) {
     console.error(`${TAG} the player-placed area note failed:`, err?.message ?? err);
   }
