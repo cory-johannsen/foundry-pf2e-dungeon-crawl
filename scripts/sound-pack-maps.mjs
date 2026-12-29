@@ -17,6 +17,8 @@ import {
   MAX_BROWSE_DEPTH,
   isAllowedSoundPath,
   isAllowedSoundFolder,
+  isHitSlot,
+  isMissSlot,
 } from "./sound-slots.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -133,6 +135,20 @@ export async function expandSoundMap(slots, browse = defaultBrowse) {
       pool = pool.slice(0, MAX_POOL_SIZE);
     }
     if (pool.length) out[slot] = pool;
+  }
+  // #4195: a sound is on the hit side or the miss side, never both; the hit slot keeps it (judged after folder expansion, decoded compare).
+  const hitOf = new Map();
+  for (const [slot, pool] of Object.entries(out)) if (isHitSlot(slot)) for (const p of pool) if (!hitOf.has(decoded(p))) hitOf.set(decoded(p), slot);
+  for (const slot of Object.keys(out)) {
+    if (!isMissSlot(slot)) continue;
+    const keep = [];
+    for (const p of out[slot]) {
+      const hit = hitOf.get(decoded(p));
+      if (hit) problems.push(`slot "${slot}": "${p}" is also on hit slot "${hit}"; dropped`);
+      else keep.push(p);
+    }
+    if (keep.length) out[slot] = keep;
+    else delete out[slot];
   }
   return { slots: out, problems };
 }
