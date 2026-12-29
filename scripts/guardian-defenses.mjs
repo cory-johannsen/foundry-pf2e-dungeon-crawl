@@ -229,6 +229,24 @@ const running = new Map();
 async function whisperChange(key, whisper, actor, wanted) {
   const html = `<p><strong>Guardian Defenses:</strong> ${esc(actor.name)} uses ${esc(wanted.guardian.name)}'s higher values: ${esc(describeDeltas(wanted.deltas))}.</p>`;
   if (!isRepeat(key, html)) await whisper(html);
+  lastWhisper.delete(`end:${key}`); // #2857: a pair that is lending again can end again with its own whisper
+}
+
+const warnedEnd = new Set();
+/** Test seam: forget which end whispers were already warned about. */
+export function resetEndWarnings() { warnedEnd.clear(); }
+
+/**
+ * #2857: the "end" whisper, once per (scene, host, guardian) within WHISPER_DEDUPE_MS. A repeat means a pass found the same doomed effect again inside the window
+ * (a delete that did not take, or an effect created and removed in a cycle): the dedupe keeps the chat readable, so the repeat is reported ONCE per pair on the console
+ * instead (it hides the whisper, not the cause).
+ */
+async function whisperEnd(key, whisper, actor, item) {
+  const html = `<p><strong>Guardian Defenses</strong> end for ${esc(actor.name)}: ${esc(guardianNameOfEffect(item))} no longer lends its AC and saves.</p>`;
+  if (!isRepeat(`end:${key}`, html)) { await whisper(html); return; }
+  if (warnedEnd.has(key)) return;
+  warnedEnd.add(key);
+  console.warn(`${TAG} the end of the guardian defenses of ${actor?.name} was found again inside ${WHISPER_DEDUPE_MS} ms (a delete that did not take, or an effect created and removed in a cycle); further repeats are not whispered or logged`);
 }
 
 async function reconcileOnce(scene, deps) {
@@ -278,7 +296,7 @@ async function reconcileOnce(scene, deps) {
         await actor.deleteEmbeddedDocuments("Item", [item.id]);
         result.removed += 1;
         lastWhisper.delete(`${scene?.id ?? scene}:${actor.id}:${defenseFlagOf(item)?.guardianActorId}`); // a later re-bond with the same values whispers again
-        await whisper(`<p><strong>Guardian Defenses</strong> end for ${esc(actor.name)}: ${esc(guardianNameOfEffect(item))} no longer lends its AC and saves.</p>`);
+        await whisperEnd(`${scene?.id ?? scene}:${actor.id}:${defenseFlagOf(item)?.guardianActorId}`, whisper, actor, item);
       } catch (err) {
         console.error(`${TAG} removing the guardian defenses of ${actor?.name} failed:`, err?.message ?? err);
       }
@@ -447,7 +465,7 @@ export function templateAreaNote(template, scene) {
   }
 }
 
-/** `createMeasuredTemplate`: the active GM client whispers once (deduped for WHISPER_DEDUPE_MS) for a template a player (not a GM) placed over a bonded host. Never throws. */
+/** #2857: live on Foundry 14.371 a hand-made MeasuredTemplate does NOT fire `createMeasuredTemplate`; pf2e 8.7.2 places spell areas as Regions (`placeRegionFromItem`), covered by `onRegionCreated`. This stays for any template creation that does fire. `createMeasuredTemplate`: the active GM client whispers once (deduped for WHISPER_DEDUPE_MS) for a template a player (not a GM) placed over a bonded host. Never throws. */
 export async function onTemplateCreated(template, _options, userId, deps = {}) {
   try {
     const game = globalThis.game;
