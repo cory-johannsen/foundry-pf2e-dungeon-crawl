@@ -1267,7 +1267,7 @@ timers, first valid answer wins), the Use / Decline card HTML and its click bind
 widens the collectors through `isReactionActor` (players admitted only where `allowPlayers` is passed
 from an awaitable AI-origin path), `resolveReactions` routes a player reactor through the prompt card
 into `decideReaction`'s `requestPlayerDecision`, and `dungeon-remote.mjs` relays a player's click to
-the GM client. `reaction-prompt-diagnostics.mjs` (#4214, no imports) makes the two silent failures visible to the GM: `isReactionActor` (in `combat-leaves-2.mjs`) posts one whisper per combat and actor saying why a party actor has no promptable owner (nobody owns it, only a GM, the owner is offline), and a prompt that times out posts one whisper naming who was prompted and this client's module version.
+the GM client. `reaction-prompt-diagnostics.mjs` (#4214, no imports) makes the two silent failures visible to the GM: `isReactionActor` (in `combat-leaves-2.mjs`) posts one whisper per combat and actor saying why a party actor has no promptable owner (nobody owns it, only a GM, the owner is offline), and a prompt that times out posts one whisper naming who was prompted and this client's module version. `stale-run-entries.mjs` (#4214, no imports) lists hosted run entries whose scene is gone and `module.mjs` has the active GM warn about them once at ready (read-only; `isGmLessCombat` reads only the combat's own scene entry, so a leftover never changes a combat's reactions).
 `npc-reaction-triggers.mjs` (#961, pure) parses a reaction item's Trigger/Effect
 text into a closed trigger kind plus a reused effect shape (all-or-nothing),
 with `npc-reaction-overrides.mjs` as the reviewed override table and

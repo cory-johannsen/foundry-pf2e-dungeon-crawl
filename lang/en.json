@@ -220,6 +220,8 @@
   "PF2EDC.Dungeon.Combat.InitiativeStartNow": "Start now",
   "PF2EDC.Dungeon.Combat.InitiativeStealthName": "{name} (roll Stealth)",
   "PF2EDC.Dungeon.Combat.ReactionConfirmDecline": "No reaction",
+  "PF2EDC.Dungeon.StaleRunWarn": "A hosted dungeon run entry points at a scene that no longer exists: {runs}. It stops another player from hosting a run; it does not change combat reactions. Reset the dungeon on that scene or ask for the entry to be cleared.",
+  "PF2EDC.Dungeon.StaleRunToast": "{count} leftover hosted dungeon run entr(y/ies) for deleted scenes (see the GM whisper).",
   "PF2EDC.Dungeon.Combat.ReactionPromptCard": "{name} can react to {mover} ({trigger}).",
   "PF2EDC.Dungeon.Combat.ReactionPromptUse": "Use {reaction}",
   "PF2EDC.Dungeon.Combat.ReactionPromptDecline": "Decline",
