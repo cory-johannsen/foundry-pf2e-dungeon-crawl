@@ -29,6 +29,11 @@ describe("planRequiredCreatures (#4147)", () => {
     const r = plan([pin("small", 1), pin("big", 6)]);
     expect(r.byRoom.boss.map((p) => p.id)).toContain("big");
   });
+  it("the highest-level pin takes the boss room even when another room has more headroom", () => {
+    const r = plan([pin("small", 1), pin("big", 4)], { caps: (q) => ({ c1: 40, c2: 60, c3: 120, boss: 100 })[q.id] }); // c3 is roomier than the boss room
+    expect(r.byRoom.boss.map((p) => p.id)).toContain("big");
+    expect(r.byRoom.c3?.map((p) => p.id) ?? []).not.toContain("big");
+  });
   it("a pin goes to the room with the most headroom left", () => {
     const r = plan([pin("x", 4), pin("y", 3, 1)], { rooms: ROOMS.filter((q) => q.id !== "boss") });
     expect(r.byRoom.c3.map((p) => p.id)).toContain("x"); // c3 has the largest cap

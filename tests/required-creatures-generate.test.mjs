@@ -164,6 +164,14 @@ describe("generateEncounter requiredCreatures on the dungeon-room path (#4147)",
     expect(generateEncounterRoster).toHaveBeenCalledTimes(2);
     expect("xpCapOverride" in generateEncounterRoster.mock.calls[1][0]).toBe(false);
   });
+  it("the builder dialog's bare single-force result ignores requiredCreatures too (the list is a dungeon-room input)", async () => {
+    install();
+    generateEncounterRoster.mockResolvedValue(roster());
+    chooseEncounterForces.mockResolvedValue({ traits: [], excludeTraits: [], difficulty: "moderate" });
+    await generateEncounter({ scene: { id: "scene1" }, requiredCreatures: [ogre] });
+    expect(spawnedEntries().some((e) => e.id === "ogre")).toBe(false);
+    expect("xpCapOverride" in generateEncounterRoster.mock.calls[0][0]).toBe(false);
+  });
   it("the standalone builder dialog path ignores requiredCreatures (it has forces)", async () => {
     install();
     generateEncounterRoster.mockResolvedValue(roster());

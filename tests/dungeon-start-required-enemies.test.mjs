@@ -177,3 +177,27 @@ describe("multi-level carry end to end: Start form values -> level 1 plan -> use
     expect("requiredCreatures" in startFn.mock.calls[0][0]).toBe(false);
   });
 });
+
+describe("planRunRequiredCreatures uses the generator's own room cap (#4147)", () => {
+  it("a room holds exactly as many copies as its cap allows, the cap being effectiveRoomBias -> xpCeilingTierForDepth -> xpBudget", async () => {
+    const { planRunRequiredCreatures } = await import("../scripts/required-creatures-run.mjs");
+    const { effectiveRoomBias } = await import("../scripts/dungeon-scene.mjs");
+    const { xpBudget, xpCeilingTierForDepth, xpFor } = await import("../scripts/encounter-roster.mjs");
+    for (const [rank, isGoal, difficulty] of [[1, false, "moderate"], [3, true, "moderate"], [2, false, "trivial"], [2, false, "extreme"]]) {
+      const rooms = { r: { id: "r", kind: "combat", isGoal } };
+      const out = planRunRequiredCreatures({
+        requiredCreatures: [{ pack: "p", id: "x", name: "X", level: 3, count: 20 }],
+        rooms, layoutPositionByRoomId: { r: { rank } }, maxRank: 3, difficulty, seed: "s", partyLevel: 3, partySize: 4,
+      });
+      const cap = xpBudget(xpCeilingTierForDepth(effectiveRoomBias({ rank, maxRank: 3, isGoal, difficulty })), 4);
+      const per = xpFor(0);
+      const placed = out.fields.requiredByRoom.r?.[0]?.count ?? 0;
+      expect(placed, `${rank}/${isGoal}/${difficulty}`).toBe(Math.max(Math.floor(cap / per), cap < per ? 0 : 0));
+      expect(placed + out.fields.requiredRemainder.reduce((n, p) => n + p.count, 0)).toBe(20);
+    }
+  });
+  it("source pin: the plan is built at the LEVEL-ADJUSTED party level (a lower level reads levels.partyLevel + its index)", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync(new URL("../scripts/ui/dungeon-app.mjs", import.meta.url), "utf8")).toMatch(/partyLevel: runPartyLevel\(levelsBlock \? \{ levels: levelsBlock \} : null, livePartyLevel\),/);
+  });
+});

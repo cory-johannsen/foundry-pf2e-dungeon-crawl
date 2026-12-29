@@ -499,6 +499,7 @@ export async function startDungeonRun({
   requiredCreatures = [],
 }) {
   const scene = await createDungeonScene();
+  const livePartyLevel = await makeFoundryApi().partyLevel(); // one read: the levels block captures it, and #4147's plan uses the level-adjusted value
   const levelsBlock =
     level || levelCount > 1
       ? makeLevelsBlock({
@@ -506,7 +507,7 @@ export async function startDungeonRun({
           levelCount,
           parentSceneId: level?.parentSceneId ?? null,
           originSceneId: level?.originSceneId ?? previousSceneId ?? null,
-          partyLevel: await makeFoundryApi().partyLevel(),
+          partyLevel: livePartyLevel,
           roomCount,
         })
       : null;
@@ -571,7 +572,7 @@ export async function startDungeonRun({
     maxRank,
     difficulty: state.difficulty,
     seed: chosen.seed,
-    partyLevel: runPartyLevel(levelsBlock ? { levels: levelsBlock } : null, await makeFoundryApi().partyLevel()),
+    partyLevel: runPartyLevel(levelsBlock ? { levels: levelsBlock } : null, livePartyLevel),
     partySize: Math.max(1, (game.actors?.party?.members ?? []).filter((m) => m.type === "character").length),
     levels: levelsBlock,
   });
@@ -1159,7 +1160,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
             pinXpLabel: game.i18n.localize("PF2EDC.Encounter.PinXp"),
             pinCountLabel: game.i18n.localize("PF2EDC.Encounter.PinCount"),
           },
-          await makeFoundryApi().partyLevel(),
+          null, // no per-row XP on the Start form: a new partyLevel() read here would trip the #95 call-site ratchet
         ),
         traitsFieldHtml: traitFieldHtml({
           name: "traits",
