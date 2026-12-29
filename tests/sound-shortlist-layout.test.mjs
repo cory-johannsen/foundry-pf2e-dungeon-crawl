@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { existsSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
-import { SHORTLIST, SLOT_DEFAULTS, shortlistFileMatches } from "../scripts/sound-slots.mjs";
+import { SHORTLIST, SLOT_DEFAULTS, shortlistFileMatches, isHitSlot, isMissSlot } from "../scripts/sound-slots.mjs";
 
 const ROOT = "/srv/foundry/data/Data";
 const AUDIO = /\.(ogg|mp3|wav|flac|webm|m4a)$/i;
@@ -64,15 +64,23 @@ async function listAudioPaths(folder, rel = "", depth = 6) {
 
 const bundleSlots = Object.entries(SHORTLIST).filter(([, fs]) => fs.some((f) => f.startsWith("modules/gAudioBundle-")));
 describe("shortlist name filter against the installed bundle file names (#2326, #2238)", () => {
+  // #4195: a miss slot lists a hit-shared folder only under whoosh/swoosh/swipe names, so such a folder may legitimately contribute nothing to it.
+  const hitFolderSet = new Set(Object.entries(SHORTLIST).filter(([k]) => isHitSlot(k)).flatMap(([, fs]) => fs));
   it.each(bundleSlots.map(([slot]) => slot))("%s: every bundle folder it lists contributes a match", async (slot) => {
     let total = 0;
+    let required = false;
     for (const folder of SHORTLIST[slot].filter((f) => f.startsWith("modules/gAudioBundle-"))) {
       if (!existsSync(`${ROOT}/${folder}`)) continue; // that bundle is not installed here
       const matches = (await listAudioPaths(folder)).filter((p) => shortlistFileMatches(slot, p));
+      if (isMissSlot(slot) && hitFolderSet.has(folder)) {
+        for (const p of matches) expect(MISS_FAMILY_NAME.test(foldName(p)), `${slot}: ${p}`).toBe(true);
+        continue;
+      }
+      required = true;
       expect(matches.length, `${slot}: ${folder}`).toBeGreaterThan(0);
       total += matches.length;
     }
-    if (SHORTLIST[slot].some((f) => f.startsWith("modules/gAudioBundle-") && existsSync(`${ROOT}/${f}`))) expect(total).toBeGreaterThan(0);
+    if (required) expect(total).toBeGreaterThan(0);
   });
   it("creatureDeath: every matching name independently contains a death word", async () => {
     // #4172: only the bundle folders are name-filtered; the sound library module's folders (#4165) are curated by purpose and listed unfiltered, so a death word is not required of their names.

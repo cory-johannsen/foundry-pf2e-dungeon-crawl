@@ -4,6 +4,9 @@
 // "unknown" (null), cached so a re-render never retries it; every read is bounded by a timeout
 // and the window never has more than a few loads in flight.
 
+/** #4195: no sound a slot's pool offers is longer than this (strictly greater is "long"); the one source for the window, the CI check and the audit tool. */
+export const MAX_POOL_SOUND_SECONDS = 3;
+
 const TIMEOUT_MS = 5000;
 const LIMIT = 6;
 
@@ -34,6 +37,17 @@ export function formatDuration(seconds) {
   const m = Math.floor(total / 60);
   const s = total % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/** #4195: the long marker: a CSS class and a title naming the limit (the element may be a bare stub; this never throws). */
+function markLong(el) {
+  try {
+    el.classList?.add("pf2edc-sound-preview__long");
+    const label = globalThis.game?.i18n?.localize?.("PF2EDC.SoundPreview.Long");
+    if (label && label !== "PF2EDC.SoundPreview.Long") el.title = label;
+  } catch {
+    /* a marker failure changes nothing */
+  }
 }
 
 /** The length of one sample in seconds, or null when unknown. Never throws. */
@@ -92,9 +106,16 @@ export async function fillDurations(root, { limit = LIMIT, deps = {}, selector =
   const worker = async () => {
     while (queue.length) {
       const [key, els] = queue.shift();
-      const text = formatDuration(await soundDuration(key, deps));
+      const seconds = await soundDuration(key, deps);
+      const text = formatDuration(seconds);
       if (!text) continue;
-      for (const el of els) if (el.isConnected !== false) el.textContent = text;
+      // #4195: a sound over the pool limit is marked (display only: it is never removed or blocked)
+      const long = seconds > MAX_POOL_SOUND_SECONDS;
+      for (const el of els) {
+        if (el.isConnected === false) continue;
+        el.textContent = text;
+        if (long) markLong(el);
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, queue.length)) }, worker));

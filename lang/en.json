@@ -760,6 +760,7 @@
   "PF2EDC.SoundPreview.PlayButtonLabel": "Play",
   "PF2EDC.SoundPreview.Title": "Sound Preview",
   "PF2EDC.SoundPreview.Duration": "Length",
+  "PF2EDC.SoundPreview.Long": "Longer than 3 seconds: too long for an event sound",
   "PF2EDC.SoundPreview.FromModule": "from",
   "PF2EDC.SoundLayers.Title": "Layers",
   "PF2EDC.SoundLayers.Layer": "Layer",
