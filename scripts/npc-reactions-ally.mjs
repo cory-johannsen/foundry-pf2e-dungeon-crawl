@@ -67,6 +67,24 @@ export function readGlimpseNumbers(item) {
   return { resistance, enfeebled: Number(enfeebled[0][1]) };
 }
 
+/**
+ * #4189: an NPC's Iron Command numbers from its own text: the Refuse damage `@Damage[Nd6[mental]]` (exactly ONE damage enricher in the text, d6 mental) and the extra damage its Strikes deal
+ * ("deal 1 extra damage" or "deal an additional 3 damage": exactly one such sentence) until the end of its next turn. `{ dice, extra }`, or null when anything is unreadable or ambiguous
+ * (an unreadable item is never offered).
+ */
+export function readIronCommandNumbers(item) {
+  const html = String(item?.system?.description?.value ?? "");
+  const damage = [...html.matchAll(/@Damage\[/gi)];
+  const dice = [...html.matchAll(/@Damage\[(\d+)d6\[mental\]\]/gi)];
+  if (damage.length !== 1 || dice.length !== 1) return null;
+  const text = stripHtml(html);
+  const extra = [...text.matchAll(/\bdeals? (?:an additional (\d+) damage|(\d+) extra damage)/gi)];
+  if (extra.length !== 1 || !/\buntil the end of (?:your|his|her|their|its) next turn\b/i.test(text)) return null;
+  const dieCount = Number(dice[0][1]);
+  const extraDamage = Number(extra[0][1] ?? extra[0][2]);
+  return Number.isInteger(dieCount) && dieCount > 0 && Number.isInteger(extraDamage) && extraDamage > 0 ? { dice: dieCount, extra: extraDamage } : null;
+}
+
 /** The basic-save damage multiplier of a degree: critical failure doubles, failure is full, success halves, critical
  * success is none. */
 const BASIC_SAVE_MULTIPLIER = { criticalFailure: 2, failure: 1, success: 0.5, criticalSuccess: 0 };
