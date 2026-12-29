@@ -108,10 +108,55 @@ function segmentLabelOf(combatant, view) {
   return i < 0 ? "" : segmentName(i, tokens.length);
 }
 
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * #4242: the compact, serialisable form of one placement (computeAreaPlacements' `{ centerType, centerId, affected, affectedAllies, measure? }`) a chooser
+ * keeps on the candidate it picks: the foes and allies it catches, its centre cell, and (unless `brief`) the measurement rows. null for no placement;
+ * `centre` is null when the placement carries no `measure` (a mocked or unreadable one), which makes `describePlacement` render nothing.
+ */
+export function summarisePlacement(p, { brief = false } = {}) {
+  if (!p || typeof p !== "object") return null;
+  const m = p.measure;
+  const centre = m?.centre && Number.isFinite(m.centre.gx) ? { gx: m.centre.gx, gy: m.centre.gy } : null;
+  return {
+    centerType: p.centerType ?? null, foes: p.affected?.length ?? 0, allies: p.affectedAllies?.length ?? 0, centre,
+    ...(brief || !centre ? {} : { radiusFeet: m.radiusFeet, test: m.test ?? "centre", rows: Array.isArray(m.rows) ? m.rows : [] }),
+  };
+}
+
+/**
+ * #4242: the lines that explain one chosen area centre (the AI log, GM-only): the centre cell, the radius, how many foes and allies it caught, how many
+ * the other candidate centres would have (`others`, summarised, at most 3), the rule the chooser maximises (`why`: say plainly when it is not a rule of
+ * its own), then a row per token the placer measured. "Centre in template" is exactly what the placer tests (the token CENTRE, or any segment centre of a
+ * troop), and the word "segment" appears only on a troop's segment token. [] without a measured chosen placement.
+ *
+ * Which score each chooser maximises (read in agent-candidates.mjs, #4242 Task 2): area spells (castArea, the tier and auto-hit tier spells) take the most foes,
+ * then the fewest allies (bestAreaPlacement); a breath weapon takes the most foes and does not count allies; an NPC area ability and a basic burst take the most
+ * foes among the centres that catch none of its allies. The model never picks a centre: it picks among the candidates (one per spell/ability), so the line
+ * states the rule of the code that built the candidate.
+ */
+export function describePlacement(chosen, others, { label, why } = {}) {
+  if (!chosen?.centre || !Array.isArray(chosen.rows)) return [];
+  const shape = chosen.centerType === "self" ? "emanation" : "burst";
+  const cell = (c) => cellLabel(c);
+  const list = (others ?? []).filter((o) => o?.centre).slice(0, 3);
+  const otherText = list.length
+    ? ` Other centres: ${list.map((o) => `${cell(o.centre)} would catch ${plural(o.foes, "foe", "foes")} and ${plural(o.allies, "ally", "allies")}`).join("; ")}.`
+    : "";
+  const whyText = why ? ` Chosen for: ${why}.` : "";
+  const head = `${label ?? "Area"}: centre ${cell(chosen.centre)}, ${chosen.radiusFeet} ft ${shape}; caught ${plural(chosen.foes, "foe", "foes")}, ${plural(chosen.allies, "ally", "allies")}.${otherText}${whyText}`;
+  const rows = chosen.rows.map((r) => `${r.name}${r.segment ? ` segment ${r.segment.index} of ${r.segment.count}` : ""}: ${r.centreFeet} ft from the centre (${chosen.test ?? "centre"} ${r.inTemplate ? "in" : "not in"} template).`);
+  const shown = rows.slice(0, MAX_ROWS);
+  if (rows.length > MAX_ROWS) shown.push(`+${rows.length - MAX_ROWS} more`);
+  return [head, ...shown];
+}
+
 /** `describeAreaGeometry` that never throws: any failure (an unreadable token, a throwing helper) is no line, so the area effect itself is unaffected. */
 export function geometryLines(combat, area, caught, deps) {
   try {
     if (!combat || !area || !deps) return [];
+    if (area.kind === "placement") return describePlacement(area.placement, area.others, area); // #4242: the chosen centre of a template-placed area
     return describeAreaGeometry(combat, area, caught ?? [], deps);
   } catch (err) {
     console.warn(`pf2e-dungeon-crawl | #4190: the area geometry note failed:`, err?.message ?? err);

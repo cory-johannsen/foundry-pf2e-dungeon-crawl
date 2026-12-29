@@ -18,6 +18,7 @@ import { isEscapeCandidate } from './escape-block.mjs'; // #3111
 import { withoutRefusedStrides } from './stride-refusal.mjs'; // #3710
 import { withoutMoveActions } from './immobilized-candidates.mjs'; // #3828
 import { traceOffer } from './offer-trace.mjs'; // #3735
+import { summarisePlacement } from './area-geometry-note.mjs'; // #4242
 import { dealtEnergy, lastCastFacts } from './cast-derived-choices.mjs'; // #3337
 
 export const MAX_ACTIONS_PER_TURN = 3;
@@ -359,6 +360,31 @@ export function parseAreaSpellTierOverrides(descriptionHtml) {
  * cost tier of the same spell) — both need the identical placement-scoring
  * rule, just applied to a different unit of "one candidate."
  */
+/**
+ * #4242: the rule each chooser applies when it picks the centre (the one line the GM note states beside the counts). The model never picks a centre: it
+ * picks among candidates (one per spell or ability), so each states the rule of the code that built its candidate.
+ */
+export const CHOOSER_WHY = Object.freeze({
+  areaSpell: "most foes caught, then fewest allies",
+  breathWeapon: "most foes caught (allies are not counted)",
+  npcArea: "most foes caught among the centres that catch none of its allies",
+  basicBurst: "most foes caught among the centres that catch none of its allies",
+});
+
+/**
+ * #4242: `{ placementNote }` for a candidate whose chosen placement carries a measurement, else `{}` (so a candidate built from mocked or unmeasured
+ * placements is exactly what it was): the chosen placement summarised with its rows, and the (at most 3) other centres by foes caught then fewest allies.
+ */
+export function placementNoteOf(best, placements, why, label) {
+  if (!best?.measure) return {};
+  const others = (placements ?? [])
+    .filter((p) => p !== best)
+    .sort((a, b) => b.affected.length - a.affected.length || (a.affectedAllies?.length ?? 0) - (b.affectedAllies?.length ?? 0))
+    .slice(0, 3)
+    .map((p) => summarisePlacement(p, { brief: true }));
+  return { placementNote: { label, why, chosen: summarisePlacement(best), others } };
+}
+
 function bestAreaPlacement(placements) {
   return placements
     .filter((p) => p.affected.length > 0)
@@ -397,6 +423,7 @@ export function buildAreaSpellCandidates({ readyAreaSpells, actionsRemaining }) 
       centerType: best.centerType, centerId: best.centerId,
       affectedIds: best.affected.map((o) => o.id),
       affectedAllyIds: (best.affectedAllies ?? []).map((o) => o.id),
+      ...placementNoteOf(best, spell.placements, CHOOSER_WHY.areaSpell, spell.label), // #4242
       summary: `${spell.label} (hits ${best.affected.map((o) => o.name).join(', ')})`
     });
   }
@@ -434,6 +461,7 @@ export function buildTierScalingAreaSpellCandidates({ readyTierScalingAreaSpells
       centerType: best.centerType, centerId: best.centerId,
       affectedIds: best.affected.map((o) => o.id),
       affectedAllyIds: (best.affectedAllies ?? []).map((o) => o.id),
+      ...placementNoteOf(best, tier.placements, CHOOSER_WHY.areaSpell, tier.label), // #4242
       summary: `${tier.label} (hits ${best.affected.map((o) => o.name).join(', ')})`
     });
   }
@@ -685,6 +713,7 @@ export function buildAutoHitAreaSpellCandidates({ readyAutoHitAreaSpells, action
       centerType: best.centerType, centerId: best.centerId,
       affectedIds: best.affected.map((o) => o.id),
       affectedAllyIds: (best.affectedAllies ?? []).map((o) => o.id),
+      ...placementNoteOf(best, tier.placements, CHOOSER_WHY.areaSpell, tier.label), // #4242
       summary: `${tier.label} (hits ${best.affected.map((o) => o.name).join(', ')})`
     });
   }
@@ -906,6 +935,7 @@ export function buildBreathWeaponCandidates({ readyBreathWeapons, actionsRemaini
       save: ability.save, dc: ability.dc, rechargeFormula: ability.rechargeFormula ?? null,
       centerType: best.centerType, centerId: best.centerId,
       affectedIds: best.affected.map((o) => o.id),
+      ...placementNoteOf(best, ability.placements, CHOOSER_WHY.breathWeapon, ability.label), // #4242
       summary: `${ability.label} (hits ${best.affected.map((o) => o.name).join(', ')})`
     });
   }
@@ -1848,6 +1878,7 @@ export function buildNpcAbilityVocabulary({ readyAreaAbilities = [], readySingle
       ...base(ability), targetId: null,
       centerType: best.centerType, centerId: best.centerId ?? null,
       affectedIds: best.affected.map((o) => o.id),
+      ...placementNoteOf(best, placements, CHOOSER_WHY.npcArea, ability.label ?? ability.name), // #4242
       summary: ability.summary,
     });
   }

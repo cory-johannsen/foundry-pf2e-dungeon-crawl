@@ -23,6 +23,7 @@
  * #3650 (alternative areas): computeConePlacements(combat, token, foes, distanceFeet, allies) for a cone mode; a per-target save modifier goes to
  * rollSaveWithReactions as `{ modifiers: [game.pf2e.Modifier] }`.
  */
+import { placementNoteOf, CHOOSER_WHY } from "./agent-candidates.mjs"; // #4242: why this centre (a pure leaf)
 import { cloakActive } from "./cloak-of-high-tide.mjs"; // #3729: a leaf, no combat import
 import { basicBurstEntryFor, modeApplies, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, ZONE_TERRAIN, entryForMode, modeCountOf, actionChoicesOf, saveModifierFor, resolveChoices, scaledPersistentFormula, persistentScale, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
 import { lightAt } from "./light-model.mjs"; // #3650: whether a target stands in bright light
@@ -152,6 +153,7 @@ export async function basicBurstEntries(combat, combatant, item, row, actionsRem
           hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: frequencyLabelOf(burstFrequencyOf(item, row)) || null, // #3653
          
           targetId: best.centerId ?? null, centerType: best.centerType, centerId: best.centerId ?? null, affectedIds: best.affected.map((o) => o.id),
+          ...placementNoteOf(best, placements.filter((p) => p.affected?.length > 0), CHOOSER_WHY.basicBurst, item.name), // #4242: why this centre; only a measured placement carries one
           modeIndex, ...(damageActions !== null ? { damageActions } : {}), // #3650: execution re-reads this mode, so a changed row is a no-op
           summary: `${item.name} (${cost} action${cost > 1 ? "s" : ""}): ${area}${damage}, ${entry.save.type} DC ${entry.save.dc} basic (hits ${names})`,
         });
