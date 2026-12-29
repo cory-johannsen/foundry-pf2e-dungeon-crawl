@@ -3088,6 +3088,7 @@ graph LR
   scripts_combat_base_reactions_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_base_reactions_mjs --> scripts_npc_reactions_spells_mjs
   scripts_combat_base_reactions_mjs --> scripts_enemy_choice_mjs
+  scripts_combat_base_reactions_mjs --> scripts_npc_reactions_ally_mjs
   scripts_combat_base_reactions_mjs --> scripts_troop_segments_mjs
   scripts_combat_base_reactions_mjs --> scripts_triggering_damage_type_mjs
   scripts_combat_base_reactions_mjs --> scripts_combat_condition_reads_mjs
