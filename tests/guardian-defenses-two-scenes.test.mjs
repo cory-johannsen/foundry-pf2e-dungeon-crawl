@@ -25,7 +25,7 @@ beforeEach(() => { vi.spyOn(console, "error").mockImplementation(() => {}); vi.s
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("#2857 a scene's pass leaves another scene's effect alone", () => {
-  it("two scenes, each with its own bonded pair: alternating passes settle with one effect on each host and no end whisper", async () => {
+  it("two scenes with DIFFERENT actors, each its own bonded pair (the live setup: a scratch scene beside a real dungeon): alternating passes settle with one effect on each host and no end whisper", async () => {
     for (let i = 0; i < 4; i++) { await reconcileDefenses(a.scene); await reconcileDefenses(b.scene); }
     expect(effectsOn(a.host)).toHaveLength(1);
     expect(effectsOn(b.host)).toHaveLength(1);
