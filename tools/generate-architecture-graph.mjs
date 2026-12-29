@@ -110,6 +110,7 @@ const GROUPS = [
         "scripts/forced-decisions.mjs", // #4188
         "scripts/trap-placement-order.mjs", // #4193
         "scripts/fixture-items.mjs", // #4191
+        "scripts/scratch-held-turn.mjs", // #4192
         "scripts/scratch-force-trap.mjs", // #4177
         "scripts/scratch-hold-ai.mjs", // #3082
         "scripts/scratch-hazard-turn.mjs", // #3458
