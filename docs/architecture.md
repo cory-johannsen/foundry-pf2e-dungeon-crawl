@@ -2008,6 +2008,7 @@ graph LR
     scripts_cursed_healing_mjs["cursed-healing.mjs"]
     scripts_damage_delta_mjs["damage-delta.mjs"]
     scripts_damage_link_options_mjs["damage-link-options.mjs"]
+    scripts_damage_reduction_allocation_mjs["damage-reduction-allocation.mjs"]
     scripts_damage_taken_record_mjs["damage-taken-record.mjs"]
     scripts_damage_types_taken_mjs["damage-types-taken.mjs"]
     scripts_damage_wrapper_state_mjs["damage-wrapper-state.mjs"]
@@ -3581,6 +3582,8 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_npc_reactions_mjs
   scripts_combat_leaves_mjs --> scripts_npc_reactions_death_mjs
   scripts_combat_leaves_mjs --> scripts_npc_reactions_ally_mjs
+  scripts_combat_leaves_mjs --> scripts_damage_reduction_allocation_mjs
+  scripts_combat_leaves_mjs --> scripts_triggering_damage_type_mjs
   scripts_combat_leaves_mjs --> scripts_player_reactions_mjs
   scripts_combat_leaves_mjs --> scripts_npc_reactions_other_death_mjs
   scripts_combat_leaves_mjs --> scripts_ostovite_chariot_mjs
