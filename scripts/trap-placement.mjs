@@ -234,10 +234,15 @@ export function buildRoomSite({ rect, doorWalls = [], occupied = [], gridSize = 
 /** A corridor edge's site: the number of cells a trap may use. */
 export const buildCorridorSite = (corridorCells) => ({ kind: "corridor", corridorCells });
 
-/** The module's door walls of a scene: every Wall with a `dungeonDoorToRoomId` flag, as `{ c, ds }` (walls is a Collection live, an array in tests). */
+/**
+ * The module's door walls of a scene as `{ c, ds, id }` (walls is a Collection live, an array in tests): every Wall carrying `dungeonDoorToRoomId` (a connection's gate door, on the SOURCE room's exit border and
+ * built with the child) or `dungeonRevealDoorForSlot` (the same connection's entrance, on the TARGET room's own border and built with it). A room's trap site needs the second kind: when a room is
+ * populated its own children are not built yet, so the reveal door is the only door on its border (#4138: the gate-only read gave a real room no door cell at all, live).
+ */
 export function doorWallsOf(walls) {
+  const flagOf = (w, k) => w.getFlag?.(MODULE_ID, k) ?? w.flags?.[MODULE_ID]?.[k];
   return listOf(walls)
-    .filter((w) => (w.getFlag?.(MODULE_ID, "dungeonDoorToRoomId") ?? w.flags?.[MODULE_ID]?.dungeonDoorToRoomId) != null && w.c)
+    .filter((w) => (flagOf(w, "dungeonDoorToRoomId") != null || flagOf(w, "dungeonRevealDoorForSlot") != null) && w.c)
     .map((w) => ({ c: Array.from(w.c), ds: w.ds, ...(w.id !== undefined ? { id: w.id } : {}) }));
 }
 
