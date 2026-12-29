@@ -6,6 +6,8 @@
  *  - `startDungeon` creates a NEW scene named `zz-scratch <runId>` carrying the scene flag `scratch: { runId, createdAt, actorIds }` (through startDungeonRun's `scratch` option, which
  *    skips exactly the party-facing steps: placePartyInRoom, scene.activate, unpauseIfGmLessRun, focusCameraOnRoom). Caps: <= 3 levels, <= 12 rooms per level, <= 2 scratch dungeons.
  *    It never starts a combat and makes no agent-service (external LLM) call: room customizations stay pending unless `fulfillCustomizations: true` is passed (the verifier needs the owner's OK). The world's actor ids are snapshotted first; the NEW non-party actors with a token in the scratch scene are recorded in `scratch.actorIds`.
+ *  - `forceTrap` is DETERMINISTIC (scratch-force-trap.mjs): the first eligible room whose site fits the trap takes it whatever the 1/12 roll says, and the result carries `forced` and
+ *    `forcedReason` (it never fails silently); when no room can take it `forced` is false and the reason says why.
  *  - `deleteScratchDungeon` throws unless the scene carries the flag AND the name prefix. It deletes only the recorded actor ids (one with a token on a scene OUTSIDE the chain is kept,
  *    and a character or party actor is never deleted), only combats whose scene is IN the chain, and the chain's scenes (deepest first, only flagged ones of the same run). It never
  *    runs the dungeon teardown or the loose-NPC sweep (they activate the origin scene, heal the party and delete every non-party actor with a token in the scene), activates nothing,
@@ -102,6 +104,12 @@ export function createScratchDungeonApi(deps) {
     return out;
   }
 
+  /** #4177: `{ forced, forcedReason }` when the run forces a trap (never silent: a trap that could not land says why), else nothing. */
+  function forcedFields(scene, forceTrap) {
+    if (!forceTrap) return {};
+    return deps.forcedReportOf(scene, forceTrap, deps.placementFor?.({ name: forceTrap.name, pack: forceTrap.pack }) ?? null);
+  }
+
   async function startDungeon(opts = {}) {
     assertGM();
     const levelCount = intIn(opts.levelCount ?? 1, 1, MAX_SCRATCH_LEVELS, "levelCount");
@@ -140,6 +148,7 @@ export function createScratchDungeonApi(deps) {
         seed: deps.getRunState(scene.id)?.seed ?? null,
         levels: levelCount,
         traps: trapsOf(scene),
+        ...forcedFields(scene, forceTrap),
         combatsBefore,
         combatsAfter: sizeOf(game.combats),
       };
@@ -174,6 +183,7 @@ export function createScratchDungeonApi(deps) {
       sceneId: result.sceneId,
       requiredRemainder: state.requiredRemainder ?? [],
       childRequiredRemainder: deps.getRunState(result.sceneId)?.requiredRemainder ?? [],
+      ...(child ? forcedFields(child, deps.getRunState(result.sceneId)?.scratch?.forceTrap ?? null) : {}),
       status: hadChild ? "exists" : "built",
     };
   }

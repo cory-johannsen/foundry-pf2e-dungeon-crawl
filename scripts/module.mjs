@@ -105,6 +105,7 @@ import { useStairs, defaultStairsDeps } from "./dungeon-stairs.mjs";
 import { createScratchDungeonApi } from "./scratch-dungeon.mjs"; // #4177
 import { withGoalResolved, levelChain, chainWithOrphans } from "./dungeon-levels.mjs"; // #4177
 import { loadTrapPlacementTable, placementFor, triggerOf } from "./trap-placement.mjs"; // #4177
+import { forcedReportOf } from "./scratch-force-trap.mjs"; // #4177
 import { registerPlayerInitiativeHooks } from "./player-initiative-hooks.mjs";
 import { reactionConfirmActionFor } from "./npc-reactions.mjs";
 import { loadFireTable } from "./npc-fire-abilities.mjs"; // #1980
@@ -845,7 +846,7 @@ Hooks.once("ready", async () => {
     // it touches nothing else (no party move, no scene activation, no combat, no setting write). Not for real play.
     testing: createScratchDungeonApi({
       startDungeonRun, useStairs, defaultStairsDeps, getRunState, replaceRunState, getAllRunStates, abandonRun,
-      withGoalResolved, levelChain, chainWithOrphans, loadTrapPlacementTable, placementFor, triggerOf,
+      withGoalResolved, levelChain, chainWithOrphans, loadTrapPlacementTable, placementFor, triggerOf, forcedReportOf,
     }),
     // #3458: TEST/VERIFICATION entry point: runs the production hazard turn once on a scratch combat held by holdAi (throws elsewhere).
     runHazardTurn: (combatId, opts) => runHazardTurn(combatId, opts),

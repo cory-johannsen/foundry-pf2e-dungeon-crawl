@@ -104,6 +104,7 @@ import {
 import { isValidNarrativeTemplate } from "./narrative-mechanics.mjs";
 import { makeFoundryApi } from "./foundry-api.mjs";
 import { selectTrap } from "./trap-library.mjs";
+import { forcedFlagValue, forcedTrapWantsRoom } from "./scratch-force-trap.mjs"; // #4177
 import { loadTrapPlacementTable, trapCellFor, buildRoomSite, buildCorridorSite, doorWallsOf, occupiedCellsOf } from "./trap-placement.mjs"; // #4138
 import { classifyTrap } from "./trap-combat.mjs";
 import { trapFootprintSize } from "./trap-mechanics.mjs";
@@ -1412,6 +1413,12 @@ function scratchForceTrapOf(sceneId) {
   }
 }
 
+/** #4177: whether a scratch run's forceTrap must take this room now (the site is built only for a scratch run). */
+function scratchForceWantsRoom(scene, siteOf) {
+  const force = scratchForceTrapOf(scene.id);
+  return !!force && forcedTrapWantsRoom({ force, scene, site: siteOf() });
+}
+
 /**
  * Spawn a real trap-tagged hazard from `pf2e.hazards` inside slot's own
  * footprint (#135), for a `trap` room (#32; `buildPopulateAndUnlockGraphNode`'s
@@ -1469,7 +1476,8 @@ export async function populateSlotTrap(
   const api = makeFoundryApi(scene);
   const rng = splitmix32(seedFromString(`${seed}-trap-${slot}`));
   await loadTrapPlacementTable(); // #4138: never rejects; an empty table filters nothing
-  const trap = await selectTrap({ api, partyLevel, levelOffsetBias, rng, site, force: scratchForceTrapOf(scene.id) });
+  const force = scratchForceTrapOf(scene.id);
+  const trap = await selectTrap({ api, partyLevel, levelOffsetBias, rng, site, force });
   if (!trap) {
     ui.notifications.warn(
       game.i18n.localize("PF2EDC.Dungeon.Trap.NoneFoundWarning"),
@@ -1496,7 +1504,7 @@ export async function populateSlotTrap(
       },
       disposition: 0,
       hidden: true,
-      extraFlags: { [MODULE_ID]: { dungeonSlot: slot, trapHazard: true, ...(tagCell?.wallId !== undefined ? { trapDoorWallId: tagCell.wallId } : {}) } }, // #4140: a door trap is linked to its door wall
+      extraFlags: { [MODULE_ID]: { dungeonSlot: slot, trapHazard: true, ...(tagCell?.wallId !== undefined ? { trapDoorWallId: tagCell.wallId } : {}), ...(forcedFlagValue(force, trap, site) ? { scratchForced: forcedFlagValue(force, trap, site) } : {}) } }, // #4140; #4177: whether the forced trap landed: a door trap is linked to its door wall
     },
   );
   const actor = spawned && game.actors.get(spawned.actorId);
@@ -2433,6 +2441,7 @@ export async function buildPopulateAndUnlockGraphNode(
   // encounter exists.
   // `scene.tokens` is always present on a real Scene; geometry-only fake
   // scenes in tests omit it and have no token layer to place a hazard on.
+  const roomSiteOf = () => buildRoomSite({ rect, doorWalls: doorWallsOf(scene.walls), occupied: occupiedCellsOf(scene.tokens, toPixels(1)), gridSize: toPixels(1) });
   const combatEncounterMissing =
     room.kind === "combat" &&
     !scene.tokens?.some(
@@ -2446,7 +2455,7 @@ export async function buildPopulateAndUnlockGraphNode(
     !room.isGoal &&
     !combatEncounterMissing &&
     !hasTrapInRoom(scene, room.id) &&
-    trapRollSucceeds(state.seed, room.id)
+    (trapRollSucceeds(state.seed, room.id) || scratchForceWantsRoom(scene, roomSiteOf)) // #4177: a scratch forceTrap is guaranteed the first room that fits it
   ) {
     await populateSlotTrap(scene, room.id, {
       rect,
@@ -2460,7 +2469,7 @@ export async function buildPopulateAndUnlockGraphNode(
       locationTag: room.locationTag,
       seed: state.seed,
       roomId: room.id,
-      site: buildRoomSite({ rect, doorWalls: doorWallsOf(scene.walls), occupied: occupiedCellsOf(scene.tokens, toPixels(1)), gridSize: toPixels(1) }), // #4138
+      site: roomSiteOf(), // #4138
     });
   }
 }
