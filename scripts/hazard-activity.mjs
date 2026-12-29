@@ -61,7 +61,7 @@ export function quietLongEnough(stamp, now) {
   return now - stamp >= QUIET_SECONDS;
 }
 
-const isApproachKey = (k, entryKey) => k === `${entryKey}|initiative` || k.startsWith(`${entryKey}|approach|`);
+const isApproachKey = (k, entryKey) => k === `${entryKey}|initiative` || k === `${entryKey}|initiativeNote` || k.startsWith(`${entryKey}|approach|`);
 
 /** A NEW latch object with every `<entryKey>|approach|*` and `<entryKey>|initiative` key set to false and every other key kept as it was. */
 export function clearApproachLatches(latch, entryKey) {

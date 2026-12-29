@@ -85,12 +85,26 @@ const sceneFor = (message, deps) => (deps.getScene ?? ((id) => globalThis.game?.
 /** A hazard token: placed by the module (`trapHazard` flag) or any token whose actor is a hazard (a hand-placed one). */
 const isHazardToken = (t) => !!t?.actor && (!!t.getFlag?.(MODULE_ID, "trapHazard") || t.actor.type === "hazard");
 
-/** #2664: the hazard joins the module combat (the "rolls initiative" line); the GM note stays when it could not join (no combat, simple hazard). */
+/**
+ * #2664: the hazard joins the module combat (the "rolls initiative" line); the GM note stays when it could not join (no combat, simple hazard), once per hazard.
+ * #4187: only a join (or an existing combatant) takes the `|initiative` latch. A firing with no combat used to take it too, so the hazard never joined a combat that
+ * started later; the "could not join" note has its own `|initiativeNote` latch (cleared with the approach latches on a reset) and the next firing tries the join again.
+ */
 async function joinOrNote(entry, { hazardToken, hazardActor, scene }, svc) {
-  await latched(hazardActor, `${entry.key}|initiative`, true, async () => {
+  const key = `${entry.key}|initiative`;
+  const mem = `${hazardActor.id}|${key}|join`;
+  if (inFlight.has(mem) || (hazardActor.getFlag?.(MODULE_ID, LATCH_FLAG) ?? {})[key] === true) return;
+  inFlight.add(mem);
+  try {
     const joined = await svc.join(hazardToken, scene);
-    if (!joined?.joined && joined?.reason !== "already") await svc.whisper(`${KEY}InitiativeNote`, { trap: hazardActor.name });
-  });
+    if (joined?.joined || joined?.reason === "already") {
+      await hazardActor.setFlag(MODULE_ID, LATCH_FLAG, { ...(hazardActor.getFlag?.(MODULE_ID, LATCH_FLAG) ?? {}), [key]: true });
+    } else {
+      await latched(hazardActor, `${key}Note`, true, async () => { await svc.whisper(`${KEY}InitiativeNote`, { trap: hazardActor.name }); });
+    }
+  } finally {
+    inFlight.delete(mem);
+  }
 }
 
 /** The entries of `hazardActor` with this trigger kind (the pin check runs here: a drifted text matches none). */
