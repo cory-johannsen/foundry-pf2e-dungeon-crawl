@@ -483,12 +483,16 @@ export function isSpellInScope(spell) {
 /** Squares a single-target spell reaches, from its free-text `range.value`
  * ("30 feet", confirmed live) — `null` when unparseable, since a spell we
  * can't validate as reachable is safer to leave off the candidate list
- * than to guess a range for. */
-export function spellRangeSquares(spell, gridDistanceFt) {
-  const match = /^(\d+)\s*feet$/i.exec(
-    (spell.system?.range?.value ?? "").trim(),
-  );
-  return match ? Number(match[1]) / gridDistanceFt : null;
+ * than to guess a range for.
+ * #4199: `{ touchSquares }` is the caller's own reach for a `"touch"` range (pf2e 8.7.2 and the live item: `range = { value: "touch" }`). RAW: a touch spell needs the caster to
+ * touch the target, so the target must be within the caster's reach (5 ft, more for a creature with a longer reach). Only a caller that passes it reads touch: the chain and buff
+ * builders do not, so a touch spell there is still not offered (named limit). */
+export function spellRangeSquares(spell, gridDistanceFt, { touchSquares } = {}) {
+  const text = (spell.system?.range?.value ?? "").trim();
+  const match = /^(\d+)\s*feet$/i.exec(text);
+  if (match) return Number(match[1]) / gridDistanceFt;
+  if (/^touch$/i.test(text) && Number.isFinite(touchSquares) && touchSquares > 0) return touchSquares;
+  return null;
 }
 
 /**
