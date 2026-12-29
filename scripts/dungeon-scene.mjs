@@ -1301,10 +1301,13 @@ export async function populateSlotEncounter(
     isBoss = false,
     environment = null,
     partyLevelOverride = null,
+    requiredCreatures = [],
   } = {},
 ) {
   await generateEncounter({
     environment,
+    // #4147: only passed when the plan gave this room creatures, so every other call is exactly as before.
+    ...(requiredCreatures?.length ? { requiredCreatures } : {}),
     partyLevelOverride,
     prefillTraits,
     prefillExcludeTraits,
@@ -2290,6 +2293,8 @@ export async function buildPopulateAndUnlockGraphNode(
         isBoss: room.isGoal,
         environment: state.environment ?? null,
         partyLevelOverride: await levelAdjustedPartyLevel(state),
+        // #4147: the stored plan, so a build retry or combat recovery places the same creatures again (never a second set).
+        requiredCreatures: state.requiredByRoom?.[room.id] ?? [],
       });
     }
     // Only unlock once monsters are actually in place — a failed population

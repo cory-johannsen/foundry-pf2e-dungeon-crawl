@@ -187,6 +187,8 @@ export async function useStairs(sceneId, direction, { deps = defaultDeps() } = {
         hostUserId: state.hostUserId ?? null,
         difficulty: state.difficulty,
         environment: state.environment,
+        // #4147: what the plan could not place on this level goes down with the party (the child plans it against its own rooms).
+        ...(state.requiredRemainder?.length ? { requiredCreatures: state.requiredRemainder } : {}),
         levelCount: levels.levelCount,
         level: {
           levelIndex: levels.levelIndex + 1,

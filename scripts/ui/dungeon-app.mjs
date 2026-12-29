@@ -34,6 +34,7 @@ import {
 } from "../dungeon-deck.mjs";
 import { makeFoundryApi, drawTreasureItem } from "../foundry-api.mjs";
 import { xpFor } from "../encounter-roster.mjs";
+import { planRunRequiredCreatures } from "../required-creatures-run.mjs"; // #4147
 import { resolveChoiceSetsOnItemData } from "../choice-set.mjs";
 import { minutesForRoomResolution, advanceGameTime } from "../game-clock.mjs";
 import { phaseChipModel } from "../time-of-day-chip.mjs";
@@ -41,7 +42,7 @@ import { currentPhase, isTimeOfDayEnabled } from "../time-of-day.mjs";
 import { rollSkillChallengeAttempt } from "../skill-challenge.mjs";
 import { rollPuzzleStageAttempt } from "../puzzle.mjs";
 import { dcForAttempt } from "../skill-challenge-mechanics.mjs";
-import { makeLevelsBlock, clampLevelCount, levelLabel } from "../dungeon-levels.mjs";
+import { makeLevelsBlock, clampLevelCount, levelLabel, runPartyLevel } from "../dungeon-levels.mjs";
 import { addLevelStairs } from "../dungeon-stairs.mjs";
 import {
   traitFieldHtml,
@@ -491,6 +492,9 @@ export async function startDungeonRun({
   // transition places the party and activates the scene.
   levelCount = 1,
   level = null,
+  // #4147: the Start form's "Required enemies" list (#1222 pins); a lower level gets the parent's remainder here. Normalised
+  // by the planner (anything else is none); never accepted as a prebuilt plan, so a relayed payload cannot name rooms.
+  requiredCreatures = [],
 }) {
   const scene = await createDungeonScene();
   const levelsBlock =
@@ -554,6 +558,29 @@ export async function startDungeonRun({
     layoutPositionByRoomId, incomingFaceByRoomId, maxRank, maxCol,
   } = chosen.layout;
 
+  // #4147: the required-enemies plan is built here, after the layout (createRun's own rooms, seed and ranks are discarded; the final
+  // ones are known only now) and before the first room is built. It is part of the state persisted below, so a build retry or combat
+  // recovery reuses it. Party size is the count of party characters, as generateEncounter reads it; the party level is the
+  // level-adjusted one the rooms are built at.
+  const requiredPlan = planRunRequiredCreatures({
+    requiredCreatures,
+    rooms,
+    layoutPositionByRoomId,
+    maxRank,
+    difficulty: state.difficulty,
+    seed: chosen.seed,
+    partyLevel: runPartyLevel(levelsBlock ? { levels: levelsBlock } : null, await makeFoundryApi().partyLevel()),
+    partySize: Math.max(1, (game.actors?.party?.members ?? []).filter((m) => m.type === "character").length),
+    levels: levelsBlock,
+  });
+  for (const n of requiredPlan.notices) {
+    ui.notifications?.warn(
+      n.kind === "noCombatRoom"
+        ? game.i18n.localize("PF2EDC.Dungeon.RequiredEnemies.NoCombatRoom")
+        : game.i18n.format("PF2EDC.Dungeon.RequiredEnemies.Leftover", { count: n.count }),
+    );
+  }
+
   // #93 pre-flight fix: strip the OLD array-model fields createRun still
   // sets (currentIndex/physicalSlotByRoomId/nextPhysicalSlot, from its own
   // now-fully-discarded buildRoomSequence() generation) rather than
@@ -579,6 +606,7 @@ export async function startDungeonRun({
     hiddenIncomingByRoomId,
     layoutPositionByRoomId,
     incomingFaceByRoomId,
+    ...requiredPlan.fields,
     // #415: new runs use the outgoing door plan (exit faces by target direction,
     // several doors per face); #427: version 3 adds the incoming door order. Absent
     // on older runs = 1 = legacy geometry; a persisted 1 or 2 is never upgraded.

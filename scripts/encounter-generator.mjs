@@ -707,7 +707,7 @@ export async function generateEncounter({
         partyLevel,
         cap: roomCap,
         xpFor,
-        forceName: scene?.name ?? "",
+        forceName: extraFlags?.[MODULE_ID]?.dungeonSlot ?? scene?.name ?? "", // #4147: the room id reads in the existing "Force \"{name}\"" message
         format: (k, d) => game.i18n.format(k, d),
       })
     : generated;
