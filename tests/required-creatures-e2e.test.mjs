@@ -164,4 +164,21 @@ describe("required enemies, Start form values to the placed roster (#4147)", () 
     expect(creatureSpawns("ogre")).toHaveLength(afterFirst); // the same copies again, from the stored plan
     failing.mockRestore();
   });
+  // #4182 (added late, after the implementation): the scratch hook's `combatRooms: 0`, through the REAL startDungeonRun and planner.
+  it("a scratch run with noCombatRooms stores no combat room, shows the NoCombatRoom notice and plans nothing; without it the same layout does plan", async () => {
+    const { startDungeonRun } = await import("../scripts/ui/dungeon-app.mjs");
+    const base = { roomCount: 4, traits: [], excludeTraits: [], previousSceneId: null, hostUserId: null, difficulty: "moderate", environment: null, requiredCreatures: [ogre] };
+    await startDungeonRun({ ...base, scratch: { runId: "r1", noCombatRooms: true } });
+    const state = saved.states.at(-1);
+    expect(Object.values(state.rooms).filter((r) => r.kind === "combat")).toHaveLength(0);
+    expect(state.scratch.noCombatRooms).toBe(true);
+    expect(state.requiredByRoom ?? {}).toEqual({});
+    expect(globalThis.ui.notifications.warn).toHaveBeenCalledWith("PF2EDC.Dungeon.RequiredEnemies.NoCombatRoom");
+    globalThis.ui.notifications.warn.mockClear();
+    await startDungeonRun({ ...base, scratch: { runId: "r2" } });
+    const plain = saved.states.at(-1);
+    expect(Object.values(plain.rooms).filter((r) => r.kind === "combat").length).toBeGreaterThan(0);
+    expect("noCombatRooms" in plain.scratch).toBe(false);
+    expect(globalThis.ui.notifications.warn).not.toHaveBeenCalledWith("PF2EDC.Dungeon.RequiredEnemies.NoCombatRoom");
+  });
 });

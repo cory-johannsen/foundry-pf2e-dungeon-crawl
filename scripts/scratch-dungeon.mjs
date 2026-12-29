@@ -13,6 +13,10 @@
  *    runs the dungeon teardown or the loose-NPC sweep (they activate the origin scene, heal the party and delete every non-party actor with a token in the scene), activates nothing,
  *    writes no setting, and returns `game.combats.size` before and after (#4145).
  *
+ * #4182: `startDungeon({ combatRooms: 0 })` builds a run with ZERO combat rooms (the NoCombatRoom notice); `retryBuild(sceneId, { roomId? })` deletes one combat room's non-trap scratch tokens and re-runs the
+ * real room builder against the SAME stored required-enemies plan, returning the pin counts before and after; a delete WAITS for every build or retry still running on its run (an in-flight registry,
+ * runId -> promises), and a build that fails still records the actors it made, so none is left behind.
+ *
  * Every collaborator is injected by module.mjs (`deps`), so this leaf imports no production module and no combat module (#2388). `game` is read only inside the calls.
  */
 
@@ -56,14 +60,39 @@ const intIn = (value, min, max, label) => {
   if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${label} must be a whole number from ${min} to ${max} (got ${String(value)})`);
   return n;
 };
+/** `combatRooms` is `0` (a run with no combat room) or left out; anything else is refused before a thing is built. */
+const noCombatRoomsOf = (value) => {
+  if (value === undefined) return false;
+  if (value === 0) return true;
+  throw new Error(`combatRooms must be 0 (a run with no combat room) or left out (got ${String(value)})`);
+};
 const packOf = (actor) => {
   const m = /^Compendium\.([^.]+\.[^.]+)\./.exec(String(actor?._stats?.compendiumSource ?? actor?.flags?.core?.sourceId ?? ""));
   return m ? m[1] : undefined;
 };
+const isCombatSlotToken = (t, roomId) => flagOf(t, "dungeonSlot") === roomId && !flagOf(t, "trapHazard");
 const sceneIdOfCombat = (combat) => combat?.scene?.id ?? combat?.sceneId ?? null;
 
 export function createScratchDungeonApi(deps) {
   let inFlight = 0; // builds started and not yet finished: counted with the scenes so two racing calls cannot exceed the cap
+
+  const running = new Map(); // runId -> Set of promises of builds/retries still running
+  const deleting = new Set(); // runIds whose delete has begun: no new build starts on them
+  /** Runs `fn` as an in-flight job of `runId`, so a delete waits for it. */
+  async function track(runId, fn) {
+    if (deleting.has(runId)) throw new Error(`scratch run ${runId} is being deleted: nothing may be built on it`);
+    const job = Promise.resolve().then(fn);
+    const set = running.get(runId) ?? new Set();
+    running.set(runId, set);
+    set.add(job);
+    try {
+      return await job;
+    } finally {
+      set.delete(job);
+      if (!set.size) running.delete(runId);
+    }
+  }
+  const settled = (runId) => Promise.allSettled([...(running.get(runId) ?? [])]);
 
   const scratchScenes = () => listOf(game.scenes).filter(isScratchScene);
   const presentRunIds = () => new Set(scratchScenes().map((s) => scratchFlagOf(s).runId));
@@ -81,6 +110,17 @@ export function createScratchDungeonApi(deps) {
       known.add(id);
     }
     await scene.setFlag(MODULE_ID, "scratch", { ...flag, actorIds: [...known] });
+  }
+
+  /** Records the new actors of EVERY scene of the run (a failed or partial build too). Never throws: a record that cannot be written must not hide the build's own error. */
+  async function recordRun(runId, before) {
+    for (const scene of scratchScenes().filter((s) => scratchFlagOf(s).runId === runId)) {
+      try {
+        await recordActors(scene, before);
+      } catch {
+        /* the flag write failed: the delete's heuristics are the verifier's fallback */
+      }
+    }
   }
 
   const actorIdsNow = () => new Set(listOf(game.actors).map((a) => a.id));
@@ -114,6 +154,7 @@ export function createScratchDungeonApi(deps) {
     assertGM();
     const levelCount = intIn(opts.levelCount ?? 1, 1, MAX_SCRATCH_LEVELS, "levelCount");
     const roomCount = intIn(opts.roomCount ?? 4, MIN_ROOMS, MAX_SCRATCH_ROOMS, "roomCount");
+    const noCombatRooms = noCombatRoomsOf(opts.combatRooms);
     if (presentRunIds().size + inFlight >= MAX_SCRATCH_DUNGEONS) throw new Error(`at most ${MAX_SCRATCH_DUNGEONS} scratch dungeons may exist at once: delete one first`);
     inFlight += 1; // counted before the first await
     try {
@@ -128,30 +169,37 @@ export function createScratchDungeonApi(deps) {
       const runId = String(deps.randomID?.() ?? globalThis.foundry?.utils?.randomID?.(8));
       const combatsBefore = sizeOf(game.combats);
       const before = actorIdsNow();
-      const scene = await deps.startDungeonRun({
-        roomCount,
-        traits: [],
-        excludeTraits: [],
-        previousSceneId: null,
-        hostUserId: null,
-        difficulty: opts.difficulty ?? "moderate",
-        environment: opts.environment ?? null,
-        levelCount,
-        requiredCreatures: Array.isArray(opts.requiredEnemies) ? opts.requiredEnemies : [],
-        ...(opts.seed ? { seed: String(opts.seed) } : {}),
-        scratch: { runId, forceTrap, fulfillCustomizations: opts.fulfillCustomizations === true },
+      return await track(runId, async () => {
+        let scene = null;
+        try {
+          scene = await deps.startDungeonRun({
+            roomCount,
+            traits: [],
+            excludeTraits: [],
+            previousSceneId: null,
+            hostUserId: null,
+            difficulty: opts.difficulty ?? "moderate",
+            environment: opts.environment ?? null,
+            levelCount,
+            requiredCreatures: Array.isArray(opts.requiredEnemies) ? opts.requiredEnemies : [],
+            ...(opts.seed ? { seed: String(opts.seed) } : {}),
+            scratch: { runId, forceTrap, fulfillCustomizations: opts.fulfillCustomizations === true, ...(noCombatRooms ? { noCombatRooms: true } : {}) },
+          });
+        } finally {
+          await recordRun(runId, before); // also after a failed build: the actors it made before failing are recorded, so a delete removes them
+        }
+        return {
+          sceneId: scene.id,
+          runId,
+          seed: deps.getRunState(scene.id)?.seed ?? null,
+          levels: levelCount,
+          combatRooms: Object.values(deps.getRunState(scene.id)?.rooms ?? {}).filter((r) => r?.kind === "combat").length,
+          traps: trapsOf(scene),
+          ...forcedFields(scene, forceTrap),
+          combatsBefore,
+          combatsAfter: sizeOf(game.combats),
+        };
       });
-      await recordActors(scene, before);
-      return {
-        sceneId: scene.id,
-        runId,
-        seed: deps.getRunState(scene.id)?.seed ?? null,
-        levels: levelCount,
-        traps: trapsOf(scene),
-        ...forcedFields(scene, forceTrap),
-        combatsBefore,
-        combatsAfter: sizeOf(game.combats),
-      };
     } finally {
       inFlight -= 1;
     }
@@ -161,31 +209,99 @@ export function createScratchDungeonApi(deps) {
     assertGM();
     const scene = game.scenes?.get?.(sceneId);
     if (!scene || !isScratchScene(scene)) throw new Error(`${String(sceneId)} is not a scratch dungeon scene`);
-    const state = deps.getRunState(sceneId);
-    if (!state) throw new Error(`scratch scene ${sceneId} has no run`);
-    const hadChild = !!state.levels?.childSceneId && !!game.scenes.get(state.levels.childSceneId);
-    if (state.levels && !state.levels.goalResolved) await deps.replaceRunState(sceneId, deps.withGoalResolved(state)); // no XP or loot: the flag alone opens the stairs
-    const before = actorIdsNow();
-    const stairs = deps.defaultStairsDeps();
-    const scratch = state.scratch ?? { runId: scratchFlagOf(scene).runId, forceTrap: null, fulfillCustomizations: false };
-    const result = await deps.useStairs(sceneId, "down", {
-      deps: {
-        ...stairs,
-        activateScene: async () => {}, // the party is not moved
-        placePartyNearCell: async () => {},
-        startDungeonRun: (args) => stairs.startDungeonRun({ ...args, scratch: { runId: scratch.runId, forceTrap: scratch.forceTrap ?? null, fulfillCustomizations: scratch.fulfillCustomizations === true } }),
-      },
+    const runId = scratchFlagOf(scene).runId;
+    return track(runId, async () => {
+      const state = deps.getRunState(sceneId);
+      if (!state) throw new Error(`scratch scene ${sceneId} has no run`);
+      const hadChild = !!state.levels?.childSceneId && !!game.scenes.get(state.levels.childSceneId);
+      if (state.levels && !state.levels.goalResolved) await deps.replaceRunState(sceneId, deps.withGoalResolved(state)); // no XP or loot: the flag alone opens the stairs
+      const before = actorIdsNow();
+      const stairs = deps.defaultStairsDeps();
+      const scratch = state.scratch ?? { runId, forceTrap: null, fulfillCustomizations: false };
+      let result;
+      try {
+        result = await deps.useStairs(sceneId, "down", {
+          deps: {
+            ...stairs,
+            activateScene: async () => {}, // the party is not moved
+            placePartyNearCell: async () => {},
+            startDungeonRun: (args) => stairs.startDungeonRun({ ...args, scratch: { runId: scratch.runId, forceTrap: scratch.forceTrap ?? null, fulfillCustomizations: scratch.fulfillCustomizations === true, ...(scratch.noCombatRooms === true ? { noCombatRooms: true } : {}) } }),
+          },
+        });
+      } finally {
+        if (!hadChild) await recordRun(runId, before); // also after a failed build (#4182)
+      }
+      if (result?.status !== "moved") return { sceneId: null, requiredRemainder: state.requiredRemainder ?? [], status: result?.status ?? "locked" };
+      return {
+        sceneId: result.sceneId,
+        requiredRemainder: state.requiredRemainder ?? [],
+        childRequiredRemainder: deps.getRunState(result.sceneId)?.requiredRemainder ?? [],
+        status: hadChild ? "exists" : "built",
+      };
     });
-    if (result?.status !== "moved") return { sceneId: null, requiredRemainder: state.requiredRemainder ?? [], status: result?.status ?? "locked" };
-    const child = game.scenes.get(result.sceneId);
-    if (child && !hadChild) await recordActors(child, before);
-    return {
-      sceneId: result.sceneId,
-      requiredRemainder: state.requiredRemainder ?? [],
-      childRequiredRemainder: deps.getRunState(result.sceneId)?.requiredRemainder ?? [],
-      ...(child ? forcedFields(child, deps.getRunState(result.sceneId)?.scratch?.forceTrap ?? null) : {}),
-      status: hadChild ? "exists" : "built",
-    };
+  }
+
+  /** Counts the pinned creatures standing in `roomId`'s encounter, by pin name (a token's actor name, or its compendium id), as `{ name: n }`. */
+  function pinCountsIn(scene, roomId, pins) {
+    const out = Object.fromEntries(pins.map((p) => [p.name, 0]));
+    for (const token of listOf(scene.tokens)) {
+      if (!isCombatSlotToken(token, roomId)) continue;
+      const actor = token.actor ?? game.actors?.get?.(token.actorId);
+      const source = String(actor?._stats?.compendiumSource ?? actor?.flags?.core?.sourceId ?? "");
+      for (const p of pins) if (actor?.name === p.name || source.endsWith(`.${p.id}`)) out[p.name] += 1;
+    }
+    return out;
+  }
+
+  /**
+   * #4182: re-runs the real room builder for ONE combat room of a scratch run against the SAME stored plan (`state.requiredByRoom`), after deleting that room's own non-trap tokens
+   * (recorded) so the builder's "slot not populated" branch is reached, the one a failed encounter build, and the combat-recovery button, take. Door unlocking is off.
+   */
+  async function retryBuild(sceneId, opts = {}) {
+    assertGM();
+    const scene = game.scenes?.get?.(sceneId);
+    if (!scene || !isScratchScene(scene)) throw new Error(`${String(sceneId)} is not a scratch dungeon scene (it needs the scratch flag AND the ${SCRATCH_PREFIX} name prefix): nothing was changed`);
+    const runId = scratchFlagOf(scene).runId;
+    return track(runId, async () => {
+      const state = deps.getRunState(sceneId);
+      if (!state?.rooms) throw new Error(`scratch scene ${sceneId} has no run`);
+      const planned = state.requiredByRoom ?? {};
+      const roomId = opts.roomId ?? Object.keys(planned).find((id) => state.rooms[id]?.kind === "combat");
+      const room = roomId ? state.rooms[roomId] : null;
+      if (!room) throw new Error(`room ${String(roomId)} is not in the run of ${sceneId}`);
+      if (room.kind !== "combat") throw new Error(`room ${roomId} is not a combat room (${String(room.kind)})`);
+      const pos = state.layoutPositionByRoomId?.[roomId];
+      if (!pos) throw new Error(`room ${roomId} has no layout position`);
+      const pins = planned[roomId] ?? [];
+      const planJson = JSON.stringify(state.requiredByRoom ?? null);
+      const combatsBefore = sizeOf(game.combats);
+      const beforeActors = actorIdsNow();
+      const stale = listOf(scene.tokens).filter((t) => isCombatSlotToken(t, roomId)).map((t) => t.id);
+      const beforePins = pinCountsIn(scene, roomId, pins);
+      if (stale.length) await scene.deleteEmbeddedDocuments("Token", stale);
+      try {
+        await deps.buildRoom(scene, state, room, {
+          rank: pos.rank,
+          col: pos.col,
+          childIds: state.edges?.[roomId] ?? [],
+          hiddenChildId: state.hiddenEdges?.[roomId]?.[0] ?? null,
+          unlock: false,
+        });
+      } finally {
+        await recordRun(runId, beforeActors); // also after a failed rebuild
+      }
+      const after = deps.getRunState(sceneId);
+      return {
+        roomId,
+        planned: pins,
+        deletedTokens: stale,
+        before: { pins: beforePins, tokens: stale.length },
+        after: { pins: pinCountsIn(scene, roomId, pins), tokens: listOf(scene.tokens).filter((t) => isCombatSlotToken(t, roomId)).length },
+        planUnchanged: JSON.stringify(after?.requiredByRoom ?? null) === planJson,
+        combatsBefore,
+        combatsAfter: sizeOf(game.combats),
+      };
+    });
   }
 
   async function deleteScratchDungeon(sceneId) {
@@ -193,6 +309,18 @@ export function createScratchDungeonApi(deps) {
     const root = game.scenes?.get?.(sceneId);
     if (!root || !isScratchScene(root)) throw new Error(`${String(sceneId)} is not a scratch dungeon scene (it needs the scratch flag AND the ${SCRATCH_PREFIX} name prefix): nothing was deleted`);
     const runId = scratchFlagOf(root).runId;
+    // #4182: a build or retry still running on this run would create actors after (or while) the delete reads the record: WAIT for it (it records what it made, also when it fails), and let nothing new start
+    deleting.add(runId);
+    try {
+      await settled(runId);
+      return await deleteChain(root, runId);
+    } finally {
+      deleting.delete(runId);
+    }
+  }
+
+  async function deleteChain(root, runId) {
+    const sceneId = root.id;
     const allRuns = deps.getAllRunStates() ?? {};
     const linked = deps.chainWithOrphans(deps.levelChain((id) => allRuns[id] ?? null, sceneId), allRuns);
     // the chain: linked scenes, then any other scratch scene of the same run; only flagged ones with the same runId are ever deleted
@@ -245,5 +373,5 @@ export function createScratchDungeonApi(deps) {
     return result;
   }
 
-  return { startDungeon, descendDungeon, deleteScratchDungeon };
+  return { startDungeon, descendDungeon, retryBuild, deleteScratchDungeon };
 }
