@@ -2364,6 +2364,7 @@ graph LR
     scripts_save_speaker_combatant_mjs["save-speaker-combatant.mjs"]
     scripts_scene_marker_region_behavior_mjs["scene-marker-region-behavior.mjs"]
     scripts_scene_marker_mjs["scene-marker.mjs"]
+    scripts_scratch_dungeon_mjs["scratch-dungeon.mjs"]
     scripts_scratch_hazard_turn_mjs["scratch-hazard-turn.mjs"]
     scripts_scratch_hold_ai_mjs["scratch-hold-ai.mjs"]
     scripts_scratch_rewards_mjs["scratch-rewards.mjs"]
@@ -4983,6 +4984,9 @@ graph LR
   scripts_module_mjs --> scripts_journal_encounter_mjs
   scripts_module_mjs --> scripts_dungeon_retreat_mjs
   scripts_module_mjs --> scripts_dungeon_stairs_mjs
+  scripts_module_mjs --> scripts_scratch_dungeon_mjs
+  scripts_module_mjs --> scripts_dungeon_levels_mjs
+  scripts_module_mjs --> scripts_trap_placement_mjs
   scripts_module_mjs --> scripts_player_initiative_hooks_mjs
   scripts_module_mjs --> scripts_npc_reactions_mjs
   scripts_module_mjs --> scripts_npc_fire_abilities_mjs
