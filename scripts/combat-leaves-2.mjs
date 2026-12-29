@@ -221,14 +221,27 @@ export async function revealSneakerAfterAttack(combat, sneaker, d) {
   await d.chat("PF2EDC.Dungeon.Combat.StealthRevealedChat", { name: sneaker.name });
 }
 
-/** The module's own combat currently involving `actorId`, if any — shared
- * by every hook target below that needs to find "is this actor's combat
- * decided yet" from something other than the Combat/Combatant document
- * itself. */
-export function findModuleCombatForActor(actorId) {
-  return game.combats.find(
-    (c) => isModuleCombat(c) && c.combatants.some((cb) => cb.actorId === actorId),
-  );
+/**
+ * #4145: the module combat an ACTOR hook (updateActor, createItem of a condition) should re-check, or null. It is scoped to the actor's own scene: a base actor sits
+ * in the combats of several scenes (a creature the generator spawns on every scene, a party character), and the old actor-id-only lookup returned the first combat of
+ * the world, so a change while one scene was generating could resolve (and delete) another scene's combat. Order: (1) a combat holding this very actor object (an
+ * unlinked token's own synthetic actor), (2) the combat of the actor's token's scene, (3) the single module combat holding the actor id, (4) the active combat when it
+ * holds the actor; otherwise null (named limit: an actor in several combats with none of these telling them apart resolves nothing here; the combatant-defeated hook
+ * still resolves).
+ */
+export function findModuleCombatForActor(actor) {
+  const actorId = typeof actor === "string" ? actor : actor?.id;
+  if (!actorId) return null;
+  const all = Array.from(game.combats?.contents ?? game.combats ?? []).filter((c) => isModuleCombat(c) && c.combatants.some((cb) => cb.actorId === actorId));
+  if (!all.length) return null;
+  const exact = typeof actor === "object" ? all.filter((c) => c.combatants.some((cb) => cb.actor === actor)) : [];
+  if (exact.length === 1) return exact[0];
+  const sceneId = typeof actor === "object" ? actor.token?.parent?.id ?? actor.token?.scene?.id ?? null : null;
+  const onScene = sceneId ? all.filter((c) => c.scene?.id === sceneId) : [];
+  if (onScene.length === 1) return onScene[0];
+  if (all.length === 1) return all[0];
+  const active = game.combat;
+  return active && all.includes(active) ? active : null;
 }
 
 /** Hook target for `preUpdateActor` -- module.mjs registers this. Remembers

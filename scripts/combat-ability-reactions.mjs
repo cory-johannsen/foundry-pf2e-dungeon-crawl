@@ -220,7 +220,7 @@ export async function autoResolveIfDecided(combat, { api = null, anyGm = false, 
 
 /** Hook target for `updateActor` — module.mjs registers this. */
 export function maybeResolveCombatForActor(actor) {
-  const combat = findModuleCombatForActor(actor.id);
+  const combat = findModuleCombatForActor(actor); // #4145: scoped to the actor's own scene
   return combat ? autoResolveIfDecided(combat) : null;
 }
 
@@ -239,7 +239,7 @@ export function maybeResolveCombatForCondition(item) {
   if (item.type !== "condition") return null;
   const actor = item.parent;
   if (!actor) return null;
-  const combat = findModuleCombatForActor(actor.id);
+  const combat = findModuleCombatForActor(actor); // #4145: scoped to the actor's own scene
   return combat ? autoResolveIfDecided(combat) : null;
 }
 
