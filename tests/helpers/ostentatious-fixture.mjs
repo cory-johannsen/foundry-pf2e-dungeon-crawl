@@ -181,6 +181,7 @@ export function installWorld(s, { fail = {} } = {}) {
   actor.type = "character";
 
   const game = globalThis.game;
+  game.folders = [{ id: "FOLD", type: "Actor", name: "Dungeon Crawl", flags: { [MODULE_ID]: { actorFolder: true } } }]; // #4194: module-spawned actors are filed here, and only those are swept
   game.actors = { get: (id) => world.actors.get(id) ?? (id === actor.id ? actor : undefined), party: { members: [{ id: actor.id }] }, contents: [] };
   globalThis.Actor = {
     createDocuments: vi.fn(async ([data]) => {
@@ -223,7 +224,7 @@ export function installWorld(s, { fail = {} } = {}) {
   /** A dropped-weapon loot actor and token placed by hand (plain data, not through the module's own builders). */
   world.spawnDropped = async ({ weapon = docPistol({ rounds: 1 }), x = 300, y = 200, rounds = 1, flagged = true, keepWeapon = true } = {}) => {
     const [loot] = await globalThis.Actor.createDocuments([{
-      name: `${weapon.name} (dropped)`, type: "loot", img: weapon.img, ownership: { default: 3 },
+      name: `${weapon.name} (dropped)`, type: "loot", img: weapon.img, ownership: { default: 3 }, folder: "FOLD", // #4194: production files it through withActorFolder
       prototypeToken: { name: weapon.name, texture: { src: weapon.img }, disposition: 0, width: 1, height: 1, actorLink: true },
       flags: { [MODULE_ID]: { droppedWeapon: { ownerActorId: "gs", weaponId: weapon.id, weaponSlug: "flintlock-pistol" } } },
     }]);

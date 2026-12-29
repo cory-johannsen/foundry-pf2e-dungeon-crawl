@@ -12,8 +12,8 @@ function world({ combatFlags = { encounterId: "scratch-run1" }, sceneFlags = { n
     id: "pc", type: "character", name: "Real Party Member", system: { details: { xp: { value: 990, max: 1000 } }, attributes: { hp: { value: 0 } } },
     update: vi.fn(async () => {}), setFlag: vi.fn(async () => {}), delete: vi.fn(async () => {}), getFlag: () => undefined,
   };
-  const realNpc = { id: "realNpc", type: "npc", name: "Real World NPC", delete: vi.fn(async () => {}) };
-  const monster = { id: "mon", type: "npc", system: { attributes: { hp: { value: 12 } }, details: { level: { value: 2 } } }, toObject: () => ({ items: [] }), inventory: { coins: {} } };
+  const realNpc = { id: "realNpc", type: "npc", folder: null, name: "Real World NPC", delete: vi.fn(async () => {}) };
+  const monster = { id: "mon", type: "npc", folder: { id: "FOLD" }, system: { attributes: { hp: { value: 12 } }, details: { level: { value: 2 } } }, toObject: () => ({ items: [] }), inventory: { coins: {} } };
   const party = { members: [pc], createEmbeddedDocuments: vi.fn(async () => {}), inventory: { addCoins: vi.fn(async () => {}) } };
   const scene = {
     id: "S1", name: "zz-scratch run1", flags: { [M]: sceneFlags }, tokens: [], tiles: [],
@@ -34,7 +34,7 @@ function world({ combatFlags = { encounterId: "scratch-run1" }, sceneFlags = { n
 }
 function install(f) {
   globalThis.game = {
-    user: { isGM: true }, users: {}, actors: { party: f.party }, combats: { has: () => true, find: () => f.combat },
+    user: { isGM: true }, users: {}, folders: [{ id: "FOLD", type: "Actor", name: "Dungeon Crawl", flags: { [M]: { actorFolder: true } } }], actors: { party: f.party, get: (id) => ({ mon: f.monster, realNpc: f.realNpc, pc: f.pc })[id] }, combats: { has: () => true, find: () => f.combat },
     i18n: { localize: (k) => k, format: (k) => k },
   };
   globalThis.ui = { notifications: { warn: vi.fn() } };
@@ -72,7 +72,7 @@ describe("a dying PC ends a scratch combat (encounterId, noRewards, holdAi)", ()
     const r = await run(f);
     expect(r.dungeonSlot).toBeNull();
     const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
-    expect(src).toMatch(/if \(result\?\.dungeonSlot != null\)\s*\n\s*await resolveCurrentRoom/);
+    expect(src).toMatch(/await resolveRoomIfCurrent\(result, \{ getRunState, resolveCurrentRoom \}\)/); // #4194: the same dungeonSlot != null guard now lives in resolveRoomIfCurrent (dungeon-runner.mjs), plus the current-room check
   });
   it("contrast: the SAME combat flagged dungeonSlot would advance the room (why the scratch combat is never flagged that way)", async () => {
     const f = world({ combatFlags: { dungeonSlot: "r2" } });

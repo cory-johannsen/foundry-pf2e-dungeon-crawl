@@ -132,6 +132,7 @@ import {
   getPendingTreasureCustomization,
   applyTreasureCustomization,
   roomPlayerDescription,
+  resolveRoomIfCurrent, // #4194
 } from "./dungeon-runner.mjs";
 import {
   attemptableCharacters,
@@ -1515,10 +1516,8 @@ Hooks.on("deleteScene", (scene) => cleanupDeletedDungeonScene(scene));
 
 /** Advances a dungeon room the instant its Combat auto-resolves. */
 async function onCombatAutoResolved(result) {
-  if (result?.dungeonSlot != null)
-    await resolveCurrentRoom(result.outcome === "victory", {
-      scene: result.scene,
-    });
+  // #4194: only a combat of the run's current room advances it
+  await resolveRoomIfCurrent(result, { getRunState, resolveCurrentRoom });
 }
 
 safeRegister("registerFatedDuelHooks", () => registerFatedDuelHooks(Hooks)); // #2175: before the updateActor handlers below, so a duel revert lands before the defeat

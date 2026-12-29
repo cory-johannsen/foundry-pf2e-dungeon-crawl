@@ -62,6 +62,35 @@ export async function withActorFolder(data, ensure = ensureActorFolder) {
   return folder ? { ...data, folder: folder.id } : data;
 }
 
+/**
+ * #4194: true only for an actor the module created: it sits in the module's actor `folder` and is not a `character`.
+ * `actor.folder` is a Folder document live (`.id`); a bare folder id string is accepted too.
+ */
+export function isModuleOwnedActor(actor, folder) {
+  if (!actor || !folder?.id || actor.type === "character") return false;
+  const id = typeof actor.folder === "string" ? actor.folder : actor.folder?.id;
+  return id != null && id === folder.id;
+}
+
+/** Call-time glue: finds the module folder in `game.folders` now. Never throws; false on any failure. */
+export function isModuleCreatedActor(actor) {
+  try {
+    return isModuleOwnedActor(actor, findActorFolder(game.folders));
+  } catch {
+    return false;
+  }
+}
+
+/** #4194: the ids in `ids` whose BASE world actor (`game.actors.get`) is module-created: an unlinked token's `actor.id` is the base actor's id. A missing actor is skipped. */
+export function moduleCreatedActorIds(ids) {
+  try {
+    const folder = findActorFolder(game.folders);
+    return [...ids].filter((id) => isModuleOwnedActor(game.actors?.get?.(id), folder));
+  } catch {
+    return [];
+  }
+}
+
 const OWNER_LEVEL = 3;
 
 /**

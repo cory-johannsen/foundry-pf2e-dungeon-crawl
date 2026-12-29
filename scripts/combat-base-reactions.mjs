@@ -12,7 +12,7 @@ import { gritRerollArgs } from "./grit-and-tenacity.mjs"; // #2289
 import { makeFoundryApi } from "./foundry-api.mjs";
 import { totalCombatXp } from "./combat-rewards.mjs";
 import { skipScratchRewards } from "./scratch-rewards.mjs"; // #3076
-import { withActorFolder } from "./module-actor-folder.mjs"; // #1650
+import { withActorFolder, moduleCreatedActorIds } from "./module-actor-folder.mjs"; // #1650; #4194
 import { MANEUVER_DEFS, MAX_ACTIONS_PER_TURN } from "./agent-candidates.mjs";
 import { pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { npcMoveBudget } from "./npc-move-parse.mjs";
@@ -282,20 +282,22 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
     // resolve directly to the world actor with no delta merge at all.
     await combatant.token.update({ actorId: lootActor.id, actorLink: true });
   }
-  const dedupedLootedOriginalActorIds = [...new Set(lootedOriginalActorIds)];
+  // #4194: only actors the module created (its "Dungeon Crawl" folder, never a character) are deleted below; a world actor outside it keeps its actor and loses only its token.
+  const dedupedLootedOriginalActorIds = moduleCreatedActorIds(new Set(lootedOriginalActorIds));
   if (dedupedLootedOriginalActorIds.length)
     await Actor.deleteDocuments(dedupedLootedOriginalActorIds);
   await combat.delete();
   const allNpcTokenIds = [...npcTokenIds, ...emptyDefeatedTokenIds];
-  const allNpcActorIds = [
-    ...new Set([...npcActorIds, ...emptyDefeatedActorIds]),
-  ];
+  const allNpcActorIds = moduleCreatedActorIds(
+    new Set([...npcActorIds, ...emptyDefeatedActorIds]),
+  );
   if (allNpcTokenIds.length && scene)
     await scene.deleteEmbeddedDocuments("Token", allNpcTokenIds);
   if (allNpcActorIds.length) await Actor.deleteDocuments(allNpcActorIds);
   if (coverTokenIds.length && scene)
     await scene.deleteEmbeddedDocuments("Token", coverTokenIds);
-  if (coverActorIds.length) await Actor.deleteDocuments(coverActorIds);
+  const ownedCoverActorIds = moduleCreatedActorIds(coverActorIds); // #4194
+  if (ownedCoverActorIds.length) await Actor.deleteDocuments(ownedCoverActorIds);
 }
 
 let agentTimerGenerationSeq = 0;
