@@ -1,7 +1,7 @@
 // #4107: Cascading Ray, Split Shot and Split Hex (the attack form) roll their own spell attacks outside castAttackSpellAndApplyRoll, so #4081's concealed (DC 5) /
 // hidden (DC 11) flat check never reached them. Pack text (pf2e 8.7.2 conditions): Concealed "must succeed at a flat check (DC 5) when targeting you with an attack, spell, or
 // other effect. If the check fails, you aren't affected."; Hidden DC 11. Same helper as #4081 (lightFlatCheckMisses, attackName "spell attack"): the check comes BEFORE the attack
-// roll, a miss spends the attack (the action and the cast already happened) and rolls nothing. A save spell (Split Hex's `cast` form) is not an attack: untouched here.
+// roll, a miss spends the attack (the action and the cast already happened) and rolls nothing. (#4132 later added the same per-target check to Split Hex's save form.)
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 vi.mock("../scripts/light-adapter.mjs", async (orig) => ({ ...(await orig()), visibilityBetween: vi.fn(() => "clear") }));
@@ -124,12 +124,12 @@ describe("Split Hex (attack form)", () => {
     await castSplitHex(w.combat, w.combatant, w.candidate("castAttack", HEX, "lowerRank"), w.core);
     expect(order()).toEqual(["cast", "flat", "attack", "apply:A", "flat", "chat"]);
   });
-  it("the save form (a `cast` hex) is not an attack: no flat check from this change", async () => {
+  it("#4132: the save form (a `cast` hex) rolls the flat check per target too, before that target's save; a miss is unaffected (no save), the other target still resolves", async () => {
     const w = splitWorld({ hex: true });
     visibilityByTarget({ "tok-A": "concealed", "tok-B": "hidden" });
-    flatTotals = [1, 1];
+    flatTotals = [4, 11];
     await castSplitHex(w.combat, w.combatant, w.candidate("cast", HEX, "lowerRank"), w.core);
-    expect(order()).toEqual(["cast", "save:A", "save:B"]);
+    expect(order()).toEqual(["cast", "flat", "chat", "flat", "save:B"]);
   });
 });
 

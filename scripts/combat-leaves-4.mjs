@@ -374,7 +374,7 @@ export function resolveOpponentForTurn(combat, combatant, id) {
 }
 
 /**
- * #4075: `resolveOpponentForTurn` plus the light-hidden opponents. ONLY the executions that roll the DC 11 flat check call it (the Strike, #4075; the single spell attack, Split Shot / Split Hex's attack form and Cascading Ray, #4108): it, like the Elemental
+ * #4075: `resolveOpponentForTurn` plus the light-hidden opponents. ONLY the executions that roll the DC 11 flat check call it (the Strike, #4075; the single spell attack, Split Shot / Split Hex's attack form and Cascading Ray, #4108; the single-target save, debuff and dual-harm casts and Split Hex's save form, #4132): it, like the Elemental
  * Blast, rolls the DC 11 flat check before the attack. Every other executor keeps the observed-only resolver, so a model-supplied id naming a
  * hidden creature is still refused where no flat check exists.
  */

@@ -155,12 +155,10 @@ describe("the single castAttack against a hidden foe, through the real turn path
     const { candidates } = await getPendingAgentTurn(w.combat);
     expect(candidates.some((c) => c.id === "castAttack:ray:hid")).toBe(false);
   });
-  it("cast and castDebuff (single-target save and debuff spells) never name a hidden foe, and the resolver refuses its id there (#4132)", async () => {
+  it("the observed-only resolver still refuses a hidden id (the executors that roll no flat check keep it; the save, debuff and dual-harm casts moved to the hidden-capable one in #4132)", async () => {
     const w = setup({ spellSystem: { defense: { save: { statistic: "will", basic: false } } } });
     hide(w.hid.token);
-    const { candidates } = await getPendingAgentTurn(w.combat);
-    expect(candidates.some((c) => c.targetId === "hid" && /^cast/.test(c.type))).toBe(false);
-    expect(resolveOpponentForTurn(w.combat, w.attacker, "hid")).toBeUndefined(); // cast / castDebuff keep this observed-only resolver
+    expect(resolveOpponentForTurn(w.combat, w.attacker, "hid")).toBeUndefined();
     expect(resolveAttackTargetForTurn(w.combat, w.attacker, "hid")?.id).toBe("hid");
   });
 });
@@ -236,17 +234,17 @@ describe("Split Hex through the real turn path with a hidden foe", () => {
     expect(order()).toEqual(["cast", "flat", "attack", "attack"]); // the hidden primary, then the observed second (no flat check)
     expect(w.hid.actor.applyDamage).toHaveBeenCalled();
   });
-  it("the save form (a `cast` hex) never pairs with a hidden foe: no flat check exists for it (#4132)", async () => {
+  it("a save-form hex with NO damage and no condition text is not an in-scope save spell: nothing offered (the save form itself is #4132's, tested in hidden-save-spell-candidates.test.mjs)", async () => {
     const w = setup({ feat: FEAT, level: 9, spellSystem: { ...hexSystem, defense: { save: { statistic: "will", basic: false } } } });
     w.sp.loadVariant = vi.fn(() => ({ ...w.sp, isVariant: true }));
     hide(w.hid.token);
     const candidates = await pair(w);
-    expect(candidates.some((c) => /^cast(Debuff)?$/.test(c.type) && (c.targetId === "hid" || c.spellshape?.extraTargets?.secondTargetId === "hid"))).toBe(false);
+    expect(candidates.some((c) => c.type === "castDebuff" && c.targetId === "hid")).toBe(false);
   });
 });
 
-describe("the executor boundary keeps the save form observed-only (added late: a model-supplied id cannot reach castSplitHex's `cast` branch through the turn path)", () => {
-  it("castSplitHex with a `cast` candidate naming a hidden id resolves nothing and casts nothing; the attack form resolves it", async () => {
+describe("the executor boundary: castSplitHex resolves a hidden id for both forms since #4132 (the save form rolls its own flat check per target)", () => {
+  it("castSplitHex with a `cast` candidate naming a hidden id resolves it too (#4132: the save form now rolls the flat check); the attack form resolves it", async () => {
     const FEAT = liveFeat(pack("witch/level-18/split-hex"), "sh1");
     const w = setup({ feat: FEAT, level: 9, spellSystem: { traits: { value: ["hex", "curse"] }, duration: { value: "1 minute", sustained: false }, range: { value: "30 feet" } } });
     hide(w.hid.token);
@@ -254,11 +252,12 @@ describe("the executor boundary keeps the save form observed-only (added late: a
     const cand = (type) => ({ type, id: `${type}:ray:hid`, spellId: "sp1", entryId: "e1", targetId: "hid", save: "will", spellshape: { slug: "split-hex", modification: { kind: "extraTargets", count: 1, mode: "lowerRank" }, extraTargets: { mode: "lowerRank", secondTargetId: "seen" } } });
     w.attacker.actor.spellcasting.contents[0].spells.contents[0].loadVariant = () => w.sp;
     w.hid.actor.saves = { will: {} };
-    expect(await castSplitHex(w.combat, w.attacker, cand("cast"), core)).toBeNull();
-    expect(core.castSpellEntry).not.toHaveBeenCalled();
     flatTotals = [15, 15];
-    await castSplitHex(w.combat, w.attacker, cand("castAttack"), core);
+    await castSplitHex(w.combat, w.attacker, cand("cast"), core);
     expect(core.castSpellEntry).toHaveBeenCalledTimes(1);
+    expect(order().filter((k) => k === "flat")).toHaveLength(1); // the hidden primary rolls; the observed second does not
+    await castSplitHex(w.combat, w.attacker, cand("castAttack"), core);
+    expect(core.castSpellEntry).toHaveBeenCalledTimes(2);
   });
 });
 

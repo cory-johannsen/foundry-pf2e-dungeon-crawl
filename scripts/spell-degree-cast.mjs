@@ -266,7 +266,7 @@ async function withDialogsOff(fn) {
  * Casts the proxy's spell (`handle = { entryId, spellId }`, the proxy caster's own entry and spell) and applies `row`'s degree to each of `targets`: a target
  * inside its temporary-immunity window is skipped; the rest roll their own save (DC from the entry) and get their own degree through `core.applyDegree`,
  * attributed to the real hazard combatant (`opts.hazard`, never the discarded proxy). One target's failure is a note and never stops the next.
- * `opts = { hazard, post?, whisper?, worldTime?, castOptions? }` (#3900: castOptions go to the cast, e.g. an NPC caster's target). Resolves `{ results: [{ targetId, name, outcome, applied }], notes, dc }`, or null when the entry or the spell
+ * `opts = { hazard, post?, whisper?, worldTime?, castOptions?, skipTarget? }` (#3900: castOptions go to the cast, e.g. an NPC caster's target; #4132: `skipTarget(target) -> Promise<boolean>`, true leaves that target unaffected with no save, after the cast and the immunity-window skip). Resolves `{ results: [{ targetId, name, outcome, applied }], notes, dc }`, or null when the entry or the spell
  * is not on the caster. A throw from the cast itself reaches the caller (hazard-routine-cast.mjs turns it into a GM card).
  */
 export async function castSpellDegreeRow(core, caster, targets, handle, row, opts = {}) {
@@ -287,6 +287,10 @@ export async function castSpellDegreeRow(core, caster, targets, handle, row, opt
       try {
         if (now < (core.getImmunityUntil?.(combat, item.id, target.id) ?? 0)) {
           lines.push(`${esc(target.name)}: temporarily immune`);
+          continue;
+        }
+        if (await opts.skipTarget?.(target)) { // #4132: an NPC caster's flat check (Hidden DC 11, Concealed DC 5) failed: the target is unaffected, no save is rolled; a hazard's cast passes none
+          lines.push(`${esc(target.name)}: unaffected`);
           continue;
         }
         const outcome = await core.rollSaveWithReactions(combat, caster, target, row.save, dc, { spell });

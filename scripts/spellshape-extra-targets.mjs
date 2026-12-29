@@ -10,7 +10,7 @@ import { degreeVsDc, DEGREE_OUTCOMES } from "./combat-primitives.mjs";
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
 import { immuneToCriticalHits } from "./npc-move-trailing.mjs";
 import { chebyshevSquares, hasLineOfSight, lightFlatCheckMisses } from "./combat-leaves.mjs";
-import { resolveOpponentForTurn, resolveAttackTargetForTurn } from "./combat-leaves-4.mjs";
+import { resolveAttackTargetForTurn } from "./combat-leaves-4.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -82,16 +82,16 @@ function defaultInRangeAndSight(combat, combatant, target, candidate) {
 }
 
 /**
- * #4108: the target resolver for a candidate: an ATTACK (`castAttack`) may name a light-hidden target, because each spell-attack path rolls the DC 11
- * flat check (#4081/#4107); the save form (`cast`, Split Hex) rolls none, so it keeps the observed-only resolver (#4132).
+ * #4108, #4132: every Split Shot / Split Hex target may be light-hidden: the attack form (#4107) and the save form (#4132) both roll the DC 11 flat check per target
+ * before the roll. The hidden-capable resolver is the default; `core.resolveOpponent` overrides it (tests).
  */
-const resolverFor = (core, candidate) => core?.resolveOpponent ?? (candidate?.type === "castAttack" ? resolveAttackTargetForTurn : resolveOpponentForTurn);
+const resolverFor = (core) => core?.resolveOpponent ?? resolveAttackTargetForTurn;
 
 /** The second target when it is still a legal one at execution (alive and detectable as an opponent, in range and sight), else null. */
 function legalSecond(combat, combatant, candidate, core) {
   const id = candidate.spellshape?.extraTargets?.secondTargetId;
   if (!id) return null;
-  const second = resolverFor(core, candidate)(combat, combatant, id);
+  const second = resolverFor(core)(combat, combatant, id);
   if (!second) return null;
   return (core?.inRangeAndSight ?? defaultInRangeAndSight)(combat, combatant, second, candidate) ? second : null;
 }
@@ -115,6 +115,9 @@ export function lowerRankVariant(spell, rank) {
 /** #4107: the concealed / hidden flat check of #4081 (`lightFlatCheckMisses`, the cards say "spell attack"); true when the target is not affected. */
 const spellAttackFlatMiss = (combat, combatant, target) => lightFlatCheckMisses(combat ?? combatant?.combat ?? null, combatant, target, { attackName: "spell attack" });
 
+/** #4132: the same flat check for the save form; the cards say "spell". */
+const spellFlatMiss = (combat, combatant, target) => lightFlatCheckMisses(combat ?? combatant?.combat ?? null, combatant, target, { attackName: "spell" });
+
 const acOf = (target) => target?.actor?.attributes?.ac?.value ?? target?.actor?.armorClass?.value ?? null;
 
 // --- Split Shot -----------------------------------------------------------------------------------------------------
@@ -125,7 +128,7 @@ const acOf = (target) => target?.actor?.attributes?.ac?.value ?? target?.actor?.
  * hit unless immune), THEN halved, and nothing else. Returns the first target's outcome, or null when the cast never started.
  */
 export async function castSplitShot(combat, combatant, candidate, core) {
-  const first = resolverFor(core, candidate)(combat, combatant, candidate.targetId);
+  const first = resolverFor(core)(combat, combatant, candidate.targetId);
   const found = findSpell(combatant, candidate);
   if (!first || !found) return null;
   const { entry, spell } = found;
@@ -180,7 +183,7 @@ async function splitShotSecond(combatant, second, spell, total, natural, core) {
  * null when the cast never started (no target, no save statistic, no castable lowered rank, the entry refused the cast).
  */
 export async function castSplitHex(combat, combatant, candidate, core) {
-  const first = resolverFor(core, candidate)(combat, combatant, candidate.targetId);
+  const first = resolverFor(core)(combat, combatant, candidate.targetId);
   const found = findSpell(combatant, candidate);
   if (!first || !found) return null;
   const { entry, spell } = found;
@@ -200,7 +203,10 @@ export async function castSplitHex(combat, combatant, candidate, core) {
     }
     if (!second) await postSplitNote(combatant, FALLBACK_NOTE("Split Hex"));
     const resolveOne = async (target) => {
-      if (isSave) return await core.applySaveSpellOutcome(combatant, target, castSpell, entry, candidate.save, null);
+      if (isSave) {
+        if (await spellFlatMiss(combat, combatant, target)) return "success"; // #4132: the flat check comes before this target's save; a miss is "unaffected", not a failed save
+        return await core.applySaveSpellOutcome(combatant, target, castSpell, entry, candidate.save, null);
+      }
       if (await spellAttackFlatMiss(combat, combatant, target)) return "failure"; // #4107: the flat check comes before this target's attack roll
       await castSpell.rollAttack(null, 1, { target: target.actor, createMessage: true });
       const message = game.messages.contents.at(-1);

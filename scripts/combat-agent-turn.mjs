@@ -191,7 +191,8 @@ async function buildPendingAgentTurn(combat, timer) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
 
   const rawOpponents = filterDuelOpponents(combat, combatant, combatantTargets(combat, combatant)); // #2175: a duelist's opponents are only the other duelist
-  const hiddenFacts = hiddenOpponentFacts(combat, combatant, filterDuelOpponents(combat, combatant, hiddenTargets(combat, combatant)), { gridSize, gridDistanceFt }); // #4075: light-hidden opponents, offered only to Strike and the single Elemental Blast (they roll the DC 11 flat check)
+  const hiddenCombatants = filterDuelOpponents(combat, combatant, hiddenTargets(combat, combatant)); // #4132: the Combatants (not the summaries) behind the facts below, for the dual-harm tier pool
+  const hiddenFacts = hiddenOpponentFacts(combat, combatant, hiddenCombatants, { gridSize, gridDistanceFt }); // #4075: light-hidden opponents, offered only to Strike and the single Elemental Blast (they roll the DC 11 flat check)
   const rawAllies = combatantAllies(combat, combatant);
   // #91: every opponent-facing ranged/spell target-eligibility check below
   // needs "is there actually a clear shot," not just "is it in range" — a
@@ -867,7 +868,7 @@ async function buildPendingAgentTurn(combat, timer) {
               tier.rangeFeet === "touch"
                 ? MELEE_REACH_SQUARES
                 : tier.rangeFeet / gridDistanceFt;
-            const harmTargets = rawOpponents
+            const harmTargets = [...rawOpponents, ...hiddenCombatants] // #4132: a light-hidden foe joins the HARM side only (castSpellAndApplySave rolls its DC 11 flat check); healTargets reads rawAllies
               .filter(
                 (o) =>
                   polarity(o) === "harm" &&
@@ -878,7 +879,7 @@ async function buildPendingAgentTurn(combat, timer) {
                   // it needs the same wall check.
                   canSee(o),
               )
-              .map((o) => ({ id: o.id, name: o.name }));
+              .map((o) => ({ id: o.id, name: o.name, ...(hiddenCombatants.includes(o) ? { visibility: "hidden" } : {}) }));
             const healTargets = rawAllies
               .filter(
                 (a) =>
