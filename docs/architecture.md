@@ -2121,6 +2121,7 @@ graph LR
     scripts_hazard_damage_seam_mjs["hazard-damage-seam.mjs"]
     scripts_hazard_flag_hints_mjs["hazard-flag-hints.mjs"]
     scripts_hazard_flood_exposure_mjs["hazard-flood-exposure.mjs"]
+    scripts_hazard_hp_mjs["hazard-hp.mjs"]
     scripts_hazard_immunity_mjs["hazard-immunity.mjs"]
     scripts_hazard_move_mjs["hazard-move.mjs"]
     scripts_hazard_part_hud_mjs["hazard-part-hud.mjs"]
@@ -3102,6 +3103,7 @@ graph LR
   scripts_combat_base_reactions_mjs --> scripts_combat_seams_mjs
   scripts_combat_base_reactions_mjs --> scripts_combat_state_mjs
   scripts_combat_condition_reads_mjs --> scripts_troop_segments_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_hazard_hp_mjs
   scripts_combat_death_and_movement_mjs --> scripts_corpselight_hooks_mjs
   scripts_combat_death_and_movement_mjs --> scripts_mist_escape_mjs
   scripts_combat_death_and_movement_mjs --> scripts_mist_escape_runtime_mjs
@@ -3638,6 +3640,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_restricted_quickened_merge_mjs
   scripts_combat_leaves_mjs --> scripts_scripted_move_mjs
   scripts_combat_leaves_mjs --> scripts_frequency_refill_mjs
+  scripts_combat_npc_abilities_mjs --> scripts_hazard_hp_mjs
   scripts_combat_npc_abilities_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_npc_abilities_mjs --> scripts_vocabulary_caps_mjs
   scripts_combat_npc_abilities_mjs --> scripts_agent_candidates_mjs
@@ -4780,6 +4783,7 @@ graph LR
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_routine_move_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_routine_cast_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_combat_primitives_mjs
+  scripts_hazard_turn_mjs --> scripts_hazard_hp_mjs
   scripts_hazard_turn_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_area_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_routine_save_mjs
