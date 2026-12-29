@@ -432,12 +432,29 @@ export function createScratchDungeonApi(deps) {
     const chain = ids.map((id) => game.scenes.get(id)).filter((s) => s && isScratchScene(s) && scratchFlagOf(s).runId === runId);
     const chainIds = new Set(chain.map((s) => s.id));
     const combatsBefore = sizeOf(game.combats);
-    const result = { deletedScenes: [], deletedActors: [], keptActors: [], deletedCombats: [], errors: [], combatsBefore, combatsAfter: combatsBefore };
-    const attempt = async (what, fn) => {
+    // #4237: `warnings` are throws the delete survived (the combat was already gone); `errorSources` is the first stack frame of every caught throw (diagnostic only: it names the code that threw)
+    const result = { deletedScenes: [], deletedActors: [], keptActors: [], deletedCombats: [], errors: [], warnings: [], errorSources: [], combatsBefore, combatsAfter: combatsBefore };
+    const firstFrame = (err) => {
+      const lines = String(err?.stack ?? "").split("\n").map((l) => l.trim());
+      return lines.find((l) => /^at\s|@/.test(l)) ?? ""; // V8 "at fn (file)" or Firefox "fn@file"
+    };
+    // `gone`: a throw with the document already removed is a warning, not an error (a recorded source, never a silent swallow)
+    const attempt = async (what, fn, { gone } = {}) => {
       try {
         await fn();
         return true;
       } catch (err) {
+        result.errorSources.push(firstFrame(err));
+        let alreadyGone = false;
+        try {
+          alreadyGone = gone?.() === true;
+        } catch {
+          alreadyGone = false;
+        }
+        if (alreadyGone) {
+          result.warnings.push(`${what}: ${err?.message ?? err}`);
+          return true;
+        }
         result.errors.push(`${what}: ${err?.message ?? err}`);
         return false;
       }
@@ -466,7 +483,7 @@ export function createScratchDungeonApi(deps) {
     // 3. only the combats whose scene is in the chain
     for (const combat of listOf(game.combats)) {
       if (!chainIds.has(sceneIdOfCombat(combat))) continue;
-      if (await attempt(`combat ${combat.id}`, () => combat.delete())) result.deletedCombats.push(combat.id);
+      if (await attempt(`combat ${combat.id}`, () => combat.delete(), { gone: () => !game.combats?.has?.(combat.id) })) result.deletedCombats.push(combat.id); // #4237: a combat already gone after a throwing delete is a warning
     }
 
     // 4. the scenes, deepest first
