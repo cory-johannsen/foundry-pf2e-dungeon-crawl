@@ -7,6 +7,7 @@
  * (#2388) and reaches the seam functions only as `seam.*`.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { hazardHasNoHp } from "./hazard-hp.mjs"; // #4228
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
 import { initAgentTurnState, MANEUVER_DEFS } from "./agent-candidates.mjs";
@@ -102,6 +103,7 @@ export async function autoDefeatZeroHpNpcs(actor, changes = null) {
   if (!game.users?.activeGM?.isSelf) return;
   if (!actor) return;
   if ((actor.system?.attributes?.hp?.value ?? 1) > 0) return;
+  if (hazardHasNoHp(actor)) return; // #4228: a hazard with 0 maximum HP (Blood Drain) is never "reduced to 0": defeating it would skip its routine turn
   // #1065: a dead party character is let through to its corpse record only.
   if (actor.type === "character") {
     if (isPcDead(actor)) await writePcCorpseRecords(actor);

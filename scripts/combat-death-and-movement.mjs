@@ -8,6 +8,7 @@
  * (#2388) and reaches the other seam functions only as `seam.*`.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { hazardHasNoHp } from "./hazard-hp.mjs"; // #4228
 import { collapseMergedCorpselight } from "./corpselight-hooks.mjs"; // #2301
 import { isMistEscapeActive } from "./mist-escape.mjs"; // #2127
 import { useMistEscape } from "./mist-escape-runtime.mjs"; // #2127
@@ -501,6 +502,7 @@ export async function applyDefeatIfReducedToZero(target) {
   // #1422: the damage seam's Crumble check (a creature still on its feet).
   await crumbleAtDamageSeam(target);
   if ((target.actor?.system?.attributes?.hp?.value ?? 1) > 0) return;
+  if (hazardHasNoHp(target.actor)) return; // #4228: no hit points to lose (Blood Drain's 0/0): never defeated by "0 HP"
   await endDuelsAtDefeat(target); // #2175: a duelist at 0 HP ends its Fated Duel
   if (await collapseMergedCorpselight(target)) return; // #2301: a merged corpselight collapses to 1 HP instead
   if (isMistEscapeActive(target.actor)) return; // #2127: in mist form at 0 HP, unaffected by further damage
@@ -524,7 +526,9 @@ export async function applyDefeatIfReducedToZero(target) {
     // #1065: a party character that reaches its dying limit leaves a corpse.
     if (isPcDead(target.actor)) await writePcCorpseRecords(target.actor);
   } else if (!target.isDefeated) {
-    await target.toggleDefeated();
+    // #4228: a token with no combatant (no combat) has no toggleDefeated: it gets the dead status on its actor, which is what the combatant's own toggle applies.
+    if (typeof target.toggleDefeated === "function") await target.toggleDefeated();
+    else await target.actor?.toggleStatusEffect?.("dead", { active: true, overlay: true });
     // #982: a defeated NPC leaves a corpse record on its token.
     await writeCorpseRecord(target);
     // #1062: a defeated jah-tohl drops the brain it was holding.

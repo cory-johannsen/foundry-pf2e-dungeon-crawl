@@ -1,3 +1,4 @@
+import { clearHazardDefeated } from "./hazard-hp.mjs"; // #4228
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { hazardAreaFor } from "./hazard-area.mjs"; // #3251
 import { validateSaveStep, runSaveStep } from "./hazard-routine-save.mjs"; // #3251
@@ -56,6 +57,7 @@ export async function joinHazard(combat, hazardToken) {
       { tokenId: hazardToken.id, actorId: actor.id, sceneId: combat.scene?.id ?? hazardToken.parent?.id, flags: { [MODULE_ID]: { [HAZARD_COMBATANT_FLAG]: true } } },
     ]);
     if (!created) return { joined: false, reason: "noCombat" };
+    await clearHazardDefeated(created); // #4228: the token's actor persists between combats; an HP-less hazard that carries a leftover dead status must not join skipped
     await combat.rollInitiative([created.id], { skipDialog: true });
     await designateParts(combat, hazardToken); // #3581: a stateful parts row (the Telekinetic Swarm Trap) names its targets once, here
     return { joined: true, combatantId: created.id };
