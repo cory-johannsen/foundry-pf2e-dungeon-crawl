@@ -1328,14 +1328,15 @@ export async function applyRevealingLight(reactor, attacker, item) {
  * compendium effect cannot be read, a hand-built equivalent is used. Returns
  * whether the effect was created; never throws.
  */
-export async function applyIronCommandExtraDamage(reactor, enemy, item) {
+export async function applyIronCommandExtraDamage(reactor, enemy, item, numbers = null) {
   try {
     const tokenUuid = enemy?.token?.uuid ?? enemy?.token?.document?.uuid;
     if (!tokenUuid || typeof reactor?.actor?.createEmbeddedDocuments !== "function") return false;
     const level = reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level;
     let source = null;
     try {
-      const effect = await fromUuid(CHAMPIONS_EXTRA_DAMAGE_EFFECT_UUID);
+      // #4189: an NPC's own number and type win over the pack effect's champion level table (it is never read for them)
+      const effect = numbers ? null : await fromUuid(CHAMPIONS_EXTRA_DAMAGE_EFFECT_UUID);
       const raw = typeof effect?.toObject === "function" ? effect.toObject() : null;
       source = raw ? bindTokenMarkEffect(raw, "champions-extra-damage", tokenUuid) : null;
     } catch {
@@ -1355,8 +1356,8 @@ export async function applyIronCommandExtraDamage(reactor, enemy, item) {
             {
               key: "FlatModifier",
               selector: "strike-damage",
-              damageType: "spirit",
-              value: ironCommandExtraSpiritDamage(level),
+              damageType: numbers?.type ?? "spirit",
+              value: numbers?.extra ?? ironCommandExtraSpiritDamage(level),
               predicate: ["target:mark:iron-command"],
             },
           ],

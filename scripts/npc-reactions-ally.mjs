@@ -67,6 +67,56 @@ export function readGlimpseNumbers(item) {
   return { resistance, enfeebled: Number(enfeebled[0][1]) };
 }
 
+/**
+ * #4189: an NPC's Iron Command numbers from its own text: the Refuse damage `@Damage[Nd6[mental]]` (exactly ONE damage enricher in the text, d6 mental) and the extra damage its Strikes deal
+ * ("deal 1 extra damage" or "deal an additional 3 damage": exactly one such sentence) until the end of its next turn. `{ dice, extra }`, or null when anything is unreadable or ambiguous
+ * (an unreadable item is never offered).
+ */
+export function readIronCommandNumbers(item) {
+  const html = String(item?.system?.description?.value ?? "");
+  const damage = [...html.matchAll(/@Damage\[/gi)];
+  const dice = [...html.matchAll(/@Damage\[(\d+)d6\[mental\]\]/gi)];
+  if (damage.length !== 1 || dice.length !== 1) return null;
+  const text = stripHtml(html);
+  const extra = [...text.matchAll(/\bdeals? (?:an additional (\d+) damage|(\d+) extra damage)/gi)];
+  if (extra.length !== 1 || !/\buntil the end of (?:your|his|her|their|its) next turn\b/i.test(text)) return null;
+  const dieCount = Number(dice[0][1]);
+  const extraDamage = Number(extra[0][1] ?? extra[0][2]);
+  return Number.isInteger(dieCount) && dieCount > 0 && Number.isInteger(extraDamage) && extraDamage > 0 ? { dice: dieCount, extra: extraDamage } : null;
+}
+
+/**
+ * #4189: the spirit/void facts of `actor` for the Iron Command type picker, from the live IWR shape (`attributes.immunities`
+ * `{ type }`, `attributes.resistances` and `.weaknesses` `{ type, value }`; arrays or Set-likes, read through `Array.from`).
+ * Unreadable data counts as none.
+ */
+export function ironCommandTypeProfile(actor) {
+  const profile = { immune: [], resist: {}, weak: {} };
+  try {
+    const attrs = actor?.attributes ?? {};
+    for (const i of Array.from(attrs.immunities ?? [])) if (i?.type === "spirit" || i?.type === "void") profile.immune.push(i.type);
+    for (const [key, field] of [["resist", "resistances"], ["weak", "weaknesses"]]) {
+      for (const r of Array.from(attrs[field] ?? [])) {
+        const n = Number(r?.value);
+        if ((r?.type === "spirit" || r?.type === "void") && Number.isFinite(n) && n > 0) profile[key][r.type] = Math.max(profile[key][r.type] ?? 0, n);
+      }
+    }
+  } catch {
+    // unreadable IWR data counts as none
+  }
+  return profile;
+}
+
+/**
+ * #4189: "You choose whether the damage type is spirit or void": the type the target resists less (resistance minus
+ * weakness, an immunity counting as infinite), spirit on a tie and when both are immune. `profile` is
+ * `{ immune: string[], resist: { [type]: number }, weak: { [type]: number } }`.
+ */
+export function pickIronCommandType(profile) {
+  const score = (type) => ((profile?.immune ?? []).includes(type) ? Infinity : (Number(profile?.resist?.[type]) || 0) - (Number(profile?.weak?.[type]) || 0));
+  return score("void") < score("spirit") ? "void" : "spirit";
+}
+
 /** The basic-save damage multiplier of a degree: critical failure doubles, failure is full, success halves, critical
  * success is none. */
 const BASIC_SAVE_MULTIPLIER = { criticalFailure: 2, failure: 1, success: 0.5, criticalSuccess: 0 };

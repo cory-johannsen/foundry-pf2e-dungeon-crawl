@@ -60,12 +60,13 @@ export function glimpseEnemyPolicy({ forfeitedDamage = 0, unable = false } = {})
 /** @returns {"kneel"|"refuse"} */
 export function ironCommandEnemyPolicy({
   level = 1,
+  dice = null, // #4189: an NPC's own Refuse dice (read from its item text); the champion's come from the level table
   mentalImmune = false,
   mentalResistant = false,
   unable = false,
 } = {}) {
   if (unable) return "refuse";
-  let expected = ironCommandDice(level) * 3.5;
+  let expected = (Number.isFinite(dice) && dice > 0 ? dice : ironCommandDice(level)) * 3.5;
   if (mentalImmune) expected = 0;
   else if (mentalResistant) expected /= 2;
   return expected > ENEMY_CHOICE_SCORES.ironCommandKneelPenalty ? "kneel" : "refuse";

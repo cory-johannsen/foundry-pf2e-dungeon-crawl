@@ -49,6 +49,7 @@ describe("REACTION_DEFS", () => {
         "censorious-lash", // #3290
         "icy-protection", // #2149
         "retract-body", "shell-block", "archons-protection", "archons-aegis", "glimpse-of-redemption-npc", // #1887
+        "iron-command-npc", // #4189
         "instant-backup", // #2290
         "instant-return", "fake-out", "redirecting-shot", // #2288
         "nervous-retreat", // #3626

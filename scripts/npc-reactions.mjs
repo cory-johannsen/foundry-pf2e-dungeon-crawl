@@ -434,6 +434,22 @@ export const REACTION_DEFS = Object.freeze([
     priority: 6,
     policy: always,
   }),
+  // #4189: Iron Command on an NPC (the Tyrannical Interrogator and both Seldegs), the #1887 pattern of `glimpse-of-redemption-npc`: hash-pinned to the three reviewed texts, "an enemy within 15 feet damages
+  // you" (`withinFeet`), the dice and the extra damage read from the item's own text (`ironCommandFromText`, readIronCommandNumbers). The champion row above is unchanged.
+  Object.freeze({
+    id: "iron-command-npc",
+    label: "Iron Command",
+    match: /^Iron Command\b/i,
+    descriptionHashes: ["135a5e6d444098", "0dad55a518229d", "1d5fa1270b71cd"],
+    triggers: ["enemyDamagesSelf"],
+    kind: "selfChoice",
+    enemyChoice: "ironCommand",
+    npcReactor: true,
+    withinFeet: 15,
+    ironCommandFromText: true,
+    priority: 6,
+    policy: always,
+  }),
   Object.freeze({
     id: "liberating-step",
     label: "Liberating Step",
