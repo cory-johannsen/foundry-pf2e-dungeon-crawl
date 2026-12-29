@@ -3472,7 +3472,7 @@ export async function clearAntagonizeForCombat(combat) {
  * outlives the combat; the Combat flag (item id then target) is the in-fight
  * copy. Returns the later of the two; 0 when never recorded. */
 export function getNpcAbilityImmunityUntil(combat, itemId, targetId) {
-  const fromCombat = combat.getFlag(MODULE_ID, "npcAbilityImmunity")?.[itemId]?.[targetId] ?? 0;
+  const fromCombat = combat?.getFlag?.(MODULE_ID, "npcAbilityImmunity")?.[itemId]?.[targetId] ?? 0; // #4187: a hazard's room-entry save (Blood Drain) runs with no module combat; the actor flag below is the only window then
   const ctx = resolveImmunityContext(combat, itemId, targetId);
   if (!ctx?.sourceKey) return fromCombat;
   const now = globalThis.game?.time?.worldTime ?? 0;
