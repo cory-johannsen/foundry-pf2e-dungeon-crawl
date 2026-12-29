@@ -27,3 +27,11 @@ export function planRunRequiredCreatures({ requiredCreatures, rooms, layoutPosit
   if (lastLevel && plan.remainder.length) notices.push({ kind: "leftover", count: plan.remainder.reduce((n, p) => n + p.count, 0) });
   return { fields: { requiredByRoom: plan.byRoom, requiredRemainder: plan.remainder }, notices };
 }
+
+/**
+ * #4182: the scratch hook's `combatRooms: 0`: a copy of `rooms` with every combat room (the goal too) turned into a narrative one, so a run
+ * has ZERO combat rooms and the NoCombatRoom notice can be seen. Pure; the input is not changed. Only a scratch run ever calls it.
+ */
+export function withoutCombatRooms(rooms) {
+  return Object.fromEntries(Object.entries(rooms ?? {}).map(([id, r]) => [id, r?.kind === "combat" ? { ...r, kind: "narrative", setpieceId: null } : r]));
+}

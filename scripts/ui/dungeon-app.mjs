@@ -34,7 +34,7 @@ import {
 } from "../dungeon-deck.mjs";
 import { makeFoundryApi, drawTreasureItem } from "../foundry-api.mjs";
 import { xpFor } from "../encounter-roster.mjs";
-import { planRunRequiredCreatures } from "../required-creatures-run.mjs"; // #4147
+import { planRunRequiredCreatures, withoutCombatRooms } from "../required-creatures-run.mjs"; // #4147
 import { requiredEnemiesHtml, readRequiredEnemies, withPickedEnemy, withoutEnemyAt } from "../required-enemies-form.mjs"; // #4147
 import { pickCreature } from "../creature-picker-dialog.mjs"; // #4147
 import { resolveChoiceSetsOnItemData } from "../choice-set.mjs";
@@ -565,9 +565,11 @@ export async function startDungeonRun({
   });
   console.log(`${MODULE_ID} | layout seed "${chosen.seed}" (origin "${chosen.seedOrigin}", reseeds ${chosen.reseedTries}, ${chosen.ms} ms)`);
   const {
-    rooms, edges, stubEdges, walledEdges, layoutEdges, hiddenRooms, hiddenEdges, hiddenIncomingByRoomId,
+    edges, stubEdges, walledEdges, layoutEdges, hiddenRooms, hiddenEdges, hiddenIncomingByRoomId,
     layoutPositionByRoomId, incomingFaceByRoomId, maxRank, maxCol,
   } = chosen.layout;
+  // #4182: a scratch run may ask for ZERO combat rooms (the hook's `combatRooms: 0`), so the NoCombatRoom notice can be seen. A real run never has the flag.
+  const rooms = scratch?.noCombatRooms === true ? withoutCombatRooms(chosen.layout.rooms) : chosen.layout.rooms;
 
   // #4147: the required-enemies plan is built here, after the layout (createRun's own rooms, seed and ranks are discarded; the final
   // ones are known only now) and before the first room is built. It is part of the state persisted below, so a build retry or combat
@@ -629,7 +631,7 @@ export async function startDungeonRun({
     maxRank,
     currentRoomId: 'room-entry',
     history: [],
-    ...(scratch ? { scratch: { runId: scratch.runId, forceTrap: scratch.forceTrap ?? null, fulfillCustomizations: !!scratch.fulfillCustomizations } } : {}), // #4177
+    ...(scratch ? { scratch: { runId: scratch.runId, forceTrap: scratch.forceTrap ?? null, fulfillCustomizations: !!scratch.fulfillCustomizations, ...(scratch.noCombatRooms === true ? { noCombatRooms: true } : {}) } } : {}), // #4177, #4182
   };
   // Persist the graph-shaped state BEFORE any room is built — every
   // ensure*State reducer buildPopulateAndUnlockGraphNode calls re-reads

@@ -156,6 +156,7 @@ import {
   teardownDungeonChain,
   cleanupDeletedDungeonScene,
   applyRoomFeatureUsedArtForScene,
+  buildPopulateAndUnlockGraphNode, // #4182
 } from "./dungeon-scene.mjs";
 import {
   maybeResolveCombatForActor,
@@ -845,7 +846,7 @@ Hooks.once("ready", async () => {
     // #4177: TEST/VERIFICATION entry point, GM only: { startDungeon, descendDungeon, deleteScratchDungeon } build, descend and delete a SCRATCH dungeon (a `zz-scratch` scene);
     // it touches nothing else (no party move, no scene activation, no combat, no setting write). Not for real play.
     testing: createScratchDungeonApi({
-      startDungeonRun, useStairs, defaultStairsDeps, getRunState, replaceRunState, getAllRunStates, abandonRun,
+      startDungeonRun, useStairs, defaultStairsDeps, buildRoom: buildPopulateAndUnlockGraphNode, getRunState, replaceRunState, getAllRunStates, abandonRun,
       withGoalResolved, levelChain, chainWithOrphans, loadTrapPlacementTable, placementFor, triggerOf, forcedReportOf,
     }),
     // #3458: TEST/VERIFICATION entry point: runs the production hazard turn once on a scratch combat held by holdAi (throws elsewhere).
