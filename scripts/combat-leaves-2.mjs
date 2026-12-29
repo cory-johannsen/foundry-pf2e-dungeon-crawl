@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { warnNoPromptableOwnerLive, warnPromptTimedOutLive } from "./reaction-prompt-diagnostics.mjs"; // #4214
 import { battleFormGuardRefuses } from "./battle-form.mjs";
 import { parseFeatRequirements, actorHasEffectSlug } from "./marked-target-requirements.mjs";
 import { energyTypesTakenWithin } from "./damage-types-taken.mjs";
@@ -119,7 +120,9 @@ import { placeToken } from "./scripted-move.mjs"; // #3820
 export function isReactionActor(reactor, { allowPlayers = false, sourceIsAi = true, ownersOf = livePlayerReactionOwners } = {}) {
   if (reactor?.getFlag?.(MODULE_ID, "agentControlled")) return true;
   if (!allowPlayers || !sourceIsAi) return false;
-  return ownersOf(reactor, { sourceIsAi }).length > 0;
+  if (ownersOf(reactor, { sourceIsAi }).length > 0) return true;
+  warnNoPromptableOwnerLive(reactor); // #4214: no connected owner = no prompt and no reaction; tell the GM why, once per combat and actor
+  return false;
 }
 
 /**
@@ -735,6 +738,7 @@ export async function requestPlayerReactionDecision(combat, reactor, owners, { c
     });
     const result = await prompt.promise;
     await closePromptCard(card, combat, prompt.promptId, reactor, ownerIds, result, byId, t);
+    if (result.source === "timeout") warnPromptTimedOutLive({ reactor, ownerNames: owners.map((u) => u.name ?? u.id), seconds: Math.round(timeoutMs / 1000) }); // #4214: a silent decline is now visible to the GM
     return { choiceId: result.choiceId, source: result.source };
   } catch (err) {
     console.error(`${MODULE_ID} | #1386: player reaction prompt failed:`, err?.message ?? err);

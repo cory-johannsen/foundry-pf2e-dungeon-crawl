@@ -624,6 +624,7 @@ const GROUPS = [
         "scripts/triggering-damage-type.mjs", // #3336
         "scripts/toss-move.mjs",
         "scripts/player-reactions.mjs",
+        "scripts/reaction-prompt-diagnostics.mjs", // #4214
         "scripts/offered-options-log.mjs",
         "scripts/gm-ai-control.mjs",
         "scripts/regurgitate-hud.mjs", // #2354
