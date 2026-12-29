@@ -35,6 +35,8 @@ import {
 import { makeFoundryApi, drawTreasureItem } from "../foundry-api.mjs";
 import { xpFor } from "../encounter-roster.mjs";
 import { planRunRequiredCreatures } from "../required-creatures-run.mjs"; // #4147
+import { requiredEnemiesHtml, readRequiredEnemies, withPickedEnemy, withoutEnemyAt } from "../required-enemies-form.mjs"; // #4147
+import { pickCreature } from "../creature-picker-dialog.mjs"; // #4147
 import { resolveChoiceSetsOnItemData } from "../choice-set.mjs";
 import { minutesForRoomResolution, advanceGameTime } from "../game-clock.mjs";
 import { phaseChipModel } from "../time-of-day-chip.mjs";
@@ -1065,6 +1067,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 480, height: "auto" },
     actions: {
       start: DungeonApp.#onStart,
+      pickCreature: DungeonApp.#onPickRequiredEnemy, // #4147: the Required enemies group's button (pinGroupHtml's own action name)
       succeed: DungeonApp.#onSucceed,
       fail: DungeonApp.#onFail,
       undo: DungeonApp.#onUndo,
@@ -1146,6 +1149,18 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
             label: `PF2EDC.Environment.${id}`,
           })),
         ],
+        // #4147: the Required enemies group, rendered from the instance list (kept across renders; counts are read back first).
+        requiredEnemiesHtml: requiredEnemiesHtml(
+          this.requiredCreatures ?? [],
+          {
+            pinsLabel: game.i18n.localize("PF2EDC.Dungeon.RequiredEnemies.Label"),
+            pickCreatureLabel: game.i18n.localize("PF2EDC.Encounter.PickCreature"),
+            pinRemoveLabel: game.i18n.localize("PF2EDC.Encounter.PinRemove"),
+            pinXpLabel: game.i18n.localize("PF2EDC.Encounter.PinXp"),
+            pinCountLabel: game.i18n.localize("PF2EDC.Encounter.PinCount"),
+          },
+          await makeFoundryApi().partyLevel(),
+        ),
         traitsFieldHtml: traitFieldHtml({
           name: "traits",
           label: game.i18n.localize("PF2EDC.Encounter.ThemeLabel"),
@@ -1511,6 +1526,13 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
   _onRender(context, options) {
     super._onRender(context, options);
     wireTraitPickerButtons(this.element, context.availableTraits ?? []);
+    // #4147: a Required enemies row's Remove button (the rows are pinRowsHtml's; Pick uses the pickCreature action).
+    this.element.querySelectorAll?.(".pf2edc-pin-remove").forEach((b) =>
+      b.addEventListener("click", () => {
+        this.requiredCreatures = withoutEnemyAt(readRequiredEnemies(this.element), Number(b.dataset.pinIndex));
+        this.render();
+      }),
+    );
     // Re-frame the current room on every render, not just on the one-shot
     // automatic room-entry trigger — see focusCameraOnRoom's own docs for why
     // that trigger alone isn't reliable with a five-token party.
@@ -1546,6 +1568,14 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * "startRun" action, for a non-GM host). Never touches `canvas?.scene` —
    * see this plan's Global Constraints.
    */
+  /** #4147: the picker (#1222's) adds one creature to the Required enemies list; the typed counts are kept. */
+  static async #onPickRequiredEnemy() {
+    const entry = await pickCreature({ api: makeFoundryApi(), traits: await makeFoundryApi().listCreatureTraits() });
+    if (!entry) return; // cancelled or a failed search: the list stays as it was
+    this.requiredCreatures = withPickedEnemy(readRequiredEnemies(this.element), entry);
+    this.render();
+  }
+
   static async #onStart() {
     const form = this.element.querySelector("form");
     const roomCount = Math.max(
@@ -1562,6 +1592,8 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
       form?.querySelector('[name="difficulty"]')?.value ?? "moderate";
     const environment =
       form?.querySelector('[name="environment"]')?.value ?? "random";
+    // #4147: the Required enemies rows (typed counts included); none = [] and the run starts exactly as before.
+    const requiredCreatures = readRequiredEnemies(this.element);
     // Wherever the GM/party were right before starting — teardownDungeonRun
     // (ITEM-18) sends them back here if this run is later abandoned.
     const previousSceneId = canvas?.scene?.id ?? null;
@@ -1584,6 +1616,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
           difficulty,
           environment,
           levelCount,
+          requiredCreatures,
         });
       } else {
         await requestDungeonAction(
@@ -1596,6 +1629,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
             difficulty,
             environment,
             levelCount,
+            requiredCreatures,
           },
           { timeoutMs: 60_000 },
         );
@@ -1603,6 +1637,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
     } finally {
       this.generating = false;
     }
+    this.requiredCreatures = []; // #4147: the list belongs to the run just started
     this.render();
   }
 

@@ -135,3 +135,45 @@ describe("startDungeonRun requiredCreatures (#4147)", () => {
     expect(placedTotal(stored())).toBe(2);
   });
 });
+
+describe("multi-level carry end to end: Start form values -> level 1 plan -> useStairs -> level 2 plan (#4147)", () => {
+  it("level 1 places part of a big list; level 2 receives exactly the remainder through useStairs and plans it against its own rooms; nothing is lost or doubled", async () => {
+    const { useStairs, _resetStairsBuilding } = await import("../scripts/dungeon-stairs.mjs");
+    _resetStairsBuilding();
+    const swarm = { ...ogre, id: "swarm", count: 20 };
+    await startDungeonRun({ ...base, levelCount: 2, requiredCreatures: [swarm] });
+    const l1 = saved.states.at(-1);
+    const left1 = l1.requiredRemainder.reduce((n, p) => n + p.count, 0);
+    expect(left1).toBeGreaterThan(0);
+    expect(placedTotal(l1) + left1).toBe(20);
+    expect(warn).not.toHaveBeenCalled(); // level 1 of 2: carried silently
+    const states = { p: { ...JSON.parse(JSON.stringify(l1)), levels: { ...l1.levels, goalResolved: true } } };
+    const deps = {
+      getRunState: (id) => states[id] ?? null,
+      getScene: (id) => (id === "p" || id === "new-scene" ? { id } : null),
+      startDungeonRun: async (args) => { const s = await startDungeonRun(args); states.child = JSON.parse(JSON.stringify(saved.states.at(-1))); return { ...s, id: "child" }; },
+      setChildScene: async () => {},
+      placePartyNearCell: async () => {},
+      activateScene: async () => {},
+      partyMembers: () => [],
+      notify: vi.fn(), info: vi.fn(), localize: (k) => k,
+    };
+    deps.getScene = (id) => (id === "p" || id === "child" ? { id } : null);
+    const r = await useStairs("p", "down", { deps });
+    expect(r.status).toBe("moved");
+    const l2 = states.child;
+    const left2 = l2.requiredRemainder.reduce((n, p) => n + p.count, 0);
+    expect(placedTotal(l2) + left2).toBe(left1); // exactly what level 1 could not place, no more, no fewer
+    expect(placedTotal(l1) + placedTotal(l2) + left2).toBe(20);
+    if (left2) expect(warn).toHaveBeenCalledWith(expect.stringContaining("PF2EDC.Dungeon.RequiredEnemies.Leftover")); // the last level warns on a leftover
+  });
+  it("a level with no remainder is handed no requiredCreatures key (the call is exactly as before)", async () => {
+    const { useStairs, _resetStairsBuilding } = await import("../scripts/dungeon-stairs.mjs");
+    _resetStairsBuilding();
+    const st = { seed: "s", traits: [], excludeTraits: [], difficulty: "moderate", environment: null, levels: { levelIndex: 0, levelCount: 2, originSceneId: "o", goalResolved: true, roomCount: 4, childSceneId: null }, layoutPositionByRoomId: {}, rooms: {} };
+    const startFn = vi.fn(async () => ({ id: "child" }));
+    const deps = { getRunState: (id) => (id === "p" ? st : { ...st, rooms: {}, layoutPositionByRoomId: {} }), getScene: () => ({ id: "x" }), startDungeonRun: startFn, setChildScene: async () => {}, placePartyNearCell: async () => {}, activateScene: async () => {}, partyMembers: () => [], notify: vi.fn(), info: vi.fn(), localize: (k) => k };
+    await useStairs("p", "down", { deps });
+    expect("requiredCreatures" in startFn.mock.calls[0][0]).toBe(false);
+  });
+});

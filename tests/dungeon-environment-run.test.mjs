@@ -131,3 +131,19 @@ describe("useStairs relay action (#95)", () => {
     vi.doUnmock("../scripts/dungeon-stairs.mjs");
   });
 });
+
+describe("startRun relay requiredCreatures (#4147)", () => {
+  it("forwards requiredCreatures untouched (startDungeonRun normalises it) and still rejects a relayed `level`", async () => {
+    vi.resetModules();
+    const startDungeonRun = vi.fn(async () => {});
+    vi.doMock("../scripts/ui/dungeon-app.mjs", () => ({ startDungeonRun }));
+    const { DUNGEON_ACTIONS } = await import("../scripts/dungeon-remote.mjs");
+    const list = [{ pack: "p", id: "x", name: "X", level: 1, count: 2 }];
+    await DUNGEON_ACTIONS.startRun({ roomCount: 5, requiredCreatures: list, level: { levelIndex: 4, parentSceneId: "evil" }, requestingUserId: "u1" });
+    const arg = startDungeonRun.mock.calls[0][0];
+    expect(arg.requiredCreatures).toEqual(list);
+    expect("level" in arg).toBe(false);
+    await DUNGEON_ACTIONS.startRun({ roomCount: 5, requiredCreatures: "not-an-array", requestingUserId: "u1" });
+    expect(startDungeonRun).toHaveBeenCalledTimes(2); // a non-array is handed on (startDungeonRun reads it as none); the relay never throws on it
+  });
+});
