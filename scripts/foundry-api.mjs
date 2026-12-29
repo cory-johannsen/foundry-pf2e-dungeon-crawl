@@ -58,7 +58,7 @@ import {
 import { isTreasureEligible, rollNpcTreasure } from "./treasure.mjs";
 import { createSceneTokens } from "./scene-level.mjs";
 import { resolveChoiceSetsOnActorData, resolveChoiceSetsOnItemData } from "./choice-set.mjs";
-import { trapTextHash } from "./trap-placement.mjs"; // #4138
+import { trapTextHash, getTrapPlacementTable, hazardPacksFromTable } from "./trap-placement.mjs"; // #4138, #756
 
 export const CREATURE_PACK_PATTERN =
   /bestiary|monster-core|npc-core|npc-gallery/i;
@@ -93,6 +93,7 @@ export async function drawTreasureItem(tableName) {
 // Trap-tagged hazards (#135) live only here, never in a pack
 // CREATURE_PACK_PATTERN would match.
 export const HAZARD_PACKS = ["pf2e.hazards"];
+const HAZARD_HASH_CACHE = new Map(); // #756
 
 export const READ_METHODS = [
   "findItems",
@@ -453,7 +454,7 @@ export function makeFoundryApi(sceneRef = null) {
       maxLevel = null,
       requireTrait = "trap",
       excludeTraits = [],
-      packs = HAZARD_PACKS,
+      packs = hazardPacksFromTable(getTrapPlacementTable()), // #756: the packs the reviewed table names (pf2e.hazards before it loads)
     } = {}) {
       const found = [];
       for (const id of packs) {
@@ -494,8 +495,13 @@ export function makeFoundryApi(sceneRef = null) {
 
     /** #4138: the reviewed-text hash of a pf2e.hazards trap (description and action texts), compared with the pin in data/trap-placement.json. */
     async hazardTextHash({ pack, id }) {
+      const key = `${pack}/${id}`;
+      if (HAZARD_HASH_CACHE.has(key)) return HAZARD_HASH_CACHE.get(key);
       const doc = await game.packs.get(pack)?.getDocument(id);
-      return doc ? trapTextHash(doc) : null; // no document: never matches a pin
+      if (!doc) return null; // no document: never matches a pin (not cached: the pack may load later)
+      const hash = trapTextHash(doc);
+      HAZARD_HASH_CACHE.set(key, hash); // #756: a compendium document does not change in a session, and a wider pool reloads the same ones every selection
+      return hash;
     },
 
     /**

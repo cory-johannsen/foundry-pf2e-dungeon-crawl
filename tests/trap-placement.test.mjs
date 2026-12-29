@@ -5,6 +5,7 @@ import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 const {
   TRAP_TAGS, validateTrapPlacementTable, setTrapPlacementTable, getTrapPlacementTable, placementFor, siteSatisfies,
   trapDescriptionText, trapTextHash, resetTrapDriftWarnings, loadTrapPlacementTable,
+  rowKey, packNameOf, isOn, hazardPacksFromTable, BASE_PACK,
 } = await import("../scripts/trap-placement.mjs");
 
 const SHIPPED = JSON.parse(readFileSync(new URL("../data/trap-placement.json", import.meta.url), "utf8"));
@@ -41,7 +42,7 @@ describe.skipIf(PACK.missing || !PACK.ok)("the hash ratchet against the pinned p
       expect(e, `${doc.name} has no entry`).toBeTruthy();
       expect(trapTextHash(doc), `${doc.name} text changed: re-pin with tools/gen-trap-placement.mjs after review`).toBe(e.textHash);
     }
-    expect(Object.keys(SHIPPED.traps).sort()).toEqual(traps.map((d) => d.name).sort());
+    for (const d of traps) expect(SHIPPED.traps[d.name].pack).toBeUndefined();
   });
 
   it("a changed pack text fails the hash ratchet", () => {
@@ -174,9 +175,139 @@ describe("the table seam", () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => SHIPPED }));
     await loadTrapPlacementTable();
     await loadTrapPlacementTable();
-    expect(getTrapPlacementTable().size).toBe(24);
+    expect(getTrapPlacementTable().size).toBe(Object.keys(SHIPPED.traps).length);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     setTrapPlacementTable(new Map());
     delete globalThis.fetch;
+  });
+});
+
+// ---- #756: rows for every pack's traps, keyed by (pack, name) --------------------------------------------------------------------------------------
+describe("the (pack, name) key (#756)", () => {
+  it("packNameOf and rowKey: the base pack keeps the bare name; another pack is qualified", () => {
+    expect(packNameOf("kingmaker-bestiary")).toBe("pf2e.kingmaker-bestiary");
+    expect(BASE_PACK).toBe("pf2e.hazards");
+    expect(rowKey(BASE_PACK, "Pit X")).toBe("Pit X");
+    expect(rowKey(undefined, "Pit X")).toBe("Pit X");
+    expect(rowKey("pf2e.a-bestiary", "Pit X")).toBe("pf2e.a-bestiary/Pit X");
+  });
+
+  it("isOn: a row with no status is on (the 24 base rows), status off is not", () => {
+    expect(isOn({ tag: "room" })).toBe(true);
+    expect(isOn({ tag: "room", status: "on" })).toBe(true);
+    expect(isOn({ tag: "never", status: "off", reason: "x" })).toBe(false);
+    expect(isOn(undefined)).toBe(false);
+  });
+
+  it("hazardPacksFromTable lists the table's packs, pf2e.hazards first, no repeats", () => {
+    const table = new Map([
+      ["pf2e.z-bestiary/A", { pack: "pf2e.z-bestiary" }], ["B", {}], ["pf2e.a-bestiary/C", { pack: "pf2e.a-bestiary" }], ["pf2e.z-bestiary/D", { pack: "pf2e.z-bestiary" }],
+    ]);
+    expect(hazardPacksFromTable(table)).toEqual(["pf2e.hazards", "pf2e.z-bestiary", "pf2e.a-bestiary"]);
+    expect(hazardPacksFromTable(new Map())).toEqual(["pf2e.hazards"]);
+  });
+
+  it("two same-named traps in different packs resolve to their own rows", () => {
+    const { entries, problems } = validateTrapPlacementTable({
+      traps: {
+        "Twin": entry("room"),
+        "pf2e.a-bestiary/Twin": entry("pit", { pack: "pf2e.a-bestiary", name: "Twin" }),
+        "pf2e.b-bestiary/Twin": entry("never", { pack: "pf2e.b-bestiary", name: "Twin", status: "off", reason: "a duplicate of an earlier on row" }),
+      },
+    });
+    expect(problems).toEqual([]);
+    expect(placementFor({ name: "Twin" }, entries)).toEqual({ tag: "room" });
+    expect(placementFor({ name: "Twin", pack: "pf2e.hazards" }, entries)).toEqual({ tag: "room" });
+    expect(placementFor({ name: "Twin", pack: "pf2e.a-bestiary" }, entries)).toEqual({ tag: "pit" });
+    expect(placementFor({ name: "Twin", pack: "pf2e.b-bestiary" }, entries)).toBeNull();
+  });
+
+  it("an off row places nothing", () => {
+    const table = new Map([["X", entry("never", { status: "off", reason: "complex: not automatable" })]]);
+    expect(placementFor({ name: "X" }, table)).toBeNull();
+  });
+
+  it("a changed pack text disables only its row", () => {
+    resetTrapDriftWarnings();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const table = new Map([["A", entry("room")], ["pf2e.p/B", entry("room", { pack: "pf2e.p", name: "B" })]]);
+    expect(placementFor({ name: "A", hash: "ffffffffffffff" }, table)).toBeNull();
+    expect(placementFor({ name: "B", pack: "pf2e.p", hash }, table)).toEqual({ tag: "room" });
+    warn.mockRestore();
+  });
+
+  it("the drift warning names the pack", () => {
+    resetTrapDriftWarnings();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const table = new Map([["pf2e.p/B", entry("room", { pack: "pf2e.p", name: "B" })]]);
+    placementFor({ name: "B", pack: "pf2e.p", hash: "ffffffffffffff" }, table);
+    expect(warn.mock.calls[0][0]).toContain("pf2e.p/B");
+    warn.mockRestore();
+  });
+});
+
+describe("the validator, rows (#756)", () => {
+  const bad = (traps) => validateTrapPlacementTable({ traps });
+  it("an off row needs a reason; status must be on or off", () => {
+    expect(bad({ A: entry("never", { status: "off" }) }).problems.join("|")).toMatch(/A: an off row needs a reason/);
+    expect(bad({ A: entry("room", { status: "maybe" }) }).problems.join("|")).toMatch(/A: status must be on or off/);
+    expect(bad({ A: entry("room", { status: "on", reason: "x" }) }).problems.join("|")).toMatch(/A: an on row has no reason/);
+  });
+
+  it("a non-base key must be pack/name and agree with the row's own pack and name", () => {
+    expect(bad({ "pf2e.p/B": entry("room") }).problems.join("|")).toMatch(/pack and name required/);
+    expect(bad({ "pf2e.p/B": entry("room", { pack: "pf2e.q", name: "B" }) }).problems.join("|")).toMatch(/key must be/);
+    expect(bad({ "pf2e.p/B": entry("room", { pack: "pf2e.p", name: "B" }) }).ok).toBe(true);
+    expect(bad({ B: entry("room", { pack: BASE_PACK, name: "Other" }) }).problems.join("|")).toMatch(/key must be/);
+  });
+});
+
+describe.skipIf(PACK.missing || !PACK.ok)("a row for every pack's trap (#756)", () => {
+  const trapsByPack = new Map();
+  if (PACK.ok) {
+    for (const dir of readdirSync(PACK.packsDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
+      let files;
+      try { files = readdirSync(`${PACK.packsDir}/${dir}`).filter((f) => f.endsWith(".json")); } catch { continue; }
+      for (const f of files) {
+        let doc;
+        try { doc = JSON.parse(readFileSync(`${PACK.packsDir}/${dir}/${f}`, "utf8")); } catch { continue; }
+        if (doc.type !== "hazard" || !(doc.system?.traits?.value ?? []).includes("trap")) continue;
+        if (!trapsByPack.has(dir)) trapsByPack.set(dir, []);
+        trapsByPack.get(dir).push(doc);
+      }
+    }
+  }
+
+  it("every trap-tagged hazard in every pack has a row whose hash still matches (122 traps)", () => {
+    const all = [...trapsByPack].flatMap(([dir, docs]) => docs.map((d) => ({ dir, d })));
+    expect(all).toHaveLength(122);
+    for (const { dir, d } of all) {
+      const key = rowKey(packNameOf(dir), d.name);
+      const row = SHIPPED.traps[key];
+      expect(row, `${key} has no row: a new trap is audited before it is picked`).toBeTruthy();
+      expect(trapTextHash(d), `${key} text changed: re-review and re-pin with tools/gen-trap-placement.mjs`).toBe(row.textHash);
+    }
+    expect(Object.keys(SHIPPED.traps)).toHaveLength(122);
+  });
+
+  it("an off row has a reason; an on row has a tag; every row's pack is a pack with traps", () => {
+    const { entries, problems } = validateTrapPlacementTable(SHIPPED);
+    expect(problems).toEqual([]);
+    for (const [key, row] of entries) {
+      expect(TRAP_TAGS, key).toContain(row.tag);
+      if (!isOn(row)) expect(row.reason.length, key).toBeGreaterThan(5);
+      expect(trapsByPack.has((row.pack ?? BASE_PACK).replace(/^pf2e\./, "")), key).toBe(true);
+    }
+  });
+
+  it("the 24 base rows keep pack pf2e.hazards, no status and their #4138 tags", () => {
+    const base = Object.entries(SHIPPED.traps).filter(([k]) => !k.includes("/"));
+    expect(base).toHaveLength(24);
+    for (const [, row] of base) {
+      expect(row.pack).toBeUndefined();
+      expect(row.status).toBeUndefined();
+    }
+    expect(SHIPPED.traps["Hidden Pit"].tag).toBe("pit");
+    expect(SHIPPED.traps["Poisoned Dart Gallery"]).toMatchObject({ tag: "corridor", minCells: 6 });
   });
 });
