@@ -780,14 +780,14 @@ export async function interceptDamage(actor, args) {
         await executeShieldBlock(combat, ward, attacker, { source: "policy", rationale: null }); // dispatches to executeEnergyWardReaction on the option's kind
       }
     }
-    // #4089: Defend Our Union: the lord of a united companion Strides and Strikes the attacker; a successful Strike reduces the damage (applied as the champion's resistance is, below).
+    // #4089: Defend Our Union: the lord of a united companion Strides and Strikes the attacker; a successful Strike reduces the damage by a fixed total (#4159: `protection.reduction`, split into typed resistances by the damage funnel).
     await loadDefendOurUnionPin();
     const union = await defendOurUnionFor({ combat, target, attacker, args, total, core: defendUnionCore(), note: whisperGm });
     if (union?.text) await whisperGm(`<p>${escapeHtml(union.text)}</p>`);
     // #962: a champion's Retributive Strike / Flash of Grandeur for the damaged ally.
     const protection = await resolveAllyProtection(combat, attacker, target, { incomingDamage: total, allowNpc: true }); // #1887: #1392 (a)(b)(c) identify the attacker, and the resistance lands before the damage
-    if (union?.reduction > 0) protection.resistance = Math.max(protection.resistance ?? 0, union.reduction); // #4089: one resistance slot (pf2e resistances of one type do not add)
-    if (protection.resistance || protection.negate || protection.after) {
+    if (union?.reduction > 0) protection.reduction = union.reduction; // #4159: a fixed total, not a per-instance resistance; the champion's resistance is untouched
+    if (protection.resistance || protection.reduction || protection.negate || protection.after) {
       adjusted = { ...(adjusted ?? args), __allyProtection: protection };
     }
     return adjusted;

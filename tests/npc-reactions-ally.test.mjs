@@ -21,6 +21,17 @@ describe("npc-reactions-ally (#962)", () => {
     expect(src.system.rules).toEqual([{ key: "Resistance", type: "all-damage", value: 7 }]);
   });
 
+  it("typed shares add one Resistance rule each after the all-damage rule (#4159)", () => {
+    expect(allyResistanceEffectSource(7).system.rules).toEqual([{ key: "Resistance", type: "all-damage", value: 7 }]);
+    expect(allyResistanceEffectSource(7, "x", { fire: 16, cold: 2 }).system.rules).toEqual([
+      { key: "Resistance", type: "all-damage", value: 7 },
+      { key: "Resistance", type: "fire", value: 16 },
+      { key: "Resistance", type: "cold", value: 2 },
+    ]);
+    expect(allyResistanceEffectSource(0, "x", { fire: 16 }).system.rules).toEqual([{ key: "Resistance", type: "fire", value: 16 }]);
+    expect(allyResistanceEffectSource(0, "x", { fire: 0, cold: NaN, acid: 3 }).system.rules).toEqual([{ key: "Resistance", type: "acid", value: 3 }]);
+  });
+
   it("the aura defaults to 15 feet and reads a champion Aura rule's radius", () => {
     expect(championAuraFeet({ items: [] })).toBe(DEFAULT_CHAMPION_AURA_FEET);
     const actor = { items: [{ name: "Champion's Aura", system: { rules: [{ key: "Aura", radius: 30 }] } }] };

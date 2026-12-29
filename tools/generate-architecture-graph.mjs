@@ -220,6 +220,7 @@ const GROUPS = [
         "scripts/battle-form-spells.mjs", // #3958
         "scripts/command-companion.mjs", // #4113
         "scripts/defend-our-union.mjs", // #4089
+        "scripts/damage-reduction-allocation.mjs", // #4159
         "scripts/npc-battle-form.mjs", // #4013
         "scripts/hazard-turn-runtime.mjs",
         "scripts/hazard-action-trigger.mjs",

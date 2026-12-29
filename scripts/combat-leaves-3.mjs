@@ -985,7 +985,7 @@ export function collectGrabReactorOptions(combat, grabber, target, limb) {
 export async function applyDamageWithProtection(actor, args, protection) {
   if (protection?.negate) return undefined;
   const shieldState = args?.shieldBlockRequest ? shieldBlockStateOf(actor) : null; // #4026: read before the damage; the spell ends only after it
-  const outcome = await applyDamageWithAllyResistance(actor, args, protection?.resistance ?? 0);
+  const outcome = await applyDamageWithAllyResistance(actor, args, protection?.resistance ?? 0, protection?.reduction ?? 0); // #4159: a fixed reduction rides beside the per-instance resistance
   if (shieldState) await afterShieldBlock(actor, shieldState); // #4026: Shield ends after a Shield Block (never before the damage: pf2e reads its hardness)
   if (typeof protection?.after === "function") {
     try {

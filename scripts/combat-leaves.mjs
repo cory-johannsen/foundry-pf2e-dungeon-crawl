@@ -94,6 +94,8 @@ import { offerInstantBackup } from "./instant-backup.mjs"; // #2290
 import { REACTION_DECISION_TIMEOUT_MS, isGmLessRunState, isMeleeAttackOptions } from "./npc-reactions.mjs";
 import { squareRect } from "./npc-reactions-death.mjs";
 import { allyResistanceEffectSource } from "./npc-reactions-ally.mjs";
+import { allocateReduction } from "./damage-reduction-allocation.mjs"; // #4159
+import { damageAmountsOf } from "./triggering-damage-type.mjs"; // #4159
 import { playerReactionOwners, reactionPromptHtml, playerReactionTimeoutMs } from "./player-reactions.mjs";
 import { dueReawakens } from "./npc-reactions-other-death.mjs";
 import { rebuildChariot } from "./ostovite-chariot.mjs";
@@ -1400,11 +1402,20 @@ export function grabHolding(combat, ally, preferGrabberId = null) {
   return null;
 }
 
-export async function applyDamageWithAllyResistanceInner(actor, args, resistance) {
-  if (!resistance || typeof actor?.createEmbeddedDocuments !== "function") return actor.applyDamage(args);
+export async function applyDamageWithAllyResistanceInner(actor, args, resistance, reduction = 0) {
+  // #4159: `reduction` is a fixed total (Defend Our Union): split over the hit's damage types as typed resistances so pf2e's per-instance
+  // resistance removes exactly that total. A hit with no readable per-type amounts is one instance: an all-damage resistance of that size is exact.
+  const fixed = Number(reduction) > 0 ? Number(reduction) : 0;
+  let typed = {};
+  if (fixed) {
+    const amounts = damageAmountsOf(args?.damage);
+    if (Object.keys(amounts).length) typed = allocateReduction(fixed, amounts);
+    else resistance = Math.max(Number(resistance) || 0, fixed);
+  }
+  if ((!resistance && !Object.keys(typed).length) || typeof actor?.createEmbeddedDocuments !== "function") return actor.applyDamage(args);
   let ids = [];
   try {
-    const created = await actor.createEmbeddedDocuments("Item", [allyResistanceEffectSource(resistance)]);
+    const created = await actor.createEmbeddedDocuments("Item", [allyResistanceEffectSource(resistance, undefined, typed)]);
     ids = Array.from(created ?? []).map((d) => d?.id).filter(Boolean);
   } catch (err) {
     console.error(`${MODULE_ID} | #962: ally resistance effect failed:`, err?.message ?? err);
