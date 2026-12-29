@@ -68,7 +68,7 @@ export async function offerInstantBackup(combat, combatant, weapon, resolveOptio
     const summary = `${combatant.name}: Instant Backup, release the ${weapon.name} and draw the ${backup.name}`;
     const option = { reactor: combatant, def: found.def, ctx: { item: found.item, backupId: backup.id, releasedId: weapon.id, summary } };
     let line = null;
-    await core.resolveReactions(combat, { trigger: "misfire", mover: combatant, subject: combatant, options: [option] }, async () => {
+    await core.resolveReactions(combat, { trigger: "misfire", mover: combatant, subject: combatant, ownTrigger: true, options: [option] }, async () => {
       // re-read now: a player may have taken a while
       const drawn = chooseBackupWeapon(actor, weapon);
       if (!drawn || core.getReactionUsed(combat, combatant.id, combat.round)) return {};

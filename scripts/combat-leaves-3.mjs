@@ -610,7 +610,10 @@ export async function resolveReactions(
       let requestPlayerDecision = null;
       if (isPlayerReactor) {
         const source = event.mover ?? event.subject;
-        const owners = (ownersFor ?? livePlayerReactionOwners)(reactor, { sourceIsAi: isAiSource(source) });
+        // #2734: the guard (a non-AI source prompts nobody) stops a player being prompted for ANOTHER player's action; a reaction to the reactor's OWN action
+        // (`event.ownTrigger`, set by Instant Backup for the Gunslinger's own misfire) is prompted to the reactor's own owners.
+        const ownAction = event.ownTrigger === true && !!source && source.id === reactor.id;
+        const owners = (ownersFor ?? livePlayerReactionOwners)(reactor, { sourceIsAi: isAiSource(source) || ownAction });
         if (!owners.length) continue;
         requestPlayerDecision = ({ candidates }) =>
           (requestPlayerDecisionFor ?? requestPlayerReactionDecision)(combat, reactor, owners, {
