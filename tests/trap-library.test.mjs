@@ -225,10 +225,17 @@ describe("selectTrap with a site (#4138)", () => {
     expect(await selectTrap({ api: api(), partyLevel: 4, rng: () => 0, site: ROOM })).toBeNull();
   });
 
-  it("without a site, or with no table loaded, the pool is unfiltered", async () => {
-    expect(await names(undefined)).toContain("Unlisted Thing");
+  it("with no table loaded the pool is unfiltered, site or not", async () => {
     setTable(new Map());
+    expect(await names(undefined)).toContain("Unlisted Thing");
     expect(await names(ROOM)).toContain("Unlisted Thing");
+  });
+
+  // #756: with a table loaded a trap needs an `on` row even when the caller passes no site (changed from #4138, where no site meant no filter).
+  it("with a table loaded and no site, a trap with no row is never picked", async () => {
+    const got = await names(undefined);
+    expect(got).not.toContain("Unlisted Thing");
+    expect(got).toContain("Door Thing");
   });
 
   it("the same seed picks the same trap", async () => {
@@ -248,5 +255,76 @@ describe("selectTrap with a site (#4138)", () => {
   it("the picked row carries its placement", async () => {
     const pick = await selectTrap({ api: api(), partyLevel: 4, rng: () => 0, site: { kind: "corridor", corridorCells: 5 } });
     expect(pick.placement).toEqual({ tag: "corridor", minCells: 3 });
+  });
+});
+
+// #756: rows for adventure packs, keyed (pack, name), gated by status.
+describe("selectTrap with reviewed rows from several packs (#756)", () => {
+  const H = "0123456789abcdef".slice(0, 14);
+  const row = (tag, extra = {}) => ({ tag, textHash: H, reviewer: "reviewed by the test author", ...extra });
+  const P = "pf2e.a-bestiary";
+  const Q = "pf2e.b-bestiary";
+  const hz = (pack, id, name, level = 4) => ({ pack, id, name, level, traits: ["trap"] });
+  const ROOM = { kind: "room", doorCells: [], lockedDoorCells: [], pitBlocks: [], wallCells: [] };
+  let setTable;
+  beforeAll(async () => { ({ setTrapPlacementTable: setTable } = await import("../scripts/trap-placement.mjs")); });
+  afterAll(() => setTable(new Map()));
+  const apiOf = (hazards) => ({
+    findHazards: async ({ minLevel, maxLevel }) => hazards.filter((h) => h.level >= minLevel && h.level <= maxLevel),
+    classifyHazard: async () => ({ automatable: true }),
+  });
+  const picks = async (hazards, site = ROOM) => {
+    const out = new Set();
+    for (let i = 0; i < 40; i++) out.add((await selectTrap({ api: apiOf(hazards), partyLevel: 4, rng: () => i / 40, site }))?.id ?? null);
+    return out;
+  };
+
+  it("an off row is never picked; a trap with no row is never picked", async () => {
+    setTable(new Map([
+      ["Live", row("room")],
+      [`${P}/Dead`, row("never", { pack: P, name: "Dead", status: "off", reason: "not automatable: the engine cannot run it" })],
+    ]));
+    const got = await picks([hz("pf2e.hazards", "1", "Live"), hz(P, "2", "Dead"), hz(P, "3", "Norow")]);
+    expect(got).toEqual(new Set(["1"]));
+  });
+
+  it("a document is loaded for an on row only, never for an off row or a trap with no row", async () => {
+    setTable(new Map([["Live", row("room")], [`${P}/Dead`, row("never", { pack: P, name: "Dead", status: "off", reason: "not automatable: the engine cannot run it" })]]));
+    const asked = [];
+    const api = { ...apiOf([hz("pf2e.hazards", "1", "Live"), hz(P, "2", "Dead"), hz(P, "3", "Norow")]), hazardTextHash: async ({ id }) => { asked.push(id); return H; } };
+    await selectTrap({ api, partyLevel: 4, rng: () => 0, site: ROOM });
+    expect(asked).toEqual(["1"]);
+  });
+
+  it("a pack-qualified row picks the right one of two same-named traps", async () => {
+    setTable(new Map([
+      [`${P}/Twin`, row("room", { pack: P, name: "Twin" })],
+      [`${Q}/Twin`, row("never", { pack: Q, name: "Twin", status: "off", reason: "a duplicate of an earlier on row" })],
+    ]));
+    expect(await picks([hz(Q, "q", "Twin"), hz(P, "p", "Twin")])).toEqual(new Set(["p"]));
+    setTable(new Map([
+      [`${P}/Twin`, row("never", { pack: P, name: "Twin", status: "off", reason: "a duplicate of an earlier on row" })],
+      [`${Q}/Twin`, row("room", { pack: Q, name: "Twin" })],
+    ]));
+    expect(await picks([hz(Q, "q", "Twin"), hz(P, "p", "Twin")])).toEqual(new Set(["q"]));
+  });
+
+  it("a drifted row disables only itself", async () => {
+    setTable(new Map([["Old", row("room")], [`${P}/New`, row("room", { pack: P, name: "New" })]]));
+    const api = { ...apiOf([hz("pf2e.hazards", "1", "Old"), hz(P, "2", "New")]), hazardTextHash: async ({ name }) => (name === "Old" ? "ffffffffffffff" : H) };
+    const out = new Set();
+    for (let i = 0; i < 20; i++) out.add((await selectTrap({ api, partyLevel: 4, rng: () => i / 20, site: ROOM })).id);
+    expect(out).toEqual(new Set(["2"]));
+  });
+
+  it("with only base rows the pool is exactly the #4138 pool", async () => {
+    setTable(new Map([["A", row("room")], ["B", row("pit")], ["C", row("any")]]));
+    const got = await picks([hz("pf2e.hazards", "a", "A"), hz("pf2e.hazards", "b", "B"), hz("pf2e.hazards", "c", "C")]);
+    expect(got).toEqual(new Set(["a", "c"]));
+  });
+
+  it("an empty pool still returns null", async () => {
+    setTable(new Map([["A", row("room")]]));
+    expect(await selectTrap({ api: apiOf([hz(P, "z", "Z")]), partyLevel: 4, rng: () => 0, site: ROOM })).toBeNull();
   });
 });

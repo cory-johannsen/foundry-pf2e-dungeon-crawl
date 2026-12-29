@@ -55,14 +55,15 @@ export async function selectTrap({
   const minLevel = partyLevel + levelOffsetBias - LEVEL_TOLERANCE;
   const maxLevel = partyLevel + levelOffsetBias + LEVEL_TOLERANCE;
   let pool = await api.findHazards({ minLevel, maxLevel });
-  // #4138: with a `site` (and a loaded table) only the traps the site can hold stay in the pool, before the automatable preference. An empty
-  // result is null, as for an empty level pool. A trap whose live text no longer matches its reviewed pin (api.hazardTextHash) is dropped too.
-  if (site && getTrapPlacementTable().size) {
+  // #756/#4138: with a table loaded a trap is eligible only with an `on` row keyed (pack, name) whose pinned text still matches the live document
+  // (api.hazardTextHash); with a `site` it must also satisfy the site. An empty result is null, as for an empty level pool.
+  if (getTrapPlacementTable().size) {
     const kept = [];
     for (const hazard of pool) {
+      if (!placementFor({ name: hazard.name, pack: hazard.pack })) continue; // no on row: no document load for the ~100 off rows of the wider pool
       const hash = await api.hazardTextHash?.(hazard);
-      const placement = placementFor({ name: hazard.name, hash });
-      if (placement && siteSatisfies(placement, site)) kept.push({ ...hazard, placement });
+      const placement = placementFor({ name: hazard.name, pack: hazard.pack, hash });
+      if (placement && (!site || siteSatisfies(placement, site))) kept.push({ ...hazard, placement });
     }
     pool = kept;
   }

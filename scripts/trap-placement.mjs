@@ -17,6 +17,15 @@ const MIN_CELLS_TAGS = new Set(["corridor"]);
 /** The door state of a locked door wall (CONST.WALL_DOOR_STATES.LOCKED). */
 export const LOCKED_DOOR_STATE = 2;
 
+/** The pack the first 24 reviewed traps come from; its rows are keyed by bare name and carry no `pack`. */
+export const BASE_PACK = "pf2e.hazards";
+/** #756: the world pack id of a pack directory under the pf2e packs. */
+export const packNameOf = (dir) => `pf2e.${dir}`;
+/** #756: a row's key: the bare name in the base pack, `pack/name` in any other. */
+export const rowKey = (pack, name) => (!pack || pack === BASE_PACK ? name : `${pack}/${name}`);
+/** #756: a row with no `status` is on (the base rows); only `off` switches a trap out of selection. */
+export const isOn = (row) => !!row && row.status !== "off";
+
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const listOf = (c) => Array.from(c?.contents ?? c ?? []);
 
@@ -34,7 +43,7 @@ export const trapTextHash = (hazardDoc) => descriptionHash(trapDescriptionText(h
 
 function entryProblems(name, e) {
   const p = [];
-  if (!isObj(e)) return ["entry must be an object"];
+  if (!isObj(e)) return [`${name}: entry must be an object`];
   if (!TRAP_TAGS.includes(e.tag)) p.push(`tag must be one of ${TRAP_TAGS.join("/")}`);
   if (!TRAP_TRIGGERS.includes(e.trigger)) p.push(`trigger must be one of ${TRAP_TRIGGERS.join("/")}`);
   if (!/^[0-9a-f]{14}$/.test(String(e.textHash))) p.push("textHash must be 14 hex digits");
@@ -43,7 +52,15 @@ function entryProblems(name, e) {
     else if (!Number.isInteger(e.minCells) || e.minCells < 1) p.push("minCells must be a positive whole number");
   }
   if (typeof e.reviewer !== "string" || e.reviewer.length < 10) p.push("reviewer note required");
-  for (const k of Object.keys(e)) if (!["tag", "minCells", "trigger", "textHash", "reviewer"].includes(k)) p.push(`${k} is not a field of an entry`);
+  // #756: a row outside the base pack names its own pack and name, and its key is rowKey(pack, name); a base key is the bare name.
+  if (name.includes("/") || e.pack !== undefined || e.name !== undefined) {
+    if (typeof e.pack !== "string" || typeof e.name !== "string") p.push("pack and name required on a pack-qualified row");
+    else if (name !== rowKey(e.pack, e.name)) p.push(`key must be ${rowKey(e.pack, e.name)}`);
+  }
+  if (e.status !== undefined && e.status !== "on" && e.status !== "off") p.push("status must be on or off");
+  if (e.status === "off" && !(typeof e.reason === "string" && e.reason.length > 5)) p.push("an off row needs a reason");
+  if (e.status !== "off" && e.reason !== undefined) p.push("an on row has no reason");
+  for (const k of Object.keys(e)) if (!["tag", "minCells", "trigger", "textHash", "reviewer", "pack", "name", "status", "reason"].includes(k)) p.push(`${k} is not a field of an entry`);
   return p.map((m) => `${name}: ${m}`);
 }
 
@@ -93,6 +110,13 @@ export function resetTrapDriftWarnings() {
   warnedDrift.clear();
 }
 
+/** #756: the distinct packs of the table's rows, the base pack first. */
+export function hazardPacksFromTable(table = TABLE) {
+  const packs = [BASE_PACK];
+  for (const row of table.values?.() ?? []) if (row.pack && !packs.includes(row.pack)) packs.push(row.pack);
+  return packs;
+}
+
 /**
  * #4140: what fires the placed hazard `hazardActor` (a live Actor or a pack document): its table entry's `trigger`, `"walk"` for a hazard with no entry, an entry whose text hash no longer
  * matches (a drifted pack text keeps the walking trigger it has always had) or an unreadable actor. Never throws.
@@ -108,16 +132,17 @@ export function triggerOf(hazardActor, table = TABLE) {
 }
 
 /**
- * `{ tag, minCells? }` for a hazard `{ name, hash }`, or null: no entry, or `hash` (the `trapTextHash` of the live document) differs from the pin (reported once).
- * A hazard given without a `hash` is matched by name only (an index row carries no text).
+ * `{ tag, minCells? }` for a hazard `{ name, pack?, hash }`, or null: no row, an `off` row, or `hash` (the `trapTextHash` of the live document) differs from the pin
+ * (reported once). The row is keyed by `(pack, name)` (a hazard with no `pack` is in the base pack). A hazard given without a `hash` is matched by name only.
  */
 export function placementFor(hazard, table = TABLE) {
-  const entry = table.get?.(hazard?.name);
-  if (!entry) return null;
+  const key = rowKey(hazard?.pack, hazard?.name);
+  const entry = table.get?.(key);
+  if (!isOn(entry)) return null;
   if (hazard.hash !== undefined && hazard.hash !== entry.textHash) {
-    if (!warnedDrift.has(hazard.name)) {
-      warnedDrift.add(hazard.name);
-      console.warn(`${MODULE_ID} | #4138: ${hazard.name} text changed since it was reviewed; it is not placed until the table is re-pinned`);
+    if (!warnedDrift.has(key)) {
+      warnedDrift.add(key);
+      console.warn(`${MODULE_ID} | #4138: ${key} text changed since it was reviewed; it is not placed until the table is re-pinned`);
     }
     return null;
   }
