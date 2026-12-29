@@ -2520,6 +2520,9 @@ graph LR
     scripts_force_loot_mjs["force-loot.mjs"]
     scripts_force_presets_mjs["force-presets.mjs"]
     scripts_generator_registry_mjs["generator-registry.mjs"]
+    scripts_required_creatures_run_mjs["required-creatures-run.mjs"]
+    scripts_required_creatures_mjs["required-creatures.mjs"]
+    scripts_required_enemies_form_mjs["required-enemies-form.mjs"]
     scripts_scene_level_mjs["scene-level.mjs"]
     scripts_set_loot_dialog_mjs["set-loot-dialog.mjs"]
     scripts_time_of_day_chip_mjs["time-of-day-chip.mjs"]
@@ -5590,6 +5593,15 @@ graph LR
   scripts_remorseless_lash_mjs --> scripts_troop_combatants_mjs
   scripts_remorseless_lash_mjs --> scripts_clear_flag_mjs
   scripts_remorseless_lash_mjs --> scripts_troop_segments_mjs
+  scripts_required_creatures_run_mjs --> scripts_encounter_pins_mjs
+  scripts_required_creatures_run_mjs --> scripts_required_creatures_mjs
+  scripts_required_creatures_run_mjs --> scripts_encounter_roster_mjs
+  scripts_required_creatures_run_mjs --> scripts_dungeon_deck_mjs
+  scripts_required_creatures_mjs --> scripts_encounter_pins_mjs
+  scripts_required_creatures_mjs --> scripts_encounter_roster_mjs
+  scripts_required_creatures_mjs --> scripts_prng_mjs
+  scripts_required_enemies_form_mjs --> scripts_encounter_forces_dialog_mjs
+  scripts_required_enemies_form_mjs --> scripts_encounter_pins_mjs
   scripts_rock_earth_terrain_mjs --> scripts_terrain_mjs
   scripts_rocketing_strafe_pistol_mjs --> scripts_firearm_state_mjs
   scripts_rocketing_strafe_pistol_mjs --> scripts_stat_block_firearm_mjs
@@ -5921,6 +5933,9 @@ graph LR
   scripts_ui_dungeon_app_mjs --> scripts_dungeon_deck_mjs
   scripts_ui_dungeon_app_mjs --> scripts_foundry_api_mjs
   scripts_ui_dungeon_app_mjs --> scripts_encounter_roster_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_required_creatures_run_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_required_enemies_form_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_creature_picker_dialog_mjs
   scripts_ui_dungeon_app_mjs --> scripts_choice_set_mjs
   scripts_ui_dungeon_app_mjs --> scripts_game_clock_mjs
   scripts_ui_dungeon_app_mjs --> scripts_time_of_day_chip_mjs
