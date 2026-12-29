@@ -21,7 +21,8 @@ import { takeAssessment } from "./strategic-assessment.mjs";
 import { initAgentTurnState, maneuverHasAttackTrait, liveExtraActions, nextFailureRun, buildStrikeCandidates } from "./agent-candidates.mjs";
 import { roundTurnReached } from "./aura-linked-save.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
-import { actorIsDeafened, createCopiesOnEachSegment, createOnEachSegment, deleteOnEachSegment, deleteSegmentCopies, segmentViews, snapshotSegmentCopies, troopHasCondition, troopTokens } from "./troop-segments.mjs"; // #2530, #3445
+import { actorIsDeafened, createCopiesOnEachSegment, createOnEachSegment, deleteOnEachSegment, deleteSegmentCopies, segmentLabel, segmentViews, snapshotSegmentCopies, troopHasCondition, troopTokens } from "./troop-segments.mjs"; // #2530, #3445
+import { cellLabel, geometryLines } from "./area-geometry-note.mjs"; // #4190
 import { groupTroopTokens, combatantCreationData } from "./troop-combatants.mjs"; // #3495
 import { useUndyingMyth } from "./undying-myth.mjs";
 import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards, useWarningHoot, HOOT_FLAG } from "./npc-initiative-actions.mjs";
@@ -2650,17 +2651,58 @@ export function creaturesInEmanation(combat, combatant, params) {
   // The troop text's example ("an ability that Demoralizes all creatures within 30 feet of you would affect all
   // segments that are fully within that range"): a SEGMENT is caught only when its far edge is in range, so a segment
   // half inside the emanation is not. Any other creature (a non-troop, or a single-segment troop) keeps any-part-in-range.
-  const inReach = (token, isSegment) =>
-    sources.some((s) =>
-      (isSegment ? farEdgeSquares(s, token, gridSize) : chebyshevSquares(s, token, gridSize)) <= squares + REACH_EPSILON &&
-      hasLineOfSight(combat, s, token));
+  // #4190: the nearest source that reaches it is the one the measurement (recorded for the GM note) names.
+  const reach = (token, isSegment) => {
+    let best = null;
+    for (const [index, s] of sources.entries()) {
+      const d = isSegment ? farEdgeSquares(s, token, gridSize) : chebyshevSquares(s, token, gridSize);
+      if (d <= squares + REACH_EPSILON && hasLineOfSight(combat, s, token) && (!best || d < best.squares)) best = { squares: d, index };
+    }
+    return best;
+  };
   const out = [];
+  const measures = new Map();
   for (const c of Array.from(combat.combatants ?? [])) {
     if (c.id === combatant.id || c.isDefeated || !c.token) continue;
-    const caught = segmentViews(c).filter((v) => v.token && inReach(v.token, v.segmentTokenId != null));
+    const caught = [];
+    for (const v of segmentViews(c)) {
+      if (!v.token) continue;
+      const isSegment = v.segmentTokenId != null;
+      const hit = reach(v.token, isSegment);
+      if (!hit) continue;
+      caught.push(v);
+      if (sources.length > 1 || isSegment) { // #4190: only a troop on either side is measured for the note
+        measures.set(v, {
+          fromLabel: sources.length > 1 ? `segment ${hit.index + 1} of ${sources.length} of ${combatant.name}` : combatant.name,
+          toLabel: isSegment ? segmentLabel(v).replace(/: $/, "") : c.name,
+          feet: hit.squares * gridDistanceFt, reachFeet: params.area.distanceFeet, rule: isSegment ? "fully-within" : "any-part", los: true,
+        });
+      }
+    }
     if (caught.length && !npcAbilityExcludesTarget(descriptor, c.actor)) out.push(...caught);
   }
-  return out;
+  return withMeasures(out, measures);
+}
+
+/** #4190: attaches the recorded measurements as a NON-enumerable `measures` Map, so the array's contents, order and length are what #2530 returned. */
+function withMeasures(list, measures) {
+  if (measures.size) Object.defineProperty(list, "measures", { value: measures, enumerable: false, configurable: true });
+  return list;
+}
+
+/** #4190: the measurement `{ fromLabel, toLabel, feet, reachFeet, rule, los }` of each view an area finder caught for a troop (a Map; empty when no troop was involved). */
+export function measuresOf(caught) {
+  return caught?.measures instanceof Map ? caught.measures : new Map();
+}
+
+/** #4190: edge-to-edge distance in squares from `source` to `token`: the near edge, or the far edge with `{ far: true }` (the #2530 segment rule). */
+export function areaDistanceSquares(source, token, gridSize, { far = false } = {}) {
+  return far ? farEdgeSquares(source, token, gridSize) : chebyshevSquares(source, token, gridSize);
+}
+
+/** #4190: the GM-note lines of an area a troop is on either side of (see area-geometry-note.mjs); [] otherwise, and never throws. */
+export function areaGeometryNote(combat, area, caught) {
+  return geometryLines(combat, area, caught, { measure: areaDistanceSquares, measuresOf, los: hasLineOfSight });
 }
 
 /** #1063: the live creatures (friend or foe) whose footprint is within a
@@ -2673,6 +2715,7 @@ export function creaturesInShapeAt(combat, center, { feet, exclude = [], shape =
   const squares = Math.floor(feet / gridDistanceFt);
   const skip = new Set(exclude);
   const out = [];
+  const measures = new Map();
   for (const c of Array.from(combat.combatants ?? [])) {
     if (c.isDefeated || !c.token || skip.has(c.id)) continue;
     // #2530: each segment of a troop is tested (and returned) on its own
@@ -2682,11 +2725,17 @@ export function creaturesInShapeAt(combat, center, { feet, exclude = [], shape =
       // A point emanation is distance-based: a troop SEGMENT must be fully within it (see creaturesInEmanation). A
       // burst or any other template area ("creatures in the area") has no troop rule in the text: this is a NAMED
       // READING, any part of a segment in the area (edge to edge, as for every creature).
-      const dist = shape === "emanation" && v.segmentTokenId != null ? farEdgeSquares(center, token, gridSize) : chebyshevSquares(center, token, gridSize);
-      if (dist <= squares + REACH_EPSILON && hasLineOfSight(combat, center, token)) out.push(v);
+      const farRule = shape === "emanation" && v.segmentTokenId != null;
+      const dist = farRule ? farEdgeSquares(center, token, gridSize) : chebyshevSquares(center, token, gridSize);
+      if (dist <= squares + REACH_EPSILON && hasLineOfSight(combat, center, token)) {
+        out.push(v);
+        if (v.segmentTokenId != null) { // #4190: a troop target is measured for the note
+          measures.set(v, { fromLabel: `cell ${cellLabel(tokenCell(center, gridSize))}`, toLabel: segmentLabel(v).replace(/: $/, ""), feet: dist * gridDistanceFt, reachFeet: feet, rule: farRule ? "fully-within" : "any-part", los: true });
+        }
+      }
     }
   }
-  return out;
+  return withMeasures(out, measures);
 }
 
 /** #2343: the prose ops' `createLinkedEffect`: a table uuid (`Compendium.pf2e.bestiary-effects.Item.<id>`) or a name,
