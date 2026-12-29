@@ -105,6 +105,7 @@ import { isValidNarrativeTemplate } from "./narrative-mechanics.mjs";
 import { makeFoundryApi } from "./foundry-api.mjs";
 import { selectTrap } from "./trap-library.mjs";
 import { forcedFlagValue, forcedTrapWantsRoom } from "./scratch-force-trap.mjs"; // #4177
+import { readyRoomIds } from "./trap-placement-order.mjs"; // #4193
 import { loadTrapPlacementTable, trapCellFor, buildRoomSite, buildCorridorSite, doorWallsOf, occupiedCellsOf } from "./trap-placement.mjs"; // #4138
 import { classifyTrap } from "./trap-combat.mjs";
 import { trapFootprintSize } from "./trap-mechanics.mjs";
@@ -2441,6 +2442,25 @@ export async function buildPopulateAndUnlockGraphNode(
   // encounter exists.
   // `scene.tokens` is always present on a real Scene; geometry-only fake
   // scenes in tests omit it and have no token layer to place a hazard on.
+  // #4193: the trap waits until the room's exit gates exist (a gate is built with the CHILD, and a lockedDoor trap needs the locked gate on this room's border): at the end
+  // of each build, place the trap of this room (a leaf, or a rebuilt room whose children are built) and of each parent whose last child this was. Never fails the build.
+  for (const readyId of readyRoomIds(state, room.id, (id) => isSlotBuilt(scene, id))) {
+    try {
+      const readyRoom = readyId === room.id ? room : state.rooms?.[readyId];
+      const pos = readyId === room.id ? { rank, col } : state.layoutPositionByRoomId?.[readyId];
+      if (readyRoom && pos) await placeRoomTrap(scene, state, readyRoom, pos);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #4193: placing ${readyId}'s trap failed`, err);
+    }
+  }
+}
+
+/**
+ * #4193: places `room`'s trap (the #754/#779/#4138 block, unchanged in its conditions and its `populateSlotTrap` call), now called once the room's exit gates exist so a
+ * `lockedDoor` trap finds its locked door (see `readyRoomIds`). Idempotent through `hasTrapInRoom`. Resolves true when it called `populateSlotTrap`.
+ */
+export async function placeRoomTrap(scene, state, room, { rank, col }) {
+  const rect = roomRect(state.seed, room.id, rank, col);
   const roomSiteOf = () => buildRoomSite({ rect, doorWalls: doorWallsOf(scene.walls), occupied: occupiedCellsOf(scene.tokens, toPixels(1)), gridSize: toPixels(1) });
   const combatEncounterMissing =
     room.kind === "combat" &&
@@ -2471,7 +2491,9 @@ export async function buildPopulateAndUnlockGraphNode(
       roomId: room.id,
       site: roomSiteOf(), // #4138
     });
+    return true;
   }
+  return false;
 }
 
 /** Unlocks every one of roomId's outgoing doors whose target is in childIds
