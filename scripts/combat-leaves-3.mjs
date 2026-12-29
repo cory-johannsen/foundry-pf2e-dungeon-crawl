@@ -97,6 +97,7 @@ import { extraReactionAgainst } from "./extra-reaction.mjs"; // #3609
 import { stepUsesStrikeFields, pickStrikeAction } from "./sequence-strike-fields.mjs"; // #3163
 import { MODULE_ID, stealthDefaults, STEALTH_BREAK_TYPES, gmNote, isDyingDefeatedCharacter, isDownedCharacter, combatantAllies, REACH_EPSILON, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, isReactiveStrikeInScope, glanceBlocked, initiativeIndexOf, reactionDecisionNote, OTHER_TRIGGERED_KINDS, grabEscapeDc, postSelfReactionChat, FREEABLE_CONDITION_SLUGS, actorHasAnyConditionOf, isGmLessCombat, soulConfirmationRecord, featActionCost, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, weaponIsRanged, heldItemsOf, itemNameIncludes, eventsOfCtx, strikeReachFeet, npcMeleeReachFeet, CHECK_HEAL_CAP, rankAreaHealEntries, hpMissing, plural, EIGHT_DIRECTIONS, PUPPETEER_CAP, placedAt, isUndeadActor, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, sequenceStrikeDescriptor, COMPOSITE_FEAT_SLUGS, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, SAVE_OUTCOME_LABELS, footprintCells, SWALLOW_OFF_GUARD_FLAG, strideStrikeLimbs, actorSizeOf, isActiveGmClient, combatantById, findCombatantByTokenId, tokenIdFromUuid, timedEntryByKey, isMoveActionCandidate, applyNpcSelfHeal, writeLargerTempHp, postNpcSelfUsage, endOfTargetsNextTurn, abilityRequiresHold, roundUseKey, sustainedAlive, whisperGmContent } from "./combat-primitives.mjs";
 import { logOfferedOptions } from "./offered-options-log.mjs"; // #2143
+import { forcedRequesterFor } from "./forced-decisions.mjs"; // #4188
 import { endsWithCombatOnly } from "./combat-scoped-effect.mjs"; // #2905
 import { ownEffectPresent } from "./impulse-sustain.mjs"; // #2490
 import { isHelplessTarget, helplessInReachOfCombatant } from "./npc-helpless-target.mjs"; // #2944
@@ -623,11 +624,12 @@ export async function resolveReactions(
             options: group,
           });
       }
-      const requestDecision =
-        !isPlayerReactor && (group.length > 1 || group[0].def.decision) // #1669: a decision row asks even alone
-          ? (requestDecisionFor ?? reactionDecisionRequester)(combat, reactor, event.mover, event.trigger)
-          : null;
-      const decision = await decideReaction(
+      const asksDecision = !isPlayerReactor && (group.length > 1 || group[0].def.decision); // #1669: a decision row asks even alone
+      const forced = asksDecision ? forcedRequesterFor({ combat, reactor, group, isPlayerReactor }) : null; // #4188: a GM-only, scratch-only test hook; null in real play, and for a single non-decision option (the policy path)
+      const requestDecision = asksDecision
+        ? (forced?.request ?? (requestDecisionFor ?? reactionDecisionRequester)(combat, reactor, event.mover, event.trigger))
+        : null;
+      const decided = await decideReaction(
         group.map((o) => ({ def: o.def, ctx: o.ctx, option: o })),
         {
           reactorId: reactor.id,
@@ -636,6 +638,7 @@ export async function resolveReactions(
           describe: (o) => o.ctx?.summary ?? `${reactor.name}: ${o.def.label} against ${event.mover?.name ?? event.subject?.name ?? "the attacker"}`,
         },
       );
+      const decision = forced && requestDecision === forced.request ? forced.mark(decided) : decided; // #4188: the forced outcome reports source "forced"
       // #1878: the caller may want the decision's source (model, player, timeout, declined ...) even for a decline.
       try { onDecision?.(decision, reactor); } catch { /* a reporting hook never blocks the reaction */ }
       await logOfferedOptions({ combat, reactor, group, decision }, { append: appendAgentActionRecord, render: renderAgentTurnCard }); // #2143: what was offered, GM-only
