@@ -135,37 +135,58 @@ const hasMark = (marks, override) => marks.default.length > 0 || marks.shortlist
  * (no default/shortlist/pattern mark and in no saved pool); a folder lists its rows only when open (in `openFolders`)
  * or when a query matched it. Row: `{ path, name, tags, marks, override }`.
  */
-export function filterLibrary(library, { query = "", tag = "", unassignedOnly = false, tags = {}, overrides = {}, layers = {}, tables, openFolders = new Set(), mapped } = {}) {
+export function filterLibrary(library, { query = "", tag = "", unassignedOnly = false, tags = {}, overrides = {}, layers = {}, tables, openFolders = new Set(), mapped, activePack = "" } = {}) {
   // #4172: the mapped pools of every slot (empty with no supported module), read once per call.
   const mappedBySlot = mapped ?? Object.fromEntries(Object.keys(SLOT_DEFAULTS).map((k) => [k, mappedPool(k)]));
   const q = String(query ?? "").trim().toLowerCase();
+  // #4185: the per-file filter, shared by the count pass (every pack) and the draw pass (the active pack). `wantRow` builds the row; otherwise marks are read only when unassigned-only needs them.
+  const keep = (file, folderHit, wantRow) => {
+    if (q && !folderHit && !matchesQuery(file, q)) return null; // #3941: the readable name, the raw name or the path
+    const fileTags = tagsOfPath(tags, file.path);
+    if (tag && !fileTags.includes(tag)) return null;
+    if (!wantRow && !unassignedOnly) return true;
+    const marks = derivedMarks(decode(file.path), { overrides, layers, tables, mapped: mappedBySlot });
+    const override = overriddenSlots(overrides, file.path);
+    if (unassignedOnly && hasMark(marks, override)) return null;
+    return wantRow ? { path: file.path, name: file.name, tags: fileTags, marks, override, markList: markList(marks, override) } : true;
+  };
+  const folderHitOf = (folder) => !!q && folder.folder.toLowerCase().includes(q);
+  const countPack = (pack) => {
+    let n = 0;
+    for (const folder of pack.folders) {
+      const hit = folderHitOf(folder);
+      for (const file of folder.files) if (keep(file, hit, false)) n++;
+    }
+    return n;
+  };
+  const scanned = library?.packs ?? [];
+  const totals = scanned.map(countPack);
+  // The active pack: the named one if it was scanned, else the first with matches, else the first.
+  let activeIndex = scanned.findIndex((p) => p.pack === activePack);
+  if (activeIndex < 0) activeIndex = Math.max(0, totals.findIndex((n) => n > 0));
+  const tabs = scanned.map((p, i) => ({ pack: p.pack, total: totals[i], capped: !!p.capped, active: i === activeIndex }));
   const packs = [];
   let budget = MAX_ROWS_RENDERED;
-  for (const pack of library?.packs ?? []) {
+  const pack = scanned[activeIndex];
+  if (pack) {
     const folders = [];
     for (const folder of pack.folders) {
-      const folderHit = q && folder.folder.toLowerCase().includes(q);
+      const hit = folderHitOf(folder);
       const rows = [];
-      let count = 0;
       for (const file of folder.files) {
-        if (q && !folderHit && !matchesQuery(file, q)) continue; // #3941: the readable name, the raw name or the path
-        const fileTags = tagsOfPath(tags, file.path);
-        if (tag && !fileTags.includes(tag)) continue;
-        const marks = derivedMarks(decode(file.path), { overrides, layers, tables, mapped: mappedBySlot });
-        const override = overriddenSlots(overrides, file.path);
-        if (unassignedOnly && hasMark(marks, override)) continue;
-        count++;
-        rows.push({ path: file.path, name: file.name, tags: fileTags, marks, override, markList: markList(marks, override) });
+        const row = keep(file, hit, true);
+        if (row) rows.push(row);
       }
+      const count = rows.length;
       if (!count) continue;
       const open = !!q || openFolders.has(folder.folder);
       const shown = open ? displayNames(rows.slice(0, Math.max(0, budget))) : []; // #3941: readable names, the folder hint on same-name rows
       budget -= shown.length;
       folders.push({ folder: folder.folder, count, open, ...(open ? { rows: shown, hidden: count - shown.length } : {}) });
     }
-    if (folders.length) packs.push({ pack: pack.pack, capped: !!pack.capped, total: folders.reduce((n, f) => n + f.count, 0), folders });
+    packs.push({ pack: pack.pack, capped: !!pack.capped, total: totals[activeIndex], folders });
   }
-  return { packs, failed: library?.failed ?? [] };
+  return { tabs, packs, failed: library?.failed ?? [], activePack: pack?.pack ?? "" };
 }
 
 const SLOT_GROUPS = ["door", "strike", "creature", "spell", "heal", "trap", "reaction", "cast", "condition."];

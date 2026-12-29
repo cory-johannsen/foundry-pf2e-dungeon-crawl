@@ -84,6 +84,7 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
       toggleTaggedOnly: SoundPreviewApp.#onToggleTaggedOnly,
       showTab: SoundPreviewApp.#onShowTab,
       toggleFolder: SoundPreviewApp.#onToggleFolder,
+      showPack: SoundPreviewApp.#onShowPack, // #4185
       assignUse: SoundPreviewApp.#onAssignUse,
       assignAdd: SoundPreviewApp.#onAssignAdd,
       addLayer: SoundPreviewApp.#onAddLayer,
@@ -110,6 +111,7 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #libraryLoading = false;
   #libraryProgress = null;
   #openFolders = new Set();
+  #libraryPack = ""; // #4185: the Library tab's picked pack (window lifetime); empty = follow the first pack with matches
   #query = "";
   #tag = "";
   #unassignedOnly = false;
@@ -144,7 +146,7 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const tagOptions = [...new Set(Object.values(tags ?? {}).flatMap((files) => Object.values(files).flat()))].sort().map((value) => ({ value, selected: value === this.#tag }));
     const view = loading
       ? { packs: [], failed: [] }
-      : filterLibrary(this.#library, { query: this.#query, tag: this.#tag, unassignedOnly: this.#unassignedOnly, tags, overrides: getSoundOverrides(), layers: getSoundLayers(), tables: REAL_TABLES, openFolders: this.#openFolders });
+      : filterLibrary(this.#library, { query: this.#query, tag: this.#tag, unassignedOnly: this.#unassignedOnly, tags, overrides: getSoundOverrides(), layers: getSoundLayers(), tables: REAL_TABLES, openFolders: this.#openFolders, activePack: this.#libraryPack });
     return {
       ...view,
       loading,
@@ -307,6 +309,14 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onShowTab(event, target) {
     const tab = target?.dataset?.tab === "library" ? "library" : "slots";
     this.#tab = tab;
+    this.render?.();
+  }
+
+  /** #4185: a click on a pack tab; only a click sets the pick, so an unpicked window keeps following the first pack with matches. */
+  static async #onShowPack(event, target) {
+    const pack = target?.dataset?.pack;
+    if (typeof pack !== "string" || !pack) return;
+    this.#libraryPack = pack;
     this.render?.();
   }
 

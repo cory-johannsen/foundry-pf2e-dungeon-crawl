@@ -772,6 +772,7 @@
   "PF2EDC.SoundLibrary.PackFailed": "Could not list this folder:",
   "PF2EDC.SoundLibrary.Empty": "No sound files match.",
   "PF2EDC.SoundLibrary.Capped": "(list capped)",
+  "PF2EDC.SoundLibrary.PackTabs": "Sound packs",
   "PF2EDC.SoundLibrary.MoreRows": "More files match; narrow the search to see them",
   "PF2EDC.SoundLibrary.PickSlot": "Event...",
   "PF2EDC.SoundLibrary.PickSlotFirst": "Pick an event for this sound first.",
