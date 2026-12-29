@@ -1936,6 +1936,7 @@ graph LR
     scripts_arcane_shroud_mjs["arcane-shroud.mjs"]
     scripts_area_damage_option_mjs["area-damage-option.mjs"]
     scripts_area_effect_option_mjs["area-effect-option.mjs"]
+    scripts_area_geometry_note_mjs["area-geometry-note.mjs"]
     scripts_area_move_mjs["area-move.mjs"]
     scripts_attach_record_mjs["attach-record.mjs"]
     scripts_attach_rider_mjs["attach-rider.mjs"]
@@ -2708,6 +2709,7 @@ graph LR
   scripts_arcane_shroud_mjs --> scripts_npc_prose_table_mjs
   scripts_arcane_shroud_mjs --> scripts_condition_uuid_mjs
   scripts_arcane_shroud_mjs --> scripts_sustaining_steel_mjs
+  scripts_area_geometry_note_mjs --> scripts_troop_segments_mjs
   scripts_area_move_mjs --> scripts_unarmed_escape_mjs
   scripts_area_move_mjs --> scripts_escape_map_mjs
   scripts_area_move_mjs --> scripts_bond_mjs
@@ -3187,6 +3189,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_aura_linked_save_mjs
   scripts_combat_leaves_2_mjs --> scripts_npc_ability_parse_mjs
   scripts_combat_leaves_2_mjs --> scripts_troop_segments_mjs
+  scripts_combat_leaves_2_mjs --> scripts_area_geometry_note_mjs
   scripts_combat_leaves_2_mjs --> scripts_troop_combatants_mjs
   scripts_combat_leaves_2_mjs --> scripts_undying_myth_mjs
   scripts_combat_leaves_2_mjs --> scripts_npc_initiative_actions_mjs
