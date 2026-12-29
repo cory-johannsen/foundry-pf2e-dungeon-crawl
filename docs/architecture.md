@@ -2036,6 +2036,7 @@ graph LR
     scripts_cursed_healing_mjs["cursed-healing.mjs"]
     scripts_damage_delta_mjs["damage-delta.mjs"]
     scripts_damage_link_options_mjs["damage-link-options.mjs"]
+    scripts_damage_reactions_mjs["damage-reactions.mjs"]
     scripts_damage_reduction_allocation_mjs["damage-reduction-allocation.mjs"]
     scripts_damage_taken_record_mjs["damage-taken-record.mjs"]
     scripts_damage_types_taken_mjs["damage-types-taken.mjs"]
@@ -5038,6 +5039,7 @@ graph LR
   scripts_module_mjs --> scripts_room_feature_tokens_mjs
   scripts_module_mjs --> scripts_dungeon_scene_mjs
   scripts_module_mjs --> scripts_dungeon_combat_mjs
+  scripts_module_mjs --> scripts_damage_reactions_mjs
   scripts_module_mjs --> scripts_spells_in_play_turn_mjs
   scripts_module_mjs --> scripts_devoted_guardian_mjs
   scripts_module_mjs --> scripts_shield_wall_mjs
