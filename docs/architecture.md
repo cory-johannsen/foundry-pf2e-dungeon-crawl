@@ -2413,6 +2413,7 @@ graph LR
     scripts_spellstrike_recharge_feats_mjs["spellstrike-recharge-feats.mjs"]
     scripts_spellstrike_mjs["spellstrike.mjs"]
     scripts_spotlight_designation_mjs["spotlight-designation.mjs"]
+    scripts_stale_run_entries_mjs["stale-run-entries.mjs"]
     scripts_stance_guard_mjs["stance-guard.mjs"]
     scripts_stance_requirement_watch_mjs["stance-requirement-watch.mjs"]
     scripts_stance_requirements_mjs["stance-requirements.mjs"]
@@ -5009,6 +5010,7 @@ graph LR
   scripts_module_mjs --> scripts_dungeon_stairs_mjs
   scripts_module_mjs --> scripts_scratch_dungeon_mjs
   scripts_module_mjs --> scripts_forced_decisions_mjs
+  scripts_module_mjs --> scripts_stale_run_entries_mjs
   scripts_module_mjs --> scripts_dungeon_levels_mjs
   scripts_module_mjs --> scripts_trap_placement_mjs
   scripts_module_mjs --> scripts_scratch_force_trap_mjs
