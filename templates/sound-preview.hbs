@@ -12,6 +12,7 @@
       <button type="button" data-action="exportOverrides">{{localize "PF2EDC.SoundPreview.ExportOverrides"}}</button>
     </p>
   {{/if}}
+  {{#each mapCoverage}}<p class="pf2edc-sound-preview__coverage">{{this.text}}</p>{{/each}}
   {{#each groups}}
   {{#if this.label}}<h3 class="pf2edc-sound-preview__group">{{this.label}}</h3>{{/if}}
   <ul class="pf2edc-sound-preview__list">
