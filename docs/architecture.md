@@ -2351,6 +2351,7 @@ graph LR
     scripts_reaction_intercept_core_mjs["reaction-intercept-core.mjs"]
     scripts_reaction_intercept_html_mjs["reaction-intercept-html.mjs"]
     scripts_reaction_intercept_mjs["reaction-intercept.mjs"]
+    scripts_reaction_prompt_diagnostics_mjs["reaction-prompt-diagnostics.mjs"]
     scripts_regurgitate_hud_mjs["regurgitate-hud.mjs"]
     scripts_reload_composition_feats_mjs["reload-composition-feats.mjs"]
     scripts_remorseless_lash_hooks_mjs["remorseless-lash-hooks.mjs"]
@@ -3153,6 +3154,7 @@ graph LR
   scripts_combat_glide_mjs --> scripts_cat_fall_mjs
   scripts_combat_glide_mjs --> scripts_clear_flag_mjs
   scripts_combat_glide_mjs --> scripts_scripted_move_mjs
+  scripts_combat_leaves_2_mjs --> scripts_reaction_prompt_diagnostics_mjs
   scripts_combat_leaves_2_mjs --> scripts_battle_form_mjs
   scripts_combat_leaves_2_mjs --> scripts_marked_target_requirements_mjs
   scripts_combat_leaves_2_mjs --> scripts_damage_types_taken_mjs
