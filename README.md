@@ -533,10 +533,13 @@ the Unified Stance companion is commanded this way.
 An AI Beast Lord with the Defend Our Union feat reacts when a foe successfully Strikes its united companion while the two are within
 15 feet: it Strides toward the foe (its full Speed, no reactions triggered) and makes a melee Strike at its first attack. A
 successful Strike reduces the damage to the companion by the lord's level, a critical success by twice its level (never below 0);
-the reaction is spent either way. The reduction is applied as a resistance of that amount, the way the champion's Retributive Strike
-is, so damage of several types is reduced per type. A player-controlled lord gets a GM note instead. Limits: only a melee Strike
-(not a ranged weapon's first range increment); only hits from human-driven or GM attackers (AI foes do not target a minion
-companion); a hit by a spell is not a Strike.
+the reaction is spent either way. The reduction is one fixed total (#4159), not a per-instance resistance: it is split over the
+hit's damage types, largest first, as temporary typed resistances (20 fire + 5 cold at a reduction of 16 becomes 4 fire + 5 cold
+damage). A player-controlled lord gets a GM note instead. Limits: only a melee Strike (not a ranged weapon's first range
+increment); only hits from human-driven or GM attackers (AI foes do not target a minion companion); a hit by a spell is not a
+Strike; pf2e takes the highest resistance of a type and does not add them, so a larger resistance the companion already has of the
+same type, or a champion's all-damage resistance, is not added to; the text does not say whether the reduction comes before or after
+immunities, weaknesses and resistances, so it is treated like a resistance.
 
 ### NPC battle forms (#4013)
 

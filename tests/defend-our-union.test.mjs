@@ -169,6 +169,7 @@ describe.skipIf(!PACK.ok)("#4089: the reaction", () => {
 
 // The seam: a PC's Strike on the united minion companion (no combatant) through interceptDamage reaches the lord, and the reduction rides the champion's resistance slot.
 import * as inter from "../scripts/reaction-intercept.mjs";
+import { applyDamageWithProtection } from "../scripts/dungeon-combat.mjs";
 
 function installStubs() {
   globalThis.foundry = { utils: { randomID: () => "rid", escapeHTML: (s) => s } };
@@ -205,27 +206,28 @@ describe.skipIf(!PACK.ok)("#4089: through interceptDamage", () => {
     return w;
   };
   const cardArgs = (w, over = {}) => ({ damage: { total: 20, instances: [{ type: "slashing" }] }, token: { id: "ct1" }, item: { type: "weapon", actor: w.pcActor }, skipIWR: false, rollOptions: new Set(["origin:item:type:weapon"]), shieldBlockRequest: false, outcome: "success", ...over });
-  it("a hit on the minion companion token: the lord reacts, the damage carries the reduction as a resistance, the GM is told", async () => {
+  it("a hit on the minion companion token: the lord reacts, the damage carries a fixed reduction (not a resistance), the GM is told", async () => {
     const w = scene();
     const core = coreOf({ ...w, foe: w.pc });
     core.detectableOpponents = vi.fn(() => [w.pc]);
     inter.setDefendOurUnionCore(() => core);
     try {
       const out = await inter.interceptDamage(w.wolfActor, cardArgs(w));
-      expect(out?.__allyProtection?.resistance).toBe(16);
+      expect(out?.__allyProtection?.reduction).toBe(16);
+      expect(out?.__allyProtection?.resistance ?? 0).toBe(0); // #4159: the per-instance resistance slot is left alone
       expect(core.strideByPosture).toHaveBeenCalledTimes(1);
       expect(core.markReactionUsed).toHaveBeenCalledTimes(1);
       expect(ChatMessage.calls.some((c) => /Defend Our Union/.test(String(c.content)))).toBe(true);
     } finally { inter.setDefendOurUnionCore(null); }
   });
-  it("a miss spends the reaction, adds no resistance and leaves the hit as it was", async () => {
+  it("a miss spends the reaction, adds no reduction and leaves the hit as it was", async () => {
     const w = scene();
     const core = coreOf({ ...w, foe: w.pc }, { outcome: "failure" });
     core.detectableOpponents = vi.fn(() => [w.pc]);
     inter.setDefendOurUnionCore(() => core);
     try {
       const out = await inter.interceptDamage(w.wolfActor, cardArgs(w));
-      expect(out?.__allyProtection?.resistance ?? 0).toBe(0);
+      expect(out?.__allyProtection?.reduction ?? 0).toBe(0);
       expect(core.markReactionUsed).toHaveBeenCalledTimes(1);
     } finally { inter.setDefendOurUnionCore(null); }
   });
@@ -238,7 +240,7 @@ describe.skipIf(!PACK.ok)("#4089: through interceptDamage", () => {
       expect(core.strideByPosture).not.toHaveBeenCalled();
     } finally { inter.setDefendOurUnionCore(null); }
   });
-  // Two protections on one hit share ONE resistance slot (a pf2e `all-damage` resistance of one value: resistances of one type do not add), so the LARGER wins, never the later overwriting the earlier.
+  // #4159: the union's fixed reduction and a champion's per-instance resistance are separate fields: neither overwrites the other.
   const withChampion = (w, level) => {
     const champActor = mkActor("champ-actor", { level, flags: { agentControlled: true }, items: [{ type: "action", name: "Retributive Strike", system: { actionType: { value: "reaction" }, rules: [] } }] });
     champActor.hasPlayerOwner = false;
@@ -251,8 +253,8 @@ describe.skipIf(!PACK.ok)("#4089: through interceptDamage", () => {
     w.combat.combatants.push(champ);
     w.combat.scene.tokens.push(tok);
   };
-  it("with a champion's Retributive Strike on the same hit: the larger of the two resistances applies, in either direction", async () => {
-    for (const [lordLevel, champLevel, want] of [[16, 5, 16], [3, 16, 18]]) { // union 16 vs champion 2+5=7; union 3 vs champion 2+16=18
+  it("with a champion's Retributive Strike on the same hit: both are kept, neither overwrites the other", async () => {
+    for (const [lordLevel, champLevel, wantRes, wantRed] of [[16, 5, 7, 16], [3, 16, 18, 3]]) { // champion resistance is 2+level
       installStubs();
       const w = scene({ level: lordLevel });
       withChampion(w, champLevel);
@@ -261,8 +263,33 @@ describe.skipIf(!PACK.ok)("#4089: through interceptDamage", () => {
       inter.setDefendOurUnionCore(() => core);
       try {
         const out = await inter.interceptDamage(w.wolfActor, cardArgs(w));
-        expect(out?.__allyProtection?.resistance, `union ${lordLevel} vs champion ${champLevel}`).toBe(want);
+        expect(out?.__allyProtection?.resistance, `resistance, union ${lordLevel} vs champion ${champLevel}`).toBe(wantRes);
+        expect(out?.__allyProtection?.reduction, `reduction, union ${lordLevel} vs champion ${champLevel}`).toBe(wantRed);
       } finally { inter.setDefendOurUnionCore(null); }
     }
+  });
+  // The whole path: interceptDamage's protection reaches pf2e as typed Resistance rules on a temporary effect.
+  const pipeline = async (outcome, total) => {
+    const w = scene();
+    const core = coreOf({ ...w, foe: w.pc }, outcome ? { outcome } : {});
+    core.detectableOpponents = vi.fn(() => [w.pc]);
+    inter.setDefendOurUnionCore(() => core);
+    try {
+      const insts = [{ type: "fire", total: 20 }, { type: "cold", total: 5 }];
+      const args = cardArgs(w, { damage: { total, get instances() { return insts; } } });
+      const out = await inter.interceptDamage(w.wolfActor, args);
+      const created = [];
+      const actor = {
+        createEmbeddedDocuments: async (_t, srcs) => { created.push(...srcs); return srcs.map(() => ({ id: "e" })); },
+        applyDamage: async () => {}, deleteEmbeddedDocuments: async () => {},
+      };
+      await applyDamageWithProtection(actor, out, out.__allyProtection);
+      return created.map((c) => c.system.rules);
+    } finally { inter.setDefendOurUnionCore(null); }
+  };
+  it("20 fire + 5 cold: a success (16) is one fire-16 rule; a critical (32) is fire 20 + cold 5", async () => {
+    expect(await pipeline(undefined, 25)).toEqual([[{ key: "Resistance", type: "fire", value: 16 }]]);
+    installStubs();
+    expect(await pipeline("criticalSuccess", 25)).toEqual([[{ key: "Resistance", type: "fire", value: 20 }, { key: "Resistance", type: "cold", value: 5 }]]);
   });
 });

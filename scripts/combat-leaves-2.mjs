@@ -901,21 +901,21 @@ export const applyEnergyWardsAtStart = (combatants) => applyEnergyWardsWith(comb
  * damage, against THIS damage only) in force: a temporary PF2e effect carries
  * a Resistance rule element for the one call and is removed afterwards, so the
  * ally's own weaknesses/resistances combine per RAW and persistent damage
- * still attaches. With no resistance it is a plain applyDamage. If the effect
+ * still attaches. #4159: `reduction` is a fixed total (Defend Our Union), split into typed shares. With neither it is a plain applyDamage. If the effect
  * cannot be created the damage is applied unreduced (never lost).
  */
-export async function applyDamageWithAllyResistance(actor, args, resistance) {
+export async function applyDamageWithAllyResistance(actor, args, resistance, reduction = 0) {
   // #1156: a critical hit is not visible in the HP update itself; note it for
   // the chariot detector for the duration of this one damage call.
   if (args?.outcome === "criticalSuccess" && actor?.id) {
     noteCriticalDamage(actor.id, { round: game.combat?.round ?? null, turn: game.combat?.turn ?? null });
     try {
-      return await applyDamageWithAllyResistanceInner(actor, args, resistance);
+      return await applyDamageWithAllyResistanceInner(actor, args, resistance, reduction);
     } finally {
       clearCriticalHint(actor.id);
     }
   }
-  return applyDamageWithAllyResistanceInner(actor, args, resistance);
+  return applyDamageWithAllyResistanceInner(actor, args, resistance, reduction);
 }
 
 /**

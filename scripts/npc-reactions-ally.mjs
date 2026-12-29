@@ -99,7 +99,12 @@ export async function runAegisRider({ rider, rollSave, rollDamage, applyDamage }
  * the ally's own weaknesses and resistances (highest applicable resistance
  * wins, per RAW) and the damage roll stays a roll, so persistent-damage
  * conditions still attach. */
-export function allyResistanceEffectSource(resistance, label = "Ally protection") {
+export function allyResistanceEffectSource(resistance, label = "Ally protection", typed = {}) {
+  // #4159: a fixed reduction arrives as `typed` shares ({ type: amount }), one typed Resistance rule each.
+  const shares = Object.entries(typed ?? {}).filter(([type, v]) => type && Number.isFinite(Number(v)) && Number(v) > 0);
+  const rules = [];
+  if (Number(resistance) > 0 || !shares.length) rules.push({ key: "Resistance", type: "all-damage", value: Number(resistance) || 0 });
+  for (const [type, v] of shares) rules.push({ key: "Resistance", type, value: Number(v) });
   return {
     type: "effect",
     name: `${label} (triggering damage)`,
@@ -108,7 +113,7 @@ export function allyResistanceEffectSource(resistance, label = "Ally protection"
       slug: "pf2edc-ally-protection",
       description: { value: "" },
       duration: { value: -1, unit: "unlimited", expiry: null, sustained: false },
-      rules: [{ key: "Resistance", type: "all-damage", value: Number(resistance) || 0 }],
+      rules,
       tokenIcon: { show: false },
     },
     flags: { "pf2e-dungeon-crawl": { allyProtectionTemp: true } },
