@@ -104,6 +104,7 @@ import { retreatCardActionFor } from "./dungeon-retreat.mjs";
 import { useStairs, defaultStairsDeps } from "./dungeon-stairs.mjs";
 import { createScratchDungeonApi } from "./scratch-dungeon.mjs"; // #4177
 import { createForcedDecisionApi, clearForcedDecisions, clearForcedDecisionsOnScene } from "./forced-decisions.mjs"; // #4188
+import { warnStaleRunEntriesLive } from "./stale-run-entries.mjs"; // #4214
 import { withGoalResolved, levelChain, chainWithOrphans } from "./dungeon-levels.mjs"; // #4177
 import { loadTrapPlacementTable, placementFor, triggerOf } from "./trap-placement.mjs"; // #4177
 import { forcedReportOf } from "./scratch-force-trap.mjs"; // #4177
@@ -1023,6 +1024,7 @@ Hooks.once("ready", async () => {
 });
 
 Hooks.once("ready", registerDungeonActionSocket);
+Hooks.once("ready", () => warnStaleRunEntriesLive()); // #4214
 // #1980: the fire table also gates the Totum Font's reactions, which can fire before it has had a turn.
 // #3492: the action tracker takes the module's own scripted (displace) moves for a player's movement undo and reverts the last logged action.
 Hooks.once("ready", () => { const n = guardTrackerMoveHooks(Hooks); if (n) console.debug(`${MODULE_ID} | #3492: guarded ${n} tracker movement hook(s) against scripted moves`); });
