@@ -2085,6 +2085,7 @@ graph LR
     scripts_flyer_fall_mjs["flyer-fall.mjs"]
     scripts_flyer_takeoff_mjs["flyer-takeoff.mjs"]
     scripts_forced_actions_mjs["forced-actions.mjs"]
+    scripts_forced_decisions_mjs["forced-decisions.mjs"]
     scripts_forced_move_single_mjs["forced-move-single.mjs"]
     scripts_forced_strike_mjs["forced-strike.mjs"]
     scripts_form_state_mjs["form-state.mjs"]
@@ -3350,6 +3351,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_sequence_strike_fields_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_3_mjs --> scripts_offered_options_log_mjs
+  scripts_combat_leaves_3_mjs --> scripts_forced_decisions_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_scoped_effect_mjs
   scripts_combat_leaves_3_mjs --> scripts_impulse_sustain_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_helpless_target_mjs
@@ -4605,6 +4607,8 @@ graph LR
   scripts_forced_actions_mjs --> scripts_clear_flag_mjs
   scripts_forced_actions_mjs --> scripts_troop_segments_mjs
   scripts_forced_actions_mjs --> scripts_condition_uuid_mjs
+  scripts_forced_decisions_mjs --> scripts_scratch_dungeon_mjs
+  scripts_forced_decisions_mjs --> scripts_scratch_rewards_mjs
   scripts_forced_move_single_mjs --> scripts_scripted_move_mjs
   scripts_forced_strike_mjs --> scripts_combat_scoped_effect_mjs
   scripts_form_giggles_mjs --> scripts_form_state_mjs
