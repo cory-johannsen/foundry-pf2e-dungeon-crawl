@@ -1160,7 +1160,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
             pinXpLabel: game.i18n.localize("PF2EDC.Encounter.PinXp"),
             pinCountLabel: game.i18n.localize("PF2EDC.Encounter.PinCount"),
           },
-          null, // no per-row XP on the Start form: a new partyLevel() read here would trip the #95 call-site ratchet
+          null, // no per-row XP on the Start form (a further live party-level read would trip the #95 call-site ratchet)
         ),
         traitsFieldHtml: traitFieldHtml({
           name: "traits",
