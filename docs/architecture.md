@@ -2745,6 +2745,7 @@ graph LR
   scripts_carry_landing_mjs --> scripts_terrain_mjs
   scripts_carry_landing_mjs --> scripts_placement_mjs
   scripts_cast_debuff_degree_route_mjs --> scripts_spell_degree_cast_mjs
+  scripts_cast_debuff_degree_route_mjs --> scripts_combat_leaves_mjs
   scripts_cat_fall_mjs --> scripts_npc_prose_table_mjs
   scripts_change_characters_logic_mjs --> scripts_npc_prose_table_mjs
   scripts_change_characters_mjs --> scripts_change_characters_logic_mjs
