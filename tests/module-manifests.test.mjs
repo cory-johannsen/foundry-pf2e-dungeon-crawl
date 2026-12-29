@@ -48,7 +48,7 @@ describe("module manifests (#1992)", () => {
   });
 
   it("#2120: the sound packs are recommended, never required, and every pack path belongs to a recommended module", async () => {
-    const PACKS = ["psfx", "gAudioBundle-1", "gAudioBundle-2", "gAudioBundle-3", "gAudioBundle-4"];
+    const PACKS = ["psfx", "gAudioBundle-1", "gAudioBundle-2", "gAudioBundle-3", "gAudioBundle-4", "pf2e-dungeon-crawl-sounds"]; // #4165: the owner's own library, last
     const rec = code.relationships.recommends ?? [];
     expect(rec.map((r) => r.id)).toEqual(PACKS);
     for (const r of rec) expect(r.type).toBe("module");

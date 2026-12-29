@@ -117,3 +117,16 @@ describe("hit slots against the installed packs (#2456)", () => {
     for (const p of c) expect(MISS_FAMILY_NAME.test(foldName(p))).toBe(false);
   });
 });
+
+// #4165: the library module's folders exist in a real install (directory and name checks only; no audio is opened, no name is printed).
+describe.skipIf(!existsSync(`${ROOT}/modules/pf2e-dungeon-crawl-sounds`))("shortlist against the installed sound library (#4165)", () => {
+  const folders = [...new Set(Object.values(SHORTLIST).flat())].filter((f) => f.startsWith("modules/pf2e-dungeon-crawl-sounds/"));
+  it("lists at least the 16 shortlisted library folders", () => {
+    expect(folders.length).toBeGreaterThanOrEqual(16);
+  });
+  it.each(folders)("%s is a directory holding an audio file name", async (folder) => {
+    const dir = `${ROOT}/${folder}`;
+    expect((await stat(dir)).isDirectory()).toBe(true);
+    expect(await hasAudioName(dir)).toBe(true);
+  });
+});

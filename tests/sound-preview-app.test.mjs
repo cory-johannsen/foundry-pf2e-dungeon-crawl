@@ -121,6 +121,8 @@ describe("condition slots in the preview (#2235)", () => {
 });
 
 const PACK = "modules/psfx/library/1st-level-spells/cure-wounds";
+// #4165: the heal slot also lists a sound library folder (made-up here: it is empty); these tests drive the PSFX folder only.
+const onlyPack = (browse) => async (f) => (f.startsWith(PACK) ? browse(f) : { files: [], dirs: [] });
 const A = `${PACK}/a.ogg`;
 const B = `${PACK}/b.ogg`;
 let stored;
@@ -272,37 +274,37 @@ describe("candidates (#2120)", () => {
       const n = (f.slice(PACK.length).match(/\/d/g) ?? []).length;
       return { files: n === 4 ? [`${f}/deep.ogg`] : [], dirs: [dirAt(n + 1)] };
     };
-    setBrowseForTests(orig);
+    setBrowseForTests(onlyPack(orig));
     let ctx = await new SoundPreviewApp()._prepareContext();
     expect(ctx.sounds.find((r) => r.key === "heal").candidates.map((c) => c.name)).toEqual(["deep.ogg"]);
-    setBrowseForTests(async (f) => {
+    setBrowseForTests(onlyPack(async (f) => {
       const n = (f.slice(PACK.length).match(/\/d/g) ?? []).length;
       return { files: n === 5 ? [`${f}/toodeep.ogg`] : [], dirs: [dirAt(n + 1)] };
-    });
+    }));
     ctx = await new SoundPreviewApp()._prepareContext();
     expect(ctx.sounds.find((r) => r.key === "heal").candidates).toEqual([]);
   });
   it("caps nested results at 60 and drops disallowed paths from every level", async () => {
     setup();
-    setBrowseForTests(async (f) =>
+    setBrowseForTests(onlyPack(async (f) =>
       f === PACK
         ? { files: [], dirs: [`${PACK}/v1`, `${PACK}/v2`] }
         : {
             files: Array.from({ length: 50 }, (_, i) => `${f}/f${i}.ogg`).concat(["modules/evil/x.ogg", `${f}/../y.ogg`]),
             dirs: [],
           },
-    );
+    ));
     const heal = (await new SoundPreviewApp()._prepareContext()).sounds.find((r) => r.key === "heal");
     expect(heal.candidates).toHaveLength(60);
     expect(heal.candidates.every((c) => c.path.startsWith("modules/psfx/") && !c.path.includes(".."))).toBe(true);
   });
   it("a sub-folder that cannot be listed is skipped, not thrown", async () => {
     setup();
-    setBrowseForTests(async (f) => {
+    setBrowseForTests(onlyPack(async (f) => {
       if (f === PACK) return { files: [], dirs: [`${PACK}/bad`, `${PACK}/ok`] };
       if (f.endsWith("/bad")) throw new Error("nope");
       return { files: [`${f}/z.ogg`], dirs: [] };
-    });
+    }));
     const heal = (await new SoundPreviewApp()._prepareContext()).sounds.find((r) => r.key === "heal");
     expect(heal.candidates.map((c) => c.name)).toEqual(["z.ogg"]);
   });
@@ -327,9 +329,11 @@ describe("candidates (#2120)", () => {
     const heal = ctx.sounds.find((r) => r.key === "heal");
     expect(heal.candidates).toEqual([]);
     expect(heal.packMissing).toBe(true);
-    const generic = ctx.sounds.find((r) => r.key === "strikeCriticalMiss");
+    const noList = Object.keys(SLOT_DEFAULTS).find((k) => !SHORTLIST[k]); // #4165: strikeCriticalMiss gained a library folder, so a slot with no shortlist is looked up
+    expect(noList).toBeDefined();
+    const generic = ctx.sounds.find((r) => r.key === noList);
     expect(generic.packMissing).toBe(false);
-    expect(SHORTLIST.strikeCriticalMiss).toBeUndefined();
+    expect(SHORTLIST[noList]).toBeUndefined();
   });
   it("shows the current override as the pool and flags it", async () => {
     setup();

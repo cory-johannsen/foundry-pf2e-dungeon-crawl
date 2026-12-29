@@ -28,6 +28,9 @@ const OWN = "modules/pf2e-dungeon-crawl/assets/sounds";
 const NAMED_REACTION_SLOTS = ["reactionShieldBlock", "reactionReactiveStrike"]; // #2236: no bundled file
 const TYPES = ["Fire", "Cold", "Electricity", "Acid", "Force", "Sonic", "Mental", "Poison", "Void", "Vitality"];
 
+// #4165: the library module's folders are appended last (pinned in the #4165 block at the end); the older pins below compare what was listed before it.
+const noLib = (list) => list.filter((f) => !f.startsWith("modules/pf2e-dungeon-crawl-sounds/"));
+
 describe("slot table", () => {
   it("has the 14 existing slots, generic and per-type spell slots, and heal", () => {
     const keys = Object.keys(SLOT_DEFAULTS);
@@ -80,14 +83,14 @@ describe("slot table", () => {
       "modules/psfx/library/weapon-attacks/sword",
     ]);
     expect(SHORTLIST.spellHitFire).toContain("modules/psfx/library/cantrips/fire-bolt");
-    expect(SHORTLIST.heal).toEqual(["modules/psfx/library/1st-level-spells/cure-wounds"]);
+    expect(noLib(SHORTLIST.heal)).toEqual(["modules/psfx/library/1st-level-spells/cure-wounds"]);
   });
 });
 
 describe("shortlist layout (#2200)", () => {
   it("every shortlist folder sits under PSFX's library/ folder or a Game Audio Bundle's src/ folder", () => {
     for (const folders of Object.values(SHORTLIST)) {
-      for (const f of folders) expect(/^modules\/(psfx\/library|gAudioBundle-[1-4]\/src)\//.test(f)).toBe(true);
+      for (const f of folders) expect(/^modules\/(psfx\/library|gAudioBundle-[1-4]\/src|pf2e-dungeon-crawl-sounds\/assets\/sounds)\//.test(f)).toBe(true);
     }
   });
   it("bundle-style names with spaces or %20 are allowed; .. and // are still rejected", () => {
@@ -261,7 +264,7 @@ describe("creature death candidates (#2326)", () => {
     "modules/gAudioBundle-4/src/Scream",
   ];
   it("creatureDeath's shortlist is the Game Audio Bundle folders", () => {
-    expect(SHORTLIST.creatureDeath).toEqual(BUNDLE_FOLDERS);
+    expect(noLib(SHORTLIST.creatureDeath)).toEqual(BUNDLE_FOLDERS);
   });
   it("no shortlist folder anywhere is under PSFX's creature folder (dragon breath, burrowing, snoring)", () => {
     for (const folders of Object.values(SHORTLIST)) {
@@ -355,7 +358,7 @@ describe("name filter for bundle candidates (#2326, #2238)", () => {
 describe("crossbow and thrown shortlists (#2237)", () => {
   const NOCKED = "modules/gAudioBundle-3/src/Nocked";
   it("strikeHitCrossbow offers the Nocked crossbow files and the PSFX longbow", () => {
-    expect(SHORTLIST.strikeHitCrossbow).toEqual([NOCKED, "modules/psfx/library/ranged-weapons/longbow"]);
+    expect(noLib(SHORTLIST.strikeHitCrossbow)).toEqual([NOCKED, "modules/psfx/library/ranged-weapons/longbow"]);
   });
   it("#2456: strikeHitThrown offers hit/impact folders, no whoosh-family folder (those are miss sounds)", () => {
     expect(SHORTLIST.strikeHitThrown.length).toBeGreaterThan(0);
@@ -418,7 +421,7 @@ describe("sneak attack slot (#2233)", () => {
     expect(SLOTS_WITHOUT_BUNDLED.has("strikeSneakAttack")).toBe(false);
   });
   it("the shortlist is the two hit folders (#2456: no whoosh-family folder), none under PSFX creature/", () => {
-    expect(SHORTLIST.strikeSneakAttack).toEqual(["modules/psfx/library/weapon-attacks/sword", "modules/psfx/library/impacts/slashing"]);
+    expect(noLib(SHORTLIST.strikeSneakAttack)).toEqual(["modules/psfx/library/weapon-attacks/sword", "modules/psfx/library/impacts/slashing"]);
     for (const f of SHORTLIST.strikeSneakAttack) {
       expect(isAllowedSoundFolder(f)).toBe(true);
       expect(f.startsWith("modules/psfx/library/creature/")).toBe(false);
@@ -459,12 +462,12 @@ describe("reaction sound slots (#2236)", () => {
     expect(Object.isFrozen(SLOT_FALLBACK)).toBe(true);
   });
   it("shortlists are exactly the planned folders, all allowed, none under PSFX creature/", () => {
-    expect(SHORTLIST.reactionUsed).toEqual([
+    expect(noLib(SHORTLIST.reactionUsed)).toEqual([
       "modules/psfx/library/weapon-swooshes/light",
       "modules/gAudioBundle-1/src/Airy Whooshes",
     ]);
-    expect(SHORTLIST.reactionShieldBlock).toEqual(["modules/psfx/library/impacts/bludgeoning"]);
-    expect(SHORTLIST.reactionReactiveStrike).toEqual(["modules/psfx/library/weapon-attacks/sword"]);
+    expect(noLib(SHORTLIST.reactionShieldBlock)).toEqual(["modules/psfx/library/impacts/bludgeoning"]);
+    expect(noLib(SHORTLIST.reactionReactiveStrike)).toEqual(["modules/psfx/library/weapon-attacks/sword"]);
     for (const k of ["reactionUsed", ...NAMED_REACTION_SLOTS]) {
       for (const f of SHORTLIST[k]) {
         expect(isAllowedSoundFolder(f)).toBe(true);
@@ -579,7 +582,7 @@ describe("hit slots never offer miss-family names (#2456)", () => {
     expect(SHORTLIST_NAME_PATTERNS.strikeSneakAttack?.test("Whoosh 01") ?? false).toBe(false);
   });
   it("reactionUsed is pinned unchanged (owner-approved: neither hit nor miss)", () => {
-    expect(SHORTLIST.reactionUsed).toEqual(["modules/psfx/library/weapon-swooshes/light", "modules/gAudioBundle-1/src/Airy Whooshes"]);
+    expect(noLib(SHORTLIST.reactionUsed)).toEqual(["modules/psfx/library/weapon-swooshes/light", "modules/gAudioBundle-1/src/Airy Whooshes"]);
     expect(SHORTLIST_NAME_PATTERNS.reactionUsed.source).toBe("\\bwhoosh\\b");
     expect(SHORTLIST_NAME_PATTERNS.reactionUsed.flags).toBe("i");
     expect(shortlistFileMatches("reactionUsed", "modules/gAudioBundle-1/src/Airy Whooshes/Whoosh_Airy_01.ogg")).toBe(true);
@@ -617,5 +620,95 @@ describe("spell cast slots (#2974)", () => {
     expect(await resolveSlot("castWard", { overrides: {}, exists })).toBeFalsy();
     expect(await resolveSlot("castWard", { overrides: { castWard: [p] }, exists })).toBe(p);
     expect(validateOverrides({ castWard: [p] }).overrides).toEqual({ castWard: [p] });
+  });
+});
+
+// #4165: the optional sound library module (folders only; every file name below is made up, the library's audio is third-party).
+describe("the sound library module (#4165)", () => {
+  const LIB = "modules/pf2e-dungeon-crawl-sounds/assets/sounds/";
+  const L = (...folders) => folders.map((f) => `${LIB}${f}`);
+  const EXPECTED = {
+    strikeHitSlashing: L("combat/melee"), strikeHitPiercing: L("combat/melee"), strikeSneakAttack: L("combat/melee"),
+    reactionReactiveStrike: L("combat/melee"), strikeMiss: L("combat/melee"), strikeCriticalMiss: L("combat/melee"), reactionUsed: L("combat/melee"),
+    strikeHitBludgeoning: L("combat/impacts"), strikeCriticalHit: L("combat/impacts"), strikeBlocked: L("combat/impacts"), reactionShieldBlock: L("combat/impacts"),
+    strikeHitBow: L("combat/ranged"), strikeHitCrossbow: L("combat/ranged"), strikeHitThrown: L("combat/ranged"),
+    doorOpen: L("foley/doors"), doorLock: L("foley/doors"), doorUnlock: L("foley/doors"),
+    creatureDeath: L("creatures/monsters"), heal: L("magic/healing"),
+    spellHit: L("magic/arcane"), spellMiss: L("magic/arcane"), spellHitForce: L("magic/arcane"), spellMissForce: L("magic/arcane"),
+    spellHitFire: L("magic/fire"), spellMissFire: L("magic/fire"), spellHitCold: L("magic/ice"), spellMissCold: L("magic/ice"),
+    spellHitElectricity: L("magic/electricity"), spellMissElectricity: L("magic/electricity"), spellHitSonic: L("magic/sonic"), spellMissSonic: L("magic/sonic"),
+    spellHitPoison: L("magic/poison"), spellMissPoison: L("magic/poison"),
+    spellHitVoid: L("magic/void", "magic/darkness"), spellMissVoid: L("magic/void", "magic/darkness"),
+    spellHitMental: L("magic/debuffs"), spellMissMental: L("magic/debuffs"),
+    spellHitVitality: L("magic/healing", "magic/buffs"), spellMissVitality: L("magic/healing", "magic/buffs"),
+  };
+  const libOf = (slot) => (SHORTLIST[slot] ?? []).filter((f) => f.startsWith("modules/pf2e-dungeon-crawl-sounds/"));
+
+  it("accepts a path under the library prefix and rejects its siblings, the traversal forms and the bare module", () => {
+    expect(isAllowedSoundPath(`${LIB}fake-group/fake-folder/fake-file.wav`)).toBe(true);
+    expect(isAllowedSoundFolder(`${LIB}fake-group/fake-folder`)).toBe(true);
+    expect(isAllowedSoundPath(`modules/pf2e-dungeon-crawl-sounds-extra/assets/sounds/fake-group/fake-file.wav`)).toBe(false);
+    expect(isAllowedSoundFolder(`modules/pf2e-dungeon-crawl-sounds-extra/assets/sounds/fake-group`)).toBe(false);
+    expect(isAllowedSoundPath("modules/pf2e-dungeon-crawl-sounds/../x.wav")).toBe(false);
+    expect(isAllowedSoundFolder(`${LIB}../fake-folder`)).toBe(false);
+    expect(isAllowedSoundPath(`${LIB}fake-group//fake-file.wav`)).toBe(false);
+    expect(isAllowedSoundPath(`${LIB}fake-group\\fake-file.wav`)).toBe(false);
+    expect(isAllowedSoundPath("modules/pf2e-dungeon-crawl/assets/sounds/door-open.ogg")).toBe(true); // the own prefix still works
+    expect(isAllowedSoundPath("modules/pf2e-dungeon-crawl-sounds")).toBe(false); // no trailing slash, no file
+  });
+
+  it("each listed slot ends with exactly its library folders, in the table's order, and every one is an allowed folder", () => {
+    for (const [slot, folders] of Object.entries(EXPECTED)) {
+      expect(libOf(slot), slot).toEqual(folders);
+      expect((SHORTLIST[slot] ?? []).slice(-folders.length), slot).toEqual(folders); // appended last
+      for (const f of folders) expect(isAllowedSoundFolder(f), f).toBe(true);
+    }
+  });
+
+  it("slots with no library entry keep their shortlist: no other slot holds a library path", () => {
+    const listed = new Set(Object.keys(EXPECTED));
+    for (const [slot, folders] of Object.entries(SHORTLIST)) {
+      if (!listed.has(slot)) expect(libOf(slot), slot).toEqual([]);
+    }
+    for (const slot of ["spellHitAcid", "spellMissAcid", "trapTrigger"]) expect(libOf(slot), slot).toEqual([]);
+  });
+
+  it("the existing PSFX and bundle entries of a mixed slot stay and come before the library entry", () => {
+    for (const slot of ["strikeHitSlashing", "strikeSneakAttack", "creatureDeath", "doorOpen"]) {
+      const list = SHORTLIST[slot];
+      const first = list.findIndex((f) => f.startsWith("modules/pf2e-dungeon-crawl-sounds/"));
+      expect(first, slot).toBeGreaterThan(0);
+      expect(list.slice(0, first).every((f) => !f.startsWith("modules/pf2e-dungeon-crawl-sounds/")), slot).toBe(true);
+    }
+    expect(SHORTLIST.strikeHitSlashing.slice(0, 2)).toEqual(["modules/psfx/library/impacts/slashing", "modules/psfx/library/weapon-attacks/sword"]);
+    expect(SHORTLIST.strikeHitCrossbow.some((f) => f === "modules/psfx/library/ranged-weapons/longbow")).toBe(true);
+  });
+
+  it("moves no default: SLOT_DEFAULTS stays its bundled fallbacks and no name pattern or fallback table names the library", () => {
+    for (const [slot, pool] of Object.entries(SLOT_DEFAULTS)) {
+      expect(pool, slot).toEqual(BUNDLED_FALLBACK[slot] ? [BUNDLED_FALLBACK[slot]] : []);
+      expect(JSON.stringify(pool), slot).not.toContain("pf2e-dungeon-crawl-sounds");
+    }
+    expect(JSON.stringify(BUNDLED_FALLBACK)).not.toContain("pf2e-dungeon-crawl-sounds");
+    expect(JSON.stringify(SLOT_FALLBACK)).not.toContain("pf2e-dungeon-crawl-sounds");
+    for (const [slot, re] of Object.entries(SHORTLIST_NAME_PATTERNS)) expect(String(re), slot).not.toContain("pf2e-dungeon-crawl-sounds");
+  });
+
+  it("a hit slot drops a miss-family name from a library folder, a miss slot keeps it, and a library name is otherwise unfiltered", () => {
+    const miss = `${LIB}fake-group/fake-folder/fake-swoosh-01.wav`;
+    const plain = `${LIB}fake-group/fake-folder/fake-thud-01.wav`;
+    expect(shortlistFileMatches("strikeHitSlashing", miss)).toBe(false);
+    expect(shortlistFileMatches("spellHitFire", miss)).toBe(false);
+    expect(shortlistFileMatches("strikeMiss", miss)).toBe(true);
+    expect(shortlistFileMatches("spellMissFire", miss)).toBe(true);
+    expect(shortlistFileMatches("strikeHitSlashing", plain)).toBe(true);
+    expect(shortlistFileMatches("creatureDeath", plain)).toBe(true); // no bundle name pattern applies to a library path
+  });
+
+  it("resolves exactly as before with the library absent: a library path override validates, and an empty install pool falls back", () => {
+    const { overrides } = validateOverrides({ doorOpen: [`${LIB}fake-group/fake-folder/fake-file.wav`] });
+    expect(overrides.doorOpen).toEqual([`${LIB}fake-group/fake-folder/fake-file.wav`]);
+    expect(libOf("doorOpen").length).toBeGreaterThan(0);
+    expect(SLOT_DEFAULTS.doorOpen).toEqual([BUNDLED_FALLBACK.doorOpen]);
   });
 });
