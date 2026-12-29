@@ -28,6 +28,7 @@ describe("readIronCommandNumbers over the three real texts", () => {
   it("is null for two damage enrichers, no extra-damage sentence, two such sentences, a non-d6 dice enricher, an unreadable duration and an empty description", () => {
     const h = htmlOf("bheldis");
     expect(readIronCommandNumbers(withHtml(h + " @Damage[1d6[mental]]"))).toBeNull();
+    expect(readIronCommandNumbers(withHtml(h + " @Damage[1d6[fire]]"))).toBeNull(); // a second enricher of another type still makes the text ambiguous
     expect(readIronCommandNumbers(withHtml(h.replace("deal an additional 3 damage", "deal more damage")))).toBeNull();
     expect(readIronCommandNumbers(withHtml(h + " Strikes deal an additional 2 damage."))).toBeNull();
     expect(readIronCommandNumbers(withHtml(h.replace("5d6[mental]", "5d8[mental]")))).toBeNull();

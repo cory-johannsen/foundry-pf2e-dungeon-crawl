@@ -106,6 +106,9 @@ describe("pickIronCommandType", () => {
 });
 
 describe("ironCommandTypeProfile reads the live IWR shape (arrays on attributes; a Set-like collection also works)", () => {
+  it("keeps the highest of several entries of one type", () => {
+    expect(ironCommandTypeProfile({ attributes: { resistances: [{ type: "spirit", value: 5 }, { type: "spirit", value: 2 }] } }).resist).toEqual({ spirit: 5 });
+  });
   it("reads resistances, weaknesses and immunities from arrays and from a Set", () => {
     const actor = { attributes: { immunities: new Set([{ type: "void" }]), resistances: [{ type: "spirit", value: 4 }], weaknesses: [{ type: "void", value: 2 }] } };
     expect(ironCommandTypeProfile(actor)).toEqual({ immune: ["void"], resist: { spirit: 4 }, weak: { void: 2 } });
@@ -152,6 +155,12 @@ describe("#4189 NPC Iron Command end to end", () => {
     expect(effect.flags["pf2e-dungeon-crawl"].ironCommandEffect).toBe(true);
     expect(globalThis.fromUuid).not.toHaveBeenCalled();
     expect(ChatMessage.calls.map((c) => c.content).join("\n")).toMatch(/void/);
+  });
+  it("the foe's choice reads the text's dice, not the reactor's level: a level-1 Interrogator text (2 dice) still makes the foe kneel", async () => {
+    const s = duel("interrogator", { boss: { level: 1 } });
+    await run(s);
+    expect(s.enemy.ops).toEqual([["prone", 1]]);
+    expect(rolls).toHaveLength(0);
   });
   it("the Interrogator's effect is 1 spirit damage against a plain foe", async () => {
     const s = duel("interrogator");
