@@ -47,3 +47,32 @@ describe("derivedMarks is one implementation behind two entry points", () => {
     expect([...src.matchAll(/^import .* from "(.*)";/gm)].map((m) => m[1])).toEqual(["./sound-slots.mjs"]);
   });
 });
+
+// #4172: a supported module's mapped sounds count as default-pool members of their slot (made-up paths).
+describe("derivedMarks with mapped sounds (#4172)", () => {
+  const M = "modules/fake-pack/m/one.ogg";
+  const t = { defaults: { slotA: [], slotB: ["modules/fake-pack/b.ogg"] }, shortlist: {}, matches: () => true, offered: () => true };
+  it("a mapped path lists its slot under default, and under replaced when an override replaces the pool", () => {
+    const marks = fromScripts.derivedMarks(M, { tables: t, mapped: { slotA: [M], slotB: [] } });
+    expect(marks.default).toEqual(["slotA"]);
+    expect(marks.replaced).toEqual([]);
+    const over = fromScripts.derivedMarks(M, { tables: t, mapped: { slotA: [M] }, overrides: { slotA: ["modules/fake-pack/x.ogg"] } });
+    expect(over.default).toEqual(["slotA"]);
+    expect(over.replaced).toEqual(["slotA"]);
+  });
+  it("an encoded mapped name matches the decoded game path once", () => {
+    const marks = fromScripts.derivedMarks("modules/fake-pack/m/a b.ogg", { tables: t, mapped: { slotA: ["modules/fake-pack/m/a%20b.ogg"] } });
+    expect(marks.default).toEqual(["slotA"]);
+  });
+  it("without a mapped argument (or an empty one) the result is the old one", () => {
+    for (const [path, overrides] of cases) {
+      const base = fromScripts.derivedMarks(path, { tables, overrides });
+      expect(fromScripts.derivedMarks(path, { tables, overrides, mapped: {} })).toEqual(base);
+      expect(fromScripts.derivedMarks(path, { tables, overrides, mapped: undefined })).toEqual(base);
+    }
+  });
+  it("a slot in both the defaults and the mapped list is reported once", () => {
+    const marks = fromScripts.derivedMarks("modules/fake-pack/b.ogg", { tables: t, mapped: { slotB: ["modules/fake-pack/b.ogg"] } });
+    expect(marks.default).toEqual(["slotB"]);
+  });
+});

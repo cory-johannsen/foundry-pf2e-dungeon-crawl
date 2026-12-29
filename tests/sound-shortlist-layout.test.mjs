@@ -75,7 +75,8 @@ describe("shortlist name filter against the installed bundle file names (#2326, 
     if (SHORTLIST[slot].some((f) => f.startsWith("modules/gAudioBundle-") && existsSync(`${ROOT}/${f}`))) expect(total).toBeGreaterThan(0);
   });
   it("creatureDeath: every matching name independently contains a death word", async () => {
-    for (const folder of SHORTLIST.creatureDeath) {
+    // #4172: only the bundle folders are name-filtered; the sound library module's folders (#4165) are curated by purpose and listed unfiltered, so a death word is not required of their names.
+    for (const folder of SHORTLIST.creatureDeath.filter((f) => f.startsWith("modules/gAudioBundle-"))) {
       if (!existsSync(`${ROOT}/${folder}`)) continue;
       for (const p of (await listAudioPaths(folder)).filter((x) => shortlistFileMatches("creatureDeath", x))) {
         expect(/dea|die|dyi|kill|slain/i.test(decodeURIComponent(p.split("/").pop())), p).toBe(true);

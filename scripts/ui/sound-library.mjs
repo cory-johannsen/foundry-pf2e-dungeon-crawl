@@ -2,7 +2,8 @@
 // function; the module never reads a local file, #2474), grouped by pack and folder, filtered, with each file's tags and
 // the marks derived from the module's own tables (sound-marks.mjs, the same function the sound-index tool uses).
 // Pure but for the injected `browse`; no Foundry global is read here. No combat-core import (#2388).
-import { isAllowedSoundPath } from "../sound-slots.mjs";
+import { isAllowedSoundPath, SLOT_DEFAULTS } from "../sound-slots.mjs";
+import { mappedPool } from "../sound-pack-maps.mjs"; // #4172
 import { derivedMarks } from "../sound-marks.mjs";
 import { tagsOfPath } from "../sound-tags.mjs";
 import { sampleDisplayName, displayNames } from "../sound-names.mjs"; // #3941
@@ -134,7 +135,9 @@ const hasMark = (marks, override) => marks.default.length > 0 || marks.shortlist
  * (no default/shortlist/pattern mark and in no saved pool); a folder lists its rows only when open (in `openFolders`)
  * or when a query matched it. Row: `{ path, name, tags, marks, override }`.
  */
-export function filterLibrary(library, { query = "", tag = "", unassignedOnly = false, tags = {}, overrides = {}, layers = {}, tables, openFolders = new Set() } = {}) {
+export function filterLibrary(library, { query = "", tag = "", unassignedOnly = false, tags = {}, overrides = {}, layers = {}, tables, openFolders = new Set(), mapped } = {}) {
+  // #4172: the mapped pools of every slot (empty with no supported module), read once per call.
+  const mappedBySlot = mapped ?? Object.fromEntries(Object.keys(SLOT_DEFAULTS).map((k) => [k, mappedPool(k)]));
   const q = String(query ?? "").trim().toLowerCase();
   const packs = [];
   let budget = MAX_ROWS_RENDERED;
@@ -148,7 +151,7 @@ export function filterLibrary(library, { query = "", tag = "", unassignedOnly = 
         if (q && !folderHit && !matchesQuery(file, q)) continue; // #3941: the readable name, the raw name or the path
         const fileTags = tagsOfPath(tags, file.path);
         if (tag && !fileTags.includes(tag)) continue;
-        const marks = derivedMarks(decode(file.path), { overrides, layers, tables });
+        const marks = derivedMarks(decode(file.path), { overrides, layers, tables, mapped: mappedBySlot });
         const override = overriddenSlots(overrides, file.path);
         if (unassignedOnly && hasMark(marks, override)) continue;
         count++;

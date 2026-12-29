@@ -396,11 +396,21 @@ export function makeExistsCache(srcExists) {
  * The path to play for `slotKey`, or null for an unknown slot. Picks randomly
  * among the override pool's existing members, then the default pool's, then
  * the bundled fallback (logged once per slot when nothing exists). The
- * module's own bundled files are never existence-checked.
+ * module's own bundled files are never existence-checked. `mapped(slotKey)` (#4172) adds a supported module's sounds to the default tier.
  */
-export async function resolveSlot(slotKey, { overrides = {}, exists, rng = Math.random, loggedMissing = new Set(), log = console.warn } = {}) {
-  const defaults = SLOT_DEFAULTS[slotKey];
-  if (!defaults) return null;
+export async function resolveSlot(slotKey, { overrides = {}, exists, rng = Math.random, loggedMissing = new Set(), log = console.warn, mapped = () => [] } = {}) {
+  const slotDefaults = SLOT_DEFAULTS[slotKey];
+  if (!slotDefaults) return null;
+  // #4172: a supported sound module's mapped sounds join the DEFAULT tier (defaults first, each file once); the bundled file stays
+  // in the pool, and a saved override still replaces the whole pool (it is the first tier). A failing `mapped` adds nothing.
+  let extra = [];
+  try {
+    extra = (mapped(slotKey) ?? []).filter(isAllowedSoundPath);
+  } catch {
+    extra = [];
+  }
+  const seenDefault = new Set(slotDefaults);
+  const defaults = [...slotDefaults, ...extra.filter((p) => !seenDefault.has(p) && seenDefault.add(p))];
   const override = (Array.isArray(overrides?.[slotKey]) ? overrides[slotKey] : []).filter(isAllowedSoundPath);
   const check = async (p) => {
     if (p.startsWith(`${SOUND_DIR}/`)) return true;
@@ -410,6 +420,7 @@ export async function resolveSlot(slotKey, { overrides = {}, exists, rng = Math.
       return false;
     }
   };
+  const extraSet = new Set(extra);
   for (const tier of [override, defaults]) {
     const pool = [...tier];
     const hadPackPath = pool.some((p) => !p.startsWith(`${SOUND_DIR}/`));
@@ -417,6 +428,11 @@ export async function resolveSlot(slotKey, { overrides = {}, exists, rng = Math.
       const i = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
       const [p] = pool.splice(i, 1);
       if (await check(p)) return p;
+      // #4172: a mapped file that is gone is skipped and said once per slot (the bundled file is still in the pool, so the tier-wide line below may never fire).
+      if (tier === defaults && extraSet.has(p) && !loggedMissing.has(`${slotKey}#mapped`)) {
+        loggedMissing.add(`${slotKey}#mapped`);
+        log(`#4172: a mapped sound for slot "${slotKey}" does not exist and is skipped`);
+      }
     }
     // A pool of pack paths that all failed: say so once per slot, then try the next tier.
     if (hadPackPath && !loggedMissing.has(slotKey)) {

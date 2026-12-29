@@ -1,6 +1,6 @@
 // #600: SoundPreviewApp -- GM-only preview menu. Guards that a preview click
 // never broadcasts to players, and that the menu is registered GM-restricted.
-import { describe, it, expect, vi, afterAll, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -19,7 +19,8 @@ globalThis.foundry = {
 const { SoundPreviewApp, setBrowseForTests, setPickFileForTests } = await import("../scripts/ui/sound-preview-app.mjs");
 const { playSound } = await import("../scripts/audio.mjs");
 const { soundPreviewEntries, getSoundOverrides } = await import("../scripts/dungeon-sound.mjs");
-const { SHORTLIST, SHORTLIST_NAME_PATTERNS, isAllowedSoundPath, shortlistFileMatches, SLOT_DEFAULTS, CONDITION_SLUGS, conditionSlotKey, validateOverrides } = await import("../scripts/sound-slots.mjs");
+const { setSoundPackMapsForTests } = await import("../scripts/sound-pack-maps.mjs");
+const { ALLOWED_PREFIXES, SHORTLIST, SHORTLIST_NAME_PATTERNS, isAllowedSoundPath, shortlistFileMatches, SLOT_DEFAULTS, CONDITION_SLUGS, conditionSlotKey, validateOverrides } = await import("../scripts/sound-slots.mjs");
 
 const priorGame = globalThis.game;
 afterAll(() => {
@@ -555,7 +556,7 @@ describe("sample durations in the window (#3857)", () => {
 
   it("the template has an empty duration element for each pool row and each candidate row, and the lang key", () => {
     const els = hbs.match(/<small class="pf2edc-sound-preview__duration" data-sound-path="\{\{this\.path\}\}" title="\{\{localize "PF2EDC\.SoundPreview\.Duration"\}\}"><\/small>/g) ?? [];
-    expect(els).toHaveLength(3); // pool rows, candidate rows and (#3922) layer rows
+    expect(els).toHaveLength(4); // pool rows, candidate rows, (#3922) layer rows and (#4172) the mapped rows of a non-overridden slot (3 before #4172: a count that rises)
     const pool = hbs.slice(hbs.indexOf("__pool"), hbs.indexOf("packMissing"));
     const cands = hbs.slice(hbs.indexOf("__candidates"));
     expect(pool).toContain("__duration");
@@ -894,3 +895,63 @@ describe("layers in the window (#3922)", () => {
     for (const k of new Set([...keys, "PF2EDC.SoundLayers.NewLayer", "PF2EDC.SoundLibrary.Mark.layer"])) expect(lang[k], k).toBeTruthy();
   });
 });
+
+// #4172: a supported module's mapped sounds are part of a slot's default pool in the window (made-up paths).
+describe("mapped sounds in the preview window (#4172)", () => {
+  const FP = "modules/fake-pack/";
+  const M1 = `${FP}m/one.ogg`;
+  beforeAll(() => { if (!ALLOWED_PREFIXES.includes(FP)) ALLOWED_PREFIXES.push(FP); });
+  afterAll(() => {
+    const i = ALLOWED_PREFIXES.indexOf(FP);
+    if (i >= 0) ALLOWED_PREFIXES.splice(i, 1);
+    setSoundPackMapsForTests(null);
+  });
+  afterEach(() => setSoundPackMapsForTests(null));
+  const rowOf = async (key) => (await new SoundPreviewApp()._prepareContext()).sounds.find((r) => r.key === key);
+
+  it("with nothing mapped the row is what it was: defaults are SLOT_DEFAULTS, no mapped rows", async () => {
+    setup();
+    setBrowseForTests(async () => ({ files: [], dirs: [] }));
+    const row = await rowOf("doorOpen");
+    expect(row.defaults).toEqual(SLOT_DEFAULTS.doorOpen);
+    expect(row.mappedRows).toEqual([]);
+    expect(row.poolRows.every((r) => !r.fromModule)).toBe(true);
+  });
+  it("a non-overridden slot's defaults are its own plus the mapped file, and that pool row names its module", async () => {
+    setup();
+    setBrowseForTests(async () => ({ files: [], dirs: [] }));
+    setSoundPackMapsForTests({ "fake-pack": { doorOpen: [M1] } });
+    const row = await rowOf("doorOpen");
+    expect(row.defaults).toEqual([...SLOT_DEFAULTS.doorOpen, M1]);
+    expect(row.overridden).toBe(false);
+    expect(row.poolRows.map((r) => r.path)).toEqual([...SLOT_DEFAULTS.doorOpen, M1]);
+    expect(row.poolRows.find((r) => r.path === M1).fromModule).toBe("fake-pack");
+    expect(row.poolRows.find((r) => r.path === SLOT_DEFAULTS.doorOpen[0]).fromModule).toBeUndefined();
+    expect(row.mappedRows.map((r) => r.path)).toEqual([M1]);
+  });
+  it("an overridden slot's pool is the override only: no mapped row", async () => {
+    setup();
+    setBrowseForTests(async () => ({ files: [], dirs: [] }));
+    setSoundPackMapsForTests({ "fake-pack": { doorOpen: [M1] } });
+    const OV = "modules/psfx/library/doors/clean/a.ogg";
+    stored = { doorOpen: [OV] };
+    const row = await rowOf("doorOpen");
+    expect(row.pool).toEqual([OV]);
+    expect(row.poolRows.map((r) => r.path)).toEqual([OV]);
+    expect(row.mappedRows).toEqual([]);
+    stored = { doorOpen: [M1] }; // an override that names a mapped file is the owner's pool, not the module's
+    expect((await rowOf("doorOpen")).poolRows.every((r) => !r.fromModule)).toBe(true);
+  });
+  it("an empty-default slot shows only the mapped sounds, and the template renders them", async () => {
+    setup();
+    setBrowseForTests(async () => ({ files: [], dirs: [] }));
+    setSoundPackMapsForTests({ "fake-pack": { "condition.blinded": [M1] } });
+    const row = await rowOf("condition.blinded");
+    expect(row.defaults).toEqual([M1]);
+    expect(row.mappedRows.map((r) => r.path)).toEqual([M1]);
+    const tpl = readFileSync(fileURLToPath(new URL("../templates/sound-preview.hbs", import.meta.url)), "utf8");
+    expect(tpl).toMatch(/\{\{#each this\.mappedRows\}\}/);
+    expect(tpl).toMatch(/\{\{this\.fromModule\}\}/);
+  });
+});
+
