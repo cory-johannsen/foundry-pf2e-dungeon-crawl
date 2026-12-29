@@ -73,7 +73,24 @@ const packOf = (actor) => {
 const isCombatSlotToken = (t, roomId) => flagOf(t, "dungeonSlot") === roomId && !flagOf(t, "trapHazard");
 const sceneIdOfCombat = (combat) => combat?.scene?.id ?? combat?.sceneId ?? null;
 
+/**
+ * #4184: the player a hosted (GM-less) scratch run is hosted by: a user id or an exact user name. It must be a real user who is NOT a GM (the real Start flow only ever hosts a
+ * player: dungeon-remote.mjs's startRun sets `hostUserId` to the requesting player), and the name must be unambiguous. Throws before anything is built.
+ */
+function resolveHostUser(value) {
+  if (typeof value !== "string" || !value.trim()) throw new Error(`hostUserId must be the id or exact name of a player user (got ${JSON.stringify(value)})`);
+  const users = listOf(game.users);
+  const byId = users.filter((u) => u?.id === value);
+  const matches = byId.length ? byId : users.filter((u) => u?.name === value);
+  if (!matches.length) throw new Error(`hostUserId "${value}" is not a user of this world`);
+  if (matches.length > 1) throw new Error(`hostUserId "${value}" names ${matches.length} users: use the user id`);
+  if (matches[0].isGM) throw new Error(`hostUserId "${value}" is a GM: a hosted run is hosted by a player`);
+  return matches[0];
+}
+
 export function createScratchDungeonApi(deps) {
+  const combatStarting = new Set(); // runIds whose scratch combat is being started
+  let hostedPending = false; // a hosted build has started and not finished: the one-hosted-run rule counts it like a stored run
   let inFlight = 0; // builds started and not yet finished: counted with the scenes so two racing calls cannot exceed the cap
 
   const running = new Map(); // runId -> Set of promises of builds/retries still running
@@ -156,6 +173,13 @@ export function createScratchDungeonApi(deps) {
     const roomCount = intIn(opts.roomCount ?? 4, MIN_ROOMS, MAX_SCRATCH_ROOMS, "roomCount");
     const noCombatRooms = noCombatRoomsOf(opts.combatRooms);
     if (presentRunIds().size + inFlight >= MAX_SCRATCH_DUNGEONS) throw new Error(`at most ${MAX_SCRATCH_DUNGEONS} scratch dungeons may exist at once: delete one first`);
+    // #4184: a hosted run is world-visible (every non-GM client opens the read-only tracker, other players are told it is hosted): at most ONE hosted run may exist, real or scratch.
+    const host = opts.hostUserId === undefined || opts.hostUserId === null ? null : resolveHostUser(opts.hostUserId);
+    if (host) {
+      const hosted = Object.values(deps.getAllRunStates() ?? {}).some((r) => !!r?.hostUserId && !r.completed);
+      if (hosted || hostedPending) throw new Error("a hosted run already exists (real or scratch): finish or delete it first; only one hosted run may exist at a time");
+      hostedPending = true; // set before the first await, like inFlight
+    }
     inFlight += 1; // counted before the first await
     try {
       let forceTrap = null;
@@ -177,7 +201,7 @@ export function createScratchDungeonApi(deps) {
             traits: [],
             excludeTraits: [],
             previousSceneId: null,
-            hostUserId: null,
+            hostUserId: host?.id ?? null, // #4184: exactly what dungeon-remote.mjs's startRun passes for a player's Start
             difficulty: opts.difficulty ?? "moderate",
             environment: opts.environment ?? null,
             levelCount,
@@ -193,7 +217,9 @@ export function createScratchDungeonApi(deps) {
           runId,
           seed: deps.getRunState(scene.id)?.seed ?? null,
           levels: levelCount,
+          ...(host ? { hostUserId: host.id, hostUserName: host.name, gmLess: true } : {}),
           combatRooms: Object.values(deps.getRunState(scene.id)?.rooms ?? {}).filter((r) => r?.kind === "combat").length,
+          combatRoomIds: Object.entries(deps.getRunState(scene.id)?.rooms ?? {}).filter(([, r]) => r?.kind === "combat").map(([id]) => id), // #4184: the roomId startScratchCombat takes
           traps: trapsOf(scene),
           ...forcedFields(scene, forceTrap),
           combatsBefore,
@@ -202,6 +228,7 @@ export function createScratchDungeonApi(deps) {
       });
     } finally {
       inFlight -= 1;
+      if (host) hostedPending = false;
     }
   }
 
@@ -305,6 +332,78 @@ export function createScratchDungeonApi(deps) {
     });
   }
 
+  /**
+   * #4184: a module combat on a scratch scene, for the live checks of the reaction paths (a combat made in Foundry's own tracker is not a module combat: the reaction hooks ignore it, and
+   * startCombat's own noRewards/holdAi refuse a scene that has a run). What it guarantees, all BEFORE anything is flagged or created:
+   *  - the scene has the scratch flag AND the name prefix; the caller is a GM; the dungeon has no combat yet (one per dungeon);
+   *  - every participant is a creature THIS BUILD recorded (`scratch.actorIds`, never a character or party actor) or a "zz clone" the verifier made for the player seat (an actor flagged
+   *    `zzScratch` AND named `zz...`); a real NPC, a real character, and above all a member of The Party are refused, and a Party member's token ANYWHERE on the scene refuses the call (it
+   *    would join on its own and take real damage). The end of the combat deletes every non-party combatant's actor, so only scratch actors may be combatants;
+   *  - the combat is flagged `encounterId`, NOT `dungeonSlot`: the end of it never advances the run's room, never rests the party and never sweeps the scene (onCombatAutoResolved acts on a dungeonSlot only);
+   *  - the scene gets `noRewards` and `holdAi` (no XP, loot or coins; AI turns held).
+   * It runs no AI turn of its own and no agent-service call.
+   */
+  async function startScratchCombat(sceneId, opts = {}) {
+    assertGM();
+    const scene = game.scenes?.get?.(sceneId);
+    if (!scene || !isScratchScene(scene)) throw new Error(`${String(sceneId)} is not a scratch dungeon scene (it needs the scratch flag AND the ${SCRATCH_PREFIX} name prefix): nothing was changed`);
+    const runId = scratchFlagOf(scene).runId;
+    if (combatStarting.has(runId)) throw new Error(`scratch dungeon ${runId} already has a combat being started`);
+    combatStarting.add(runId); // set before the first await
+    try {
+      const flag = scratchFlagOf(scene);
+      const chainSceneIds = new Set(scratchScenes().filter((s) => scratchFlagOf(s).runId === runId).map((s) => s.id));
+      if ((flag.combatId && game.combats?.get?.(flag.combatId)) || listOf(game.combats).some((c) => chainSceneIds.has(sceneIdOfCombat(c)))) {
+        throw new Error(`scratch dungeon ${runId} already has a combat: one per scratch dungeon (delete the dungeon to start over)`);
+      }
+      const recorded = new Set(flag.actorIds ?? []);
+      const tokens = listOf(scene.tokens);
+      const partyIds = new Set(listOf(game.actors?.party?.members).map((m) => m?.id));
+      // A real party member's token on the scene would JOIN the combat on its own (combatantTokens adds every party token) and take real damage and conditions: refuse before anything is flagged.
+      for (const t of tokens) {
+        if (partyIds.has(t?.actorId ?? t?.actor?.id)) throw new Error(`token ${t.id} on scene ${scene.id} belongs to a member of The Party: a real party member never joins a scratch combat (remove the token first)`);
+      }
+      const actorOf = (t) => game.actors?.get?.(t?.actorId ?? t?.actor?.id);
+      const isZzClone = (actor) => !!actor && typeof flagOf(actor, "zzScratch") === "string" && flagOf(actor, "zzScratch") !== "" && String(actor.name ?? "").startsWith("zz");
+      let chosen;
+      if (Array.isArray(opts.tokenIds)) {
+        if (!opts.tokenIds.length) throw new Error("tokenIds is empty: name at least one creature token, or leave it out");
+        chosen = opts.tokenIds.map((id) => {
+          const t = tokens.find((x) => x?.id === id);
+          if (!t) throw new Error(`token ${String(id)} is not on scene ${scene.id}`);
+          return t;
+        });
+      } else {
+        const roomId = opts.roomId ?? deps.getRunState(scene.id)?.currentRoomId;
+        const creatures = tokens.filter((t) => flagOf(t, "dungeonSlot") === roomId && !flagOf(t, "trapHazard") && !flagOf(t, "coverItem") && recorded.has(t?.actorId ?? t?.actor?.id));
+        if (!creatures.length) throw new Error(`room ${String(roomId)} has no creature of this scratch dungeon: pass roomId of a combat room or tokenIds`);
+        chosen = [...creatures, ...tokens.filter((t) => !creatures.includes(t) && isZzClone(actorOf(t)) && !flagOf(t, "trapHazard"))]; // the verifier's zz clones on the scene join too
+      }
+      // Every participant is a creature THIS BUILD recorded (never a character or party actor), or a zz clone: flagged `zzScratch` AND named `zz...`. Anything else is refused.
+      for (const t of chosen) {
+        const actorId = t?.actorId ?? t?.actor?.id;
+        const actor = actorOf(t);
+        if (flagOf(t, "trapHazard") || flagOf(t, "coverItem")) throw new Error(`token ${t.id} is a trap or cover prop, not a creature`);
+        if (!actor) throw new Error(`token ${t.id} has no actor`);
+        if (partyIds.has(actorId) || actor.type === "party") throw new Error(`token ${t.id}: a member of The Party can never be a scratch combatant`);
+        if (isZzClone(actor)) continue;
+        if (actor.type === "character") throw new Error(`token ${t.id}: a character can only join as a zz clone (actor flag zzScratch AND a name starting with zz)`);
+        if (!recorded.has(actorId)) throw new Error(`token ${t.id}: its actor is not a creature of this scratch dungeon (this build did not create it) and not a zz clone: nothing was changed`);
+      }
+      const combatsBefore = sizeOf(game.combats);
+      const value = `scratch-${runId}`;
+      await scene.setFlag(MODULE_ID, "noRewards", true);
+      await scene.setFlag(MODULE_ID, "holdAi", true);
+      for (const t of chosen) await t.setFlag(MODULE_ID, "encounterId", value);
+      const combat = await deps.startCombat(scene, "encounterId", value, {});
+      if (!combat?.id) throw new Error("no combat was created (startCombat returned nothing)");
+      await scene.setFlag(MODULE_ID, "scratch", { ...scratchFlagOf(scene), combatId: combat.id });
+      return { combatId: combat.id, tokenIds: chosen.map((t) => t.id), combatsBefore, combatsAfter: sizeOf(game.combats) };
+    } finally {
+      combatStarting.delete(runId);
+    }
+  }
+
   async function deleteScratchDungeon(sceneId) {
     assertGM();
     const root = game.scenes?.get?.(sceneId);
@@ -374,5 +473,5 @@ export function createScratchDungeonApi(deps) {
     return result;
   }
 
-  return { startDungeon, descendDungeon, retryBuild, deleteScratchDungeon };
+  return { startDungeon, descendDungeon, retryBuild, startScratchCombat, deleteScratchDungeon };
 }
