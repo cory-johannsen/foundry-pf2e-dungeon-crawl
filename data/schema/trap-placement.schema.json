@@ -19,8 +19,16 @@
         "minCells": { "type": "integer", "minimum": 1 },
         "trigger": { "enum": ["open", "outsideOpen", "pickLock", "walk"] },
         "textHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
-        "reviewer": { "type": "string", "minLength": 10 }
-      }
+        "reviewer": { "type": "string", "minLength": 10 },
+        "pack": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["on", "off"] },
+        "reason": { "type": "string", "minLength": 6 }
+      },
+      "dependencies": { "pack": ["name"], "name": ["pack"] },
+      "if": { "required": ["status"], "properties": { "status": { "const": "off" } } },
+      "then": { "required": ["reason"] },
+      "else": { "not": { "required": ["reason"] } }
     }
   }
 }
