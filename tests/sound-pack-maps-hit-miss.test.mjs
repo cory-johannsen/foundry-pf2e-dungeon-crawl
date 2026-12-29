@@ -52,6 +52,9 @@ describe("expandSoundMap hit/miss overlap", () => {
     const out = await expandSoundMap({ reactionUsed: [`${M}/s.ogg`], strikeMiss: [`${M}/s.ogg`] });
     expect(out.slots.reactionUsed).toEqual([`${M}/s.ogg`]);
     expect(out.slots.strikeMiss).toEqual([`${M}/s.ogg`]);
+    const withHit = await expandSoundMap({ reactionUsed: [`${M}/s.ogg`], strikeHitPiercing: [`${M}/s.ogg`] });
+    expect(withHit.slots.reactionUsed).toEqual([`${M}/s.ogg`]);
+    expect(withHit.problems).toEqual([]);
   });
 });
 

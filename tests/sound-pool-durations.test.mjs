@@ -66,6 +66,8 @@ describe("oggDurationSeconds", () => {
     expect(oggDurationSeconds(oggFile({ granule: 1000, withLast: false }))).toBeNull();
     expect(oggDurationSeconds(oggFile({ rate: 0, granule: 1000 }))).toBeNull();
     expect(oggDurationSeconds(null)).toBeNull();
+    expect(oggDurationSeconds(oggFile({ granule: 0 }))).toBeNull(); // a last page with no granule
+    expect(oggDurationSeconds(oggFile({ granule: -1 }))).toBeNull(); // "unset" granule (-1)
   });
 });
 
@@ -73,6 +75,16 @@ describe("wavDurationSeconds", () => {
   it("is the data bytes over the byte rate", () => {
     expect(wavDurationSeconds(wavFile({ dataBytes: 88200 * 3 }))).toBeCloseTo(3, 6);
     expect(wavDurationSeconds(wavFile({ dataBytes: 44100 }))).toBeCloseTo(0.5, 6);
+  });
+  it("clips a data chunk that claims more bytes than the file holds, and skips an odd-sized chunk's pad byte", () => {
+    const full = wavFile({ dataBytes: 88200 * 10 });
+    expect(wavDurationSeconds(full.subarray(0, 44 + 88200))).toBeCloseTo(1, 6);
+    const base = wavFile({ dataBytes: 88200 });
+    const odd = Buffer.alloc(8 + 3 + 1);
+    odd.write("LIST", 0, "latin1");
+    odd.writeUInt32LE(3, 4); // odd size: one pad byte follows
+    const withOdd = Buffer.concat([base.subarray(0, 36), odd, base.subarray(36)]);
+    expect(wavDurationSeconds(withOdd)).toBeCloseTo(1, 6);
   });
   it("is null for an empty, truncated, non-WAV or zero-byte-rate buffer", () => {
     expect(wavDurationSeconds(new Uint8Array())).toBeNull();
