@@ -829,7 +829,7 @@ export async function applyAgentDecision(
     }
   } else if (candidate.spellshape?.modification?.kind === "extraTargets") { executionResult = await castSplit(combat, combatant, candidate, { castSpellEntry, applyAttackSpellOutcome, applySaveSpellOutcome, applyDefeatIfReducedToZero }); // #2162, #2388: Split Shot / Split Hex live in spellshape-extra-targets.mjs
   } else if (candidate.type === "cast") {
-    const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
+    const target = resolveAttackTargetForTurn(combat, combatant, candidate.targetId); // #4132: a light-hidden target resolves; castSpellAndApplySave rolls the DC 11 flat check
     if (target && !reachCastOutOfRange(combat, combatant, target, candidate))
       executionResult = await castSpellAndApplySave(
         combatant,
@@ -864,7 +864,7 @@ export async function applyAgentDecision(
         spellshapeCastOptions(candidate),
       );
   } else if (candidate.type === "castDebuff") {
-    const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
+    const target = resolveAttackTargetForTurn(combat, combatant, candidate.targetId); // #4132: castDebuffSpellAndApplyCondition rolls the DC 11 flat check
     if (target)
       executionResult = await castDebuffSpellAndApplyCondition(
         combatant,
@@ -970,7 +970,7 @@ export async function applyAgentDecision(
     // its damage roll applies correctly through the standard IWR-
     // respecting path regardless of which spell/creature-type combination
     // produced it.
-    const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
+    const target = resolveAttackTargetForTurn(combat, combatant, candidate.targetId); // #4132: castSpellAndApplySave rolls the DC 11 flat check
     if (target)
       executionResult = await castSpellAndApplySave(
         combatant,

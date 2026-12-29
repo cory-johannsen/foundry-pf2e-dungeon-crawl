@@ -1345,6 +1345,9 @@ export async function castSpellAndApplySave(
   try {
     const targetRef = { document: target.token };
     await castSpellEntry(combatant, entry, spell, { target: targetRef, createMessage: true });
+    // #4132: RAW Concealed (DC 5) / Hidden (DC 11): the flat check comes after the cast (the action is spent) and before the save; a miss rolls no save and applies nothing.
+    // The result is "success" (the target is unaffected): these executors return SAVE degrees, where "failure" would mean the target failed its save.
+    if (await lightFlatCheckMisses(combatant.combat ?? combatant.parent ?? null, combatant, target, { attackName: "spell" })) return "success";
     return await applySaveSpellOutcome(combatant, target, spell, entry, save, castOptions);
   } finally {
     await game.user.update({

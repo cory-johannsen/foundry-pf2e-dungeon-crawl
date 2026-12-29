@@ -301,7 +301,7 @@ export function buildSpellCandidates({ readySpells, opponents, actionsRemaining 
         spellId: spell.id, entryId: spell.entryId, targetId: opponent.id, cost: spell.cost,
         save: spell.save, basic: spell.basic,
         ...spellFacts(spell),
-        summary: `${spell.label} vs ${opponent.name}`
+        summary: hiddenNote(opponent, `${spell.label} vs ${opponent.name}`) // #4132: a light-hidden opponent names the DC 11 flat check castSpellAndApplySave rolls first
       });
     }
   }
@@ -519,7 +519,7 @@ export function buildDualNatureSpellCandidates({ readyDualNatureSpells, actionsR
           id: `castDualHarm:${spell.slug}:${tier.cost}:${target.id}`, type: 'castDualHarm',
           spellId: spell.id, entryId: spell.entryId, cost: tier.cost, targetId: target.id,
           save: spell.save, basic: spell.basic,
-          summary: `${tierLabel} vs ${target.name}`
+          summary: hiddenNote(target, `${tierLabel} vs ${target.name}`) // #4132: the harm side only (a hidden foe never joins healTargets)
         });
       }
       for (const target of tier.healTargets ?? []) {
@@ -990,7 +990,7 @@ export function buildDebuffSpellCandidates({ readyDebuffSpells, opponents, actio
         id: `castDebuff:${spell.slug}:${opponent.id}`, type: 'castDebuff',
         spellId: spell.id, entryId: spell.entryId, targetId: opponent.id, cost: spell.cost,
         save: spell.save, conditionsByOutcome: spell.conditionsByOutcome,
-        summary: `${spell.label} vs ${opponent.name}`
+        summary: hiddenNote(opponent, `${spell.label} vs ${opponent.name}`) // #4132
       });
     }
   }
@@ -2341,10 +2341,10 @@ export function buildCandidateList({ opponents, hiddenOpponents = [], readyActio
     ...buildNpcStrikeCandidates({ npcStrikeVocabulary, picks: maneuverPicks, opponents }),
     ...buildNpcSelfCandidates({ npcSelfVocabulary, picks: maneuverPicks }),
     ...buildNpcSummonCandidates({ npcSummonVocabulary, picks: maneuverPicks }).filter((c) => c.cost <= turnState.actionsRemaining),
-    ...buildSpellCandidates({ readySpells, opponents, actionsRemaining: turnState.actionsRemaining }),
+    ...buildSpellCandidates({ readySpells, opponents: [...opponents, ...hiddenOpponents], actionsRemaining: turnState.actionsRemaining }), // #4132: the single-target save spell also names a light-hidden opponent (castSpellAndApplySave rolls the DC 11 flat check)
     ...buildAreaSpellCandidates({ readyAreaSpells, actionsRemaining: turnState.actionsRemaining }),
     ...buildAttackSpellCandidates({ readyAttackSpells, opponents: [...opponents, ...hiddenOpponents], actionsRemaining: turnState.actionsRemaining }), // #4108: a spell attack also names a light-hidden opponent (castAttackSpellAndApplyRoll, Split Shot/Hex and Cascading Ray roll the DC 11 flat check, #4081/#4107); the save, debuff and area builders below stay observed-only (#4132)
-    ...buildDebuffSpellCandidates({ readyDebuffSpells, opponents, actionsRemaining: turnState.actionsRemaining }),
+    ...buildDebuffSpellCandidates({ readyDebuffSpells, opponents: [...opponents, ...hiddenOpponents], actionsRemaining: turnState.actionsRemaining }), // #4132: castDebuffSpellAndApplyCondition rolls the DC 11 flat check (the area, chain, heal and buff builders stay observed-only: area effects are exempt)
     ...buildBreathWeaponCandidates({ readyBreathWeapons, actionsRemaining: turnState.actionsRemaining }),
     ...buildMultiStrikeCandidates({ readyMultiStrikeBundles, opponents, actionsRemaining: turnState.actionsRemaining }),
     ...buildChainSpellCandidates({ readyChainSpells, opponents, actionsRemaining: turnState.actionsRemaining }),

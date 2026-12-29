@@ -54,7 +54,7 @@ describe("buildCandidateList with hiddenOpponents", () => {
   });
   it("a save spell, a debuff spell and a multi-strike bundle are never offered against it", () => {
     const out = list({ readySpells: [{ id: "s1", slug: "fear", label: "Fear", entryId: "e", cost: 2, rangeSquares: 6 }], readyDebuffSpells: [{ id: "d1", slug: "slow", label: "Slow", entryId: "e", cost: 2, rangeSquares: 6, conditions: {} }] });
-    expect(out.filter((c) => c.targetId === "h1").map((c) => c.type).sort()).toEqual(["castAttack", "strike"]); // the attack spell from `base` (#4108); the save, debuff and bundle are absent (#4132)
+    expect(out.filter((c) => c.targetId === "h1").map((c) => c.type).sort()).toEqual(["cast", "castAttack", "castDebuff", "strike"]); // #4108: the attack spell from `base`; #4132: the single-target save and debuff spells now roll the flat check too; the multi-strike bundle stays absent
   });
   it("with an observed opponent too, both are offered a Strike and the observed one keeps its stride", () => {
     const out = buildCandidateList({ ...base, opponents: [seen], hiddenOpponents: [hidden] });

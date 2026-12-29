@@ -40,7 +40,7 @@ import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; //
 import { spendReactionFor } from "./extra-reaction.mjs"; // #3609: Create Opening's extra reaction and the effect stamps
 import { grantStrikeBuffExtraAction } from "./restricted-quickened-merge.mjs"; // #3972
 import { MODULE_ID, REACH_EPSILON, actionItemSlug, INVOKING_REACTION_KINDS, hpBeforeUpdate, actorKey, proximityEndTurnOffered, lastTurnCombatantId, reactionDecisionNote, postReactionChat, itemHasRollOptionModifier, noRangePenaltyOffset, escapeCardsHandled, actorHasCondition, plural, placedAt, strikeUsable, spendFirearmRound, finisherRollOption, reloadsWithOneInteract, tokenCell, postMoveDisruptedNote, circumstanceModifier, itemModifier, strikeTone, SAVE_OUTCOME_TEXT, explicitModifier, actorHpPool, nameOfCombatantId, TARGETED_ATTACK_TEXT, hitPointsOf, spendTargetedFeatUse, removeMythicExtraDiceEffect, spendBlackPowder, damagePartsFromFormula, HIT_TONES, endOfTargetsNextTurn, whisperGmContent } from "./combat-primitives.mjs"; // #2388
-import { isModuleCombat, coverItemTokensForCombat, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, setAbilityRecharge, markReactionUsed, damagedAlreadyEmitted, applyRevealingLight, getDemoralizeImmunityUntil, immuneToDemoralize, featGatingTraits, clearInfusion, hasLineOfSight, executeSelfDestructSetup, pendingBlastsOf, strikeResultText, runManeuverCheck, recordNpcAbilityExpiry, createMythicExtraDiceEffect, reloadOneInteract, applyMisfire, finalShotAftermathSource, applyTimedPenalty } from "./combat-leaves.mjs"; // #2388
+import { isModuleCombat, lightFlatCheckMisses, coverItemTokensForCombat, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, setAbilityRecharge, markReactionUsed, damagedAlreadyEmitted, applyRevealingLight, getDemoralizeImmunityUntil, immuneToDemoralize, featGatingTraits, clearInfusion, hasLineOfSight, executeSelfDestructSetup, pendingBlastsOf, strikeResultText, runManeuverCheck, recordNpcAbilityExpiry, createMythicExtraDiceEffect, reloadOneInteract, applyMisfire, finalShotAftermathSource, applyTimedPenalty } from "./combat-leaves.mjs"; // #2388
 import { strikeInReach, collectEscapeMoveOptions, locateCombatantForActor, takeDamagerOf, chooseEnemyOutcome, readInfusedCorpse, targetedStrikeActionFor, twinFeintStrikePair, lungeStrikeFor, getAgentTurnState, setAgentTurnState, collectConditionReactionOptions, removePendingBlast, npcMoveStrikeActions, npcMoveStrikeFrom, computeManeuverMapModifier, applyNpcAbilityCondition } from "./combat-leaves-2.mjs"; // #2388
 import { collectStrikeReactionOptions, collectProximityReactionOptions, collectDamagedOptions, resolveReactions, collectActionInReachSkillOptions, collectEscapeCritFailOptions, resolvePuppeteerSubjects, walkStepsOnTerrain, executeFerocity, executeConditionReaction, npcStrikeActions, forcedMoveDepsFor } from "./combat-leaves-3.mjs"; // #2388
 import { resolveOpponentForTurn, pushTokenAway, pullTokenToward, planEachInReach, planDimensionalAmbush, pickTimedStrike } from "./combat-leaves-4.mjs"; // #2388
@@ -1102,6 +1102,7 @@ async function castDebuffSpellAndApplyCondition(
   if (!entry || !spell) return null;
   const routed = await castDebuffViaDegreeRow(SPELL_DEGREE_CORE, combatant, target, spellId, entryId, { save }); // #3900: a spell with a reviewed row casts through it
   if (routed.handled) return routed.outcome;
+  const flatMiss = (t) => lightFlatCheckMisses(combatant.combat ?? combatant.parent ?? null, combatant, t, { attackName: "spell" }); // #4132: RAW Concealed (DC 5) / Hidden (DC 11); a miss is "success" (unaffected: these return SAVE degrees)
 
   const saveStat = target.actor?.saves?.[save];
   if (!saveStat) return null;
@@ -1113,6 +1114,7 @@ async function castDebuffSpellAndApplyCondition(
   try {
     const targetRef = { document: target.token };
     await castSpellEntry(combatant, entry, spell, { target: targetRef, createMessage: true });
+    if (await flatMiss(target)) return "success"; // #4132: no save, no condition
     const dc = entry.statistic?.dc?.value ?? 10;
     const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
     const conditions = conditionsByOutcome?.[outcome] ?? [];
