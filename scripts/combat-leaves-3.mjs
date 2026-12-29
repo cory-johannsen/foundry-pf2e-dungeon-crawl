@@ -82,7 +82,7 @@ import { REMOVED_FROM_PLAY_FLAG, resolveFeatDC, restoreFromPlay, sequenceRequire
 import { readAntagonizeMap, sensesAntagonizer, evaluateAntagonizeEntry } from "./antagonize.mjs";
 import { reactionItemsFor, moveTriggerIndex, approachTriggerIndex, withinFeet, isAdjacentSquares, decideReaction, isHitOutcome, reactionGmNoteHtml, reactionDefById, parseCrumbleDepthFeet, isActionSkillCheck, hasAttackTraitOption } from "./npc-reactions.mjs";
 import { parseFerocityRider, dyingStrikeLimb, dyingStrikeIsRandom, isAdjacent } from "./npc-reactions-death.mjs";
-import { allyInChampionAura, championAuraFeet, readTextResistance, readAegisRider, readGlimpseNumbers } from "./npc-reactions-ally.mjs";
+import { allyInChampionAura, championAuraFeet, readTextResistance, readAegisRider, readGlimpseNumbers, readIronCommandNumbers } from "./npc-reactions-ally.mjs";
 import { isMagicalSave, saveBonusOutcome } from "./character-reaction-feats.mjs";
 import { saveReactionApplies, runSaveReaction } from "./npc-reactions-saves.mjs";
 import { isFrequencyAvailable } from "./frequency-refill.mjs"; // #2289
@@ -921,6 +921,9 @@ export function collectChampionOptions(combat, attacker, target, { allowPlayers 
       if (def.bothWithinFeet) {
         // #1887: "both are within N feet of the reactor" (not the champion's aura); never the reactor itself as the ally.
         if (self || !hostile || !allyInChampionAura(feet, def.bothWithinFeet) || !allyInChampionAura(enemyFeet, def.bothWithinFeet)) continue;
+      } else if (def.withinFeet) {
+        // #4189: "an enemy within N feet damages you" (an NPC's own Iron Command): the reactor is the damaged creature and the damaging enemy a hostile within N feet of it.
+        if (!self || !hostile || !allyInChampionAura(enemyFeet, def.withinFeet)) continue;
       } else if (!allyInChampionAura(feet, championAuraFeet(reactor.actor))) continue;
       const ctx = { item, actionSlug: null, allyFreeable: self ? false : allyFreeable, trigger: trigger === "enemyGrabsAlly" ? "grab" : "damage" };
       if (def.resistanceFromText) {
@@ -930,6 +933,7 @@ export function collectChampionOptions(combat, attacker, target, { allowPlayers 
       }
       if (def.aegis && !(ctx.aegis = readAegisRider(item))) continue; // #1887: Archon's Aegis's save and damage
       if (def.glimpseFromText && !(ctx.glimpse = readGlimpseNumbers(item))) continue; // #1887: the Shabti's own numbers
+      if (def.ironCommandFromText && !(ctx.ironCommand = readIronCommandNumbers(item))) continue; // #4189: the NPC's own dice and extra damage
       if (def.counterStrike && hasLineOfSight(combat, reactor.token, attacker.token)) {
         const matched = strikeReactionAt(reactor, null, attacker.token, gridSize, gridDistanceFt);
         if (matched) ctx.actionSlug = matched.slug;
