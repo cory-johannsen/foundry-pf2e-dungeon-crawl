@@ -120,7 +120,7 @@ describe("startScratchCombat: guards, all BEFORE anything is created or flagged"
     const { scene } = setup({ extraTokens: [mkToken("tReal", "realNpc", {}), mkToken("tPc", "realPc", {})] });
     for (const id of ["tReal", "tPc"]) {
       const deps = makeDeps();
-      await expect(createScratchDungeonApi(deps).startScratchCombat("S1", { tokenIds: ["t1", id] }), id).rejects.toThrow(/did not create|not a creature of this scratch dungeon|character or party/);
+      await expect(createScratchDungeonApi(deps).startScratchCombat("S1", { tokenIds: ["t1", id] }), id).rejects.toThrow(/did not create|not a creature of this scratch dungeon|character or party|character can only join/);
       nothingDone(deps, scene);
     }
   });
@@ -130,6 +130,14 @@ describe("startScratchCombat: guards, all BEFORE anything is created or flagged"
     await expect(createScratchDungeonApi(deps).startScratchCombat("S1", { tokenIds: ["tPc"] })).rejects.toThrow(/character|party/);
     nothingDone(deps, scene);
   });
+  it("a recorded actor of type party is refused", async () => {
+    W.actors.contents.push({ id: "partyActor", name: "The Group", type: "party" });
+    const { scene } = setup({ actorIds: ["m1", "m2", "partyActor"], extraTokens: [mkToken("tParty", "partyActor", {})] });
+    const deps = makeDeps();
+    await expect(createScratchDungeonApi(deps).startScratchCombat("S1", { tokenIds: ["tParty"] })).rejects.toThrow(/member of The Party/);
+    expect(deps._startCombat).not.toHaveBeenCalled();
+    expect(scene.setFlag).not.toHaveBeenCalled();
+  });
   it("an unknown token id, a trap token, and a room with no creatures are refused", async () => {
     const { scene } = setup();
     for (const opts of [{ tokenIds: ["nope"] }, { tokenIds: ["tt"] }, { roomId: "r1" }, { tokenIds: [] }]) {
@@ -138,12 +146,50 @@ describe("startScratchCombat: guards, all BEFORE anything is created or flagged"
       nothingDone(deps, scene);
     }
   });
-  it("a real party member's token on the scene is allowed (the verifier's player seat): it joins by the production rules and is never flagged or listed", async () => {
-    setup({ extraTokens: [mkToken("tMember", "member", {})] });
+  it("a real party member's token ANYWHERE on the scene refuses the call (it would join on its own and take real damage), before anything is flagged", async () => {
+    const { scene } = setup({ extraTokens: [mkToken("tMember", "member", {})] });
     const deps = makeDeps();
-    const out = await createScratchDungeonApi(deps).startScratchCombat("S1");
-    expect(out.tokenIds).not.toContain("tMember");
-    expect(game.scenes.get("S1").tokens.get("tMember").flags[MODULE_ID].encounterId).toBeUndefined();
+    await expect(createScratchDungeonApi(deps).startScratchCombat("S1")).rejects.toThrow(/member of The Party/);
+    expect(deps._startCombat).not.toHaveBeenCalled();
+    expect(scene.setFlag).not.toHaveBeenCalled();
+    for (const t of scene.tokens) expect(t.setFlag).not.toHaveBeenCalled();
+  });
+  it("a party member is refused even when flagged zzScratch and named zz, and even when named by tokenIds", async () => {
+    W.actors.contents.push({ id: "zzMember", name: "zz Member", type: "character", ...flagsOf({ [MODULE_ID]: { zzScratch: "opsv-run" } }) });
+    W.party = { members: [{ id: "zzMember" }] };
+    const { scene } = setup({ extraTokens: [mkToken("tZ", "zzMember", {})] });
+    W.party = { members: [{ id: "zzMember" }] };
+    const deps = makeDeps();
+    await expect(createScratchDungeonApi(deps).startScratchCombat("S1", { tokenIds: ["t1", "tZ"] })).rejects.toThrow(/member of The Party/);
+    expect(deps._startCombat).not.toHaveBeenCalled();
+    expect(scene.setFlag).not.toHaveBeenCalled();
+  });
+  it("a zz clone (flag zzScratch AND a zz name), owned by the hosted player, is allowed: its token is flagged encounterId and listed", async () => {
+    W.actors.contents.push({ id: "zzClone", name: "zz Clone", type: "character", ...flagsOf({ [MODULE_ID]: { zzScratch: "opsv-run" } }) });
+    const { scene } = setup({ extraTokens: [mkToken("tClone", "zzClone", {})] });
+    const out = await createScratchDungeonApi(makeDeps()).startScratchCombat("S1");
+    expect(out.tokenIds).toContain("tClone");
+    expect(scene.tokens.get("tClone").flags[MODULE_ID].encounterId).toBe("scratch-run1");
+  });
+  it("an unflagged real character, a flagged character whose name is not zz-prefixed, and a zz-named character without the flag are all refused", async () => {
+    W.actors.contents.push(
+      { id: "flagNoZz", name: "Clone", type: "character", ...flagsOf({ [MODULE_ID]: { zzScratch: "opsv-run" } }) },
+      { id: "zzNoFlag", name: "zz Clone", type: "character", ...flagsOf({}) },
+      { id: "emptyFlag", name: "zz Empty", type: "character", ...flagsOf({ [MODULE_ID]: { zzScratch: "" } }) },
+    );
+    const { scene } = setup({ extraTokens: [mkToken("a", "flagNoZz", {}), mkToken("b", "zzNoFlag", {}), mkToken("c", "emptyFlag", {}), mkToken("d", "realPc", {})] });
+    for (const id of ["a", "b", "c", "d"]) {
+      const deps = makeDeps();
+      await expect(createScratchDungeonApi(deps).startScratchCombat("S1", { tokenIds: [id] }), id).rejects.toThrow();
+      expect(deps._startCombat).not.toHaveBeenCalled();
+      expect(scene.setFlag).not.toHaveBeenCalled();
+    }
+  });
+  it("a zz-flagged NPC-type clone is a zz clone too, but a flagged zz actor that is not on the scene's creature list still needs the flag AND the name", async () => {
+    W.actors.contents.push({ id: "zzNpc", name: "zz Npc", type: "npc", ...flagsOf({ [MODULE_ID]: { zzScratch: "x" } }) });
+    setup({ extraTokens: [mkToken("tN", "zzNpc", {})] });
+    const out = await createScratchDungeonApi(makeDeps()).startScratchCombat("S1", { tokenIds: ["tN"] });
+    expect(out.tokenIds).toEqual(["tN"]);
   });
   it("only ONE combat per scratch dungeon: a second call throws and creates nothing", async () => {
     setup();

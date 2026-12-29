@@ -336,11 +336,11 @@ export function createScratchDungeonApi(deps) {
    * #4184: a module combat on a scratch scene, for the live checks of the reaction paths (a combat made in Foundry's own tracker is not a module combat: the reaction hooks ignore it, and
    * startCombat's own noRewards/holdAi refuse a scene that has a run). What it guarantees, all BEFORE anything is flagged or created:
    *  - the scene has the scratch flag AND the name prefix; the caller is a GM; the dungeon has no combat yet (one per dungeon);
-   *  - every creature token that joins belongs to an actor THIS BUILD recorded (`scratch.actorIds`) that is not a character or party actor: a real NPC or character can never be a combatant,
-   *    so the end of the combat can never delete one (resolveCombatInner deletes every non-party combatant's actor);
+   *  - every participant is a creature THIS BUILD recorded (`scratch.actorIds`, never a character or party actor) or a "zz clone" the verifier made for the player seat (an actor flagged
+   *    `zzScratch` AND named `zz...`); a real NPC, a real character, and above all a member of The Party are refused, and a Party member's token ANYWHERE on the scene refuses the call (it
+   *    would join on its own and take real damage). The end of the combat deletes every non-party combatant's actor, so only scratch actors may be combatants;
    *  - the combat is flagged `encounterId`, NOT `dungeonSlot`: the end of it never advances the run's room, never rests the party and never sweeps the scene (onCombatAutoResolved acts on a dungeonSlot only);
-   *  - the scene gets `noRewards` and `holdAi` (no XP, loot or coins; AI turns held). A REAL party member's token that the verifier placed on the scene joins by the production rules
-   *    (combatantTokens adds every party token) and is protected from deletion by its Party membership.
+   *  - the scene gets `noRewards` and `holdAi` (no XP, loot or coins; AI turns held).
    * It runs no AI turn of its own and no agent-service call.
    */
   async function startScratchCombat(sceneId, opts = {}) {
@@ -358,6 +358,13 @@ export function createScratchDungeonApi(deps) {
       }
       const recorded = new Set(flag.actorIds ?? []);
       const tokens = listOf(scene.tokens);
+      const partyIds = new Set(listOf(game.actors?.party?.members).map((m) => m?.id));
+      // A real party member's token on the scene would JOIN the combat on its own (combatantTokens adds every party token) and take real damage and conditions: refuse before anything is flagged.
+      for (const t of tokens) {
+        if (partyIds.has(t?.actorId ?? t?.actor?.id)) throw new Error(`token ${t.id} on scene ${scene.id} belongs to a member of The Party: a real party member never joins a scratch combat (remove the token first)`);
+      }
+      const actorOf = (t) => game.actors?.get?.(t?.actorId ?? t?.actor?.id);
+      const isZzClone = (actor) => !!actor && typeof flagOf(actor, "zzScratch") === "string" && flagOf(actor, "zzScratch") !== "" && String(actor.name ?? "").startsWith("zz");
       let chosen;
       if (Array.isArray(opts.tokenIds)) {
         if (!opts.tokenIds.length) throw new Error("tokenIds is empty: name at least one creature token, or leave it out");
@@ -368,15 +375,20 @@ export function createScratchDungeonApi(deps) {
         });
       } else {
         const roomId = opts.roomId ?? deps.getRunState(scene.id)?.currentRoomId;
-        chosen = tokens.filter((t) => flagOf(t, "dungeonSlot") === roomId && !flagOf(t, "trapHazard") && !flagOf(t, "coverItem") && recorded.has(t?.actorId ?? t?.actor?.id));
-        if (!chosen.length) throw new Error(`room ${String(roomId)} has no creature of this scratch dungeon: pass roomId of a combat room or tokenIds`);
+        const creatures = tokens.filter((t) => flagOf(t, "dungeonSlot") === roomId && !flagOf(t, "trapHazard") && !flagOf(t, "coverItem") && recorded.has(t?.actorId ?? t?.actor?.id));
+        if (!creatures.length) throw new Error(`room ${String(roomId)} has no creature of this scratch dungeon: pass roomId of a combat room or tokenIds`);
+        chosen = [...creatures, ...tokens.filter((t) => !creatures.includes(t) && isZzClone(actorOf(t)) && !flagOf(t, "trapHazard"))]; // the verifier's zz clones on the scene join too
       }
+      // Every participant is a creature THIS BUILD recorded (never a character or party actor), or a zz clone: flagged `zzScratch` AND named `zz...`. Anything else is refused.
       for (const t of chosen) {
         const actorId = t?.actorId ?? t?.actor?.id;
-        const actor = game.actors?.get?.(actorId);
+        const actor = actorOf(t);
         if (flagOf(t, "trapHazard") || flagOf(t, "coverItem")) throw new Error(`token ${t.id} is a trap or cover prop, not a creature`);
-        if (!actor || actor.type === "character" || actor.type === "party") throw new Error(`token ${t.id}: a character or party actor can never be a scratch combatant`);
-        if (!recorded.has(actorId)) throw new Error(`token ${t.id}: its actor is not a creature of this scratch dungeon (this build did not create it): nothing was changed`);
+        if (!actor) throw new Error(`token ${t.id} has no actor`);
+        if (partyIds.has(actorId) || actor.type === "party") throw new Error(`token ${t.id}: a member of The Party can never be a scratch combatant`);
+        if (isZzClone(actor)) continue;
+        if (actor.type === "character") throw new Error(`token ${t.id}: a character can only join as a zz clone (actor flag zzScratch AND a name starting with zz)`);
+        if (!recorded.has(actorId)) throw new Error(`token ${t.id}: its actor is not a creature of this scratch dungeon (this build did not create it) and not a zz clone: nothing was changed`);
       }
       const combatsBefore = sizeOf(game.combats);
       const value = `scratch-${runId}`;
