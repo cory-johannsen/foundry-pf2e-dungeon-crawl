@@ -104,6 +104,7 @@ import {
 import { isValidNarrativeTemplate } from "./narrative-mechanics.mjs";
 import { makeFoundryApi } from "./foundry-api.mjs";
 import { selectTrap } from "./trap-library.mjs";
+import { loadTrapPlacementTable, trapCellFor, buildRoomSite, buildCorridorSite, doorWallsOf, occupiedCellsOf } from "./trap-placement.mjs"; // #4138
 import { classifyTrap } from "./trap-combat.mjs";
 import { trapFootprintSize } from "./trap-mechanics.mjs";
 import { createSceneTokens } from "./scene-level.mjs";
@@ -1451,11 +1452,12 @@ export async function spawnRoomFeatureToken(scene, roomId, kind, { rank, col, se
 export async function populateSlotTrap(
   scene,
   slot,
-  { rect, partyLevel, levelOffsetBias = 0, locationTag = null, seed = "", roomId, tokenSize = null } = {},
+  { rect, partyLevel, levelOffsetBias = 0, locationTag = null, seed = "", roomId, tokenSize = null, site = null } = {},
 ) {
   const api = makeFoundryApi(scene);
   const rng = splitmix32(seedFromString(`${seed}-trap-${slot}`));
-  const trap = await selectTrap({ api, partyLevel, levelOffsetBias, rng });
+  await loadTrapPlacementTable(); // #4138: never rejects; an empty table filters nothing
+  const trap = await selectTrap({ api, partyLevel, levelOffsetBias, rng, site });
   if (!trap) {
     ui.notifications.warn(
       game.i18n.localize("PF2EDC.Dungeon.Trap.NoneFoundWarning"),
@@ -1464,7 +1466,10 @@ export async function populateSlotTrap(
   }
   // #779: a corridor trap forces 1x1 (a 1-cell corridor rect can't hold a bigger footprint); every
   // room caller omits `tokenSize` and keeps the #757 seeded roll.
-  const trapTokenSize = tokenSize ?? trapFootprintSize(seed, roomId);
+  // #4138: a tag that decides the cell (a door, a pit, a wall) decides the footprint too: 2x2 for a pit, 1x1 for the rest.
+  const tagCell = trap.placement ? trapCellFor(trap.placement, site, rng) : null;
+  const trapTokenSize = tagCell ? { width: tagCell.gw, height: tagCell.gh } : (tokenSize ?? trapFootprintSize(seed, roomId));
+  const spawnRect = tagCell ?? rect;
   // #759: generated hazard art; a miss (null) leaves the compendium default.
   const artFilename = findCreatureArt(await loadCreatureArt(), { pack: trap.pack, id: trap.id });
   const imgFallback = artFilename ? creatureArtUrl(artFilename, game) : null;
@@ -1472,10 +1477,10 @@ export async function populateSlotTrap(
     [{ pack: trap.pack, id: trap.id, tokenSize: trapTokenSize, imgFallback }],
     {
       originArea: {
-        x: toPixels(rect.gx),
-        y: toPixels(rect.gy),
-        width: toPixels(rect.gw),
-        height: toPixels(rect.gh),
+        x: toPixels(spawnRect.gx),
+        y: toPixels(spawnRect.gy),
+        width: toPixels(spawnRect.gw),
+        height: toPixels(spawnRect.gh),
       },
       disposition: 0,
       hidden: true,
@@ -2232,6 +2237,7 @@ export async function buildPopulateAndUnlockGraphNode(
           seed: state.seed,
           roomId: edgeId,
           tokenSize: { width: 1, height: 1 },
+          site: buildCorridorSite(trapCandidates.length), // #4138
         });
       }
       placeholderIdsToDelete.push(...placeholderIdsByConnection[i]);
@@ -2440,6 +2446,7 @@ export async function buildPopulateAndUnlockGraphNode(
       locationTag: room.locationTag,
       seed: state.seed,
       roomId: room.id,
+      site: buildRoomSite({ rect, doorWalls: doorWallsOf(scene.walls), occupied: occupiedCellsOf(scene.tokens, toPixels(1)), gridSize: toPixels(1) }), // #4138
     });
   }
 }

@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "trap-placement.json (#4138)",
+  "type": "object",
+  "required": ["version", "traps"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "traps": { "type": "object", "additionalProperties": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": ["tag", "textHash", "reviewer"],
+      "additionalProperties": false,
+      "properties": {
+        "tag": { "enum": ["door", "lockedDoor", "corridor", "pit", "room", "wallAdjacent", "any", "never"] },
+        "minCells": { "type": "integer", "minimum": 1 },
+        "textHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "reviewer": { "type": "string", "minLength": 10 }
+      }
+    }
+  }
+}

@@ -27,6 +27,8 @@
 // queries to empty. Confirmed against pf2e.hazards live (#134).
 const LEVEL_TOLERANCE = 3;
 
+import { getTrapPlacementTable, placementFor, siteSatisfies } from "./trap-placement.mjs";
+
 /**
  * `{pack, id, name, level, traits, automatable}` for the trap-tagged
  * hazard chosen for a room, or `null` if `pf2e.hazards` has nothing within
@@ -48,10 +50,22 @@ export async function selectTrap({
   partyLevel,
   levelOffsetBias = 0,
   rng = Math.random,
+  site = null,
 }) {
   const minLevel = partyLevel + levelOffsetBias - LEVEL_TOLERANCE;
   const maxLevel = partyLevel + levelOffsetBias + LEVEL_TOLERANCE;
-  const pool = await api.findHazards({ minLevel, maxLevel });
+  let pool = await api.findHazards({ minLevel, maxLevel });
+  // #4138: with a `site` (and a loaded table) only the traps the site can hold stay in the pool, before the automatable preference. An empty
+  // result is null, as for an empty level pool. A trap whose live text no longer matches its reviewed pin (api.hazardTextHash) is dropped too.
+  if (site && getTrapPlacementTable().size) {
+    const kept = [];
+    for (const hazard of pool) {
+      const hash = await api.hazardTextHash?.(hazard);
+      const placement = placementFor({ name: hazard.name, hash });
+      if (placement && siteSatisfies(placement, site)) kept.push({ ...hazard, placement });
+    }
+    pool = kept;
+  }
   if (!pool.length) return null;
 
   const classified = await Promise.all(

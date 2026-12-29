@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 import { selectTrap } from "../scripts/trap-library.mjs";
 import { classifyTrap } from "../scripts/trap-combat.mjs";
 
@@ -159,5 +159,94 @@ describe("selectTrap with basic-save hazards (#839)", () => {
     for (const rng of [0, 0.5, 0.99]) {
       expect((await selectTrap({ api, partyLevel: 4, rng: () => rng })).name).not.toBe("Wheel of Misery");
     }
+  });
+});
+
+// #4138: selectTrap filters the level pool by what the site can hold.
+describe("selectTrap with a site (#4138)", () => {
+  const H = "0123456789abcdef".slice(0, 14);
+  const e = (tag, extra = {}) => ({ tag, textHash: H, reviewer: "reviewed by the test author", ...extra });
+  const cell = { gx: 2, gy: 2 };
+  const ROOM = { kind: "room", doorCells: [], lockedDoorCells: [], pitBlocks: [], wallCells: [] };
+  const hazards = ["Door Thing", "Lock Thing", "Hall Thing", "Pit Thing", "Room Thing", "Never Thing", "Free Thing", "Unlisted Thing"].map((name, i) => ({
+    pack: "pf2e.hazards", id: `h${i}`, name, level: 4, traits: ["trap"],
+  }));
+  const table = new Map([
+    ["Door Thing", e("door")], ["Lock Thing", e("lockedDoor")], ["Hall Thing", e("corridor", { minCells: 3 })], ["Pit Thing", e("pit")],
+    ["Room Thing", e("room")], ["Never Thing", e("never")], ["Free Thing", e("any")],
+  ]);
+  const api = (extra = {}) => ({
+    findHazards: async ({ minLevel, maxLevel }) => hazards.filter((h) => h.level >= minLevel && h.level <= maxLevel),
+    classifyHazard: async () => ({ automatable: true }),
+    ...extra,
+  });
+  const names = async (site, over = {}) => {
+    const out = new Set();
+    for (let i = 0; i < 40; i++) out.add((await selectTrap({ api: api(over.api), partyLevel: 4, rng: () => i / 40, site }))?.name ?? null);
+    return out;
+  };
+  let setTable;
+  beforeAll(async () => {
+    ({ setTrapPlacementTable: setTable } = await import("../scripts/trap-placement.mjs"));
+  });
+  beforeEach(() => setTable(table));
+  afterAll(() => setTable(new Map()));
+
+  it("a door trap is never picked for a doorless site", async () => {
+    expect(await names(ROOM)).not.toContain("Door Thing");
+    expect(await names({ ...ROOM, doorCells: [cell] })).toContain("Door Thing");
+  });
+
+  it("a locked-door trap needs a locked door", async () => {
+    expect(await names({ ...ROOM, doorCells: [cell] })).not.toContain("Lock Thing");
+    expect(await names({ ...ROOM, doorCells: [cell], lockedDoorCells: [cell] })).toContain("Lock Thing");
+  });
+
+  it("the corridor pool excludes room-only traps and honours minCells", async () => {
+    const hall = await names({ kind: "corridor", corridorCells: 4 });
+    expect(hall).toEqual(new Set(["Hall Thing", "Free Thing"]));
+    expect(await names({ kind: "corridor", corridorCells: 2 })).toEqual(new Set(["Free Thing"]));
+  });
+
+  it("a pit needs a free 2x2 block", async () => {
+    expect(await names(ROOM)).not.toContain("Pit Thing");
+    expect(await names({ ...ROOM, pitBlocks: [cell] })).toContain("Pit Thing");
+  });
+
+  it("a never trap and an unlisted trap are never picked", async () => {
+    const all = await names({ kind: "room", doorCells: [cell], lockedDoorCells: [cell], pitBlocks: [cell], wallCells: [cell] });
+    expect(all).not.toContain("Never Thing");
+    expect(all).not.toContain("Unlisted Thing");
+    expect(all).toEqual(new Set(["Door Thing", "Lock Thing", "Pit Thing", "Room Thing", "Free Thing"]));
+  });
+
+  it("an empty filtered pool returns null as today", async () => {
+    setTable(new Map([["Door Thing", e("door")]]));
+    expect(await selectTrap({ api: api(), partyLevel: 4, rng: () => 0, site: ROOM })).toBeNull();
+  });
+
+  it("without a site, or with no table loaded, the pool is unfiltered", async () => {
+    expect(await names(undefined)).toContain("Unlisted Thing");
+    setTable(new Map());
+    expect(await names(ROOM)).toContain("Unlisted Thing");
+  });
+
+  it("the same seed picks the same trap", async () => {
+    const site = { ...ROOM, doorCells: [cell] };
+    const a = await selectTrap({ api: api(), partyLevel: 4, rng: () => 0.37, site });
+    const b = await selectTrap({ api: api(), partyLevel: 4, rng: () => 0.37, site });
+    expect(a.name).toBe(b.name);
+  });
+
+  it("a trap whose live text drifted from its pin is not picked, and a matching one is", async () => {
+    const hashOf = async ({ name }) => (name === "Free Thing" ? "ffffffffffffff" : H);
+    const got = await names(ROOM, { api: { hazardTextHash: hashOf } });
+    expect(got).not.toContain("Free Thing");
+    expect(got).toContain("Room Thing");
+  });
+
+  it("the picked row carries its placement", async () => {
+    const pick = await selectTrap({ api: api(), partyLevel: 4, rng: () => 0, site: { kind: "corridor", corridorCells: 5 } });
+    expect(pick.placement).toEqual({ tag: "corridor", minCells: 3 });
   });
 });
