@@ -2480,6 +2480,7 @@ graph LR
     scripts_trap_combat_mjs["trap-combat.mjs"]
     scripts_trap_library_mjs["trap-library.mjs"]
     scripts_trap_mechanics_mjs["trap-mechanics.mjs"]
+    scripts_trap_placement_mjs["trap-placement.mjs"]
     scripts_trap_trace_mjs["trap-trace.mjs"]
     scripts_treasure_mjs["treasure.mjs"]
   end
@@ -4357,6 +4358,7 @@ graph LR
   scripts_dungeon_scene_mjs --> scripts_narrative_mechanics_mjs
   scripts_dungeon_scene_mjs --> scripts_foundry_api_mjs
   scripts_dungeon_scene_mjs --> scripts_trap_library_mjs
+  scripts_dungeon_scene_mjs --> scripts_trap_placement_mjs
   scripts_dungeon_scene_mjs --> scripts_trap_combat_mjs
   scripts_dungeon_scene_mjs --> scripts_trap_mechanics_mjs
   scripts_dungeon_scene_mjs --> scripts_scene_level_mjs
@@ -4577,6 +4579,7 @@ graph LR
   scripts_foundry_api_mjs --> scripts_treasure_mjs
   scripts_foundry_api_mjs --> scripts_scene_level_mjs
   scripts_foundry_api_mjs --> scripts_choice_set_mjs
+  scripts_foundry_api_mjs --> scripts_trap_placement_mjs
   scripts_fresh_produce_feat_mjs --> scripts_feat_action_shapes_mjs
   scripts_fresh_produce_feat_mjs --> scripts_combat_primitives_mjs
   scripts_fresh_produce_feat_mjs --> scripts_combat_leaves_mjs
@@ -5807,7 +5810,9 @@ graph LR
   scripts_trap_combat_mjs --> scripts_trap_trace_mjs
   scripts_trap_combat_mjs --> scripts_guided_hazard_save_mjs
   scripts_trap_combat_mjs --> scripts_pathfinding_mjs
+  scripts_trap_library_mjs --> scripts_trap_placement_mjs
   scripts_trap_mechanics_mjs --> scripts_prng_mjs
+  scripts_trap_placement_mjs --> scripts_npc_prose_table_mjs
   scripts_treasure_dive_mjs --> scripts_npc_prose_table_mjs
   scripts_treasure_dive_mjs --> scripts_npc_carry_mjs
   scripts_treasure_dive_mjs --> scripts_npc_move_parse_mjs
