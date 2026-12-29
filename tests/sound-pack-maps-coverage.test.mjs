@@ -29,6 +29,9 @@ describe("slotCoverage", () => {
     expect(slotCoverage(cache, KEYS)[0].mapped).toBe(1);
     expect(slotCoverage(cache, ["strikeMiss", "doorOpen"])).toEqual([{ moduleId: "fake-pack", mapped: 1, total: 2 }]);
   });
+  it("a slot key given twice counts once", () => {
+    expect(slotCoverage({ "fake-pack": { heal: [P("d")] } }, ["heal", "heal", "doorOpen"])).toEqual([{ moduleId: "fake-pack", mapped: 1, total: 2 }]);
+  });
   it("is [] for an empty cache and one entry per module in load order (an empty module reads 0)", () => {
     expect(slotCoverage({}, KEYS)).toEqual([]);
     expect(slotCoverage(null, KEYS)).toEqual([]);
