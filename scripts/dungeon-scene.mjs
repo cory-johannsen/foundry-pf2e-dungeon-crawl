@@ -1484,7 +1484,7 @@ export async function populateSlotTrap(
       },
       disposition: 0,
       hidden: true,
-      extraFlags: { [MODULE_ID]: { dungeonSlot: slot, trapHazard: true } },
+      extraFlags: { [MODULE_ID]: { dungeonSlot: slot, trapHazard: true, ...(tagCell?.wallId !== undefined ? { trapDoorWallId: tagCell.wallId } : {}) } }, // #4140: a door trap is linked to its door wall
     },
   );
   const actor = spawned && game.actors.get(spawned.actorId);

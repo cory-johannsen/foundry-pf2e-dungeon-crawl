@@ -33,6 +33,7 @@ import { joinHazard, leaveHazard, moduleCombatOn } from "./hazard-turn.mjs"; // 
 import { traceTrap } from "./trap-trace.mjs"; // #3581
 import { guidedBeforeHazardSave } from "./guided-hazard-save.mjs"; // #4112
 import { blockedEdgesFromWalls, hasLineOfSight, wallBlocksMovement } from "./pathfinding.mjs";
+import { triggerOf } from "./trap-placement.mjs"; // #4140
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -47,9 +48,20 @@ export function setHazardReactionHooks(hooks) {
 }
 
 /** #2311: whether a hazard with reaction entries is a walk-over trap: only a trip wire is. */
-function walkOverKinds(hazardActor) {
+function reactionWalkOver(hazardActor) {
   const kinds = hazardReactionHooks.kindsFor?.(hazardActor) ?? null;
   return { kinds, walkOver: !kinds || kinds.includes("tripWire") };
+}
+
+/**
+ * #4140: the walk-over decision. A door trap whose table trigger is an event (the door opening, the seal, a Pick a Lock attempt) and whose token is linked to its door (`trapDoorWallId`)
+ * is not a walk-over trap; a walk trap, a trap with no entry and a trap on an older scene (no link) keep the walking trigger. Classification (`classifyTrap`) does not read this: whether a
+ * trap's attack is automatable depends on its own text, not on what sets it off.
+ */
+function walkOverKinds(hazardActor, hazardToken = null) {
+  const base = reactionWalkOver(hazardActor);
+  const linked = hazardToken?.getFlag?.(MODULE_ID, "trapDoorWallId") != null;
+  return linked && triggerOf(hazardActor) !== "walk" ? { ...base, walkOver: false } : base;
 }
 
 async function runReactionHook(name, payload) {
@@ -86,7 +98,7 @@ export function classifyTrap(hazardActor) {
     disableChecks,
     // #2311: a hazard whose reaction fires from its own event (not a trip wire) is never a walk-over trap.
     automatable:
-      walkOverKinds(hazardActor).walkOver &&
+      reactionWalkOver(hazardActor).walkOver &&
       isSimpleAutomatableTrap({
         isComplex,
         strikeActionCount,
@@ -604,6 +616,63 @@ export function isPartyActor(actor) {
   return (game.actors?.party?.members ?? []).some((m) => m.id === actor.id);
 }
 
+/**
+ * #4140: what happens once a trap has been triggered, whatever triggered it (a party token walking onto it, a door opening, a Pick a Lock attempt): the once-only flag, the
+ * sound, the announcement, the trap's own effect, the hazard-turn join, spent and unhidden, then the trip-wire reaction hook. A disabled trap is spent without effect.
+ * `mover` is `{ actor, token (the mover's TokenDocument), name }`. The caller holds the in-flight lock (`fireTrapOnce` takes it for the event triggers).
+ */
+export async function fireTrap({ hazardToken, hazardActor, scene, mover, deps = {} }) {
+  const trigger = deps.triggerTrap ?? triggerTrap;
+  const announce = deps.announce ?? announceTrap;
+  const playTrapSound = deps.playTrapSound ?? playTrapTriggerSound;
+  const trace = deps.trace ?? traceTrap; // #3581
+  const tokenDoc = mover.token;
+  const disabled = hazardActor.getFlag(MODULE_ID, "trapDisabled");
+  await hazardActor.setFlag(MODULE_ID, "trapTriggered", true);
+  trace("step:flag", hazardActor, `trapTriggered set (disabled: ${!!disabled})`); // #3581
+  if (!disabled) {
+    soundTrapTrigger(playTrapSound); // #2234: before the announcement and the damage
+    await announce("PF2EDC.Dungeon.Trap.TriggeredChat", {
+      name: mover.name,
+      trap: hazardActor.name,
+      description: descriptionClause(hazardActor),
+    });
+    trace("step:announce", hazardActor, "the triggered line was posted"); // #3581
+    await trigger(
+      hazardActor,
+      { actor: mover.actor, token: tokenDoc.object },
+      { hazardToken, scene },
+    );
+    trace("step:trigger", hazardActor, "the trap's attack resolved"); // #3581
+    await joinTriggeredHazard(hazardToken, scene, deps); // #2664
+    trace("step:join", hazardActor, "the hazard-turn join step returned"); // #3581
+  }
+  await markTrapSpent(hazardToken);
+  if (hazardToken.hidden) await hazardToken.update({ hidden: false });
+  if (!disabled) await runReactionHook("onTripWire", { hazardToken, hazardActor, tokenDoc, scene });
+}
+
+/**
+ * #4140: `fireTrap` for the event triggers (door, Pick a Lock): once only through `trapTriggered`, and under the same in-flight lock as the walk-over trigger so the two cannot both fire.
+ * Returns true when the trap fired (or was spent), false when it had already gone off or another trigger holds it. Never throws.
+ */
+export async function fireTrapOnce(args) {
+  const { hazardActor } = args;
+  try {
+    if (!hazardActor || hazardActor.getFlag(MODULE_ID, "trapTriggered") || trapChecksInFlight.has(hazardActor.id)) return false;
+    trapChecksInFlight.add(hazardActor.id);
+    try {
+      await fireTrap(args);
+      return true;
+    } finally {
+      trapChecksInFlight.delete(hazardActor.id);
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #4140: firing the trap failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
 /** Hook target for `updateToken` (module.mjs, #753). Acts only on a GM
  * client and only for party tokens. Checks every not-yet-triggered trap
  * hazard on the token's scene against the mover's new footprint: overlap
@@ -627,10 +696,8 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
   // #1648: updateToken fires on every GM client; only the active GM triggers.
   const isGM = deps.isGM ?? (() => game.users?.activeGM?.isSelf ?? game.user.isGM);
   const isParty = deps.isPartyActor ?? isPartyActor;
-  const trigger = deps.triggerTrap ?? triggerTrap;
   const detect = deps.rollTrapDetection ?? rollTrapDetection;
   const announce = deps.announce ?? announceTrap;
-  const playTrapSound = deps.playTrapSound ?? playTrapTriggerSound;
   const whisperGM = deps.whisperGM ?? whisperGMChat;
   const combatActive = deps.isCombatActive ?? moduleCombatActive;
   const trace = deps.trace ?? traceTrap; // #3581
@@ -661,7 +728,7 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
     // pressure-plate trap; a token that has landed (elevation 0) triggers it.
     const flyingOver = (Number(tokenDoc.elevation) || 0) >= TRAP_ELEVATION_THRESHOLD_FT;
     // #2311: a hazard whose reaction fires from its own event is not a walk-over trap (a trip wire is).
-    const walkOver = walkOverKinds(hazardActor).walkOver;
+    const walkOver = walkOverKinds(hazardActor, hazardToken).walkOver;
     const isTrigger = classification === "trigger" && !flyingOver && walkOver;
     if (classification !== "trigger") trace("6", hazardActor, `footprints do not overlap (${classification}): mover ${JSON.stringify(moverFootprint)}, trap ${JSON.stringify(trapFootprint)}, grid ${scene.grid.size}`);
     else if (flyingOver) trace("7", hazardActor, `mover elevation ${tokenDoc.elevation} is at or above ${TRAP_ELEVATION_THRESHOLD_FT}`);
@@ -692,29 +759,7 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
     trapChecksInFlight.add(hazardActor.id);
     try {
       if (isTrigger) {
-        const disabled = hazardActor.getFlag(MODULE_ID, "trapDisabled");
-        await hazardActor.setFlag(MODULE_ID, "trapTriggered", true);
-        trace("step:flag", hazardActor, `trapTriggered set (disabled: ${!!disabled})`); // #3581
-        if (!disabled) {
-          soundTrapTrigger(playTrapSound); // #2234: before the announcement and the damage
-          await announce("PF2EDC.Dungeon.Trap.TriggeredChat", {
-            name: tokenDoc.name ?? tokenDoc.actor.name,
-            trap: hazardActor.name,
-            description: descriptionClause(hazardActor),
-          });
-          trace("step:announce", hazardActor, "the triggered line was posted"); // #3581
-          await trigger(
-            hazardActor,
-            { actor: tokenDoc.actor, token: tokenDoc.object },
-            { hazardToken, scene },
-          );
-          trace("step:trigger", hazardActor, "the trap's attack resolved"); // #3581
-          await joinTriggeredHazard(hazardToken, scene, deps); // #2664
-          trace("step:join", hazardActor, "the hazard-turn join step returned"); // #3581
-        }
-        await markTrapSpent(hazardToken);
-        if (hazardToken.hidden) await hazardToken.update({ hidden: false });
-        if (!disabled) await runReactionHook("onTripWire", { hazardToken, hazardActor, tokenDoc, scene });
+        await fireTrap({ hazardToken, hazardActor, scene, mover: { actor: tokenDoc.actor, token: tokenDoc, name: tokenDoc.name ?? tokenDoc.actor.name }, deps });
       } else {
         const prior = hazardActor.getFlag(MODULE_ID, "trapDetectionRolls") ?? [];
         // Record before rolling so a re-entrant move can never roll twice.

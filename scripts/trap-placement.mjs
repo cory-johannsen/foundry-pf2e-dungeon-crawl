@@ -10,6 +10,8 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 export const TRAP_TAGS = Object.freeze(["door", "lockedDoor", "corridor", "pit", "room", "wallAdjacent", "any", "never"]);
+/** #4140: what fires a trap: the door opening (`open`), the door opened from outside (`outsideOpen`), a Pick a Lock attempt (`pickLock`), or a party token walking onto its cell (`walk`). */
+export const TRAP_TRIGGERS = Object.freeze(["open", "outsideOpen", "pickLock", "walk"]);
 /** `minCells` belongs to the corridor tag only. */
 const MIN_CELLS_TAGS = new Set(["corridor"]);
 /** The door state of a locked door wall (CONST.WALL_DOOR_STATES.LOCKED). */
@@ -34,13 +36,14 @@ function entryProblems(name, e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
   if (!TRAP_TAGS.includes(e.tag)) p.push(`tag must be one of ${TRAP_TAGS.join("/")}`);
+  if (!TRAP_TRIGGERS.includes(e.trigger)) p.push(`trigger must be one of ${TRAP_TRIGGERS.join("/")}`);
   if (!/^[0-9a-f]{14}$/.test(String(e.textHash))) p.push("textHash must be 14 hex digits");
   if (e.minCells !== undefined) {
     if (!MIN_CELLS_TAGS.has(e.tag)) p.push("minCells belongs to the corridor tag only");
     else if (!Number.isInteger(e.minCells) || e.minCells < 1) p.push("minCells must be a positive whole number");
   }
   if (typeof e.reviewer !== "string" || e.reviewer.length < 10) p.push("reviewer note required");
-  for (const k of Object.keys(e)) if (!["tag", "minCells", "textHash", "reviewer"].includes(k)) p.push(`${k} is not a field of an entry`);
+  for (const k of Object.keys(e)) if (!["tag", "minCells", "trigger", "textHash", "reviewer"].includes(k)) p.push(`${k} is not a field of an entry`);
   return p.map((m) => `${name}: ${m}`);
 }
 
@@ -91,6 +94,20 @@ export function resetTrapDriftWarnings() {
 }
 
 /**
+ * #4140: what fires the placed hazard `hazardActor` (a live Actor or a pack document): its table entry's `trigger`, `"walk"` for a hazard with no entry, an entry whose text hash no longer
+ * matches (a drifted pack text keeps the walking trigger it has always had) or an unreadable actor. Never throws.
+ */
+export function triggerOf(hazardActor, table = TABLE) {
+  try {
+    const entry = table.get?.(hazardActor?.name);
+    if (!entry || trapTextHash(hazardActor) !== entry.textHash) return "walk";
+    return TRAP_TRIGGERS.includes(entry.trigger) ? entry.trigger : "walk";
+  } catch {
+    return "walk";
+  }
+}
+
+/**
  * `{ tag, minCells? }` for a hazard `{ name, hash }`, or null: no entry, or `hash` (the `trapTextHash` of the live document) differs from the pin (reported once).
  * A hazard given without a `hash` is matched by name only (an index row carries no text).
  */
@@ -135,7 +152,7 @@ const pick = (list, rng) => list[Math.floor(rng() * list.length)];
  * A door trap sits on a door's room-side cell, a pit on a free 2x2 block (top-left cell), a wall-adjacent trap on a cell beside a wall.
  */
 export function trapCellFor(placement, site, rng) {
-  const one = (c) => ({ gx: c.gx, gy: c.gy, gw: 1, gh: 1 });
+  const one = (c) => ({ gx: c.gx, gy: c.gy, gw: 1, gh: 1, ...(c.wallId !== undefined ? { wallId: c.wallId } : {}) }); // #4140: a door cell keeps its wall id
   switch (placement?.tag) {
     case "door": return site?.doorCells?.length ? one(pick(site.doorCells, rng)) : null;
     case "lockedDoor": return site?.lockedDoorCells?.length ? one(pick(site.lockedDoorCells, rng)) : null;
@@ -171,8 +188,8 @@ export function buildRoomSite({ rect, doorWalls = [], occupied = [], gridSize = 
     const key = `${cell.gx},${cell.gy}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    doorCells.push(cell); // generated doors are mostly locked until the room resolves (live: 20 of 21), so a `door` trap takes any door
-    if (w.ds === LOCKED_DOOR_STATE) lockedDoorCells.push(cell);
+    doorCells.push({ ...cell, ...(w.id !== undefined ? { wallId: w.id } : {}) }); // #4140: the wall id rides on the cell so the placed trap can be linked to its door. generated doors are mostly locked until the room resolves (live: 20 of 21), so a `door` trap takes any door
+    if (w.ds === LOCKED_DOOR_STATE) lockedDoorCells.push(doorCells[doorCells.length - 1]);
   }
   const wallCells = [];
   for (let gy = rect.gy; gy < bottom; gy++) {
@@ -196,7 +213,7 @@ export const buildCorridorSite = (corridorCells) => ({ kind: "corridor", corrido
 export function doorWallsOf(walls) {
   return listOf(walls)
     .filter((w) => (w.getFlag?.(MODULE_ID, "dungeonDoorToRoomId") ?? w.flags?.[MODULE_ID]?.dungeonDoorToRoomId) != null && w.c)
-    .map((w) => ({ c: Array.from(w.c), ds: w.ds }));
+    .map((w) => ({ c: Array.from(w.c), ds: w.ds, ...(w.id !== undefined ? { id: w.id } : {}) }));
 }
 
 /** The grid cells (`"gx,gy"`) the scene's tokens stand on; a token with no finite position is ignored. */

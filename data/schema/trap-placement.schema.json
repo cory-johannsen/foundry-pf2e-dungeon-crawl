@@ -12,11 +12,12 @@
   "definitions": {
     "entry": {
       "type": "object",
-      "required": ["tag", "textHash", "reviewer"],
+      "required": ["tag", "trigger", "textHash", "reviewer"],
       "additionalProperties": false,
       "properties": {
         "tag": { "enum": ["door", "lockedDoor", "corridor", "pit", "room", "wallAdjacent", "any", "never"] },
         "minCells": { "type": "integer", "minimum": 1 },
+        "trigger": { "enum": ["open", "outsideOpen", "pickLock", "walk"] },
         "textHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
         "reviewer": { "type": "string", "minLength": 10 }
       }

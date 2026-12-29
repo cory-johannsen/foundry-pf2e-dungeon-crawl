@@ -375,6 +375,7 @@ import {
   handleHazardDestroyed, // #3450
   handleHazardRoomEntry,
 } from "./hazard-reaction-runtime.mjs"; // #2311
+import { handleDoorTrapUpdate, handleDoorTrapChat } from "./door-trap-triggers.mjs"; // #4140
 import { registerFlankedIndicator } from "./flanking-indicator.mjs";
 import { installTroopFlankable } from "./troop-flankable.mjs"; // #2938
 import { registerAuraOverlay } from "./aura-overlay.mjs";
@@ -1112,10 +1113,11 @@ Hooks.on("preUpdateWall", (wall, changes) => {
   if (changes.ds !== undefined) prevWallDs.set(wall.id, wall.ds);
 });
 
-Hooks.on("updateWall", async (wall, changes) => {
+Hooks.on("updateWall", async (wall, changes, _options, userId) => {
   followLeaderOnDoorOpened(wall, changes);
   const prevDs = prevWallDs.get(wall.id);
   prevWallDs.delete(wall.id);
+  handleDoorTrapUpdate(wall, changes, prevDs, userId); // #4140: a door-bound trap fires from the door opening (never rejects; active GM only)
   // #868: every connected client plays its own door sound reactively, from the
   // wall state Foundry's document sync already delivers to everyone -- no
   // longer dependent on a GM client running the state-mutation code below.
@@ -1919,6 +1921,7 @@ Hooks.on("createChatMessage", (message) => onPanicSaveMessage(message, isModuleR
 Hooks.on("createChatMessage", handleAttackRollForOtherReactions);
 // #1403: actionInReach skill-check fallback for a player-client check the Check.roll wrapper never saw.
 Hooks.on("createChatMessage", handleSkillCheckForReactions);
+Hooks.on("createChatMessage", (message) => handleDoorTrapChat(message)); // #4140: a Pick a Lock card beside a locked door fires Poisoned Lock
 Hooks.on("createChatMessage", handleHazardSkillCheck); // #2311: Steam Jet (a failed skill check in the field)
 Hooks.on("createChatMessage", handleHazardAttack); // #2311: Toppling Shelves (an attack that does not destroy it)
 // #1893: Savage and Tear Flesh strike a creature they hold that critically fails an Escape.

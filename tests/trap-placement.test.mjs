@@ -10,7 +10,7 @@ const {
 const SHIPPED = JSON.parse(readFileSync(new URL("../data/trap-placement.json", import.meta.url), "utf8"));
 const PACK = checkPf2eDataDir();
 const hash = "0123456789abcdef".slice(0, 14);
-const entry = (tag, extra = {}) => ({ tag, textHash: hash, reviewer: "reviewed by the test author", ...extra });
+const entry = (tag, extra = {}) => ({ tag, trigger: "walk", textHash: hash, reviewer: "reviewed by the test author", ...extra }); // #4140: every entry carries a trigger
 
 describe("the shipped table (#4138)", () => {
   it("validates with no problems and uses only known tags", () => {
@@ -68,7 +68,7 @@ describe("the validator", () => {
     });
     expect(ok).toBe(false);
     expect([...entries.keys()]).toEqual(["D"]);
-    expect(problems).toHaveLength(3);
+    expect(problems).toHaveLength(4) // #4140: B also lacks a trigger;
     expect(problems.join("|")).toMatch(/A: tag must be one of/);
     expect(problems.join("|")).toMatch(/B: textHash/);
     expect(problems.join("|")).toMatch(/C: minCells belongs to the corridor tag only/);

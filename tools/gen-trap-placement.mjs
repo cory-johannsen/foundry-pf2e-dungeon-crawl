@@ -37,6 +37,14 @@ export const TAGS = {
   "Insistent Privacy Fence": ["never", "the module cannot place it"],
 };
 
+/** #4140: what fires each door trap (reviewed against each hazard's trigger text, pf2e 8.7.2); every trap not listed here walks. */
+export const TRIGGERS = {
+  "Electric Latch Rune": "open", // "A creature grasps the door latch directly or with a tool"
+  "Hallucination Powder Trap": "open", // "The latch is opened or the tube is broken"
+  "Pharaoh's Ward": "outsideOpen", // "The seal on the tomb is broken from the outside"
+  "Poisoned Lock": "pickLock", // "A creature tries to unlock or Pick the Lock"
+};
+
 export function buildTable(packsDir) {
   const dir = `${packsDir}/hazards`;
   const traps = {};
@@ -49,6 +57,7 @@ export function buildTable(packsDir) {
     traps[doc.name] = {
       tag: row[0],
       ...(doc.name === "Poisoned Dart Gallery" ? { minCells: GALLERY_MIN_CELLS } : {}),
+      trigger: TRIGGERS[doc.name] ?? "walk",
       textHash: trapTextHash(doc),
       reviewer: `#4138 specifier reading of the pack text: ${row[1]}`,
     };
