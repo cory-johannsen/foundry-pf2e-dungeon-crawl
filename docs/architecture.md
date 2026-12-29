@@ -1142,6 +1142,7 @@ the Aegis save-and-damage rider and the Glimpse numbers are read from each item'
 `runAegisRider`, all with injected Foundry calls). `npc-reactions.mjs` pins registry rows to the
 real item text with `descriptionHashes` (Retract Body, Shell Block, the archons) via
 `npc-prose-table.mjs`'s `descriptionHash`.
+#4236 adds the leaf `damage-reactions.mjs` (imports nothing; imported by the wired ability executors and `module.mjs`): `offerEnemyDamageReactions` runs `resolveAllyProtection` (NPC and AI reactors, and player characters through their prompt) and `applyDamageWithProtection` for an enemy creature's burst, area, cone, emanation, grab or drain damage, and falls back to one plain `applyDamage` on any error; `module.mjs` hands it the two functions once through `setDamageReactionsCore`. `tests/damage-reaction-sites-guard.test.mjs` classifies every `.applyDamage(` call with a `// dmg-reaction: <family> <reason>` marker.
 #4189 adds Iron Command for NPC reactors (the Tyrannical Interrogator and both Seldegs): the hash-pinned row `iron-command-npc`
 (`withinFeet: 15`, the reactor is the damaged creature) gets its Refuse dice and extra damage from `readIronCommandNumbers` and its
 spirit-or-void pick from `pickIronCommandType`, both in `npc-reactions-ally.mjs`; `combat-base-reactions.mjs` now imports that file for
