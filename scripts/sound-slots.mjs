@@ -317,6 +317,25 @@ export const MISS_FAMILY_NAME = /\b(whooshe?s?|swooshe?s?|swipes?)\b/i;
 /** #2456: the hit slots; they never offer a miss-family file, bundle or PSFX. reactionUsed is neither hit nor miss and is not listed. */
 export const isHitSlot = (slotKey) =>
   /^(strikeHit|spellHit)/.test(slotKey) || ["strikeCriticalHit", "strikeSneakAttack", "strikeBlocked", "reactionShieldBlock", "reactionReactiveStrike"].includes(slotKey);
+/** #4195: the miss slots (a swing that misses, a spell that misses). reactionUsed is neither hit nor miss. */
+export const isMissSlot = (slotKey) => /^(strikeMiss|strikeCriticalMiss|spellMiss)/.test(slotKey);
+let hitFolderCache = null;
+/** #4195: the folders any hit slot shortlists, computed once (SHORTLIST is complete by the time a file is first matched). */
+function hitFolders() {
+  if (!hitFolderCache) {
+    const set = new Set();
+    for (const [slot, folders] of Object.entries(SHORTLIST)) if (isHitSlot(slot)) for (const f of folders) set.add(f.replace(/\/+$/, ""));
+    hitFolderCache = [...set];
+  }
+  return hitFolderCache;
+}
+function decodedPath(path) {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
 function foldedName(path) {
   let name = path.split("/").pop() ?? "";
   try {
@@ -327,13 +346,18 @@ function foldedName(path) {
   return name.replace(AUDIO_EXT, "").replace(BUNDLE_SEP, " ").trim();
 }
 /**
- * Whether a candidate file path should be listed for `slotKey`: hit slots never list a whoosh/swoosh/swipe name (#2456, any pack);
+ * Whether a candidate file path should be listed for `slotKey`: hit slots never list a whoosh/swoosh/swipe name (#2456, any pack); miss slots list a file of a hit-shared folder only under such a name (#4195);
  * otherwise non-bundle paths always; bundle files only when their name matches the slot's pattern.
  * Display filter only: saved overrides (validateOverrides, resolveSlot) never consult it.
  */
 export function shortlistFileMatches(slotKey, path) {
   if (typeof path !== "string") return true;
   if (isHitSlot(slotKey) && MISS_FAMILY_NAME.test(foldedName(path))) return false;
+  // #4195: a miss slot lists a file from a folder any hit slot shortlists only when its name is in the miss family, so no file is on both lists.
+  if (isMissSlot(slotKey) && !MISS_FAMILY_NAME.test(foldedName(path))) {
+    const decoded = decodedPath(path);
+    if (hitFolders().some((f) => decoded.startsWith(`${f}/`))) return false;
+  }
   if (!path.startsWith(BUNDLE_PREFIX)) return true;
   const re = SHORTLIST_NAME_PATTERNS[slotKey];
   if (!re) return false;
