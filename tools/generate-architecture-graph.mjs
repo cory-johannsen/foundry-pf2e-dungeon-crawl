@@ -392,6 +392,7 @@ const GROUPS = [
         "scripts/npc-ally-single-table.mjs",
         "scripts/bond.mjs",
         "scripts/bond-lifecycle.mjs", // #2011
+        "scripts/hash-gate-miss.mjs", // #4163
         "scripts/share-life.mjs", // #2359
         "scripts/share-life-seam.mjs", // #2827
         "scripts/guardian-defenses.mjs", // #2360

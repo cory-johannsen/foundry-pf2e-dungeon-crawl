@@ -18,6 +18,7 @@
  * entry). The module's combat helpers come from the leaf modules (combat-leaves.mjs, combat-primitives.mjs,
  * placement.mjs); this file imports nothing from dungeon-combat.mjs.
  */
+import { warnHashMiss } from "./hash-gate-miss.mjs"; // #4163
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { readBond, bondTargetToken, guardiansBondedTo, isHiddenBondedGuardian } from "./bond.mjs";
 import { registerGuardianDefenseHooks } from "./guardian-defenses.mjs"; // #2360
@@ -102,7 +103,9 @@ export function setBondTable(entries) {
 export function bondEntryFor(item, table) {
   if (!item || !Array.isArray(table) || !table.length) return null;
   const hash = descriptionHash(item.system?.description?.value);
-  return table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
+  const found = table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
+  if (!found) warnHashMiss("bond table", item, hash, table); // #4163
+  return found;
 }
 
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id;
@@ -173,11 +176,12 @@ export async function bondEntries(combat, combatant, item, actionsRemaining, dep
   return bondCandidates({ combat, combatant, item, entry, deps });
 }
 
-/** While the guardian is bonded it is offered only its release action and End Turn (it takes no movement or Strikes of
+/** While the guardian is bonded it is offered only its release action, Interpose and End Turn (it takes no movement or Strikes of
  * its own: it would leave its host's square). The same array when it is not bonded. */
 export function bondedCandidateFilter(candidates, actor, scene) {
   if (readBond(actor, scene)?.state !== "bonded") return candidates;
-  return candidates.filter((c) => c?.type === "endTurn" || (c?.type === "npcSelf" && c.family === RELEASE_FAMILY));
+  // #4163: Interpose stays: its text requires the guardian to be Bonded, so a bonded guardian is offered it on its own turn.
+  return candidates.filter((c) => c?.type === "endTurn" || (c?.type === "npcSelf" && (c.family === RELEASE_FAMILY || (c.family === "allyEffectSingle" && c.slug === "interpose"))));
 }
 
 // isHiddenBondedGuardian lives in bond.mjs (#2857: area-move.mjs needs it and must not import this file); re-exported for its existing callers.
