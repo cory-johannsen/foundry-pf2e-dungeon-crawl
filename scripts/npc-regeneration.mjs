@@ -107,7 +107,7 @@ const SUPPRESS_AND_MARK = { "flags.pf2e.suppressDamageButtons": true, [`flags.${
  * as is would be applied as damage.
  */
 export async function applyHealing(actor, token, roll) {
-  return actor.applyDamage({ damage: -Math.abs(Math.trunc(Number(roll?.total) || 0)), token, skipIWR: true });
+  return actor.applyDamage({ damage: -Math.abs(Math.trunc(Number(roll?.total) || 0)), token, skipIWR: true }); // dmg-reaction: heal regeneration
 }
 
 /**

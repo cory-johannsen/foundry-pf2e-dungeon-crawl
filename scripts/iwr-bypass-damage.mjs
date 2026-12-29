@@ -22,11 +22,11 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 export async function applyDamageWithResistanceBypass(actor, args, adjustments, { wrapperInstalled = isDamageWrapperInstalled, keysSeen = iwrKeysSeen } = {}) {
   if (wrapperInstalled() === true) {
     const before = keysSeen();
-    await actor.applyDamage({ ...args, [IWR_ARGS_KEY]: adjustments });
+    await actor.applyDamage({ ...args, [IWR_ARGS_KEY]: adjustments }); // dmg-reaction: helper the IWR bypass funnel
     const keyReceived = keysSeen() !== before;
     if (!keyReceived) console.warn(`${MODULE_ID} | #3546: the applyDamage wrapper did not receive the resistance bypass for ${actor?.name ?? "the target"} (another module's wrapper may be bypassing it): the damage landed without it.`);
     return { viaKey: true, keyReceived };
   }
-  await withIwrAdjustments(actor, args, (a) => actor.applyDamage(a), { adjustments });
+  await withIwrAdjustments(actor, args, (a) => actor.applyDamage(a), { adjustments }); // dmg-reaction: helper the IWR bypass funnel
   return { viaKey: false, keyReceived: false };
 }

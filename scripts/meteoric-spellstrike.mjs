@@ -122,7 +122,7 @@ export async function applyMeteoricTrail(combat, combatant, target, { spell, ran
       try {
         const roll = new DamageRoll(`${damage}[${type}]`);
         await roll.evaluate();
-        await victim.actor.applyDamage({ damage: roll, token: victim.token });
+        await victim.actor.applyDamage({ damage: roll, token: victim.token }); // dmg-reaction: counter a Spellstrike trail rider
         await applyDefeat(victim);
         hits.push({ targetId: victim.id, damage });
       } catch (err) {

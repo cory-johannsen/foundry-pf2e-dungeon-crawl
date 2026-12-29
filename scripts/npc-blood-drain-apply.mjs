@@ -80,7 +80,7 @@ export async function applyBloodDrain(ctx, deps) {
   } else if (multiplier > 0) {
     try {
       const roll = await deps.rollDamage(entry.damage.formula, entry.damage.type);
-      const res = await deps.applyDamage(roll, target, { multiplier });
+      const res = await deps.applyDamage(roll, target, { multiplier }); // dmg-reaction: dep supplied by the NPC ability executors
       dealt = Number.isFinite(res?.dealt) ? res.dealt : null;
       parts.push(`${victim} takes ${entry.damage.formula} ${entry.damage.type} damage${multiplier === 2 ? " (doubled)" : multiplier === 0.5 ? " (halved)" : ""}`);
     } catch (err) {

@@ -291,7 +291,7 @@ export async function executeElementalBlast(combat, combatant, candidate, deps =
             const roll = await d.suppressDialogs(() => blast.damage(damageArgs));
             if (roll) {
               const shieldBlocked = await blastShieldBlock(core, combat, combatant, target, roll, candidate.damageType); // #3011: physical types only
-              await d.applyDamage({ combat, combatant, target, roll, outcome, melee, shieldBlocked });
+              await d.applyDamage({ combat, combatant, target, roll, outcome, melee, shieldBlocked }); // dmg-reaction: dep the blast's own seam already offers reactions
               dealt = Number.isFinite(roll.total) ? `, ${roll.total} ${base.damageType} damage` : ", damage applied";
             } else dealt = ", no damage rolled";
           } catch (err) {

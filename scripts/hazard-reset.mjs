@@ -47,7 +47,7 @@ export async function healHazard(actor, token, amount, item = undefined) {
     const hp = hazardHp(actor);
     if (!hp) return { healed: 0, atMax: false };
     const healed = Math.min(amount, Math.max(0, hp.max - hp.value));
-    if (healed > 0) await actor.applyDamage(healApplyArgs({ amount: healed, token, item }));
+    if (healed > 0) await actor.applyDamage(healApplyArgs({ amount: healed, token, item })); // dmg-reaction: heal hazard healing
     return { healed, atMax: hp.value + healed >= hp.max };
   } catch (err) {
     console.warn(`${MODULE_ID} | #3452: the hazard's heal failed:`, err?.message ?? err);

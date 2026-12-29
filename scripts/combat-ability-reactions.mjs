@@ -1174,7 +1174,7 @@ async function applyNpcAreaHeal(combat, combatant, item, descriptor, candidate) 
     if (c.isDefeated) continue;
     const before = c.actor?.system?.attributes?.hp?.value;
     try {
-      await c.actor.applyDamage(healApplyArgs({ amount: total, token: c.token, item }));
+      await c.actor.applyDamage(healApplyArgs({ amount: total, token: c.token, item })); // dmg-reaction: heal NPC area heal
     } catch (err) {
       console.error(`#1057: applying ${item.name}'s healing to ${nameOf(c)} failed:`, err.message);
       continue;
@@ -1351,7 +1351,7 @@ async function afflictionDeps(combat) {
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       const roll = new DamageRollClass(`${formula}[${type}]`);
       await roll.evaluate();
-      await target.actor.applyDamage({ damage: roll, token: target.token });
+      await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: persistent the affliction deps supplier: stage damage and the ant sting
       await seam.applyDefeatIfReducedToZero(target);
     },
     post: (html) => ChatMessage.create({ content: html }),

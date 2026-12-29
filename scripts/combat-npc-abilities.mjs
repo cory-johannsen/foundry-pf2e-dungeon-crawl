@@ -530,7 +530,7 @@ export async function applyAttackSpellOutcome(combatant, target, spell, outcome,
       // #1289: alter() returns a NEW roll; apply that one.
       const finalRoll = damageMultiplier != null ? await damageRoll.alter(Math.max(damageMultiplier, 2), 0) : damageRoll;
       carryBypass(finalRoll, castOptions?.bypass); // #1871: alter() returns a new roll with fresh options
-      await target.actor.applyDamage({
+      await target.actor.applyDamage({ // dmg-reaction: wired pending-wire-4236
         damage: finalRoll,
         token: target.token,
         outcome,
@@ -598,7 +598,7 @@ function saveOutcomeDeps() {
     applyDamage: async (c, formula) => {
       const roll = new Roll(formula);
       await roll.evaluate();
-      await c.actor.applyDamage({ damage: roll.total, token: c.token });
+      await c.actor.applyDamage({ damage: roll.total, token: c.token }); // dmg-reaction: wired pending-wire-4236
       await applyDefeatIfReducedToZero(c);
     },
     kill: (c) => killCombatant(c),
@@ -918,7 +918,7 @@ async function applyNpcDrain(combat, combatant, item, { entry, target, grabbed, 
       return roll;
     },
     applyDamage: async (roll, victim) => {
-      await victim.actor.applyDamage({ damage: roll, token: victim.token });
+      await victim.actor.applyDamage({ damage: roll, token: victim.token }); // dmg-reaction: wired pending-wire-4236
       await applyDefeatIfReducedToZero(victim);
     },
     heal: (amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }),
@@ -961,7 +961,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
         const adjustments = [{ source: item.name, stackKey: item.name, kind: "resistanceReduction", amount: bypassResistance, types: ["physical", entry.damage.type], appliesTo: "creatures" }];
         await applyDamageWithResistanceBypass(victim.actor, args, adjustments); // #3546: the wrapper-safe path
       } else {
-        await victim.actor.applyDamage(args);
+        await victim.actor.applyDamage(args); // dmg-reaction: wired pending-wire-4236
       }
       await applyDefeatIfReducedToZero(victim);
       const after = hpTotal(victim.actor);
@@ -1128,7 +1128,7 @@ async function executeSpellstrikeSupportMarked(combat, combatant, candidate) {
       const roll = await rollForActor(combatant.actor, new DamageRollClass(`${Math.max(rank, 1)}d${last.fromSlot ? 8 : 4}[${energy}]`)); // #2863
       const crit = outcome === "criticalSuccess" && !immuneToCriticalHits(target.actor);
       const final = crit ? await roll.alter(2, 0) : roll;
-      await target.actor.applyDamage({ damage: final, token: target.token, outcome });
+      await target.actor.applyDamage({ damage: final, token: target.token, outcome }); // dmg-reaction: wired pending-wire-4236
       await applyDefeatIfReducedToZero(target);
     }
     return {
@@ -1270,7 +1270,7 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
         if (damage > 0 && DamageRollClass) {
           const roll = new DamageRollClass(`${damage}[bludgeoning]`);
           await roll.evaluate();
-          await target.actor.applyDamage({ damage: roll, token: target.token });
+          await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: wired pending-wire-4236
           await applyDefeatIfReducedToZero(target);
           text += `, taking ${damage} bludgeoning damage`;
         }

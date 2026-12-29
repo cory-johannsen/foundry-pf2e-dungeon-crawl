@@ -333,7 +333,7 @@ export async function resolveSuffocationRoll(combatant, effect, deps, name, { fr
     await deps.kill(combatant);
     return true;
   } else {
-    await deps.applyDamage(combatant, suffocationDamageFormula(checks));
+    await deps.applyDamage(combatant, suffocationDamageFormula(checks)); // dmg-reaction: dep suffocation self damage
   }
   await effect.update({ [`flags.${MODULE_ID}.saveOutcome.checks`]: checks + 1 });
   return true;

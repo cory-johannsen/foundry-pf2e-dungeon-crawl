@@ -61,7 +61,7 @@ export async function applyPersistentNow(actor, { types, token = null, withRecov
         const message = postedTick(condition, seen, deps);
         const roll = message?.rolls?.[0] ?? null;
         if (!roll) throw new Error("the posted tick could not be found");
-        await actor.applyDamage({ damage: roll, token: token ?? actor.token ?? undefined });
+        await actor.applyDamage({ damage: roll, token: token ?? actor.token ?? undefined }); // dmg-reaction: persistent a persistent damage tick
       }
       ticks.push({ type, formula, taken: Math.max(0, before - hpTotal(actor)) });
       if (withRecovery) await condition.rollRecovery();
@@ -110,7 +110,7 @@ export async function applyPersistentAmount(actor, { type, amount, multiplier = 
   await roll.evaluate();
   if (multiplier !== 1) roll = await roll.alter(multiplier, 0);
   await roll.toMessage?.({ flavor });
-  await actor.applyDamage({ damage: roll, token: token ?? actor.token ?? undefined });
+  await actor.applyDamage({ damage: roll, token: token ?? actor.token ?? undefined }); // dmg-reaction: persistent a persistent damage tick
   return { taken: Math.max(0, before - hpTotal(actor)) };
 }
 

@@ -232,6 +232,6 @@ export async function applyChaoticPersistent(target, plan, outcome = null) {
   const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
   const roll = new DamageRollClass(plan.formula);
   await roll.evaluate();
-  await target.actor.applyDamage({ damage: roll, token: target.token, outcome });
+  await target.actor.applyDamage({ damage: roll, token: target.token, outcome }); // dmg-reaction: persistent persistent damage of a chaotic spell
   return true;
 }

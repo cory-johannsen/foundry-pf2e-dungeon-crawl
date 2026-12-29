@@ -1016,7 +1016,7 @@ async function executeStrikeWithBleedOnDamage(combat, combatant, item, descripto
         const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
         const roll = new DamageRollClass(params.bleed.formula.replace("[bleed]", "[persistent,bleed]"));
         await roll.evaluate();
-        await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" });
+        await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" }); // dmg-reaction: counter a bleed rider of a Strike that offered reactions
         text.push(`${params.bleed.formula.replace("[bleed]", "")} persistent bleed`);
       }
     } catch (err) {

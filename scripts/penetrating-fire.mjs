@@ -139,7 +139,7 @@ export async function executePenetratingFire(combat, combatant, candidate, now, 
       try {
         const roll = await farDamageRoll(record, degree, { strike, far, withDialogsSuppressed: core.withDialogsSuppressed });
         if (roll) {
-          await far.actor.applyDamage({ damage: roll, token: far.token, outcome: degree });
+          await far.actor.applyDamage({ damage: roll, token: far.token, outcome: degree }); // dmg-reaction: counter a feat rider
           await core.applyDefeatIfReducedToZero(far);
           text += `; takes ${roll.total ?? "?"} damage`;
         } else {

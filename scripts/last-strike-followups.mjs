@@ -220,7 +220,7 @@ async function dealDamage({ item, target, formula, damageType, label }, deps) {
   const victim = nameOf(target);
   try {
     const roll = await deps.rollDamage(formula, damageType);
-    const res = await deps.applyDamage(roll, target, { multiplier: 1 });
+    const res = await deps.applyDamage(roll, target, { multiplier: 1 }); // dmg-reaction: dep a follow-up Strike; its Strike seam offers reactions
     const dealt = Number.isFinite(res?.dealt) ? res.dealt : null;
     return { dealt, text: dealt === 0 ? `${victim} takes no ${label} damage (immune)` : `${victim} takes ${formula} ${label} damage` };
   } catch (err) {

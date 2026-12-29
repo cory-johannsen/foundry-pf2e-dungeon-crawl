@@ -168,7 +168,7 @@ async function splitShotSecond(combatant, second, spell, total, natural, core) {
     // after degree and doubling: a critical hit (not against a creature immune to them) is 2x, and the half of that is 1x
     const multiplier = (outcome === "criticalSuccess" && !immuneToCriticalHits(second.actor) ? 2 : 1) * 0.5;
     const finalRoll = await damageRoll.alter(multiplier, 0);
-    await second.actor.applyDamage({ damage: finalRoll, token: second.token, outcome });
+    await second.actor.applyDamage({ damage: finalRoll, token: second.token, outcome }); // dmg-reaction: wired pending-wire-4236
     await core.applyDefeatIfReducedToZero(second);
   } catch (err) {
     console.error(`${MODULE_ID} | #2162: Split Shot's second target failed:`, err?.message ?? err);

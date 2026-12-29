@@ -39,7 +39,7 @@ async function applyPersistent(target, { formula, damageType }) {
   if (!DamageRollClass || typeof target?.actor?.applyDamage !== "function") return false;
   const roll = new DamageRollClass(`${formula}[persistent,${damageType}]`);
   await roll.evaluate();
-  await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" });
+  await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" }); // dmg-reaction: persistent a persistent damage rider
   return true;
 }
 

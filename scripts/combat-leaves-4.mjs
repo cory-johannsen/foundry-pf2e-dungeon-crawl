@@ -4701,7 +4701,7 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
       heal: async (target, total) => {
         const hp = target.actor.system?.attributes?.hp;
         const before = hp?.value;
-        await target.actor.applyDamage(healApplyArgs({ amount: total, token: target.token, item, skipIWR: true }));
+        await target.actor.applyDamage(healApplyArgs({ amount: total, token: target.token, item, skipIWR: true })); // dmg-reaction: heal NPC ally effect heal
         const after = target.actor.system?.attributes?.hp?.value;
         return typeof before === "number" && typeof after === "number" ? Math.max(0, after - before) : total;
       },

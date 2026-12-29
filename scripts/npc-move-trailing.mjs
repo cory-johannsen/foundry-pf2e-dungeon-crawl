@@ -131,7 +131,7 @@ export async function applyChargeExtraDamage(target, extra, outcome, fallbackTyp
   const roll = new DamageRollClass(`(${extra.formula})[${extra.type ?? fallbackType ?? "untyped"}]`);
   await roll.evaluate();
   const final = await doubleOnCrit(roll, outcome, target.actor);
-  await target.actor.applyDamage({ damage: final, token: target.token, outcome });
+  await target.actor.applyDamage({ damage: final, token: target.token, outcome }); // dmg-reaction: wired pending-wire-4236
   await deps.afterDamage?.(target);
   return `+${final.total ?? extra.formula} extra damage`;
 }

@@ -99,7 +99,7 @@ async function drainberry({ item, entry, target }, deps) {
     let applied = false;
     try {
       const roll = await deps.rollDamage(entry.damage.formula, entry.damage.type);
-      const res = await deps.applyDamage(roll, victimC, { multiplier });
+      const res = await deps.applyDamage(roll, victimC, { multiplier }); // dmg-reaction: dep supplied by the NPC ability executors
       dealt = Number.isFinite(res?.dealt) ? res.dealt : null;
       applied = true;
       parts.push(`${victim} takes ${entry.damage.formula} ${entry.damage.type} damage${multiplier === 2 ? " (doubled)" : ""}`);
@@ -146,7 +146,7 @@ async function strangleroot({ combatant, item, entry, target }, deps) {
   let damageNoted = false; // a thrown damage already has its own GM note
   try {
     const roll = await deps.rollDamage(entry.damage.formula, entry.damage.type);
-    const res = await deps.applyDamage(roll, target, { multiplier: 1 });
+    const res = await deps.applyDamage(roll, target, { multiplier: 1 }); // dmg-reaction: dep supplied by the NPC ability executors
     dealt = Number.isFinite(res?.dealt) ? res.dealt : null;
     parts.push(`${victim} takes ${entry.damage.formula} ${entry.damage.type} damage`);
     if (dealt !== null && dealt > 0) landed = true;

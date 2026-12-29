@@ -213,7 +213,7 @@ async function applyVitalityDamage(combatant, piece, formula, { defeat } = {}) {
   }
   const hp = () => combatant.actor?.system?.attributes?.hp?.value;
   const before = hp();
-  await combatant.actor.applyDamage({ damage: roll, token: combatant.token });
+  await combatant.actor.applyDamage({ damage: roll, token: combatant.token }); // dmg-reaction: counter a feat rider
   const after = hp();
   await defeat?.(combatant);
   const dealt = Number.isFinite(before) && Number.isFinite(after) ? Math.max(0, before - after) : Math.max(0, Number(roll.total) || 0);

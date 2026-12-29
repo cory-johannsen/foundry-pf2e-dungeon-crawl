@@ -118,7 +118,7 @@ export async function applyMoveStrikeDamage(combat, mover, item, entry, path, de
         if (multiplier > 0) {
           const scaled = multiplier === 1 ? damageRoll : await damageRoll.alter(multiplier, 0);
           if (Number.isFinite(scaled?.total)) amount = scaled.total;
-          await deps.applyDamage(target, scaled, outcome);
+          await deps.applyDamage(target, scaled, outcome); // dmg-reaction: dep supplied by moveSaveDeps
           await deps.applyDefeat(target);
         }
         results.push({ targetId: target.id, outcome, text: TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage", amount });
