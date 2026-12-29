@@ -206,6 +206,7 @@ const GROUPS = [
         "scripts/battle-form.mjs",
         "scripts/damage-delta.mjs",
         "scripts/hazard-turn.mjs",
+        "scripts/hazard-hp.mjs", // #4228
         "scripts/hazard-area.mjs",
         "scripts/hazard-parts.mjs", // #3451
         "scripts/hazard-part-state.mjs", // #3581
