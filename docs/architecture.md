@@ -2085,6 +2085,7 @@ graph LR
     scripts_fire_sources_mjs["fire-sources.mjs"]
     scripts_firearm_state_mjs["firearm-state.mjs"]
     scripts_first_attack_toggle_mjs["first-attack-toggle.mjs"]
+    scripts_fixture_items_mjs["fixture-items.mjs"]
     scripts_flanking_indicator_mjs["flanking-indicator.mjs"]
     scripts_flash_web_mjs["flash-web.mjs"]
     scripts_flurry_of_blows_logic_mjs["flurry-of-blows-logic.mjs"]
@@ -4579,6 +4580,7 @@ graph LR
   scripts_fire_sources_mjs --> scripts_spells_in_play_mjs
   scripts_firearm_state_mjs --> scripts_npc_self_parse_mjs
   scripts_first_attack_toggle_mjs --> scripts_npc_prose_table_mjs
+  scripts_fixture_items_mjs --> scripts_forced_decisions_mjs
   scripts_flanking_indicator_mjs --> scripts_placement_mjs
   scripts_flash_web_mjs --> scripts_area_move_mjs
   scripts_flash_web_mjs --> scripts_npc_ended_by_mjs
@@ -5012,6 +5014,7 @@ graph LR
   scripts_module_mjs --> scripts_dungeon_stairs_mjs
   scripts_module_mjs --> scripts_scratch_dungeon_mjs
   scripts_module_mjs --> scripts_forced_decisions_mjs
+  scripts_module_mjs --> scripts_fixture_items_mjs
   scripts_module_mjs --> scripts_stale_run_entries_mjs
   scripts_module_mjs --> scripts_dungeon_levels_mjs
   scripts_module_mjs --> scripts_trap_placement_mjs
