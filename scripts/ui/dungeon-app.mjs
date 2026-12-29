@@ -34,6 +34,9 @@ import {
 } from "../dungeon-deck.mjs";
 import { makeFoundryApi, drawTreasureItem } from "../foundry-api.mjs";
 import { xpFor } from "../encounter-roster.mjs";
+import { planRunRequiredCreatures } from "../required-creatures-run.mjs"; // #4147
+import { requiredEnemiesHtml, readRequiredEnemies, withPickedEnemy, withoutEnemyAt } from "../required-enemies-form.mjs"; // #4147
+import { pickCreature } from "../creature-picker-dialog.mjs"; // #4147
 import { resolveChoiceSetsOnItemData } from "../choice-set.mjs";
 import { minutesForRoomResolution, advanceGameTime } from "../game-clock.mjs";
 import { phaseChipModel } from "../time-of-day-chip.mjs";
@@ -41,7 +44,7 @@ import { currentPhase, isTimeOfDayEnabled } from "../time-of-day.mjs";
 import { rollSkillChallengeAttempt } from "../skill-challenge.mjs";
 import { rollPuzzleStageAttempt } from "../puzzle.mjs";
 import { dcForAttempt } from "../skill-challenge-mechanics.mjs";
-import { makeLevelsBlock, clampLevelCount, levelLabel } from "../dungeon-levels.mjs";
+import { makeLevelsBlock, clampLevelCount, levelLabel, runPartyLevel } from "../dungeon-levels.mjs";
 import { addLevelStairs } from "../dungeon-stairs.mjs";
 import {
   traitFieldHtml,
@@ -491,8 +494,12 @@ export async function startDungeonRun({
   // transition places the party and activates the scene.
   levelCount = 1,
   level = null,
+  // #4147: the Start form's "Required enemies" list (#1222 pins); a lower level gets the parent's remainder here. Normalised
+  // by the planner (anything else is none); never accepted as a prebuilt plan, so a relayed payload cannot name rooms.
+  requiredCreatures = [],
 }) {
   const scene = await createDungeonScene();
+  const livePartyLevel = await makeFoundryApi().partyLevel(); // one read: the levels block captures it, and #4147's plan uses the level-adjusted value
   const levelsBlock =
     level || levelCount > 1
       ? makeLevelsBlock({
@@ -500,7 +507,7 @@ export async function startDungeonRun({
           levelCount,
           parentSceneId: level?.parentSceneId ?? null,
           originSceneId: level?.originSceneId ?? previousSceneId ?? null,
-          partyLevel: await makeFoundryApi().partyLevel(),
+          partyLevel: livePartyLevel,
           roomCount,
         })
       : null;
@@ -554,6 +561,29 @@ export async function startDungeonRun({
     layoutPositionByRoomId, incomingFaceByRoomId, maxRank, maxCol,
   } = chosen.layout;
 
+  // #4147: the required-enemies plan is built here, after the layout (createRun's own rooms, seed and ranks are discarded; the final
+  // ones are known only now) and before the first room is built. It is part of the state persisted below, so a build retry or combat
+  // recovery reuses it. Party size is the count of party characters, as generateEncounter reads it; the party level is the
+  // level-adjusted one the rooms are built at.
+  const requiredPlan = planRunRequiredCreatures({
+    requiredCreatures,
+    rooms,
+    layoutPositionByRoomId,
+    maxRank,
+    difficulty: state.difficulty,
+    seed: chosen.seed,
+    partyLevel: runPartyLevel(levelsBlock ? { levels: levelsBlock } : null, livePartyLevel),
+    partySize: Math.max(1, (game.actors?.party?.members ?? []).filter((m) => m.type === "character").length),
+    levels: levelsBlock,
+  });
+  for (const n of requiredPlan.notices) {
+    ui.notifications?.warn(
+      n.kind === "noCombatRoom"
+        ? game.i18n.localize("PF2EDC.Dungeon.RequiredEnemies.NoCombatRoom")
+        : game.i18n.format("PF2EDC.Dungeon.RequiredEnemies.Leftover", { count: n.count }),
+    );
+  }
+
   // #93 pre-flight fix: strip the OLD array-model fields createRun still
   // sets (currentIndex/physicalSlotByRoomId/nextPhysicalSlot, from its own
   // now-fully-discarded buildRoomSequence() generation) rather than
@@ -579,6 +609,7 @@ export async function startDungeonRun({
     hiddenIncomingByRoomId,
     layoutPositionByRoomId,
     incomingFaceByRoomId,
+    ...requiredPlan.fields,
     // #415: new runs use the outgoing door plan (exit faces by target direction,
     // several doors per face); #427: version 3 adds the incoming door order. Absent
     // on older runs = 1 = legacy geometry; a persisted 1 or 2 is never upgraded.
@@ -1037,6 +1068,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 480, height: "auto" },
     actions: {
       start: DungeonApp.#onStart,
+      pickCreature: DungeonApp.#onPickRequiredEnemy, // #4147: the Required enemies group's button (pinGroupHtml's own action name)
       succeed: DungeonApp.#onSucceed,
       fail: DungeonApp.#onFail,
       undo: DungeonApp.#onUndo,
@@ -1118,6 +1150,18 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
             label: `PF2EDC.Environment.${id}`,
           })),
         ],
+        // #4147: the Required enemies group, rendered from the instance list (kept across renders; counts are read back first).
+        requiredEnemiesHtml: requiredEnemiesHtml(
+          this.requiredCreatures ?? [],
+          {
+            pinsLabel: game.i18n.localize("PF2EDC.Dungeon.RequiredEnemies.Label"),
+            pickCreatureLabel: game.i18n.localize("PF2EDC.Encounter.PickCreature"),
+            pinRemoveLabel: game.i18n.localize("PF2EDC.Encounter.PinRemove"),
+            pinXpLabel: game.i18n.localize("PF2EDC.Encounter.PinXp"),
+            pinCountLabel: game.i18n.localize("PF2EDC.Encounter.PinCount"),
+          },
+          null, // no per-row XP on the Start form (a further live party-level read would trip the #95 call-site ratchet)
+        ),
         traitsFieldHtml: traitFieldHtml({
           name: "traits",
           label: game.i18n.localize("PF2EDC.Encounter.ThemeLabel"),
@@ -1483,6 +1527,13 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
   _onRender(context, options) {
     super._onRender(context, options);
     wireTraitPickerButtons(this.element, context.availableTraits ?? []);
+    // #4147: a Required enemies row's Remove button (the rows are pinRowsHtml's; Pick uses the pickCreature action).
+    this.element.querySelectorAll?.(".pf2edc-pin-remove").forEach((b) =>
+      b.addEventListener("click", () => {
+        this.requiredCreatures = withoutEnemyAt(readRequiredEnemies(this.element), Number(b.dataset.pinIndex));
+        this.render();
+      }),
+    );
     // Re-frame the current room on every render, not just on the one-shot
     // automatic room-entry trigger — see focusCameraOnRoom's own docs for why
     // that trigger alone isn't reliable with a five-token party.
@@ -1518,6 +1569,14 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * "startRun" action, for a non-GM host). Never touches `canvas?.scene` —
    * see this plan's Global Constraints.
    */
+  /** #4147: the picker (#1222's) adds one creature to the Required enemies list; the typed counts are kept. */
+  static async #onPickRequiredEnemy() {
+    const entry = await pickCreature({ api: makeFoundryApi(), traits: await makeFoundryApi().listCreatureTraits() });
+    if (!entry) return; // cancelled or a failed search: the list stays as it was
+    this.requiredCreatures = withPickedEnemy(readRequiredEnemies(this.element), entry);
+    this.render();
+  }
+
   static async #onStart() {
     const form = this.element.querySelector("form");
     const roomCount = Math.max(
@@ -1534,6 +1593,8 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
       form?.querySelector('[name="difficulty"]')?.value ?? "moderate";
     const environment =
       form?.querySelector('[name="environment"]')?.value ?? "random";
+    // #4147: the Required enemies rows (typed counts included); none = [] and the run starts exactly as before.
+    const requiredCreatures = readRequiredEnemies(this.element);
     // Wherever the GM/party were right before starting — teardownDungeonRun
     // (ITEM-18) sends them back here if this run is later abandoned.
     const previousSceneId = canvas?.scene?.id ?? null;
@@ -1556,6 +1617,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
           difficulty,
           environment,
           levelCount,
+          requiredCreatures,
         });
       } else {
         await requestDungeonAction(
@@ -1568,6 +1630,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
             difficulty,
             environment,
             levelCount,
+            requiredCreatures,
           },
           { timeoutMs: 60_000 },
         );
@@ -1575,6 +1638,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
     } finally {
       this.generating = false;
     }
+    this.requiredCreatures = []; // #4147: the list belongs to the run just started
     this.render();
   }
 

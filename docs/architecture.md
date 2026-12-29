@@ -87,7 +87,15 @@ allied-table helpers, is imported by `force-hostility-dialog.mjs` for the editor
 "required creatures" (#1222) add `encounter-pins.mjs` (pure pin model, budget
 math via `xpFor`, and the merge into a force's roster, used by the dialog and
 the generator) and `creature-picker-dialog.mjs` (the compendium search dialog
-behind "Pick creature…", opened from the forces dialog). Force presets (#1223) add
+behind "Pick creature…", opened from the forces dialog). The Start Dungeon form's "Required enemies" (#4147) add three
+files on top of the pins: `required-creatures.mjs` (a pure, seeded plan: each listed creature goes to the combat room with the
+most XP headroom, the highest-level one to the boss room first, over-budget ones to the roomiest room, what fits nowhere is the
+remainder; it imports `encounter-pins.mjs`, `encounter-roster.mjs` and `prng.mjs`), `required-creatures-run.mjs` (pure glue:
+the generator's own room cap per combat room, the run-state fields `requiredByRoom` and `requiredRemainder`, and the two Start
+notices) and `required-enemies-form.mjs` (the form group, reusing the pin rows and `creature-picker-dialog.mjs`). `startDungeonRun`
+(in `ui/dungeon-app.mjs`) builds the plan after the layout is chosen and stores it on the run state; `dungeon-scene.mjs` hands a
+room its pins, `encounter-generator.mjs` charges them to the room's cap on the single-force path, and `dungeon-stairs.mjs` passes
+the remainder to the next level's `startDungeonRun`. Force presets (#1223) add
 `encounter-force-model.mjs` (the force defaults, equal-share split and
 `normalizeForce`, split out of the dialog so presets do not import it; the dialog
 re-exports them) and `force-presets.mjs` (pure, tolerant per-world library of
