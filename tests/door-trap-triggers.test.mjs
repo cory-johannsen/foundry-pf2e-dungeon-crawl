@@ -264,6 +264,15 @@ describe("a Pick a Lock card (Poisoned Lock)", () => {
     await handleDoorTrapChat(card(far), svc);
     expect(svc.triggerTrap).not.toHaveBeenCalled();
   });
+  it("the spine fires whatever the check's outcome: a success, a critical success, a failure and a critical failure all spring Poisoned Lock", async () => {
+    for (const outcome of ["criticalSuccess", "success", "failure", "criticalFailure"]) {
+      const s = lockSetup();
+      addToken(s.scene, { id: "pt1", actor: pcActor("pc1"), x: 500, y: 1210 });
+      svc.triggerTrap.mockClear();
+      await handleDoorTrapChat(card(s, { context: { outcome } }), svc);
+      expect(svc.triggerTrap, outcome).toHaveBeenCalledTimes(1);
+    }
+  });
   it("only a Pick a Lock skill-check card counts (another check, a secret card, a non-party speaker, an unlocked door)", async () => {
     const s = lockSetup();
     addToken(s.scene, { id: "pt1", actor: pcActor("pc1"), x: 500, y: 1210 });
