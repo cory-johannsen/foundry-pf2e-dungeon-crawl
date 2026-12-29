@@ -214,6 +214,21 @@ export async function loadSoundPackMaps({ modules, fetchJson, browse, log } = {}
   CACHE = next;
 }
 
+/** #4174: a copy of the loaded maps, `{ moduleId: { slotKey: [paths] } }` (changing it changes nothing). */
+export function mappedCache() {
+  return Object.fromEntries(Object.entries(CACHE).map(([id, slots]) => [id, Object.fromEntries(Object.entries(slots ?? {}).map(([k, v]) => [k, [...v]]))]));
+}
+
+/** #4174: per loaded module, how many of `slotKeys` it maps (a non-empty pool); `[{ moduleId, mapped, total }]`, load order. */
+export function slotCoverage(cache, slotKeys) {
+  const keys = [...new Set(slotKeys ?? [])];
+  return Object.entries(cache ?? {}).map(([moduleId, slots]) => ({
+    moduleId,
+    mapped: keys.filter((k) => Array.isArray(slots?.[k]) && slots[k].length > 0).length,
+    total: keys.length,
+  }));
+}
+
 /** The mapped sound paths for `slotKey` across every loaded module (a fresh array; `[]` when none). */
 export function mappedPool(slotKey) {
   return dedupe(Object.values(CACHE).flatMap((slots) => slots?.[slotKey] ?? []));

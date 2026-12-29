@@ -1,4 +1,4 @@
-import { collectFiles, defaultBrowse, mappedPool, mappedSourceOf, effectivePool } from "../sound-pack-maps.mjs"; // #4172: the picker's browse rules live in the leaf now
+import { collectFiles, defaultBrowse, mappedPool, mappedSourceOf, effectivePool, mappedCache, slotCoverage } from "../sound-pack-maps.mjs"; // #4172: the picker's browse rules live in the leaf now
 import { soundPreviewEntries, getSoundOverrides } from "../dungeon-sound.mjs";
 import { playSound } from "../audio.mjs";
 import { displayNames } from "../sound-names.mjs"; // #3941
@@ -244,9 +244,15 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
     ];
     const showLibrary = this.#tab === "library";
     if (showLibrary) this.#startLibrary();
+    // #4174: "N of M slots mapped" per loaded sound module (display only)
+    const mapCoverage = slotCoverage(mappedCache(), Object.keys(SLOT_DEFAULTS)).map((c) => ({
+      moduleId: c.moduleId,
+      text: globalThis.game?.i18n?.format?.("PF2EDC.SoundPreview.MapCoverage", { module: c.moduleId, mapped: c.mapped, total: c.total }) ?? `${c.moduleId}: ${c.mapped} of ${c.total} slots mapped`,
+    }));
     return {
       sounds,
       groups,
+      mapCoverage,
       isGM: isGM(),
       showLibrary,
       tabs: [
