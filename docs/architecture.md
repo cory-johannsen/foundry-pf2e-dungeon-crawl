@@ -2571,6 +2571,7 @@ graph LR
     scripts_sound_layers_mjs["sound-layers.mjs"]
     scripts_sound_marks_mjs["sound-marks.mjs"]
     scripts_sound_names_mjs["sound-names.mjs"]
+    scripts_sound_pack_maps_mjs["sound-pack-maps.mjs"]
     scripts_sound_slots_mjs["sound-slots.mjs"]
     scripts_sound_tags_mjs["sound-tags.mjs"]
     scripts_spell_cast_sounds_mjs["spell-cast-sounds.mjs"]
@@ -4404,6 +4405,7 @@ graph LR
   scripts_dungeon_scene_mjs --> scripts_corridor_pieces_mjs
   scripts_dungeon_sound_mjs --> scripts_audio_mjs
   scripts_dungeon_sound_mjs --> scripts_sound_layers_mjs
+  scripts_dungeon_sound_mjs --> scripts_sound_pack_maps_mjs
   scripts_dungeon_sound_mjs --> scripts_sound_slots_mjs
   scripts_dungeon_stairs_mjs --> scripts_dungeon_levels_mjs
   scripts_dungeon_stairs_mjs --> scripts_dungeon_layout_mjs
@@ -4895,6 +4897,7 @@ graph LR
   scripts_module_mjs --> scripts_spell_never_offered_mjs
   scripts_module_mjs --> scripts_battle_form_spells_mjs
   scripts_module_mjs --> scripts_shield_cantrip_mjs
+  scripts_module_mjs --> scripts_sound_pack_maps_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
   scripts_module_mjs --> scripts_hazard_sheet_hint_mjs
@@ -5727,6 +5730,7 @@ graph LR
   scripts_sound_mimicry_mjs --> scripts_creature_events_mjs
   scripts_sound_mimicry_mjs --> scripts_npc_ongoing_execute_mjs
   scripts_sound_mimicry_mjs --> scripts_fascinated_ends_mjs
+  scripts_sound_pack_maps_mjs --> scripts_sound_slots_mjs
   scripts_sound_slots_mjs --> scripts_spell_cast_sounds_mjs
   scripts_sound_tags_mjs --> scripts_sound_slots_mjs
   scripts_spell_degree_cast_mjs --> scripts_npc_prose_table_mjs
@@ -5982,9 +5986,11 @@ graph LR
   scripts_ui_skill_challenge_dialog_mjs --> scripts_ui_dungeon_app_mjs
   scripts_ui_skill_challenge_dialog_mjs --> scripts_room_description_mjs
   scripts_ui_sound_library_mjs --> scripts_sound_slots_mjs
+  scripts_ui_sound_library_mjs --> scripts_sound_pack_maps_mjs
   scripts_ui_sound_library_mjs --> scripts_sound_marks_mjs
   scripts_ui_sound_library_mjs --> scripts_sound_tags_mjs
   scripts_ui_sound_library_mjs --> scripts_sound_names_mjs
+  scripts_ui_sound_preview_app_mjs --> scripts_sound_pack_maps_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_dungeon_sound_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_audio_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_names_mjs
