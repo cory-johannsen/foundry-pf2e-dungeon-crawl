@@ -44,7 +44,7 @@ import {
   stageCombatForEncounterId,
 } from "./dungeon-combat.mjs";
 import { chooseCoverItemTypes } from "./cover-items.mjs";
-import { depthBiasForDifficultyTier, xpBudget, xpFor } from "./encounter-roster.mjs";
+import { depthBiasForDifficultyTier, xpBudget, xpCeilingTierForDepth, xpFor } from "./encounter-roster.mjs";
 import { normalizePins, pinnedXp, fillerCap, mergePinsIntoRoster } from "./encounter-pins.mjs";
 import { chooseEncounterForces } from "./encounter-forces-dialog.mjs";
 import { normalizeParticipants, subsetMembers } from "./encounter-participants.mjs"; // #3078
@@ -594,6 +594,9 @@ export async function generateEncounter({
   // ignored when skipThemeDialog (no dialog opens).
   prefill = null,
   prefillReasons = [],
+  // #4147: the creatures the plan assigned to this dungeon room (#1222 pins); only the dungeon-room path
+  // (skipThemeDialog) takes them, the builder dialog has its own per-force pins.
+  requiredCreatures = [],
 } = {}) {
   const scene = sceneOverride ?? canvas?.scene;
   if (!scene) {
@@ -673,22 +676,41 @@ export async function generateEncounter({
   // #93: the Accept/Reroll approval gate is removed outright — every run
   // pregenerates in bulk, and a synchronous per-room human approval can't
   // work against that. The roster generated above is always accepted.
-  const roster = await getGenerator().generateEncounterRoster({
-    resolved: dealt.resolved,
-    api,
-    partyLevel,
-    traits: theme.traits,
-    excludeTraits: theme.excludeTraits,
-    levelOffsetBias,
-    requireTrait: locationTag,
-    partySize,
-    isBoss,
-    depthBias: effectiveDepthBias,
-    // #1272: only a run with an environment loads the lookup and passes it,
-    // so the no-environment call is identical to before.
-    ...(await environmentArgs(environment, creatureArt)),
-    ...(await activityArgs()),
-  });
+  // #4147: required creatures are charged to this room's cap (the same cap the generator derives from depthBias and
+  // partySize when it gets no override) and the generator fills only what is left; none = the call is unchanged.
+  const pins = skipThemeDialog ? normalizePins(requiredCreatures) : [];
+  const roomCap = xpBudget(xpCeilingTierForDepth(effectiveDepthBias), partySize);
+  const filler = pins.length ? fillerCap(roomCap, pinnedXp(pins, partyLevel, xpFor)) : null;
+  const generated =
+    pins.length && filler === 0
+      ? { foes: [], friend: null, twins: null, lurker: null, warnings: [] }
+      : await getGenerator().generateEncounterRoster({
+          resolved: dealt.resolved,
+          api,
+          partyLevel,
+          traits: theme.traits,
+          excludeTraits: theme.excludeTraits,
+          levelOffsetBias,
+          requireTrait: locationTag,
+          partySize,
+          isBoss,
+          depthBias: effectiveDepthBias,
+          ...(pins.length ? { xpCapOverride: filler } : {}),
+          // #1272: only a run with an environment loads the lookup and passes it,
+          // so the no-environment call is identical to before.
+          ...(await environmentArgs(environment, creatureArt)),
+          ...(await activityArgs()),
+        });
+  const roster = pins.length
+    ? await mergePinsIntoRoster({ ...generated }, pins, {
+        resolve: ({ pack, id }) => game.packs?.get(pack)?.getDocument(id),
+        partyLevel,
+        cap: roomCap,
+        xpFor,
+        forceName: scene?.name ?? "",
+        format: (k, d) => game.i18n.format(k, d),
+      })
+    : generated;
 
   await postEncounterChatCard(api, roster);
   // Every spawned token carries an encounterId flag alongside whatever the
