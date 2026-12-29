@@ -58,6 +58,7 @@ import {
 import { isTreasureEligible, rollNpcTreasure } from "./treasure.mjs";
 import { createSceneTokens } from "./scene-level.mjs";
 import { resolveChoiceSetsOnActorData, resolveChoiceSetsOnItemData } from "./choice-set.mjs";
+import { trapTextHash } from "./trap-placement.mjs"; // #4138
 
 export const CREATURE_PACK_PATTERN =
   /bestiary|monster-core|npc-core|npc-gallery/i;
@@ -489,6 +490,12 @@ export function makeFoundryApi(sceneRef = null) {
     async classifyHazard({ pack, id }) {
       const doc = await game.packs.get(pack)?.getDocument(id);
       return doc ? classifyTrap(doc) : null;
+    },
+
+    /** #4138: the reviewed-text hash of a pf2e.hazards trap (description and action texts), compared with the pin in data/trap-placement.json. */
+    async hazardTextHash({ pack, id }) {
+      const doc = await game.packs.get(pack)?.getDocument(id);
+      return doc ? trapTextHash(doc) : null; // no document: never matches a pin
     },
 
     /**

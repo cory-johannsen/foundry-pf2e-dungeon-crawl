@@ -694,6 +694,7 @@ const GROUPS = [
         "scripts/hazard-reactions.mjs",
         "scripts/hazard-reaction-runtime.mjs",
         "scripts/trap-library.mjs",
+        "scripts/trap-placement.mjs",
         "scripts/skill-challenge-mechanics.mjs",
         "scripts/skill-challenge.mjs",
         "scripts/skill-critical-failure-flavor.mjs",

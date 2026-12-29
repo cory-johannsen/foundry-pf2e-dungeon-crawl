@@ -160,6 +160,21 @@ describe("buildPopulateAndUnlockGraphNode — #754 kind-agnostic trap placement"
     }
   });
 
+  it("#4138: the room caller passes a room site built from the room's rect", async () => {
+    const scene = makeScene();
+    await build(scene, mk("narrative"));
+    expect(calls.selects).toHaveLength(1);
+    const site = calls.selects[0].site;
+    expect(site.kind).toBe("room");
+    expect(site.pitBlocks.length).toBeGreaterThan(0);
+    expect(site.wallCells.length).toBeGreaterThan(0);
+    // the room's own door walls (flagged dungeonDoorToRoomId) lie on its border: each door cell is inside the rect
+    const rect = roomRect(state.seed, S, 1, 2);
+    for (const c of site.doorCells) {
+      expect(c.gx >= rect.gx && c.gx < rect.gx + rect.gw && c.gy >= rect.gy && c.gy < rect.gy + rect.gh).toBe(true);
+    }
+  });
+
   it("a combat room's trap is placed after its encounter", async () => {
     const scene = makeScene();
     await build(scene, mk("combat"));
@@ -258,6 +273,14 @@ describe("buildPopulateAndUnlockGraphNode — #779 corridor trap placement", () 
     const cells = edgeCells();
     expect(cells.length).toBeGreaterThan(0);
     expect(cells.some((c) => c.gx * 100 === originArea.x && c.gy * 100 === originArea.y)).toBe(true);
+  });
+
+  it("#4138: the corridor caller passes kind corridor and the number of cells a trap may use", async () => {
+    roll.succeeds = false;
+    roll.corridor = true;
+    await cBuild(makeScene());
+    expect(calls.selects).toHaveLength(1);
+    expect(calls.selects[0].site).toEqual({ kind: "corridor", corridorCells: edgeCells().length });
   });
 
   it("the corridor trap's level bias is the receiving room's effectiveRoomBias, not 0", async () => {

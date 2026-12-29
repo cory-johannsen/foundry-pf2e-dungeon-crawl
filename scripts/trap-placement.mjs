@@ -1,0 +1,212 @@
+/**
+ * #4138: where a pf2e trap may be placed. A reviewed, hash-pinned table (data/trap-placement.json) tags every pack trap with the site it needs
+ * (a door, a locked door, a corridor, a 2x2 pit, a room, a wall-adjacent cell, anywhere, or never), `selectTrap` (trap-library.mjs) keeps only the
+ * traps a site satisfies, and `trapCellFor` turns the tag into the cell and footprint `populateSlotTrap` (dungeon-scene.mjs) spawns on. Pure apart
+ * from the shipped-table fetch. A changed pack text (the hash) matches nothing and the trap is not picked, never silently kept on a stale tag.
+ * Never imports dungeon-combat.mjs (#2388).
+ */
+import { descriptionHash } from "./npc-prose-table.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+export const TRAP_TAGS = Object.freeze(["door", "lockedDoor", "corridor", "pit", "room", "wallAdjacent", "any", "never"]);
+/** `minCells` belongs to the corridor tag only. */
+const MIN_CELLS_TAGS = new Set(["corridor"]);
+/** The door state of a locked door wall (CONST.WALL_DOOR_STATES.LOCKED). */
+export const LOCKED_DOOR_STATE = 2;
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const listOf = (c) => Array.from(c?.contents ?? c ?? []);
+
+/** The text a trap's hash covers: its description plus every action item's name and text (trigger and effect), actions sorted by name so a Collection and a pack array hash alike. */
+export function trapDescriptionText(hazardDoc) {
+  const actions = listOf(hazardDoc?.items)
+    .filter((i) => i?.type === "action")
+    .map((i) => `${i.name ?? ""}\n${i.system?.description?.value ?? ""}`)
+    .sort();
+  return [hazardDoc?.system?.details?.description ?? "", ...actions].join("\n");
+}
+
+/** The pinned hash of a hazard document. */
+export const trapTextHash = (hazardDoc) => descriptionHash(trapDescriptionText(hazardDoc));
+
+function entryProblems(name, e) {
+  const p = [];
+  if (!isObj(e)) return ["entry must be an object"];
+  if (!TRAP_TAGS.includes(e.tag)) p.push(`tag must be one of ${TRAP_TAGS.join("/")}`);
+  if (!/^[0-9a-f]{14}$/.test(String(e.textHash))) p.push("textHash must be 14 hex digits");
+  if (e.minCells !== undefined) {
+    if (!MIN_CELLS_TAGS.has(e.tag)) p.push("minCells belongs to the corridor tag only");
+    else if (!Number.isInteger(e.minCells) || e.minCells < 1) p.push("minCells must be a positive whole number");
+  }
+  if (typeof e.reviewer !== "string" || e.reviewer.length < 10) p.push("reviewer note required");
+  for (const k of Object.keys(e)) if (!["tag", "minCells", "textHash", "reviewer"].includes(k)) p.push(`${k} is not a field of an entry`);
+  return p.map((m) => `${name}: ${m}`);
+}
+
+/** Validates the shipped table `{ version, traps: { [hazard name]: entry } }`: `{ ok, entries: Map, problems }`. A bad entry is dropped with a problem; the rest load. */
+export function validateTrapPlacementTable(raw) {
+  const entries = new Map();
+  const problems = [];
+  if (!isObj(raw) || !isObj(raw.traps)) return { ok: false, entries, problems: ["table must be an object with a traps object"] };
+  for (const [name, e] of Object.entries(raw.traps)) {
+    const bad = entryProblems(name, e);
+    if (bad.length) problems.push(...bad);
+    else entries.set(name, e);
+  }
+  return { ok: problems.length === 0, entries, problems };
+}
+
+let TABLE = new Map();
+let loaded = false;
+
+/** Loads the shipped table once. Never rejects: a failure logs and leaves the table empty (no site filtering: today's behaviour). */
+export async function loadTrapPlacementTable() {
+  if (loaded) return;
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/trap-placement.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { entries, problems } = validateTrapPlacementTable(await res.json());
+    for (const problem of problems) console.error(`${MODULE_ID} | #4138: skipping trap placement entry ${problem}`);
+    TABLE = entries;
+    loaded = true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #4138: trap placement table unavailable:`, err?.message ?? err);
+  }
+}
+
+/** The loaded table (name -> entry); empty before `loadTrapPlacementTable` has resolved. */
+export const getTrapPlacementTable = () => TABLE;
+
+/** Test seam: replaces the table with a Map (or an array of [name, entry] pairs, or a plain object). */
+export function setTrapPlacementTable(entries) {
+  TABLE = entries instanceof Map ? entries : new Map(Array.isArray(entries) ? entries : Object.entries(entries ?? {}));
+  loaded = TABLE.size > 0;
+}
+
+const warnedDrift = new Set();
+/** Test seam: forget which drifted traps were already reported. */
+export function resetTrapDriftWarnings() {
+  warnedDrift.clear();
+}
+
+/**
+ * `{ tag, minCells? }` for a hazard `{ name, hash }`, or null: no entry, or `hash` (the `trapTextHash` of the live document) differs from the pin (reported once).
+ * A hazard given without a `hash` is matched by name only (an index row carries no text).
+ */
+export function placementFor(hazard, table = TABLE) {
+  const entry = table.get?.(hazard?.name);
+  if (!entry) return null;
+  if (hazard.hash !== undefined && hazard.hash !== entry.textHash) {
+    if (!warnedDrift.has(hazard.name)) {
+      warnedDrift.add(hazard.name);
+      console.warn(`${MODULE_ID} | #4138: ${hazard.name} text changed since it was reviewed; it is not placed until the table is re-pinned`);
+    }
+    return null;
+  }
+  return { tag: entry.tag, ...(entry.minCells !== undefined ? { minCells: entry.minCells } : {}) };
+}
+
+/**
+ * Whether `site` can hold a trap with `placement` `{ tag, minCells? }`.
+ * `site = { kind: "room" | "corridor", doorCells, lockedDoorCells, pitBlocks, wallCells, corridorCells }`: the lists are the cells the tag could use
+ * (arrays), `corridorCells` is a count. A tag that needs a list the site lacks is not satisfied.
+ */
+export function siteSatisfies(placement, site) {
+  if (!placement || !site) return false;
+  const n = (v) => (Array.isArray(v) ? v.length : 0);
+  const room = site.kind === "room";
+  switch (placement.tag) {
+    case "any": return true;
+    case "door": return room && n(site.doorCells) > 0;
+    case "lockedDoor": return room && n(site.lockedDoorCells) > 0;
+    case "corridor": return site.kind === "corridor" && (site.corridorCells ?? 0) >= (placement.minCells ?? 1);
+    case "pit": return room && n(site.pitBlocks) > 0;
+    case "room": return room;
+    case "wallAdjacent": return room && n(site.wallCells) > 0;
+    default: return false; // never, or an unknown tag
+  }
+}
+
+const pick = (list, rng) => list[Math.floor(rng() * list.length)];
+
+/**
+ * The cell and footprint a tag decides, `{ gx, gy, gw, gh }`, or null when the tag leaves the choice to the caller's own cell choice (room, any, corridor).
+ * A door trap sits on a door's room-side cell, a pit on a free 2x2 block (top-left cell), a wall-adjacent trap on a cell beside a wall.
+ */
+export function trapCellFor(placement, site, rng) {
+  const one = (c) => ({ gx: c.gx, gy: c.gy, gw: 1, gh: 1 });
+  switch (placement?.tag) {
+    case "door": return site?.doorCells?.length ? one(pick(site.doorCells, rng)) : null;
+    case "lockedDoor": return site?.lockedDoorCells?.length ? one(pick(site.lockedDoorCells, rng)) : null;
+    case "pit": return site?.pitBlocks?.length ? { ...pick(site.pitBlocks, rng), gw: 2, gh: 2 } : null;
+    case "wallAdjacent": return site?.wallCells?.length ? one(pick(site.wallCells, rng)) : null;
+    default: return null;
+  }
+}
+
+/**
+ * A room's site from its rect `{ gx, gy, gw, gh }`, its door walls `[{ c: [x1, y1, x2, y2], ds }]` (pixels, the Wall document's own `c`), the occupied cells `["gx,gy"]` and the grid size.
+ * A door cell is the room-side cell next to a door wall lying on the rect's border (every door; `lockedDoorCells` are the locked ones, a subset); the wall cells are the free cells of the rect's outer ring.
+ */
+export function buildRoomSite({ rect, doorWalls = [], occupied = [], gridSize = 100 }) {
+  const taken = new Set(occupied);
+  const free = (gx, gy) => !taken.has(`${gx},${gy}`);
+  const right = rect.gx + rect.gw;
+  const bottom = rect.gy + rect.gh;
+  const doorCells = [];
+  const lockedDoorCells = [];
+  const seen = new Set();
+  for (const w of doorWalls) {
+    const [x1, y1, x2, y2] = Array.from(w.c ?? [], (v) => v / gridSize);
+    let cell = null;
+    if (y1 === y2) { // horizontal wall: a north or south border
+      const gx = Math.floor(Math.min(x1, x2));
+      if (gx >= rect.gx && gx < right) cell = y1 === rect.gy ? { gx, gy: rect.gy } : y1 === bottom ? { gx, gy: bottom - 1 } : null;
+    } else if (x1 === x2) { // vertical wall: a west or east border
+      const gy = Math.floor(Math.min(y1, y2));
+      if (gy >= rect.gy && gy < bottom) cell = x1 === rect.gx ? { gx: rect.gx, gy } : x1 === right ? { gx: right - 1, gy } : null;
+    }
+    if (!cell || !free(cell.gx, cell.gy)) continue;
+    const key = `${cell.gx},${cell.gy}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    doorCells.push(cell); // generated doors are mostly locked until the room resolves (live: 20 of 21), so a `door` trap takes any door
+    if (w.ds === LOCKED_DOOR_STATE) lockedDoorCells.push(cell);
+  }
+  const wallCells = [];
+  for (let gy = rect.gy; gy < bottom; gy++) {
+    for (let gx = rect.gx; gx < right; gx++) {
+      if ((gx === rect.gx || gx === right - 1 || gy === rect.gy || gy === bottom - 1) && free(gx, gy)) wallCells.push({ gx, gy });
+    }
+  }
+  const pitBlocks = [];
+  for (let gy = rect.gy; gy + 1 < bottom; gy++) {
+    for (let gx = rect.gx; gx + 1 < right; gx++) {
+      if (free(gx, gy) && free(gx + 1, gy) && free(gx, gy + 1) && free(gx + 1, gy + 1)) pitBlocks.push({ gx, gy });
+    }
+  }
+  return { kind: "room", doorCells, lockedDoorCells, pitBlocks, wallCells };
+}
+
+/** A corridor edge's site: the number of cells a trap may use. */
+export const buildCorridorSite = (corridorCells) => ({ kind: "corridor", corridorCells });
+
+/** The module's door walls of a scene: every Wall with a `dungeonDoorToRoomId` flag, as `{ c, ds }` (walls is a Collection live, an array in tests). */
+export function doorWallsOf(walls) {
+  return listOf(walls)
+    .filter((w) => (w.getFlag?.(MODULE_ID, "dungeonDoorToRoomId") ?? w.flags?.[MODULE_ID]?.dungeonDoorToRoomId) != null && w.c)
+    .map((w) => ({ c: Array.from(w.c), ds: w.ds }));
+}
+
+/** The grid cells (`"gx,gy"`) the scene's tokens stand on; a token with no finite position is ignored. */
+export function occupiedCellsOf(tokens, gridSize = 100) {
+  const out = [];
+  for (const t of listOf(tokens)) {
+    if (![t.x, t.y].every(Number.isFinite)) continue;
+    const gx = Math.floor(t.x / gridSize);
+    const gy = Math.floor(t.y / gridSize);
+    for (let dx = 0; dx < (t.width ?? 1); dx++) for (let dy = 0; dy < (t.height ?? 1); dy++) out.push(`${gx + dx},${gy + dy}`);
+  }
+  return out;
+}
