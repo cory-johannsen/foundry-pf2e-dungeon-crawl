@@ -304,7 +304,7 @@ export async function applySwordLightEmanation(combat, combatant, target, { rank
       try {
         const roll = new core.DamageRoll(`${damage}[${type}]`);
         await roll.evaluate();
-        await victim.actor.applyDamage({ damage: roll, token: victim.token });
+        await victim.actor.applyDamage({ damage: roll, token: victim.token }); // dmg-reaction: counter a Spellstrike emanation rider
         await core.applyDefeat(victim);
         hits.push({ targetId: victim.id, damage });
       } catch (err) {

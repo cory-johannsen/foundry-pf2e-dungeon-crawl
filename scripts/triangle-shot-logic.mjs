@@ -110,6 +110,6 @@ export function isStanding(target) {
 export async function applyBleedWith(target, DamageRoll) {
   if (!isStanding(target)) return false;
   const roll = await new DamageRoll(BLEED_DAMAGE_FORMULA).evaluate();
-  await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" });
+  await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" }); // dmg-reaction: counter a bleed rider of a Strike
   return true;
 }

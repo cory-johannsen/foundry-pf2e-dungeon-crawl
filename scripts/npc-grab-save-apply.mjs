@@ -75,7 +75,7 @@ export async function applyGrabSave(ctx, deps) {
     try {
       const roll = await deps.rollDamage(entry.damage.formula, entry.damage.type);
       const opts = { multiplier, ...(entry.bypass ? { bypassResistance: entry.bypass.amount } : {}) };
-      const res = await deps.applyDamage(roll, target, opts);
+      const res = await deps.applyDamage(roll, target, opts); // dmg-reaction: dep supplied by the NPC ability executors
       dealt = Number.isFinite(res?.dealt) ? res.dealt : null;
       parts.push(`${victim} takes ${entry.damage.formula} ${entry.damage.type} damage${multiplier === 2 ? " (doubled)" : multiplier === 0.5 ? " (halved)" : ""}`);
     } catch (err) {

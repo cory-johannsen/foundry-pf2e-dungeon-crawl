@@ -656,6 +656,7 @@ const GROUPS = [
         "scripts/frequency-refill.mjs",
         "scripts/npc-reactions-spells.mjs",
         "scripts/npc-reactions-ally.mjs",
+        "scripts/damage-reactions.mjs", // #4236
         "scripts/spell-intercept.mjs",
         "scripts/counteract.mjs",
         "scripts/magical-darkness.mjs",

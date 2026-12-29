@@ -617,7 +617,7 @@ async function executeIronCommand(combat, chosen, attacker, decision, level) {
         const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
         const roll = new DamageRollClass(`${dice}d6[mental]`);
         await roll.evaluate();
-        await attacker.actor.applyDamage({ damage: roll, token: attacker.token });
+        await attacker.actor.applyDamage({ damage: roll, token: attacker.token }); // dmg-reaction: counter Iron Command Refuse damage; no re-entry
         await seam.applyDefeatIfReducedToZero(attacker);
         notes.push(`${attacker.name} refuses (${outcome.source}) and takes ${roll.total} mental damage (${dice}d6, no save).`);
       } catch (err) {
@@ -666,7 +666,7 @@ async function executeElectricReflexesReaction(combat, chosen, attacker, decisio
         const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
         const roll = new DamageRollClass(formula);
         await roll.evaluate();
-        await t.actor.applyDamage({ damage: roll, token: t.token });
+        await t.actor.applyDamage({ damage: roll, token: t.token }); // dmg-reaction: counter Electric Reflexes damage; no re-entry
         await seam.applyDefeatIfReducedToZero(t);
         return roll.total;
       },
@@ -840,7 +840,7 @@ export async function applyFallToCombatant(combat, target, fall) {
   const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
   const roll = new DamageRollClass(`${fall.damage}[${fall.damageType}]`);
   await roll.evaluate();
-  await target.actor.applyDamage({ damage: roll, token: target.token });
+  await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: environment fall damage
   await seam.applyDefeatIfReducedToZero(target);
   if (fall.prone) await applyConditionWithReactions(combat, target, { slug: "prone", value: null, durationSeconds: null });
 }
@@ -1450,7 +1450,7 @@ async function applyBaseManeuverOutcome(slug, combat, combatant, target, outcome
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       const roll = new DamageRollClass("1d6[bludgeoning]");
       await roll.evaluate();
-      await target.actor.applyDamage({ damage: roll, token: target.token });
+      await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: counter a maneuver outcome rider
       await seam.applyDefeatIfReducedToZero(target);
       return `target is Prone and takes ${roll.total} bludgeoning damage`;
     }
@@ -1540,7 +1540,7 @@ async function applyManeuverRiders(combat, combatant, target, slug, outcome, ski
         const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
         const roll = new DamageRollClass(`${mod}[bludgeoning]`);
         await roll.evaluate();
-        await target.actor.applyDamage({ damage: roll, token: target.token });
+        await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: counter a maneuver rider
         await seam.applyDefeatIfReducedToZero(target);
         notes.push(`${feat}: ${roll.total} bludgeoning damage`);
       } else if (rider.type === "slyDisarmOffGuard") {

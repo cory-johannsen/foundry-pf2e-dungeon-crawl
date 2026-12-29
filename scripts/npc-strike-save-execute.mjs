@@ -93,7 +93,7 @@ export async function executeStrikeThenSave(combat, combatant, item, descriptor,
         const roll = new core.DamageRoll(`${bonus.formula}[${bonus.type}]`);
         await roll.evaluate();
         const dealt = await core.doubleOnCrit(roll, outcomes[0], target.actor);
-        await target.actor.applyDamage({ damage: dealt, token: target.token, outcome: "success" });
+        await target.actor.applyDamage({ damage: dealt, token: target.token, outcome: "success" }); // dmg-reaction: wired pending-wire-4236
         await core.applyDefeat(target);
         text.push(`+${dealt.total ?? bonus.formula} ${bonus.type} damage`);
       } catch (err) {

@@ -2044,7 +2044,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
         rollForce: async (formula) => {
           return rollForActor(combatant.actor, new DamageRollClass(`(${formula})[force]`)); // #2863
         },
-        applyDamage: (target, roll) => target.actor.applyDamage({ damage: roll, token: target.token }),
+        applyDamage: (target, roll) => target.actor.applyDamage({ damage: roll, token: target.token }), // dmg-reaction: dep a Spellstrike deps supplier; the Strike and spell seams offer reactions
         applyDefeat: (target) => applyDefeatIfReducedToZero(target),
       });
       results.push({ targetId: targets[0].id, text: shattered.text, tone: shattered.broke ? "success" : "neutral" });

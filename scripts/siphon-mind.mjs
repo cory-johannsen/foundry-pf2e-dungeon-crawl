@@ -151,7 +151,7 @@ export async function applySiphonMind(ctx, deps) {
   let landed = false;
   try {
     const roll = await deps.rollDamage(formula, s.damageType);
-    await deps.applyDamage(roll, target, { multiplier: 1 });
+    await deps.applyDamage(roll, target, { multiplier: 1 }); // dmg-reaction: dep a feat rider; supplied by its caller
     landed = true;
     parts.push(`${victim} takes ${formula} ${s.damageType} damage`);
   } catch (err) {

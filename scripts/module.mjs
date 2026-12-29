@@ -303,7 +303,10 @@ import {
   stepToward, // #3450
   castAreaSpellAndApplySaves, // #3449
   SPELL_DEGREE_CORE, // #3685
+  resolveAllyProtection, // #4236
+  applyDamageWithProtection, // #4236
 } from "./dungeon-combat.mjs";
+import { setDamageReactionsCore } from "./damage-reactions.mjs"; // #4236
 import { sweepSpellsInPlay } from "./spells-in-play-turn.mjs"; // #2346
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
 import { registerShieldWallHooks } from "./shield-wall.mjs"; // #3983
@@ -1065,6 +1068,7 @@ const PLAYER_MISFIRE_DEPS = {
 safeRegister("installPlayerMisfireButton", () => installPlayerMisfireButton(Hooks, PLAYER_MISFIRE_DEPS)); // #2734
 Hooks.once("ready", () => safeRegister("registerMisfireSocket", () => registerMisfireSocket(game.socket, PLAYER_MISFIRE_DEPS))); // #2734: the GM-side receiver
 setForcedActionsCore({ stepToward, nearestOpponent, getTurnState: getAgentTurnState, setTurnState: setAgentTurnState, isActiveGm: isActiveGmClient, isModuleCombat, isPlayerTurn: (c) => isExcludedFromAutoPlay(c, partyActorIds()) || controlledTurnMode(c.combat, c) === "gm", whisper: whisperGMEscaped, markReactionUsed }); // #3450: the Dance of Death's dancing (a player character or a GM-driven creature gets a card, an AI creature Strides)
+setDamageReactionsCore({ resolveAllyProtection, applyDamageWithProtection }); // #4236: an enemy creature's ability damage offers the damage reactions (a call that reads nothing at load)
 setHazardSaveCore({ rollSave: ENDED_BY_CORE.rollSave, applyDegree: ENDED_BY_CORE.applyDegree, applyBasicSaveDamage, getImmunityUntil: getNpcAbilityImmunityUntil }); // #3251: a routine step's own save
 setHazardReactionCore({ saveCore: getHazardSaveCore(), markReactionUsed }); // #3452: Lockdown Protocol runs the routine's eruption step through the same save core and spends the hazard's reaction
 setHazardCastCore({ castAreaSpellAndApplySaves, spellDegreeCore: SPELL_DEGREE_CORE }); // #3449: the Wheel of Misery's burst and line, cast through a proxy caster; #3685: its condition spells (Sleep, Paralyze, Blindness, Enfeeble) are cast from their reviewed spell-degree rows

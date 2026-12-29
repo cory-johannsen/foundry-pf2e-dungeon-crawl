@@ -84,7 +84,7 @@ async function blastOne(combat, source, item, smoke, target, core) {
     const roll = new DamageRollClass(`(${smoke.damage})[${smoke.type}]`);
     await roll.evaluate();
     const scaled = outcome === "success" ? await roll.alter(0.5, 0) : outcome === "criticalFailure" ? await roll.alter(2, 0) : roll;
-    await target.actor.applyDamage({ damage: scaled, token: target.token, outcome });
+    await target.actor.applyDamage({ damage: scaled, token: target.token, outcome }); // dmg-reaction: wired pending-wire-4236
     await core.applyDefeat(target);
   }
   return outcome;

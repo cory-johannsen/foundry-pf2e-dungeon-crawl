@@ -269,7 +269,7 @@ export async function executeTwoElementBlast(combat, combatant, candidate, deps 
               } else {
                 const roll = await d.makeRoll(formula);
                 await d.postRoll(roll, `Two-Element Infusion: ${elA} + ${elB} blast${outcome === "criticalSuccess" ? " (critical hit, each part doubled)" : ""}`, combatant);
-                await d.applyDamage({ combat, combatant, target, roll, outcome, melee });
+                await d.applyDamage({ combat, combatant, target, roll, outcome, melee }); // dmg-reaction: dep the blast's own seam already offers reactions
                 const shown = parts.map((n, i) => (n > 0 ? `${n} ${types[i]}` : null)).filter(Boolean).join(" + ");
                 dealt = `, ${shown} damage`;
               }

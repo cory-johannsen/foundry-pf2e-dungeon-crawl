@@ -490,7 +490,7 @@ async function fireDegreeSave(entry, { hazardToken, hazardActor, scene, mover },
   const degree = resolveDegreeSave(outcome, spec);
   if (degree.multiplier > 0) {
     const damage = await rollHazardDamage(hazardActor, spec, { hazardToken });
-    await actor.applyDamage({ damage: degree.multiplier === 1 ? damage : damage.alter(degree.multiplier, 0), token, item, rollOptions: new Set() }); // #3249: pf2e calls rollOptions.has at 0 HP
+    await actor.applyDamage({ damage: degree.multiplier === 1 ? damage : damage.alter(degree.multiplier, 0), token, item, rollOptions: new Set() }); // dmg-reaction: hazard hazard damage // #3249: pf2e calls rollOptions.has at 0 HP
   }
   if (degree.prone) await actor.increaseCondition?.("prone");
   if (degree.persistent) await addPersistent(actor, degree.persistent, hazardActor, svc);

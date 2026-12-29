@@ -3057,7 +3057,7 @@ async function applyNpcSelfHealMarked(combatant, item, descriptor, { target = co
     } catch (err) {
       console.warn(`#934: posting ${item.name}'s healing roll failed:`, err.message);
     }
-    await targetActor.applyDamage(healApplyArgs({ amount: total, token: target.token, item }));
+    await targetActor.applyDamage(healApplyArgs({ amount: total, token: target.token, item })); // dmg-reaction: heal NPC self heal
   } catch (err) {
     console.error(`#934: applying ${item.name}'s healing failed:`, err.message);
     return { performed: false };

@@ -104,7 +104,7 @@ export function liveAttachDeps(combat, overrides = {}) {
     applyBleed: async (host) => {
       const DamageRoll = globalThis.CONFIG?.Dice?.rolls?.find((c) => c.name === "DamageRoll");
       const roll = await new DamageRoll("1[bleed]").evaluate();
-      await host.actor.applyDamage({ damage: roll, token: host.token, outcome: "success" });
+      await host.actor.applyDamage({ damage: roll, token: host.token, outcome: "success" }); // dmg-reaction: counter a rider of the attach Strike
       return true;
     },
     whisper: whisperGmContent,

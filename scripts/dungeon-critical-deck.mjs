@@ -565,7 +565,7 @@ async function applyDirective(directive, { combatant, target, strike }) {
       );
       const roll = new DamageRollClass(directive.formula);
       await roll.evaluate();
-      await actor.applyDamage({ damage: roll, token });
+      await actor.applyDamage({ damage: roll, token }); // dmg-reaction: environment critical deck directive
       return {
         type: "damage",
         formula: directive.formula,
@@ -574,7 +574,7 @@ async function applyDirective(directive, { combatant, target, strike }) {
       };
     }
     const roll = await new Roll(directive.formula).evaluate();
-    await actor.applyDamage({ damage: roll.total, token });
+    await actor.applyDamage({ damage: roll.total, token }); // dmg-reaction: environment critical deck directive
     return {
       type: "damage",
       formula: directive.formula,
@@ -590,7 +590,7 @@ async function applyDirective(directive, { combatant, target, strike }) {
     const formula = `(${directive.value})[persistent,${directive.damageType}]`;
     const roll = new DamageRollClass(formula);
     await roll.evaluate();
-    await actor.applyDamage({ damage: roll, token });
+    await actor.applyDamage({ damage: roll, token }); // dmg-reaction: environment critical deck directive
     return {
       type: "persistentDamage",
       damageType: directive.damageType,

@@ -254,7 +254,7 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
           createMessage: true,
         });
         if (damageRoll) {
-          await target.actor.applyDamage({
+          await target.actor.applyDamage({ // dmg-reaction: hazard trap damage
             damage: damageRoll,
             token: target.token,
             outcome,
@@ -349,7 +349,7 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
           // weakness whose own predicate depends on the hazard's traits
           // (e.g. a ward with resistance keyed to item:trait:electricity)
           // never matches.
-          await actor.applyDamage({
+          await actor.applyDamage({ // dmg-reaction: hazard trap damage
             damage: multiplier === 1 ? damageRoll : damageRoll.alter(multiplier, 0),
             token,
             item: actionItem,

@@ -108,7 +108,7 @@ async function applyDamageFormula(actor, token, formula) {
   const DamageRoll = globalThis.CONFIG?.Dice?.rolls?.find((r) => r.name === "DamageRoll");
   if (!DamageRoll) throw new Error("no DamageRoll class");
   const roll = await new DamageRoll(formula).evaluate();
-  await actor.applyDamage({ damage: roll, token, outcome: "success" });
+  await actor.applyDamage({ damage: roll, token, outcome: "success" }); // dmg-reaction: counter a shot feat rider
   return roll;
 }
 

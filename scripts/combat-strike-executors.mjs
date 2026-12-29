@@ -310,7 +310,7 @@ async function rollAndApplyDamage(target, formula, flavor) {
   const roll = new DamageRollClass(formula);
   await roll.evaluate();
   await roll.toMessage?.({ flavor });
-  await target.actor.applyDamage({ damage: roll, token: target.token });
+  await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: wired pending-wire-4236
   await applyDefeatIfReducedToZero(target);
   return roll.total;
 }
@@ -395,7 +395,7 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
           // alter() returns a new roll, so the shared base stays intact.
           const scaled = multiplier === 1 ? damageRoll : await damageRoll.alter(multiplier, 0);
           if (Number.isFinite(scaled?.total)) amount = scaled.total;
-          await victim.actor.applyDamage({ damage: scaled, token: victim.token, outcome });
+          await victim.actor.applyDamage({ damage: scaled, token: victim.token, outcome }); // dmg-reaction: wired pending-wire-4236
           await applyDefeatIfReducedToZero(victim);
         }
         result.results.push({ targetId: victim.id, outcome, text: TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage", ...(amount === undefined ? {} : { amount }) });
@@ -430,7 +430,7 @@ function moveSaveDeps(combat, combatant, gridSize, gridDistanceFt) {
     rollDamage: (strike, target) => rollStrikeDamage(strike, { target: { document: target.token }, outcome: "success", createMessage: true }),
     rollBasicSave: (mover, target, type, dc) => rollSaveWithReactions(combat, mover, target, type, dc),
     rollSharedDamage: (mover, victims, opts) => rollSharedDamageAndSaves(combat, mover, victims, opts), // #3849: Blood Tide's damage line
-    applyDamage: (target, scaled, outcome) => target.actor.applyDamage({ damage: scaled, token: target.token, outcome }),
+    applyDamage: (target, scaled, outcome) => target.actor.applyDamage({ damage: scaled, token: target.token, outcome }), // dmg-reaction: wired pending-wire-4236
     applyDefeat: applyDefeatIfReducedToZero,
     quiet: withDialogsSuppressed,
   };
@@ -669,7 +669,7 @@ async function executeEquipmentStrike(combat, combatant, item, descriptor, targe
             const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
             const roll = new DamageRollClass(params.bleedWhen.formula);
             await roll.evaluate();
-            await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" });
+            await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" }); // dmg-reaction: counter an armor-rending Strike rider; the Strike offered reactions
             await applyDefeatIfReducedToZero(target);
             applied.push(`${roll.total ?? "?"} bleed damage`);
           }
@@ -726,7 +726,7 @@ async function executeSingleRollMultiAC(combat, combatant, item, descriptor, tar
           rollStrikeDamage(action.action, { target: { document: target.token }, outcome: degree, createMessage: true }),
         );
         if (damageRoll) {
-          await target.actor.applyDamage({ damage: damageRoll, token: target.token, outcome: degree });
+          await target.actor.applyDamage({ damage: damageRoll, token: target.token, outcome: degree }); // dmg-reaction: wired pending-wire-4236
           await applyDefeatIfReducedToZero(target);
           await runPassiveEquipmentRiders(combat, combatant, target, degree, action.action, damageRoll, null);
         }
@@ -750,7 +750,7 @@ async function applyAllHitRider(combat, combatant, item, target, rider, applied,
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       const roll = new DamageRollClass(rider.extraDamage);
       await roll.evaluate();
-      await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" });
+      await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" }); // dmg-reaction: counter an all-hit Strike rider; the Strikes offered reactions
       await applyDefeatIfReducedToZero(target);
       applied.push(`+${roll.total ?? rider.extraDamage} damage`);
     } catch (err) {
@@ -791,7 +791,7 @@ async function executeRend(combat, combatant, item, descriptor, target) {
       unmark();
     }
     if (damageRoll) {
-      await target.actor.applyDamage({ damage: damageRoll, token: target.token, outcome: "success" });
+      await target.actor.applyDamage({ damage: damageRoll, token: target.token, outcome: "success" }); // dmg-reaction: wired pending-wire-4236
       await applyDefeatIfReducedToZero(target);
       text = `${damageRoll.total ?? "?"} damage`;
       // #1763: Surgical Rend's wound on a living creature that is still standing.
@@ -859,7 +859,7 @@ async function executeStrikeWithAreaSave(combat, combatant, item, descriptor, ta
         const roll = new DamageRollClass(params.onHit.extraDamage);
         await roll.evaluate();
         const dealt = await doubleOnCrit(roll, outcomes[0], target.actor);
-        await target.actor.applyDamage({ damage: dealt, token: target.token, outcome: "success" });
+        await target.actor.applyDamage({ damage: dealt, token: target.token, outcome: "success" }); // dmg-reaction: wired pending-wire-4236
         await applyDefeatIfReducedToZero(target);
         strikeText.push(`+${dealt.total ?? params.onHit.extraDamage} damage`);
       } catch (err) {
@@ -955,7 +955,7 @@ export async function applySpellshapeEffects({ cast, combatant, target, spell, o
         const roll = await rollForActor(combatant.actor, new DamageRollClass(formula)); // #2863
         if (kind === "attack") {
           const finalRoll = damageMultiplier != null ? await roll.alter(Math.max(damageMultiplier, 2), 0) : roll;
-          await target.actor.applyDamage({ damage: finalRoll, token: target.token, outcome });
+          await target.actor.applyDamage({ damage: finalRoll, token: target.token, outcome }); // dmg-reaction: counter extra damage instances of a spell that offered reactions on its own damage
           await applyDefeatIfReducedToZero(target);
         } else {
           await applyBasicSaveDamage(roll, outcome, target, combatant, { rollOptions: areaDamageOptionsFor({ item: spell }) }); // #3385: the spell rule
@@ -1024,7 +1024,7 @@ async function castTierScalingAreaSpellAndApplySavesMarked(
             : outcome === "criticalFailure"
               ? await roll.alter(2, 0)
               : roll;
-        await target.actor.applyDamage({
+        await target.actor.applyDamage({ // dmg-reaction: wired pending-wire-4236
           damage: scaled,
           token: target.token,
           outcome,
@@ -1076,7 +1076,7 @@ async function castAutoHitAreaSpellAndApplyDamageMarked(
         const roll = await rollForActor(combatant.actor, new DamageRollClass(
           `(${tier.flatDamage})[${tier.damageType}]`,
         )); // #2863
-        await target.actor.applyDamage({ damage: roll, token: target.token });
+        await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: wired pending-wire-4236
         await applyDefeatIfReducedToZero(target);
         outcomes.push({ targetId: target.id, total: roll.total });
       }
@@ -1100,7 +1100,7 @@ async function castAutoHitAreaSpellAndApplyDamageMarked(
               : outcome === "criticalFailure"
                 ? await roll.alter(2, 0)
                 : roll;
-          await target.actor.applyDamage({
+          await target.actor.applyDamage({ // dmg-reaction: wired pending-wire-4236
             damage: scaled,
             token: target.token,
             outcome,
@@ -1178,7 +1178,7 @@ export async function castBreathWeaponAndApplyDamage(
             : outcome === "criticalFailure"
               ? await roll.alter(2, 0)
               : roll;
-        await target.actor.applyDamage({
+        await target.actor.applyDamage({ // dmg-reaction: wired pending-wire-4236
           damage: scaled,
           token: target.token,
           outcome,
@@ -1237,7 +1237,7 @@ async function applyNpcCheckHeal(combat, combatant, item, descriptor, candidate)
       const roll = new DamageRollClass(`${block.selfDamage}[bludgeoning]`);
       await roll.evaluate();
       await roll.toMessage?.({ flavor: `${item.name}: injures themself (typically bludgeoning, piercing or slashing)` });
-      await combatant.actor.applyDamage({ damage: roll, token: combatant.token });
+      await combatant.actor.applyDamage({ damage: roll, token: combatant.token }); // dmg-reaction: self critical failure self damage
       await applyDefeatIfReducedToZero(combatant);
       result.selfDamage = roll.total;
       notes.push(`injures themself for ${roll.total}`);
@@ -1280,7 +1280,7 @@ async function applyNpcCheckHeal(combat, combatant, item, descriptor, candidate)
       const roll = new DamageRollClass(`${block.damage}[${type}]`);
       await roll.evaluate();
       await roll.toMessage?.({ flavor: `${item.name}: ${type} damage to ${targetName}` });
-      await target.actor.applyDamage({ damage: roll, token: target.token });
+      await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: wired pending-wire-4236
       if (!target.isHazardToken) await applyDefeatIfReducedToZero(target);
       result.damaged = roll.total;
       result.tone = "success";
@@ -1482,7 +1482,7 @@ export async function applyDevastatingEmanation(combat, combatant, target, { spe
       try {
         const roll = new DamageRollClass(`${damage}[${damageType}]`);
         await roll.evaluate();
-        await victim.actor.applyDamage({ damage: roll, token: victim.token });
+        await victim.actor.applyDamage({ damage: roll, token: victim.token }); // dmg-reaction: wired pending-wire-4236
         await applyDefeatIfReducedToZero(victim);
         hits.push({ targetId: victim.id, damage });
       } catch (err) {
@@ -1515,7 +1515,7 @@ async function applySelfEffects(combatant, selfEffects) {
         const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
         const roll = new DamageRollClass(`${effect.formula}[${effect.damageType}]`);
         await roll.evaluate();
-        await combatant.actor.applyDamage({ damage: roll, token: combatant.token });
+        await combatant.actor.applyDamage({ damage: roll, token: combatant.token }); // dmg-reaction: self a block's self damage
         await applyDefeatIfReducedToZero(combatant);
         notes.push(`${combatant.name} takes ${effect.formula} ${effect.damageType} damage`);
       }

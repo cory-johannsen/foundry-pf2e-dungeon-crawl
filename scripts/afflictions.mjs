@@ -289,7 +289,7 @@ export async function enterStage(target, marker, stage, deps) {
     }
     for (const d of stageDef.damage ?? []) {
       try {
-        await deps.applyDamage(target, d);
+        await deps.applyDamage(target, d); // dmg-reaction: dep affliction stage damage; supplied by afflictionDeps
         damaged.push(`${d.formula} ${d.type}`);
       } catch (err) {
         console.error(`${MODULE_ID} | #1103: damage failed:`, err?.message);

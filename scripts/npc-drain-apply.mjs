@@ -51,7 +51,7 @@ export async function applyDrain(ctx, deps) {
 
   if (entry.kind === "damage") {
     const roll = await deps.rollDamage(entry.damage.formula, entry.damage.type);
-    await deps.applyDamage(roll, target);
+    await deps.applyDamage(roll, target); // dmg-reaction: dep supplied by the NPC ability executors
     parts.push(`${victim} takes ${entry.damage.formula} ${entry.damage.type} damage`);
   } else {
     const held = Object.fromEntries(entry.conditions.map((c) => [c.slug, deps.conditionValue(target.actor, c.slug)]));

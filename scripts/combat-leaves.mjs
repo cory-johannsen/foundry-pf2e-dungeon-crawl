@@ -1413,7 +1413,7 @@ export async function applyDamageWithAllyResistanceInner(actor, args, resistance
     if (Object.keys(amounts).length) typed = allocateReduction(fixed, amounts);
     else resistance = Math.max(Number(resistance) || 0, fixed);
   }
-  if ((!resistance && !Object.keys(typed).length) || typeof actor?.createEmbeddedDocuments !== "function") return actor.applyDamage(args);
+  if ((!resistance && !Object.keys(typed).length) || typeof actor?.createEmbeddedDocuments !== "function") return actor.applyDamage(args); // dmg-reaction: helper the ally resistance funnel
   let ids = [];
   try {
     const created = await actor.createEmbeddedDocuments("Item", [allyResistanceEffectSource(resistance, undefined, typed)]);
@@ -1422,7 +1422,7 @@ export async function applyDamageWithAllyResistanceInner(actor, args, resistance
     console.error(`${MODULE_ID} | #962: ally resistance effect failed:`, err?.message ?? err);
   }
   try {
-    return await actor.applyDamage(args);
+    return await actor.applyDamage(args); // dmg-reaction: helper the ally resistance funnel
   } finally {
     if (ids.length) {
       try {
@@ -2519,7 +2519,7 @@ async function executeSustainingSteelMarked(combat, { reactor, ctx }) {
   const heal = Math.min(plan.heal, room);
   if (heal > 0) {
     try {
-      await actor.applyDamage(healApplyArgs({ amount: heal, token: reactor.token, item: ctx.item }));
+      await actor.applyDamage(healApplyArgs({ amount: heal, token: reactor.token, item: ctx.item })); // dmg-reaction: heal Sustaining Steel heal
       const after = actor.system?.attributes?.hp?.value;
       const healed = typeof after === "number" && after !== hp.value ? Math.max(0, after - hp.value) : heal;
       if (healed > 0) {
@@ -3158,7 +3158,7 @@ export async function handleDamageRollForWound(message) {
     const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
     const roll = new DamageRollClass(precisionFormula(follow));
     await roll.evaluate();
-    await actor.applyDamage({ damage: roll, token, outcome: "success" });
+    await actor.applyDamage({ damage: roll, token, outcome: "success" }); // dmg-reaction: persistent a wound follow-up damage roll
     const name = globalThis.foundry?.utils?.escapeHTML?.(actor.name ?? "The target") ?? actor.name ?? "The target";
     await ChatMessage.create({ content: `<p>${name} takes ${roll.total ?? follow.formula} extra precision damage from the surgical wound.</p>` });
   } catch (err) {

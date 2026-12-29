@@ -90,7 +90,7 @@ export async function executeAreaDegree(combat, combatant, item, candidate, core
         const DamageRoll = damageClass();
         const roll = new DamageRoll(breathDamageRollFormula(damage, damage[0].formula, damage[0].type));
         await roll.evaluate();
-        await victim.actor.applyDamage({ damage: roll, token: victim.token });
+        await victim.actor.applyDamage({ damage: roll, token: victim.token }); // dmg-reaction: wired pending-wire-4236
         await core.applyDefeatIfReducedToZero(victim);
         damagedIds.push(victim.id);
         parts.push(damage.map((d) => `${d.formula} ${d.type}`).join(" and "));

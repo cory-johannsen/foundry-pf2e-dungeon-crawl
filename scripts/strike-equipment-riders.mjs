@@ -215,7 +215,7 @@ export const PASSIVE_EQUIPMENT_RIDERS = Object.freeze({
     async run(combat, combatant, target, outcome, ctx) {
       if (target.actor?.type !== "hazard") return [];
       const roll = await damageRollOf("2d10[untyped]");
-      await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" });
+      await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" }); // dmg-reaction: counter an equipment rider of a Strike
       await ctx.applyDefeat?.(target);
       return [`Sunder Objects: +${roll.total} damage to ${target.name ?? "the object"}`];
     },

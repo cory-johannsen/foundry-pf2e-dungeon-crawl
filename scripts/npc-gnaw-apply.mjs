@@ -27,7 +27,7 @@ export async function applyGnaw(ctx, deps) {
       let dealt = null;
       try {
         const roll = await deps.rollDamage(part.formula, part.type);
-        const res = await deps.applyDamage(roll, target, { multiplier: 1 });
+        const res = await deps.applyDamage(roll, target, { multiplier: 1 }); // dmg-reaction: dep supplied by the NPC ability executors
         dealt = Number.isFinite(res?.dealt) ? res.dealt : null;
         parts.push(`${victim} takes ${part.formula} ${part.type} damage`);
         if (dealt > 0) landed = true;

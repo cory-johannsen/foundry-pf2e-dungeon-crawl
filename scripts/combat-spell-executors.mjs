@@ -804,7 +804,7 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker
   // #1699: with an attacker in scope the source is noted before the damage and its own-event triggers follow.
   const tracked = beginDamageBy(attacker, target, scaled, "save");
   await withOwnDamage(tracked, async () => { // a throw drops the damage-source note
-    await applyTrackedDamage(tracked, () => damageActorOf(target).applyDamage({
+    await applyTrackedDamage(tracked, () => damageActorOf(target).applyDamage({ // dmg-reaction: wired existing seam
       damage: scaled,
       token: target.token,
       outcome,
@@ -900,7 +900,7 @@ async function castHealSpellAndApplyMarked(combatant, target, spellId, entryId) 
       createMessage: true,
     });
     if (healRoll?.total != null) {
-      await target.actor.applyDamage(healApplyArgs({ amount: healRoll.total, token: target.token, item: spell }));
+      await target.actor.applyDamage(healApplyArgs({ amount: healRoll.total, token: target.token, item: spell })); // dmg-reaction: heal heal spell
       if (healRoll.total > 0) playHealSound(); // #2120
     }
     return healRoll?.total ?? null;
@@ -983,7 +983,7 @@ async function castDualHealAndApplyMarked(
       createMessage: true,
     });
     if (healRoll?.total != null) {
-      await target.actor.applyDamage(healApplyArgs({ amount: healRoll.total + bonus, token: target.token, item: spell }));
+      await target.actor.applyDamage(healApplyArgs({ amount: healRoll.total + bonus, token: target.token, item: spell })); // dmg-reaction: heal heal spell
       if (healRoll.total + bonus > 0) playHealSound(); // #2120
     }
     return healRoll?.total != null ? healRoll.total + bonus : null;
@@ -1042,7 +1042,7 @@ async function castDualAreaAndApplyMarked(
         createMessage: true,
       });
       if (healRoll?.total != null) {
-        await target.actor.applyDamage(healApplyArgs({ amount: healRoll.total, token: target.token, item: spell }));
+        await target.actor.applyDamage(healApplyArgs({ amount: healRoll.total, token: target.token, item: spell })); // dmg-reaction: heal heal spell
       }
       outcomes.push({
         targetId: target.id,
@@ -1104,7 +1104,7 @@ async function castTargetCountSpellAndApplyMarked(
           createMessage: true,
         });
         if (healRoll?.total != null) {
-          await target.actor.applyDamage(healApplyArgs({ amount: healRoll.total, token: target.token, item: spell }));
+          await target.actor.applyDamage(healApplyArgs({ amount: healRoll.total, token: target.token, item: spell })); // dmg-reaction: heal heal spell
         }
         outcomes.push({ targetId: target.id, healed: healRoll?.total ?? null });
       }

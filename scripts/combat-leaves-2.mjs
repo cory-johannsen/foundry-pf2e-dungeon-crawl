@@ -3362,7 +3362,7 @@ export async function consumeVolcanicPurge(combat, combatant, breathSlug, outcom
         const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
         const roll = new DamageRollClass(`${persistentFormula}[persistent,${persistentType}]`);
         await roll.evaluate();
-        await target.actor.applyDamage({ damage: roll, token: target.token, outcome: o.outcome });
+        await target.actor.applyDamage({ damage: roll, token: target.token, outcome: o.outcome }); // dmg-reaction: counter an ability rider consuming a marked effect
         const has = (target.actor.itemTypes?.effect ?? []).some((e) => e.flags?.[MODULE_ID]?.volcanicPurge);
         if (!has && typeof effect?.toObject === "function") {
           const source = agentSelfEffectSource(combatant, item, effect, target);

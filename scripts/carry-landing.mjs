@@ -79,5 +79,5 @@ export async function landOnCreature(combat, faller, occupant, fall, deps) {
   const outcome = await deps.rollSave(combat, faller, occupant, "reflex", LANDING_SAVE_DC);
   const damage = landingDamage(outcome, fall.damage);
   if (damage === null) throw new Error(`no usable Reflex save result for ${occupant?.name ?? "the creature landed on"}`);
-  if (damage > 0) await deps.applyDamage(combat, occupant, { formula: String(damage), damage, damageType: "bludgeoning", prone: false });
+  if (damage > 0) await deps.applyDamage(combat, occupant, { formula: String(damage), damage, damageType: "bludgeoning", prone: false }); // dmg-reaction: environment a creature landing on another; supplied by its caller
 }
