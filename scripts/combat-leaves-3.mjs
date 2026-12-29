@@ -195,7 +195,7 @@ function targetablePool(combat, combatant) {
  * #4075: the opponents `detectableOpponents` drops ONLY because the light model reads them as hidden to `combatant` (total darkness and no
  * darkvision or precise non-visual sense; low-light vision does not see in darkness). RAW (Hidden): the attacker "must succeed at a flat check
  * (DC 11) when targeting you with an attack, spell, or other effect", so such an opponent is a legal target for an action that rolls that check
- * (Strike and Elemental Blast roll `lightFlatCheckMisses`; a spell attack does not, so it is not offered). A creature the stealth matrix holds as hidden, undetected or unnoticed is NOT
+ * (the Strike, the single Elemental Blast and every spell attack roll `lightFlatCheckMisses` first; a save or debuff spell rolls none, so it is not offered, #4132). A creature the stealth matrix holds as hidden, undetected or unnoticed is NOT
  * listed (no flat check is rolled for it: named limit). Never carry this list into reactions, flanking, off-guard or area sets.
  */
 export function lightHiddenOpponents(combat, combatant) {

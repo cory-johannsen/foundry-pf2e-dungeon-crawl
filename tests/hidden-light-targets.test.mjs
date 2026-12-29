@@ -176,18 +176,25 @@ describe("the pair blast and the infusion read the observed list only (source pi
   });
 });
 
-describe("dungeon-combat.mjs wiring (#4075): exactly the three seams, each one line", () => {
+describe("dungeon-combat.mjs wiring (#4075, #4108): the executions that roll the DC 11 flat check, each one line", () => {
   const src = readCombatSource().split("\n");
-  it("only the strike execution resolves through resolveAttackTargetForTurn (castAttack rolls no flat check and stays observed-only)", () => {
+  it("only the Strike, the single spell attack and the Cascading Ray execution resolve through resolveAttackTargetForTurn; the save and debuff casts stay observed-only (#4132)", () => {
     const uses = src.filter((l) => /resolveAttackTargetForTurn\(/.test(l));
-    expect(uses.length).toBe(1);
-    expect(uses[0]).toMatch(/const target = resolveAttackTargetForTurn\(combat, combatant, candidate\.targetId\); \/\/ #4075: a light-hidden/);
-    const at = src.findIndex((l) => /candidate\.type === "castAttack"/.test(l));
-    expect(src[at + 1]).toMatch(/resolveOpponentForTurn\(/);
+    expect(uses.length).toBe(3); // was 1 (#4075: the Strike); #4108 adds the castAttack branch and the Cascading Ray executor
+    expect(uses.filter((l) => /const target = resolveAttackTargetForTurn\(combat, combatant, candidate\.targetId\); \/\/ #4075: a light-hidden/.test(l)).length).toBe(1);
+    expect(uses.filter((l) => /const target = resolveAttackTargetForTurn\(combat, combatant, candidate\.targetId\); \/\/ #4108: a light-hidden target resolves; castAttackSpellAndApplyRoll/.test(l)).length).toBe(1);
+    expect(uses.filter((l) => /const target = resolveAttackTargetForTurn\(combat, combatant, candidate\.targetId\); \/\/ #4108: a light-hidden target resolves; the DC 11 flat check below/.test(l)).length).toBe(1);
+    const attackAt = src.findIndex((l) => /candidate\.type === "castAttack"/.test(l));
+    expect(src[attackAt + 1]).toMatch(/resolveAttackTargetForTurn\(/);
+    for (const type of ["castDebuff"]) {
+      const at = src.findIndex((l) => new RegExp(`candidate\\.type === "${type}"`).test(l));
+      expect(at).toBeGreaterThan(-1);
+      expect(src[at + 1]).toMatch(/resolveOpponentForTurn\(/);
+    }
   });
-  it("the hidden facts feed Strike/spell-attack (hiddenOpponents) and the single blast (deps.hiddenOpponents) only", () => {
+  it("the hidden facts feed Strike/spell-attack (hiddenOpponents), the single blast (deps.hiddenOpponents) and Cascading Ray (the spellstrike ctx) only", () => {
     expect(src.filter((l) => /hiddenOpponents: hiddenFacts\.summaries/.test(l)).length).toBe(1);
-    expect(src.filter((l) => /hiddenOpponents: hiddenFacts\.featTargets/.test(l)).length).toBe(1);
-    expect(src.filter((l) => /hiddenFacts/.test(l)).length).toBe(3); // the const and its two uses
+    expect(src.filter((l) => /hiddenOpponents: hiddenFacts\.featTargets/.test(l)).length).toBe(2); // was 1: the blast (#4075); #4108 adds the Cascading Ray ctx
+    expect(src.filter((l) => /hiddenFacts/.test(l)).length).toBe(4); // was 3: the const and its three uses
   });
 });

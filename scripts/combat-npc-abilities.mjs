@@ -81,7 +81,7 @@ import { MODULE_ID, postPublicChat, combatantAllies, REACH_EPSILON, actionItemSl
 import { isModuleCombat, lightFlatCheckMisses, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getDemoralizeImmunityUntil, immuneToDemoralize, featGatingTraits, targetedActionUsable, senseTraitAgainst, targetEffectMarkedTokens, readyMeleeStrikeActions, hasLineOfSight, applyBestiaryEffect, strikeResultText, runManeuverCheck, attackedOrCastThisTurn, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, raiseDoomed, announceAndWhisper, executeMythicSpendFeat, reloadOneInteract, claimRaisedCondition, resolveItemDestruction, buildSustainingEntry } from "./combat-leaves.mjs"; // #2388
 import { isAbilityRecharged, resolveDyingTargets, unarmedStrikeActionFor, targetedStrikeActionFor, getAgentTurnState, setAgentTurnState, saveAreaFor, creaturesInShapeAt, setNpcAbilityImmunityUntil, setNpcAbilityTurnImmunity, isOpponentTarget, executeTargetEffectFeat, applyNpcAbilityCondition } from "./combat-leaves-2.mjs"; // #2388
 import { detectableOpponents, sequenceVocabularyEntries, featureContextFor, otherCombatantFootprints, walkLeapMove, coverInputFor, npcStrikeActions, forcedMoveDepsFor } from "./combat-leaves-3.mjs"; // #2388
-import { resolveOpponentForTurn, askCoverFireDuck, planLeapMove, multiStrikeVariantActions, ownStateRequirementsHold, spellstrikeFeatNow, executeMagusAnalysis, gunslingerFeatNow, pushReportingObstacle } from "./combat-leaves-4.mjs"; // #2388
+import { resolveOpponentForTurn, resolveAttackTargetForTurn, askCoverFireDuck, planLeapMove, multiStrikeVariantActions, ownStateRequirementsHold, spellstrikeFeatNow, executeMagusAnalysis, gunslingerFeatNow, pushReportingObstacle } from "./combat-leaves-4.mjs"; // #2388
 import { combatantTokenIds } from "./troop-combatants.mjs"; // #3495
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 import { applyConditionWithReactions, rollNpcAbilitySaveDetailed, rollSaveWithReactions, resolvePlayerShieldBlock, applyManeuverOutcome, runKineticJunctionStep, OSTENTATIOUS_RELOAD_CORE } from "./combat-base-reactions.mjs"; // #2728 PR 3
@@ -1095,7 +1095,7 @@ async function executeSpellstrikeSupportMarked(combat, combatant, candidate) {
   const last = featureContextFor(combat, combatant).lastSpellstrike;
   if (!last || last.hit !== true) return noop;
   const damaged = new Set(last.targetIds ?? []);
-  const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
+  const target = resolveAttackTargetForTurn(combat, combatant, candidate.targetId); // #4108: a light-hidden target resolves; the DC 11 flat check below (#4107) comes before the ray
   if (!target || target.isDefeated || damaged.has(target.id)) return noop;
   if (!hasLineOfSight(combat, combatant.token, target.token)) return noop;
   const gridSize = combat.scene?.grid?.size ?? 100;

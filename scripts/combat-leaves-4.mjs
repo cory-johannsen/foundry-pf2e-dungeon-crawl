@@ -374,7 +374,7 @@ export function resolveOpponentForTurn(combat, combatant, id) {
 }
 
 /**
- * #4075: `resolveOpponentForTurn` plus the light-hidden opponents. ONLY the Strike execution calls it: it, like the Elemental
+ * #4075: `resolveOpponentForTurn` plus the light-hidden opponents. ONLY the executions that roll the DC 11 flat check call it (the Strike, #4075; the single spell attack, Split Shot / Split Hex's attack form and Cascading Ray, #4108): it, like the Elemental
  * Blast, rolls the DC 11 flat check before the attack. Every other executor keeps the observed-only resolver, so a model-supplied id naming a
  * hidden creature is still refused where no flat check exists.
  */
@@ -2006,11 +2006,14 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
       } else if (magusFeat.kind === "cascadingRay") {
         const last = featureCtx?.lastSpellstrike;
         const damaged = new Set(last?.targetIds ?? [featureCtx?.lastAction?.strike?.targetId].filter(Boolean));
-        for (const o of foes) {
+        // #4108: the light-hidden foes (ctx.hiddenOpponents, the featTargets rows of hiddenOpponentFacts) join THIS branch only: the ray's executor rolls the DC 11 flat check (#4107); every other kind keeps `foes`
+        const hiddenFoes = (Array.isArray(ctx?.hiddenOpponents) ? ctx.hiddenOpponents : []).filter((h) => !foes.some((f) => f.id === h.id));
+        for (const o of [...foes, ...hiddenFoes]) {
           if (damaged.has(o.id) || o.hasLineOfSight === false || !(o.distanceFeet <= CASCADING_RAY_RANGE_FEET)) continue;
+          const hiddenMark = hiddenFoes.includes(o) ? " [hidden: DC 11 flat check first]" : "";
           entries.push({
             kind: "cascadingRay", itemId: item.id, slug: base, baseSlug: base, name: item.name, cost, targetId: o.id,
-            summary: `${item.name}: a ray of the Spellstrike's energy at ${o.name ?? o.id} (spell attack, same multiple attack penalty, 1 action)`,
+            summary: `${item.name}: a ray of the Spellstrike's energy at ${o.name ?? o.id} (spell attack, same multiple attack penalty, 1 action)${hiddenMark}`,
           });
         }
       }

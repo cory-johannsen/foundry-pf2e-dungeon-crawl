@@ -854,7 +854,7 @@ export async function applyAgentDecision(
         spellshapeCastOptions(candidate),
       );
   } else if (candidate.type === "castAttack") {
-    const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
+    const target = resolveAttackTargetForTurn(combat, combatant, candidate.targetId); // #4108: a light-hidden target resolves; castAttackSpellAndApplyRoll rolls the DC 11 flat check (#4081)
     if (target && !reachCastOutOfRange(combat, combatant, target, candidate))
       executionResult = await castAttackSpellAndApplyRoll(
         combatant,
