@@ -236,6 +236,7 @@ export function createScratchDungeonApi(deps) {
         sceneId: result.sceneId,
         requiredRemainder: state.requiredRemainder ?? [],
         childRequiredRemainder: deps.getRunState(result.sceneId)?.requiredRemainder ?? [],
+        ...(game.scenes.get(result.sceneId) ? forcedFields(game.scenes.get(result.sceneId), deps.getRunState(result.sceneId)?.scratch?.forceTrap ?? null) : {}),
         status: hadChild ? "exists" : "built",
       };
     });
