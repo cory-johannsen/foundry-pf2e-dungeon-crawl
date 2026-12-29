@@ -477,6 +477,7 @@
   "PF2EDC.Dungeon.Trap.CannotDisable": "This trap can't be disabled.",
   "PF2EDC.Dungeon.Trap.CharacterLabel": "Who attempts?",
   "PF2EDC.Dungeon.Trap.DetectedChat": "{name} notices a hidden trap: {trap}!{description}",
+  "PF2EDC.Dungeon.Trap.DoorByHandGM": "{name} opened a door bound to {trap}, but is not a party member: resolve the trap by hand.",
   "PF2EDC.Dungeon.Trap.DetectionRollGM": "Secret trap check: {name} vs {trap}, {total} against DC {dc} ({outcome}).",
   "PF2EDC.Dungeon.Trap.Diagnosis.destroyed": "{hazard} is joined to the combat but is destroyed (0 hit points), so it cannot fire. Restore its hit points, or remove it from the combat.",
   "PF2EDC.Dungeon.Trap.Diagnosis.disabled": "{hazard} is joined to the combat but is disabled, so it cannot fire. Re-enable it, or remove it from the combat.",

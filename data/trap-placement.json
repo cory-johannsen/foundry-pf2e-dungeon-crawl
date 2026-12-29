@@ -4,122 +4,146 @@
   "traps": {
     "Bottomless Pit": {
       "tag": "pit",
+      "trigger": "walk",
       "textHash": "04273b8e7438a4",
       "reviewer": "#4138 specifier reading of the pack text: open 2x2 floor, 2x2 token, never in a 1-wide corridor"
     },
     "Drowning Pit": {
       "tag": "pit",
+      "trigger": "walk",
       "textHash": "0eed5efc61f9a7",
       "reviewer": "#4138 specifier reading of the pack text: open 2x2 floor, 2x2 token, never in a 1-wide corridor"
     },
     "Electric Latch Rune": {
       "tag": "door",
+      "trigger": "open",
       "textHash": "1f29e6e63e6238",
       "reviewer": "#4138 specifier reading of the pack text: a door; placed on its room-side cell"
     },
     "Fireball Rune": {
       "tag": "any",
+      "trigger": "walk",
       "textHash": "126861ca2e607c",
       "reviewer": "#4138 specifier reading of the pack text: names no surface"
     },
     "Hallucination Powder Trap": {
       "tag": "door",
+      "trigger": "open",
       "textHash": "02fff30273057a",
       "reviewer": "#4138 specifier reading of the pack text: a door; placed on its room-side cell"
     },
     "Hammer Of Forbiddance": {
       "tag": "door",
+      "trigger": "walk",
       "textHash": "025276e0afcabf",
       "reviewer": "#4138 specifier reading of the pack text: a door; placed on its room-side cell"
     },
     "Hidden Pit": {
       "tag": "pit",
+      "trigger": "walk",
       "textHash": "19c11a7049c440",
       "reviewer": "#4138 specifier reading of the pack text: open 2x2 floor, 2x2 token, never in a 1-wide corridor"
     },
     "Insistent Privacy Fence": {
       "tag": "never",
+      "trigger": "walk",
       "textHash": "0fa0d930682ff5",
       "reviewer": "#4138 specifier reading of the pack text: the module cannot place it"
     },
     "Lava Flume Tube": {
       "tag": "room",
+      "trigger": "walk",
       "textHash": "1e506add314774",
       "reviewer": "#4138 specifier reading of the pack text: a room, not a corridor"
     },
     "Pharaoh's Ward": {
       "tag": "door",
+      "trigger": "outsideOpen",
       "textHash": "11329a0160e882",
       "reviewer": "#4138 specifier reading of the pack text: a door; placed on its room-side cell"
     },
     "Planar Rift": {
       "tag": "any",
+      "trigger": "walk",
       "textHash": "04690521d91707",
       "reviewer": "#4138 specifier reading of the pack text: text silent on placement"
     },
     "Poisoned Dart Gallery": {
       "tag": "corridor",
       "minCells": 6,
+      "trigger": "walk",
       "textHash": "1575bea75b6d9b",
       "reviewer": "#4138 specifier reading of the pack text: a long hallway; minCells is a default"
     },
     "Poisoned Lock": {
       "tag": "lockedDoor",
+      "trigger": "pickLock",
       "textHash": "047ad966ead0d1",
       "reviewer": "#4138 specifier reading of the pack text: a locked door (#740 rooms)"
     },
     "Polymorph Trap": {
       "tag": "any",
+      "trigger": "walk",
       "textHash": "0928c42326cd1f",
       "reviewer": "#4138 specifier reading of the pack text: text silent on placement"
     },
     "Scythe Blades": {
       "tag": "any",
+      "trigger": "walk",
       "textHash": "1d7504d54a6ad5",
       "reviewer": "#4138 specifier reading of the pack text: names no hallway"
     },
     "Slamming Door": {
       "tag": "corridor",
+      "trigger": "walk",
       "textHash": "0c263c2d748ab1",
       "reviewer": "#4138 specifier reading of the pack text: a hallway"
     },
     "Spear Launcher": {
       "tag": "wallAdjacent",
+      "trigger": "walk",
       "textHash": "196b721cb47d2f",
       "reviewer": "#4138 specifier reading of the pack text: a cell beside a wall"
     },
     "Spinning Blade Pillar": {
       "tag": "room",
+      "trigger": "walk",
       "textHash": "1e8cdfb51abce6",
       "reviewer": "#4138 specifier reading of the pack text: a room, not a corridor"
     },
     "Steam Vents": {
       "tag": "any",
+      "trigger": "walk",
       "textHash": "1391f6be42914a",
       "reviewer": "#4138 specifier reading of the pack text: names no wall"
     },
     "Summoning Rune": {
       "tag": "any",
+      "trigger": "walk",
       "textHash": "09be23b48add6e",
       "reviewer": "#4138 specifier reading of the pack text: text silent on placement"
     },
     "Telekinetic Swarm Trap": {
       "tag": "room",
+      "trigger": "walk",
       "textHash": "0b46e79b558918",
       "reviewer": "#4138 specifier reading of the pack text: a room, not a corridor"
     },
     "Vorpal Executioner": {
       "tag": "room",
+      "trigger": "walk",
       "textHash": "1d26ba4f13b359",
       "reviewer": "#4138 specifier reading of the pack text: a room; simple (corrected from the first pass)"
     },
     "Web Lurker Noose": {
       "tag": "corridor",
+      "trigger": "walk",
       "textHash": "10fb2d49d1f7c8",
       "reviewer": "#4138 specifier reading of the pack text: a hallway"
     },
     "Wheel Of Misery": {
       "tag": "room",
+      "trigger": "walk",
       "textHash": "08ad9045340016",
       "reviewer": "#4138 specifier reading of the pack text: a room; wall-adjacent with a clear front is not enforced"
     }

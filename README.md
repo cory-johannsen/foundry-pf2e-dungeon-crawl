@@ -1047,6 +1047,17 @@ The Malevolent Mannequins (a complex haunt: one actor for three clockwork manneq
 - **A disabled or destroyed mannequin costs 3 actions.** A mannequin at 0 Hit Points is destroyed. To mark one disabled (a successful Thievery or Religion disable), click the **Mark disabled** button in its token HUD (it rolls nothing and whispers how many parts still act); click it again to let it act again. Fallback by macro: `token.setFlag("pf2e-dungeon-crawl", "hazardPartDisabled", true)`, and `token.unsetFlag("pf2e-dungeon-crawl", "hazardPartDisabled")` to undo it.
 - **Left to you:** the **Awaken** reaction (a creature within 30 feet of a mannequin: all of them Stride toward it, then the haunt rolls initiative) and the two disable checks. The Telekinetic Swarm Trap is below.
 
+#### Door traps fire from their real trigger (#4140)
+
+A trap the generator places on a door is linked to that door and fires from the trigger its text names, not from a party member stepping on its square:
+
+- **Electric Latch Rune and Hallucination Powder Trap:** when the door is opened.
+- **Pharaoh's Ward:** when the door is opened from the side away from the trap's room (an opener standing on the wall line counts as outside).
+- **Poisoned Lock:** when a party member within 5 feet of its locked door makes a Pick a Lock check.
+- **Hammer Of Forbiddance:** still when a party member walks onto its square.
+
+The creature that opened the door is the acting player's own token nearest the door within two squares. A GM open with no party token near fires nothing; a non-party creature opening it fires nothing and whispers the GM to resolve it by hand. Each trap fires once. Limits: breaking the powder tube and grasping the latch "with a tool" are not told apart; Pharaoh's Ward does not reset when the door shuts; Poisoned Lock fires when the Pick a Lock card appears, not before the roll; a trap placed before this change has no door link and keeps firing on its square.
+
 #### Telekinetic Swarm Trap: three clouds, one hazard (#3581)
 
 The Telekinetic Swarm Trap runs on the same three-token pattern as the Malevolent Mannequins (place exactly three **unlinked** tokens of the actor in one dungeon room; anything else, a changed compendium text or an unreadable Hit Points value keeps it a GM card):
