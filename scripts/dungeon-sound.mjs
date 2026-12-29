@@ -27,6 +27,7 @@
  */
 import { playSound } from "./audio.mjs";
 import { getSoundLayers, playLayers } from "./sound-layers.mjs"; // #3922
+import { mappedPool } from "./sound-pack-maps.mjs"; // #4172
 import {
   SLOT_DEFAULTS,
   validateOverrides,
@@ -289,8 +290,10 @@ async function playSlot(slotKey, opts) {
   if (!slotKey) return false;
   try {
     // A pool of only the module's own bundled files needs no existence check, so it plays at once (no await).
-    const pool = getSoundOverrides()[slotKey] ?? SLOT_DEFAULTS[slotKey];
-    if (pool?.length && pool.every((p) => p.startsWith(`${SOUND_DIR}/`))) {
+    // #4172: the shortcut holds only when the slot has no mapped sounds (an override replaces the pool, so the map is moot then).
+    const override = getSoundOverrides()[slotKey];
+    const pool = override ?? SLOT_DEFAULTS[slotKey];
+    if (pool?.length && pool.every((p) => p.startsWith(`${SOUND_DIR}/`)) && (override || !mappedPool(slotKey).length)) {
       playSound(pool[Math.min(pool.length - 1, Math.floor(rngFn() * pool.length))], opts);
       fireLayers(slotKey, opts);
       return true;
@@ -301,6 +304,7 @@ async function playSlot(slotKey, opts) {
       rng: rngFn,
       loggedMissing,
       log: logFn,
+      mapped: mappedPool, // #4172
     });
     if (!path) return false;
     playSound(path, opts);

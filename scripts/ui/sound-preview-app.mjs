@@ -1,3 +1,4 @@
+import { collectFiles, defaultBrowse, mappedPool, mappedSourceOf, effectivePool } from "../sound-pack-maps.mjs"; // #4172: the picker's browse rules live in the leaf now
 import { soundPreviewEntries, getSoundOverrides } from "../dungeon-sound.mjs";
 import { playSound } from "../audio.mjs";
 import { displayNames } from "../sound-names.mjs"; // #3941
@@ -11,37 +12,10 @@ import { ALLOWED_PREFIXES, SLOT_DEFAULTS, SHORTLIST, MAX_POOL_SIZE, MAX_CANDIDAT
 const MODULE_ID = "pf2e-dungeon-crawl";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-/** Lists a folder's file and sub-folder paths (names only; no file is ever opened). */
-async function defaultBrowse(folder) {
-  const picker = foundry.applications.apps.FilePicker.implementation;
-  const res = await picker.browse("data", folder);
-  return { files: res?.files ?? [], dirs: res?.dirs ?? [] };
-}
 let browseFn = defaultBrowse;
 /** Test seam: inject `browse(folder) -> { files, dirs }`; `null` restores the real one. */
 export function setBrowseForTests(fn) {
   browseFn = fn ?? defaultBrowse;
-}
-
-/**
- * Allowed audio file paths in `folder` and, while it holds none directly,
- * its sub-folders down to MAX_BROWSE_DEPTH (names only; no file is opened).
- * The first listing failing throws; a failing sub-folder is skipped.
- */
-async function collectFiles(folder, depth = 0) {
-  const { files, dirs } = await browseFn(folder);
-  const own = files.filter(isAllowedSoundPath);
-  if (own.length || depth >= MAX_BROWSE_DEPTH) return own.slice(0, MAX_CANDIDATES_PER_FOLDER);
-  const out = [];
-  for (const dir of dirs) {
-    if (out.length >= MAX_CANDIDATES_PER_FOLDER) break;
-    try {
-      out.push(...(await collectFiles(dir, depth + 1)));
-    } catch {
-      /* a sub-folder that cannot be listed is skipped */
-    }
-  }
-  return out.slice(0, MAX_CANDIDATES_PER_FOLDER);
 }
 
 /** Default file picker: a hidden <input type="file"> (the module never reads a local path); resolves the File or null. */
@@ -201,7 +175,7 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.#browsed.has(folder)) return this.#browsed.get(folder);
     let result;
     try {
-      const files = await collectFiles(folder);
+      const files = await collectFiles(folder, browseFn);
       result = { files: files.slice(0, MAX_CANDIDATES_PER_FOLDER), failed: files.length === 0 };
     } catch {
       result = { files: [], failed: true };
@@ -229,13 +203,21 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
         });
         const taggedOnly = this.#taggedOnly.has(entry.key);
         const candidates = displayNames(taggedOnly ? all.filter((c) => c.tagged) : all); // #3941: readable names, the path as the tooltip
-        const defaults = SLOT_DEFAULTS[entry.key] ?? [entry.path];
+        // #4172: a supported module's mapped sounds are part of the default pool; an override replaces the whole pool.
+        const defaults = effectivePool(SLOT_DEFAULTS[entry.key] ?? [entry.path], mappedPool(entry.key));
         const pool = overrides[entry.key] ?? defaults;
+        const poolRows = displayNames(
+          pool.map((path) => {
+            const fromModule = overrides[entry.key] ? null : mappedSourceOf(entry.key, path);
+            return { path, name: fileName(path), ...(fromModule ? { fromModule } : {}) };
+          }),
+        );
         return {
           ...entry,
           defaults,
           pool,
-          poolRows: displayNames(pool.map((path) => ({ path, name: fileName(path) }))),
+          poolRows,
+          mappedRows: poolRows.filter((r) => r.fromModule),
           overridden: !!overrides[entry.key],
           layers: (layersBySlot[entry.key] ?? []).map((l, i) => ({
             slot: entry.key,

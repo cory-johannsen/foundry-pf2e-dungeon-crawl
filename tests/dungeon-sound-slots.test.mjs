@@ -1,5 +1,8 @@
 // #2120: the play*Sound wrappers resolve a slot pool (pack path or bundled fallback) before playing.
-import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterAll, beforeAll } from "vitest";
+import { readFileSync } from "node:fs";
+import { setSoundPackMapsForTests } from "../scripts/sound-pack-maps.mjs";
+import { ALLOWED_PREFIXES } from "../scripts/sound-slots.mjs";
 
 vi.mock("../scripts/audio.mjs", () => ({ playSound: vi.fn() }));
 
@@ -241,5 +244,58 @@ describe("playTrapTriggerSound (#2234)", () => {
     setOverrides({ trapTrigger: ["modules/gAudioBundle-3/src/Mechanism/a.ogg"] });
     await playTrapTriggerSound();
     expect(playSound.mock.calls[0][0]).toBe("modules/gAudioBundle-3/src/Mechanism/a.ogg");
+  });
+});
+
+// #4172: playSlot uses the default pool plus a supported module's mapped sounds (made-up paths).
+describe("playSlot with mapped sounds (#4172)", () => {
+  const FP = "modules/fake-pack/";
+  const M1 = `${FP}one.wav`;
+  beforeAll(() => { if (!ALLOWED_PREFIXES.includes(FP)) ALLOWED_PREFIXES.push(FP); });
+  afterAll(() => {
+    const i = ALLOWED_PREFIXES.indexOf(FP);
+    if (i >= 0) ALLOWED_PREFIXES.splice(i, 1);
+    setSoundPackMapsForTests(null);
+  });
+  beforeEach(() => setSoundPackMapsForTests(null));
+
+  it("a bundled-only slot with no mapped sounds still plays at once, before any await (the shortcut)", () => {
+    playDoorSound("open");
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(playSound.mock.calls[0][0]).toBe(`${OWN}/${soundPath("doorOpen").split("/").pop()}`);
+  });
+  it("the same slot with a mapped sound goes through resolveSlot: the mapped file can play, and so can the bundled one", async () => {
+    setSoundPackMapsForTests({ "fake-pack": { doorOpen: [M1] } });
+    setSoundTestHooks({ exists: async () => true, rng: () => 0.99, log: () => {} });
+    const p = playDoorSound("open");
+    expect(playSound).not.toHaveBeenCalled(); // not the synchronous shortcut
+    await p;
+    expect(playSound.mock.calls[0][0]).toBe(M1);
+    playSound.mockReset();
+    setSoundTestHooks({ exists: async () => true, rng: () => 0, log: () => {} });
+    await playDoorSound("open");
+    expect(playSound.mock.calls[0][0]).toBe(soundPath("doorOpen"));
+  });
+  it("a saved override wins over the map", async () => {
+    overrides = { doorOpen: ["modules/psfx/a.ogg"] };
+    setSoundPackMapsForTests({ "fake-pack": { doorOpen: [M1] } });
+    setSoundTestHooks({ exists: async () => true, rng: () => 0.99, log: () => {} });
+    await playDoorSound("open");
+    expect(playSound.mock.calls[0][0]).toBe("modules/psfx/a.ogg");
+  });
+  it("a mapped file that no longer exists falls back to the bundled sound", async () => {
+    setSoundPackMapsForTests({ "fake-pack": { doorOpen: [M1] } });
+    setSoundTestHooks({ exists: async (p) => p !== M1, rng: () => 0.99, log: () => {} });
+    await playDoorSound("open");
+    expect(playSound.mock.calls[0][0]).toBe(soundPath("doorOpen"));
+  });
+});
+
+describe("the ready line (#4172)", () => {
+  const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+  it("loads the maps inside a ready hook and never at module load", () => {
+    expect(src).toMatch(/^import \{ loadSoundPackMaps \} from "\.\/sound-pack-maps\.mjs";/m);
+    expect(src).toMatch(/^Hooks\.once\("ready", \(\) => loadSoundPackMaps\(\)\);/m);
+    expect(src.match(/loadSoundPackMaps\(/g)).toHaveLength(1);
   });
 });

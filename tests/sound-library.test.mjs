@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { buildLibrary, filterLibrary, slotPickerGroups, LIBRARY_DEFAULTS, MAX_ROWS_RENDERED } from "../scripts/ui/sound-library.mjs";
 import { derivedMarks } from "../scripts/sound-marks.mjs";
+import { setSoundPackMapsForTests } from "../scripts/sound-pack-maps.mjs";
 
 /** A fake browse over a made-up tree: { folder: { files: [url], dirs: [folder] } } */
 function fakeTree(tree, { failing = [], log = [] } = {}) {
@@ -214,5 +215,23 @@ describe("layered files in the Library (#3922)", () => {
     expect(zap.marks.layers).toEqual(derivedMarks(zap.path, { layers, tables }).layers);
     const un = filterLibrary(lib(), { tags, overrides: {}, layers, tables, unassignedOnly: true, openFolders: new Set(["modules/fake-pack/magic"]) });
     expect(un.packs).toEqual([]);
+  });
+});
+
+// #4172: a mapped sound shows as a default of its slot in the Library marks (made-up paths).
+describe("filterLibrary marks mapped sounds (#4172)", () => {
+  const open = { tags, overrides: {}, tables, openFolders: new Set(["modules/fake-pack/doors", "modules/fake-pack/magic"]) };
+  const rowOf = (out, name) => out.packs[0].folders.flatMap((x) => x.rows ?? []).find((r) => r.name === name);
+  it("the pool the leaf loaded is read when no mapped argument is given", () => {
+    setSoundPackMapsForTests({ "fake-pack": { strikeMiss: ["modules/fake-pack/magic/zap.ogg"] } });
+    try {
+      expect(rowOf(filterLibrary(lib(), open), "zap.ogg").marks.default).toEqual(["strikeMiss"]);
+    } finally {
+      setSoundPackMapsForTests(null);
+    }
+    expect(rowOf(filterLibrary(lib(), open), "zap.ogg").marks.default).toEqual([]);
+  });
+  it("an explicit mapped argument wins", () => {
+    expect(rowOf(filterLibrary(lib(), { ...open, mapped: { doorOpen: ["modules/fake-pack/magic/zap.ogg"] } }), "zap.ogg").marks.default).toEqual(["doorOpen"]);
   });
 });

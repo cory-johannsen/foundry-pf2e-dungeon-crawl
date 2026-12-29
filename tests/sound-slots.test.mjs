@@ -1,5 +1,5 @@
 // #2120: slot table, pool resolution and override validation (pure; no Foundry, no audio).
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import {
   SLOT_DEFAULTS,
   BUNDLED_FALLBACK,
@@ -20,6 +20,7 @@ import {
   spellDamageType,
   spellSlotKey,
   SPELL_DAMAGE_TYPES,
+  ALLOWED_PREFIXES,
 } from "../scripts/sound-slots.mjs";
 import { soundPath, DUNGEON_SOUND_FILES } from "../scripts/dungeon-sound.mjs";
 import { CAST_SLOTS } from "../scripts/spell-cast-sounds.mjs";
@@ -710,5 +711,53 @@ describe("the sound library module (#4165)", () => {
     expect(overrides.doorOpen).toEqual([`${LIB}fake-group/fake-folder/fake-file.wav`]);
     expect(libOf("doorOpen").length).toBeGreaterThan(0);
     expect(SLOT_DEFAULTS.doorOpen).toEqual([BUNDLED_FALLBACK.doorOpen]);
+  });
+});
+
+// #4172: resolveSlot's default tier is the slot's defaults plus the mapped sounds of a supported module (all paths made up).
+describe("resolveSlot with mapped sounds (#4172)", () => {
+  const FP = "modules/fake-pack/";
+  const M1 = `${FP}one.wav`;
+  const M2 = `${FP}two.wav`;
+  const yes = async () => true;
+  beforeAll(() => { if (!ALLOWED_PREFIXES.includes(FP)) ALLOWED_PREFIXES.push(FP); });
+  afterAll(() => { const i = ALLOWED_PREFIXES.indexOf(FP); if (i >= 0) ALLOWED_PREFIXES.splice(i, 1); });
+  const picks = async (slot, opts, n = 40) => {
+    const seen = new Set();
+    for (let i = 0; i < n; i++) seen.add(await resolveSlot(slot, { exists: yes, rng: () => i / n, ...opts }));
+    return seen;
+  };
+
+  it("with no mapped option the result is unchanged (the default stays the only tier)", async () => {
+    expect(await picks("doorOpen", { overrides: {} })).toEqual(new Set([soundPath("doorOpen")]));
+    expect(await picks("doorOpen", { overrides: {}, mapped: () => [] })).toEqual(new Set([soundPath("doorOpen")]));
+  });
+  it("a bundled-default slot picks both the bundled file and the mapped ones (the bundled file stays in the pool)", async () => {
+    const seen = await picks("doorOpen", { overrides: {}, mapped: () => [M1, M2] });
+    expect(seen).toEqual(new Set([soundPath("doorOpen"), M1, M2]));
+  });
+  it("a saved override replaces the pool: no mapped path is ever picked", async () => {
+    const A = "modules/psfx/a.ogg";
+    expect(await picks("doorOpen", { overrides: { doorOpen: [A] }, mapped: () => [M1, M2] })).toEqual(new Set([A]));
+  });
+  it("a mapped path that does not exist falls to the next member, then the bundled fallback, logging once per slot", async () => {
+    const log = vi.fn();
+    const loggedMissing = new Set();
+    const exists = async (p) => p !== M1 && p !== M2;
+    for (let i = 0; i < 3; i++) expect(await resolveSlot("heal", { overrides: {}, exists, mapped: () => [M1, M2], rng: () => 0.99, loggedMissing, log })).toBe(BUNDLED_FALLBACK.heal);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(await resolveSlot("doorOpen", { overrides: {}, exists: async (p) => p === M2, mapped: () => [M1, M2], rng: () => 0.99 })).toBe(M2);
+  });
+  it("an empty-default slot (a condition slot) returns a mapped sound; with none mapped and nothing existing it is what it was", async () => {
+    const slot = conditionSlotKey("blinded");
+    expect(SLOT_DEFAULTS[slot]).toEqual([]);
+    expect(await resolveSlot(slot, { overrides: {}, exists: yes, mapped: () => [M1] })).toBe(M1);
+    expect(await resolveSlot(slot, { overrides: {}, exists: yes })).toBe(BUNDLED_FALLBACK[slot]);
+  });
+  it("a mapped path outside the allowed prefixes or with .. is never picked", async () => {
+    expect(await picks("doorOpen", { overrides: {}, mapped: () => ["modules/evil/x.wav", `${FP}../y.wav`] })).toEqual(new Set([soundPath("doorOpen")]));
+  });
+  it("a throwing mapped function is treated as no mapped sounds", async () => {
+    expect(await resolveSlot("doorOpen", { overrides: {}, exists: yes, mapped: () => { throw new Error("boom"); } })).toBe(soundPath("doorOpen"));
   });
 });
