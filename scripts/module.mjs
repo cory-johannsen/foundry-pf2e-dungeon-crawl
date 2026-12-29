@@ -160,6 +160,7 @@ import {
 } from "./dungeon-scene.mjs";
 import {
   maybeResolveCombatForActor,
+  startCombat as startCombatFor4184, // #4184: the production startCombat for module.api.testing.startScratchCombat
   maybeResolveCombatForCondition,
   autoDefeatZeroHpNpcs,
   handleCrumbleActorUpdate,
@@ -847,7 +848,7 @@ Hooks.once("ready", async () => {
     // it touches nothing else (no party move, no scene activation, no combat, no setting write). Not for real play.
     testing: createScratchDungeonApi({
       startDungeonRun, useStairs, defaultStairsDeps, buildRoom: buildPopulateAndUnlockGraphNode, getRunState, replaceRunState, getAllRunStates, abandonRun,
-      withGoalResolved, levelChain, chainWithOrphans, loadTrapPlacementTable, placementFor, triggerOf, forcedReportOf,
+      withGoalResolved, levelChain, chainWithOrphans, loadTrapPlacementTable, placementFor, triggerOf, forcedReportOf, startCombat: startCombatFor4184,
     }),
     // #3458: TEST/VERIFICATION entry point: runs the production hazard turn once on a scratch combat held by holdAi (throws elsewhere).
     runHazardTurn: (combatId, opts) => runHazardTurn(combatId, opts),
