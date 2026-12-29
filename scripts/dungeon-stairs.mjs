@@ -136,7 +136,8 @@ export async function addLevelStairs(scene, state) {
 /** Parents whose child level is being built right now (double-click guard). */
 const building = new Set();
 
-function defaultDeps() {
+/** The production deps of `useStairs`; exported (#4177) so the scratch hook can run it with activation and party placement off. */
+export function defaultStairsDeps() {
   return {
     getRunState,
     getScene: (id) => game.scenes.get(id),
@@ -156,7 +157,7 @@ function defaultDeps() {
  * Move the whole party through the stairs on `sceneId` in `direction`.
  * Returns { status: "moved" | "locked" | "missing" | "busy", sceneId? }.
  */
-export async function useStairs(sceneId, direction, { deps = defaultDeps() } = {}) {
+export async function useStairs(sceneId, direction, { deps = defaultStairsDeps() } = {}) {
   const state = deps.getRunState(sceneId);
   if (!state || !canUseStairs(state, direction)) return { status: "locked" };
   const levels = state.levels;

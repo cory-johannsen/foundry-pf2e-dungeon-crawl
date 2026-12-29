@@ -51,7 +51,21 @@ export async function selectTrap({
   levelOffsetBias = 0,
   rng = Math.random,
   site = null,
+  force = null,
 }) {
+  // #4177: a scratch dungeon's forced trap: the named hazard of ANY level that has an `on` row, a matching text hash and satisfies `site`. Anything else falls through
+  // to the normal level-band selection below.
+  if (force?.name && getTrapPlacementTable().size) {
+    for (const hazard of await api.findHazards({})) {
+      if (hazard.name !== force.name || (force.pack && hazard.pack !== force.pack)) continue;
+      if (!placementFor({ name: hazard.name, pack: hazard.pack })) continue;
+      const hash = await api.hazardTextHash?.(hazard);
+      const placement = placementFor({ name: hazard.name, pack: hazard.pack, hash });
+      if (!placement || (site && !siteSatisfies(placement, site))) continue;
+      const automatable = (await api.classifyHazard({ pack: hazard.pack, id: hazard.id }))?.automatable ?? false;
+      return { ...hazard, placement, automatable };
+    }
+  }
   const minLevel = partyLevel + levelOffsetBias - LEVEL_TOLERANCE;
   const maxLevel = partyLevel + levelOffsetBias + LEVEL_TOLERANCE;
   let pool = await api.findHazards({ minLevel, maxLevel });

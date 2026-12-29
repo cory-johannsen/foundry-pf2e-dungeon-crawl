@@ -497,8 +497,15 @@ export async function startDungeonRun({
   // #4147: the Start form's "Required enemies" list (#1222 pins); a lower level gets the parent's remainder here. Normalised
   // by the planner (anything else is none); never accepted as a prebuilt plan, so a relayed payload cannot name rooms.
   requiredCreatures = [],
+  // #4177: a scratch dungeon for the verifier's test hook (scratch-dungeon.mjs): `{ runId, forceTrap? }`. It names the scene `zz-scratch <runId>`, flags it, records the
+  // run's `scratch` state and skips exactly the party-facing steps at the end (placePartyInRoom, scene.activate, unpauseIfGmLessRun, focusCameraOnRoom). Null = a real run.
+  scratch = null,
+  // #4177: a fixed starting seed (the scratch hook's `seed`); absent = createRun's own random one. The layout may still reseed from it (chooseRunLayout).
+  seed = null,
 }) {
-  const scene = await createDungeonScene();
+  const scene = scratch
+    ? await createDungeonScene({ name: `zz-scratch ${scratch.runId}`, flags: { scratch: { runId: scratch.runId, createdAt: Date.now(), actorIds: [] } } })
+    : await createDungeonScene();
   const livePartyLevel = await makeFoundryApi().partyLevel(); // one read: the levels block captures it, and #4147's plan uses the level-adjusted value
   const levelsBlock =
     level || levelCount > 1
@@ -530,6 +537,7 @@ export async function startDungeonRun({
       roomCount,
       traits,
       excludeTraits,
+      ...(seed ? { seed } : {}),
       previousSceneId,
       hostUserId,
       difficulty,
@@ -621,6 +629,7 @@ export async function startDungeonRun({
     maxRank,
     currentRoomId: 'room-entry',
     history: [],
+    ...(scratch ? { scratch: { runId: scratch.runId, forceTrap: scratch.forceTrap ?? null, fulfillCustomizations: !!scratch.fulfillCustomizations } } : {}), // #4177
   };
   // Persist the graph-shaped state BEFORE any room is built — every
   // ensure*State reducer buildPopulateAndUnlockGraphNode calls re-reads
@@ -751,7 +760,7 @@ export async function startDungeonRun({
   }
   await unlockDoorsFromRoom(scene, 'room-entry', entryChildIds, entryHiddenChildIds);
 
-  if (!level) {
+  if (!level && !scratch) {
     const partyMembers = (game.actors?.party?.members ?? []).filter(
       (m) => m.type === 'character',
     );
@@ -768,7 +777,8 @@ export async function startDungeonRun({
   // customization kind can be pending at once now, which is why
   // fulfillPendingCustomizations (dungeon-customization-fulfillment.mjs)
   // drains every pending room per kind, not just the first.
-  fulfillPendingCustomizations(scene.id);
+  // #4177: a scratch run makes NO agent-service (external LLM) call unless it opts in (`scratch.fulfillCustomizations`): a test hook must not send anything out unasked.
+  if (!scratch || scratch.fulfillCustomizations) fulfillPendingCustomizations(scene.id);
   return scene;
 }
 

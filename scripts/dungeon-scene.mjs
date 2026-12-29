@@ -570,9 +570,9 @@ export async function reopenBufferCellForDoor(scene, rank, col, opening) {
 // after the whole graph's layout is known, since full pregeneration means
 // the graph's max rank/col no longer needs to be discovered incrementally
 // one room at a time.
-export async function createDungeonScene() {
+export async function createDungeonScene({ name = "Dungeon Crawl", flags = {} } = {}) {
   return Scene.create({
-    name: "Dungeon Crawl",
+    name,
     tokenVision: true,
     fogExploration: true,
     // v14 keeps the background colour on the level; top-level backgroundColor is ignored (#1713).
@@ -591,7 +591,7 @@ export async function createDungeonScene() {
     // under full pregeneration rather than discovered incrementally.
     width: toPixels(INITIAL_GX + COLUMN_STRIDE + MARGIN_ROOMS),
     height: toPixels(ROW_STRIDE + MARGIN_ROOMS),
-    flags: { [MODULE_ID]: { role: "dungeon-run" } },
+    flags: { [MODULE_ID]: { role: "dungeon-run", ...flags } }, // #4177: a scratch dungeon adds its `scratch` record
   });
 }
 
@@ -1403,6 +1403,15 @@ export async function spawnRoomFeatureToken(scene, roomId, kind, { rank, col, se
   }
 }
 
+/** #4177: the named trap a scratch run forces (`{ name, pack? }`), or null for a real run or unreadable run state. Never throws. */
+function scratchForceTrapOf(sceneId) {
+  try {
+    return getRunState(sceneId)?.scratch?.forceTrap ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Spawn a real trap-tagged hazard from `pf2e.hazards` inside slot's own
  * footprint (#135), for a `trap` room (#32; `buildPopulateAndUnlockGraphNode`'s
@@ -1460,7 +1469,7 @@ export async function populateSlotTrap(
   const api = makeFoundryApi(scene);
   const rng = splitmix32(seedFromString(`${seed}-trap-${slot}`));
   await loadTrapPlacementTable(); // #4138: never rejects; an empty table filters nothing
-  const trap = await selectTrap({ api, partyLevel, levelOffsetBias, rng, site });
+  const trap = await selectTrap({ api, partyLevel, levelOffsetBias, rng, site, force: scratchForceTrapOf(scene.id) });
   if (!trap) {
     ui.notifications.warn(
       game.i18n.localize("PF2EDC.Dungeon.Trap.NoneFoundWarning"),

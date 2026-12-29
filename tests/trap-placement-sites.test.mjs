@@ -149,6 +149,19 @@ describe("populateSlotTrap places by tag", () => {
     expect(urls.some((u) => u.endsWith("data/trap-placement.json"))).toBe(true);
   });
 
+  it("a scratch run's forceTrap reaches selectTrap (#4177); a real run, and unreadable run state, pass none", async () => {
+    calls.pick = { pack: "p", id: "a", name: "A" };
+    globalThis.game.settings = { get: () => ({ s: { scratch: { runId: "r", forceTrap: { name: "Made-Up Door Snare" } } } }) };
+    await run({ site });
+    expect(calls.selects.at(-1).force).toEqual({ name: "Made-Up Door Snare" });
+    globalThis.game.settings = { get: () => ({ s: { seed: "x" } }) };
+    await run({ site });
+    expect(calls.selects.at(-1).force).toBeNull();
+    globalThis.game.settings = { get: () => { throw new Error("no settings"); } };
+    await run({ site });
+    expect(calls.selects.at(-1).force).toBeNull();
+  });
+
   it("passes the site to selectTrap and the same seed gives the same cell", async () => {
     calls.pick = { pack: "p", id: "a", name: "A", placement: { tag: "wallAdjacent" } };
     await run({ site });

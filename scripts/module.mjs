@@ -78,6 +78,7 @@ import {
   attemptPuzzleStageFor,
   attemptSkillChallengeFor,
   skillLabel,
+  startDungeonRun,
 } from "./ui/dungeon-app.mjs";
 import { SOUL_MODE_SETTING, SOUL_TIMEOUT_SETTING } from "./npc-dying-abilities.mjs"; // #1188
 import { bindSoulConfirmCard } from "./soul-confirm.mjs"; // #1188
@@ -100,7 +101,10 @@ import { downloadAiHistory } from "./ai-history-download.mjs";
 import { registerJournalDownloadControls } from "./ai-history-journal-controls.mjs";
 import { registerJournalEncounterControl } from "./journal-encounter.mjs";
 import { retreatCardActionFor } from "./dungeon-retreat.mjs";
-import { useStairs } from "./dungeon-stairs.mjs";
+import { useStairs, defaultStairsDeps } from "./dungeon-stairs.mjs";
+import { createScratchDungeonApi } from "./scratch-dungeon.mjs"; // #4177
+import { withGoalResolved, levelChain, chainWithOrphans } from "./dungeon-levels.mjs"; // #4177
+import { loadTrapPlacementTable, placementFor, triggerOf } from "./trap-placement.mjs"; // #4177
 import { registerPlayerInitiativeHooks } from "./player-initiative-hooks.mjs";
 import { reactionConfirmActionFor } from "./npc-reactions.mjs";
 import { loadFireTable } from "./npc-fire-abilities.mjs"; // #1980
@@ -112,6 +116,8 @@ import { bindReactionPromptCard } from "./player-reactions.mjs"; // #1386
 import {
   abandonRun,
   getRunState,
+  replaceRunState,
+  getAllRunStates,
   revealRoomFeature,
   findActiveHostedRun,
   findHostedRunForBroadcast,
@@ -835,6 +841,12 @@ Hooks.once("ready", async () => {
     probeLightFlatCheck: (opts) => probeLightFlatCheck(opts),
     // #3040: TEST/VERIFICATION entry point: starts a REAL combat on a scratch scene (scene or scene id); returns the Combat id.
     startCombat: (scene, flagKey, flagValue, opts) => startCombatEntry(scene, flagKey, flagValue, opts),
+    // #4177: TEST/VERIFICATION entry point, GM only: { startDungeon, descendDungeon, deleteScratchDungeon } build, descend and delete a SCRATCH dungeon (a `zz-scratch` scene);
+    // it touches nothing else (no party move, no scene activation, no combat, no setting write). Not for real play.
+    testing: createScratchDungeonApi({
+      startDungeonRun, useStairs, defaultStairsDeps, getRunState, replaceRunState, getAllRunStates, abandonRun,
+      withGoalResolved, levelChain, chainWithOrphans, loadTrapPlacementTable, placementFor, triggerOf,
+    }),
     // #3458: TEST/VERIFICATION entry point: runs the production hazard turn once on a scratch combat held by holdAi (throws elsewhere).
     runHazardTurn: (combatId, opts) => runHazardTurn(combatId, opts),
     applyAgentDecision: (
