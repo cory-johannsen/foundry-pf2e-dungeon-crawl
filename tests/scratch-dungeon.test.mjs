@@ -100,6 +100,7 @@ function makeDeps(over = {}) {
     loadTrapPlacementTable: vi.fn(async () => {}),
     placementFor: vi.fn(({ name }) => (name === "Made-Up Door Snare" ? { tag: "door" } : null)),
     triggerOf: vi.fn(() => "open"),
+    forcedReportOf: vi.fn(() => ({ forced: false, forcedReason: "no room had a door site" })),
     randomID: () => `r${++W.n}`,
     ...over,
   };
@@ -413,6 +414,34 @@ describe("deleteScratchDungeon (#4177)", () => {
   });
 });
 
+describe("forced trap report (#4177 remainder): never silent", () => {
+  it("startDungeon returns forced and forcedReason from the report when a trap is forced; none when nothing is forced", async () => {
+    const deps = makeDeps();
+    const api = createScratchDungeonApi(deps);
+    const out = await api.startDungeon({ forceTrap: { name: "Made-Up Door Snare" } });
+    expect(out.forced).toBe(false);
+    expect(out.forcedReason).toBe("no room had a door site");
+    expect(deps.forcedReportOf).toHaveBeenCalledTimes(1);
+    expect(deps.forcedReportOf.mock.calls[0][1]).toEqual({ name: "Made-Up Door Snare" });
+    expect(deps.forcedReportOf.mock.calls[0][2]).toEqual({ tag: "door" });
+    const plain = await createScratchDungeonApi(makeDeps()).startDungeon({});
+    expect("forced" in plain).toBe(false);
+    expect("forcedReason" in plain).toBe(false);
+  });
+  it("a landed trap reports forced true", async () => {
+    const api = createScratchDungeonApi(makeDeps({ forcedReportOf: vi.fn(() => ({ forced: true, forcedReason: null })) }));
+    expect(await api.startDungeon({ forceTrap: { name: "Made-Up Door Snare" } })).toMatchObject({ forced: true, forcedReason: null });
+  });
+  it("descendDungeon reports the child level's outcome too", async () => {
+    const deps = makeDeps();
+    const api = createScratchDungeonApi(deps);
+    const top = await api.startDungeon({ levelCount: 2, forceTrap: { name: "Made-Up Door Snare" } });
+    const down = await api.descendDungeon(top.sceneId);
+    expect(down.forced).toBe(false);
+    expect(down.forcedReason).toBe("no room had a door site");
+  });
+});
+
 describe("wiring (#4177)", () => {
   const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
   it("module.mjs builds module.api.testing from createScratchDungeonApi inside the ready handler, with a test-only comment", () => {
@@ -421,7 +450,7 @@ describe("wiring (#4177)", () => {
     expect(i).toBeGreaterThan(src.indexOf('Hooks.once("ready"'));
     expect(src.slice(i - 500, i)).toMatch(/#4177: TEST\/VERIFICATION/);
     expect(src.match(/createScratchDungeonApi\(/g)).toHaveLength(1);
-    for (const dep of ["startDungeonRun", "useStairs", "defaultStairsDeps", "getRunState", "replaceRunState", "getAllRunStates", "abandonRun", "withGoalResolved", "levelChain", "chainWithOrphans", "loadTrapPlacementTable", "placementFor", "triggerOf"]) {
+    for (const dep of ["startDungeonRun", "useStairs", "defaultStairsDeps", "getRunState", "replaceRunState", "getAllRunStates", "abandonRun", "withGoalResolved", "levelChain", "chainWithOrphans", "loadTrapPlacementTable", "placementFor", "triggerOf", "forcedReportOf"]) {
       expect(src.slice(i, i + 1500), dep).toContain(dep);
     }
   });
