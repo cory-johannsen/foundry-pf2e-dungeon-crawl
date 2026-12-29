@@ -683,6 +683,76 @@ describe("the Library tab (#3920)", () => {
     expect((await app._prepareContext()).showLibrary).toBe(false);
   });
 
+  // #4185: one tab per scanned pack. Two packs: the first allowed root and the owner's own library module (made-up file names).
+  const LIBP = "modules/pf2e-dungeon-crawl-sounds/made-up";
+  const twoPackRoots = () => setBrowseForTests(async (f) => {
+    if (f === "modules/psfx") return { files: [A, B], dirs: [] };
+    if (f === "modules/pf2e-dungeon-crawl-sounds") return { files: [`${LIBP}/gust.ogg`], dirs: [] };
+    return { files: [], dirs: [] };
+  });
+  const openLibrary = async () => {
+    setup();
+    twoPackRoots();
+    const app = new SoundPreviewApp();
+    app.render = vi.fn();
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.showTab.call(app, {}, { dataset: { tab: "library" } });
+    await app._prepareContext();
+    return { app, ctx: await settle(app) };
+  };
+  it("the context carries one tab per scanned pack with counts, the first pack with matches active (#4185)", async () => {
+    const { ctx } = await openLibrary();
+    const mine = ctx.library.tabs.filter((t) => t.total > 0 || t.pack === "pf2e-dungeon-crawl-sounds"); // the other allowed roots scan empty here and keep a dimmed 0 tab
+    expect(mine.map((t) => [t.pack, t.total, t.active])).toEqual([["psfx", 2, true], ["pf2e-dungeon-crawl-sounds", 1, false]]);
+    expect(ctx.library.tabs.filter((t) => t.total === 0).every((t) => !t.active)).toBe(true);
+    expect(ctx.library.packs.map((p) => p.pack)).toEqual(["psfx"]);
+  });
+  it("showPack switches the drawn pack and keeps the counts; a missing dataset.pack is ignored (#4185)", async () => {
+    const { app } = await openLibrary();
+    const act = SoundPreviewApp.DEFAULT_OPTIONS.actions.showPack;
+    expect(typeof act).toBe("function");
+    await act.call(app, {}, { dataset: { pack: "pf2e-dungeon-crawl-sounds" } });
+    let ctx = await app._prepareContext();
+    expect(ctx.library.activePack).toBe("pf2e-dungeon-crawl-sounds");
+    expect(ctx.library.packs.map((p) => p.pack)).toEqual(["pf2e-dungeon-crawl-sounds"]);
+    expect(ctx.library.tabs.filter((t) => t.total > 0).map((t) => t.total)).toEqual([2, 1]);
+    expect(app.render).toHaveBeenCalled();
+    await act.call(app, {}, { dataset: {} });
+    await act.call(app, {}, { dataset: { pack: "" } }); // added late: an empty pick never replaces a real one
+    await act.call(app, {}, {});
+    ctx = await app._prepareContext();
+    expect(ctx.library.activePack).toBe("pf2e-dungeon-crawl-sounds");
+  });
+  it("a picked pack stays selected when a query matches nothing in it; an unpicked window follows the first pack with matches (#4185)", async () => {
+    const { app } = await openLibrary();
+    vi.useFakeTimers();
+    try {
+      const input = { value: "", handlers: {}, addEventListener(t, f) { this.handlers[t] = f; }, focus() {}, setSelectionRange() {} };
+      const root = { querySelectorAll: () => [], querySelector: (sel) => (sel.includes("library-query") ? input : null) };
+      Object.defineProperty(app, "element", { value: root, configurable: true });
+      await app._onRender({}, {});
+      const type = async (q) => { input.value = q; input.handlers.input(); vi.advanceTimersByTime(250); return app._prepareContext(); };
+      expect((await type("gust")).library.activePack).toBe("pf2e-dungeon-crawl-sounds"); // unpicked: follows the match
+      expect((await type("")).library.activePack).toBe("psfx");
+      await SoundPreviewApp.DEFAULT_OPTIONS.actions.showPack.call(app, {}, { dataset: { pack: "psfx" } });
+      const ctx = await type("gust");
+      expect(ctx.library.activePack).toBe("psfx"); // picked: stays, though it has no match
+      expect(ctx.library.packs[0].folders).toEqual([]);
+      expect(ctx.library.tabs.filter((t) => ["psfx", "pf2e-dungeon-crawl-sounds"].includes(t.pack)).map((t) => t.total)).toEqual([0, 1]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("the Library template carries the tablist, one tab per pack and the lang key (#4185)", () => {
+    const rd = (u) => readFileSync(fileURLToPath(new URL(u, import.meta.url)), "utf8");
+    const lib = rd("../templates/sound-library.hbs");
+    for (const a of ['role="tablist"', 'role="tab"', "aria-selected", 'data-action="showPack"', "data-pack=", "library.tabs"]) expect(lib).toContain(a);
+    expect(JSON.parse(rd("../lang/en.json"))["PF2EDC.SoundLibrary.PackTabs"]).toBeTruthy();
+    expect(lib).not.toContain("pf2edc-sound-library__pack\"");
+    expect(lib).toMatch(/\{\{#unless library\.tabs\.length\}\}<p>\{\{localize "PF2EDC\.SoundLibrary\.Empty"\}\}/); // added late: the no-pack text
+    expect(lib).toMatch(/\{\{#unless this\.folders\.length\}\}<p>\{\{localize "PF2EDC\.SoundLibrary\.Empty"\}\}/); // added late: the active pack has no matching folder
+    expect(lib).toMatch(/\{\{#if this\.capped\}\}[^\n]*PF2EDC\.SoundLibrary\.Capped/); // added late: the capped note
+    expect(rd("../styles/dungeon.css")).toContain("pf2edc-sound-library__tabs");
+  });
   it("assignUse and assignAdd call the existing handlers with the picked slot; the row's override mark updates at once", async () => {
     setup();
     fakeRoots();

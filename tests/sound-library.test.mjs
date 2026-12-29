@@ -160,12 +160,12 @@ describe("filterLibrary", () => {
     const un = filterLibrary(lib(), { ...base, unassignedOnly: true, openFolders: new Set(["modules/fake-pack/doors", "modules/fake-pack/magic"]) });
     expect(un.packs[0].folders.flatMap((x) => x.rows.map((r) => r.name))).toEqual(["zap.ogg"]);
     const composed = filterLibrary(lib(), { ...base, unassignedOnly: true, query: "slam", openFolders: new Set() });
-    expect(composed.packs).toEqual([]);
+    expect(composed.packs.flatMap((p) => p.folders)).toEqual([]); // #4185: the pack stays (its tab shows 0), with no folders
   });
   it("an override assignment counts as assigned, at once", () => {
     const overrides = { doorOpen: ["modules/fake-pack/magic/zap.ogg"] };
     const un = filterLibrary(lib(), { ...base, overrides, unassignedOnly: true, openFolders: new Set(["modules/fake-pack/magic"]) });
-    expect(un.packs).toEqual([]);
+    expect(un.packs.flatMap((p) => p.folders)).toEqual([]); // #4185: as above
     const all = filterLibrary(lib(), { ...base, overrides, openFolders: new Set(["modules/fake-pack/magic"]) });
     const zap = all.packs[0].folders.find((x) => x.folder.endsWith("/magic")).rows[0];
     expect(zap.override).toEqual(["doorOpen"]);
@@ -214,7 +214,7 @@ describe("layered files in the Library (#3922)", () => {
     expect(zap.markList).toEqual([{ kind: "layer", labelKey: "PF2EDC.SoundLibrary.Mark.layer", slotText: "doorOpen (layer 1)" }]);
     expect(zap.marks.layers).toEqual(derivedMarks(zap.path, { layers, tables }).layers);
     const un = filterLibrary(lib(), { tags, overrides: {}, layers, tables, unassignedOnly: true, openFolders: new Set(["modules/fake-pack/magic"]) });
-    expect(un.packs).toEqual([]);
+    expect(un.packs.flatMap((p) => p.folders)).toEqual([]); // #4185: as above
   });
 });
 
@@ -233,5 +233,108 @@ describe("filterLibrary marks mapped sounds (#4172)", () => {
   });
   it("an explicit mapped argument wins", () => {
     expect(rowOf(filterLibrary(lib(), { ...open, mapped: { doorOpen: ["modules/fake-pack/magic/zap.ogg"] } }), "zap.ogg").marks.default).toEqual(["doorOpen"]);
+  });
+});
+
+// #4185: one tab per scanned pack; only the active pack draws rows. Fake packs only (public repo).
+describe("filterLibrary pack tabs (#4185)", () => {
+  const fileOf = (dir, n) => ({ path: `${dir}/${n}`, name: n });
+  const twoPacks = () => ({
+    failed: [],
+    packs: [
+      { pack: "fake-pack", capped: false, folders: [
+        { folder: "modules/fake-pack/doors", files: [fileOf("modules/fake-pack/doors", "creak.ogg"), fileOf("modules/fake-pack/doors", "slam.ogg")] },
+        { folder: "modules/fake-pack/magic", files: [fileOf("modules/fake-pack/magic", "zap.ogg")] },
+      ] },
+      { pack: "other-pack", capped: false, folders: [{ folder: "modules/other-pack/wind", files: [fileOf("modules/other-pack/wind", "gust.ogg"), fileOf("modules/other-pack/wind", "howl.ogg")] }] },
+      { pack: "empty-pack", capped: false, folders: [] },
+    ],
+  });
+  const opts = { tags: { "fake-pack": { "magic/zap.ogg": ["spellFire"] } }, overrides: {}, tables };
+  const all = new Set(["modules/fake-pack/doors", "modules/fake-pack/magic", "modules/other-pack/wind"]);
+  const totals = (out) => out.tabs.map((t) => [t.pack, t.total]);
+
+  it("tabs are in scan order with their match counts", () => {
+    expect(totals(filterLibrary(twoPacks(), opts))).toEqual([["fake-pack", 3], ["other-pack", 2], ["empty-pack", 0]]);
+  });
+  it("a query filters every pack's count and keeps the zero-match tab", () => {
+    const out = filterLibrary(twoPacks(), { ...opts, query: "gust" });
+    expect(totals(out)).toEqual([["fake-pack", 0], ["other-pack", 1], ["empty-pack", 0]]);
+    expect(out.tabs).toHaveLength(3);
+  });
+  it("tag and unassigned-only counts apply to every pack", () => {
+    expect(totals(filterLibrary(twoPacks(), { ...opts, tag: "spellFire" })).slice(0, 2)).toEqual([["fake-pack", 1], ["other-pack", 0]]);
+    expect(totals(filterLibrary(twoPacks(), { ...opts, unassignedOnly: true })).slice(0, 2)).toEqual([["fake-pack", 1], ["other-pack", 2]]); // creak and slam are marked by the tables, zap is not
+  });
+  it("only the active pack draws", () => {
+    const out = filterLibrary(twoPacks(), { ...opts, openFolders: all, activePack: "other-pack" });
+    expect(out.packs.map((p) => p.pack)).toEqual(["other-pack"]);
+    expect(out.packs[0].folders[0].rows.map((r) => r.name)).toEqual(["gust.ogg", "howl.ogg"]);
+    expect(out.tabs.filter((t) => t.active).map((t) => t.pack)).toEqual(["other-pack"]);
+    expect(out.activePack).toBe("other-pack");
+    expect(out.packs[0].total).toBe(2);
+  });
+  it("the row cap applies to the active pack only", () => {
+    const many = (pack) => ({ pack, capped: false, folders: [{ folder: `modules/${pack}/big`, files: Array.from({ length: MAX_ROWS_RENDERED + 40 }, (_, i) => fileOf(`modules/${pack}/big`, `s${i}.ogg`)) }] });
+    const two = { failed: [], packs: [many("fake-pack"), many("other-pack")] };
+    const open = new Set(["modules/fake-pack/big", "modules/other-pack/big"]);
+    for (const activePack of ["fake-pack", "other-pack"]) {
+      const out = filterLibrary(two, { tables, openFolders: open, activePack });
+      expect(out.packs.map((p) => p.pack)).toEqual([activePack]);
+      expect(out.packs[0].folders[0].rows).toHaveLength(MAX_ROWS_RENDERED);
+      expect(out.packs[0].folders[0].hidden).toBe(40);
+    }
+  });
+  it("the capped note belongs to its tab", () => {
+    const l = twoPacks();
+    l.packs[1].capped = true;
+    expect(filterLibrary(l, opts).tabs.map((t) => t.capped)).toEqual([false, true, false]);
+  });
+  it("the fallback: unset or unknown activePack picks the first pack with matches, else the first pack", () => {
+    expect(filterLibrary(twoPacks(), { ...opts, activePack: "gone-pack", query: "gust" }).activePack).toBe("other-pack");
+    expect(filterLibrary(twoPacks(), { ...opts, query: "gust" }).activePack).toBe("other-pack");
+    expect(filterLibrary(twoPacks(), { ...opts, query: "nothing-matches" }).activePack).toBe("fake-pack");
+    expect(filterLibrary(twoPacks(), opts).activePack).toBe("fake-pack");
+    const none = filterLibrary({ failed: [], packs: [] }, opts);
+    expect([none.tabs, none.packs, none.activePack]).toEqual([[], [], ""]);
+  });
+  it("a picked pack that matches nothing stays active and draws no folders", () => {
+    const out = filterLibrary(twoPacks(), { ...opts, activePack: "fake-pack", query: "gust" });
+    expect(out.activePack).toBe("fake-pack");
+    expect(out.packs[0].folders).toEqual([]);
+    expect(out.packs[0].total).toBe(0);
+    const empty = filterLibrary(twoPacks(), { ...opts, activePack: "empty-pack" });
+    expect(empty.packs[0]).toMatchObject({ pack: "empty-pack", total: 0, folders: [] });
+  });
+  it("a failed root has no tab but is still reported", () => {
+    const l = { failed: ["modules/missing-pack"], packs: [twoPacks().packs[0]] };
+    const out = filterLibrary(l, opts);
+    expect(out.tabs.map((t) => t.pack)).toEqual(["fake-pack"]);
+    expect(out.failed).toEqual(["modules/missing-pack"]);
+  });
+  it("open folders survive a tab switch", () => {
+    const open = new Set(["modules/fake-pack/doors"]);
+    const first = filterLibrary(twoPacks(), { ...opts, openFolders: open, activePack: "fake-pack" });
+    const away = filterLibrary(twoPacks(), { ...opts, openFolders: open, activePack: "other-pack" });
+    const back = filterLibrary(twoPacks(), { ...opts, openFolders: open, activePack: "fake-pack" });
+    expect(first.packs[0].folders[0].open).toBe(true);
+    expect(away.packs[0].folders[0].open).toBe(false);
+    expect(back.packs[0].folders[0].open).toBe(true);
+  });
+  it("inactive packs build no rows (the count pass stays cheap) and do not read marks unless unassigned-only is on", () => {
+    const l = twoPacks();
+    const trap = { get doorOpen() { throw new Error("marks read for an inactive pack"); } };
+    const out = filterLibrary(l, { ...opts, activePack: "empty-pack", mapped: trap }); // no active rows, so nothing may read the marks
+    expect(out.tabs.map((t) => t.total)).toEqual([3, 2, 0]);
+  });
+  it("live shape: the real buildLibrary result (a failing root, a root with no sound files) gives tabs for the roots that scanned", async () => {
+    const tree = {
+      "modules/fake-pack": { files: f("modules/fake-pack", "a.ogg"), dirs: [] },
+      "modules/empty-pack": { files: f("modules/empty-pack", "readme.txt"), dirs: [] },
+    };
+    const built = await buildLibrary({ allowed, browse: fakeTree(tree).browse, roots: ["modules/fake-pack", "modules/missing-pack", "modules/empty-pack"], depthLimit: 5, perPackCap: 100, concurrency: 2 });
+    const out = filterLibrary(built, { tables, openFolders: new Set() });
+    expect(out.tabs.map((t) => [t.pack, t.total])).toEqual([["fake-pack", 1], ["empty-pack", 0]]);
+    expect(out.failed).toEqual(["modules/missing-pack"]);
   });
 });

@@ -11,9 +11,15 @@
     <p class="pf2edc-sound-library__progress">{{localize "PF2EDC.SoundLibrary.Scanning"}} <span data-role="library-progress">{{library.progressText}}</span></p>
   {{else}}
     {{#each library.failed}}<p class="pf2edc-sound-preview__missing">{{localize "PF2EDC.SoundLibrary.PackFailed"}} {{this}}</p>{{/each}}
-    {{#unless library.packs.length}}<p>{{localize "PF2EDC.SoundLibrary.Empty"}}</p>{{/unless}}
+    {{#unless library.tabs.length}}<p>{{localize "PF2EDC.SoundLibrary.Empty"}}</p>{{/unless}}
+    {{#if library.tabs.length}}
+      <div class="pf2edc-sound-library__tabs" role="tablist" aria-label="{{localize "PF2EDC.SoundLibrary.PackTabs"}}">
+        {{#each library.tabs}}<button type="button" role="tab" data-action="showPack" data-pack="{{this.pack}}" aria-selected="{{this.active}}" class="{{#if this.active}}active{{/if}}{{#unless this.total}} empty{{/unless}}">{{this.pack}} ({{this.total}})</button>{{/each}}
+      </div>
+    {{/if}}
     {{#each library.packs}}
-      <h3 class="pf2edc-sound-library__pack">{{this.pack}} ({{this.total}}){{#if this.capped}} <em>{{localize "PF2EDC.SoundLibrary.Capped"}}</em>{{/if}}</h3>
+      {{#if this.capped}}<p class="pf2edc-sound-library__capped"><em>{{localize "PF2EDC.SoundLibrary.Capped"}}</em></p>{{/if}}
+      {{#unless this.folders.length}}<p>{{localize "PF2EDC.SoundLibrary.Empty"}}</p>{{/unless}}
       {{#each this.folders}}
         <div class="pf2edc-sound-library__folder">
           <button type="button" data-action="toggleFolder" data-folder="{{this.folder}}" aria-expanded="{{this.open}}">{{this.folder}} ({{this.count}})</button>
