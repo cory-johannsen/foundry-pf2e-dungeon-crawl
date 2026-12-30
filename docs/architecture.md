@@ -2801,6 +2801,7 @@ graph LR
   scripts_battle_form_mjs --> scripts_marked_target_requirements_mjs
   scripts_battle_form_mjs --> scripts_pathfinding_mjs
   scripts_battle_form_mjs --> scripts_placement_mjs
+  scripts_battle_medicine_mjs --> scripts_roll_for_actor_mjs
   scripts_battle_medicine_mjs --> scripts_npc_prose_table_mjs
   scripts_battle_medicine_mjs --> scripts_combat_primitives_mjs
   scripts_battle_medicine_mjs --> scripts_force_hostility_mjs
@@ -4759,6 +4760,7 @@ graph LR
   scripts_guardian_pairing_mjs --> scripts_bond_mjs
   scripts_guardian_pairing_mjs --> scripts_bond_lifecycle_mjs
   scripts_guardian_pairing_mjs --> scripts_combat_primitives_mjs
+  scripts_gunslinger_ally_reactions_mjs --> scripts_roll_for_actor_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_npc_reactions_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_firearm_state_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_dungeon_critical_deck_mjs
@@ -4768,6 +4770,7 @@ graph LR
   scripts_gunslinger_ally_reactions_mjs --> scripts_combat_leaves_2_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_combat_leaves_3_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_cover_calc_mjs
+  scripts_gunslinger_shot_feats_mjs --> scripts_roll_for_actor_mjs
   scripts_gunslinger_shot_feats_mjs --> scripts_firearm_state_mjs
   scripts_gunslinger_shot_feats_mjs --> scripts_condition_uuid_mjs
   scripts_gunslinger_shot_feats_mjs --> scripts_reload_composition_feats_mjs
@@ -6028,6 +6031,7 @@ graph LR
   scripts_treasure_dive_mjs --> scripts_pathfinding_mjs
   scripts_treasure_dive_mjs --> scripts_placement_mjs
   scripts_treasure_dive_mjs --> scripts_troop_segments_mjs
+  scripts_triangle_shot_logic_mjs --> scripts_roll_for_actor_mjs
   scripts_triangle_shot_logic_mjs --> scripts_defensive_advance_logic_mjs
   scripts_triangle_shot_logic_mjs --> scripts_flurry_of_blows_logic_mjs
   scripts_triangle_shot_mjs --> scripts_force_hostility_mjs
