@@ -17,7 +17,7 @@ export const TROOP_EFFECT_VERDICTS = Object.freeze([
   row("castBuffSpellAndApply", "scripts/dungeon-combat.mjs", "wire",
     "the spell's pack effect persists on an ally target; a troop ally's AC, saves and roll options are read from the segment asked"),
   row("applyBaseManeuverOutcome (Disarm effect)", "scripts/dungeon-combat.mjs", "wire",
-    "the Disarm (Success) effect lasts until the end of the disarmer's next turn and penalises the target's attacks; any segment may roll them (its Item create only: the increaseCondition calls are #3480)"),
+    "the Disarm (Success) effect lasts until the end of the disarmer's next turn and penalises the target's attacks; any segment may roll them (its Item create only: the increaseCondition calls are #3480). #4276: a troop TARGET is typically immune to Disarm (Troop Defenses: non-damaging effects that target a single creature) and the AI never offers it, so this is reached only by a troop disarmer or a troop lacking the immunity (none of the 95 pack troops read); the row stays as a defensive record"),
   row("applyNpcCheckHeal (tinker effect)", "scripts/dungeon-combat.mjs", "wire",
     "the +1 attack effect lasts a minute on the repaired construct; a troop construct's attack comes from whichever segment rolls"),
   row("executeGunslingerFeat (Cover Fire ranged penalty)", "scripts/dungeon-combat.mjs", "wire",

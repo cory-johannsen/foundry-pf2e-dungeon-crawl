@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { applyAgentDecision, getDemoralizeImmunityUntil } from "../scripts/dungeon-combat.mjs";
+import { executeManeuverCandidate } from "../scripts/combat-base-reactions.mjs"; // #4276: the creator, driven directly
 
 // #909: applyAgentDecision's `maneuver` branch, driven end-to-end through
 // the real getPendingAgentTurn rebuild (stub shape copied from
@@ -206,7 +207,7 @@ describe("applyAgentDecision maneuver execution (#909)", () => {
 
   // #3489: the Disarm effect persists on the target, so every segment of a troop target gets it (live shape: itemTypes.effect an Array a
   // create pushes into, the other segments only through actor.otherSegments, own excluded).
-  it("puts the Disarm (Success) effect on every segment of a troop target, and once on a plain one (#3489)", async () => {
+  it("puts the Disarm (Success) effect on every segment of a troop target when the creator is reached (#3489, #4276)", async () => {
     const segment = (id) => {
       const effects = [];
       const a = {
@@ -222,9 +223,21 @@ describe("applyAgentDecision maneuver execution (#909)", () => {
     Object.assign(opponent.actor, { ...segs[0], items: opponent.actor.items, itemTypes: { ...segs[0].itemTypes, weapon: opponent.actor.itemTypes.weapon }, system: { ...opponent.actor.system, traits: { ...opponent.actor.system.traits, value: ["troop"] } } });
     segs[0] = opponent.actor;
     for (const a of segs) a.otherSegments = segs.filter((x) => x !== a);
-    await applyAgentDecision(combat, "atk", "maneuver:disarm:opp");
+    // #4276: the AI never OFFERS Disarm against a troop now (Troop Defenses), so the creator is driven directly: it stays a defensive record for a troop lacking the immunity
+    await executeManeuverCandidate(combat, combat.combatant, { type: "maneuver", slug: "disarm", targetId: "opp" });
     expect(segs.map((a) => a.createEmbeddedDocuments.mock.calls.length)).toEqual([1, 1, 1]);
     for (const a of segs) expect(a.createEmbeddedDocuments).toHaveBeenCalledWith("Item", [{ name: "Effect: Disarm (Success)" }]);
+  });
+
+  // added late (#4276), the end-to-end chain: a persisted Disarm pick aimed at a troop is rebuilt by getPendingAgentTurn and dropped (Troop Defenses), so no check rolls and no effect lands
+  it("a Disarm aimed at a troop target is dropped by the rebuilt turn: no check, no effect (#4276)", async () => {
+    const { opponent, combat, action } = setup({ slug: "disarm", outcome: "success" });
+    opponent.actor.system.traits.value = ["troop"];
+    opponent.actor.system.attributes.hp.thresholds = [{ hp: 20, segments: 4 }, { hp: 10, segments: 2 }];
+    opponent.actor.otherSegments = [];
+    await applyAgentDecision(combat, "atk", "maneuver:disarm:opp");
+    expect(action).not.toHaveBeenCalled();
+    expect(opponent.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
   });
 
   it("drops the target's held item on a critical success Disarm", async () => {

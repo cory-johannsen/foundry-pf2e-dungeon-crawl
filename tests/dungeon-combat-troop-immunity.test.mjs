@@ -85,8 +85,8 @@ describe("troopImmune", () => {
       { type: "endTurn" },
     ]) expect(troopImmune(c, troopActor()), c.type).toBe(false);
   });
-  it("leaves the other maneuvers and the unclassified ones to the GM (not filtered)", () => {
-    expect(troopImmune({ type: "maneuver", slug: "trip", targetId: "cT" }, troopActor())).toBe(false);
+  it("#4276: every maneuver (Trip too) is filtered; the unclassified kinds are still left to the GM (not filtered)", () => {
+    expect(troopImmune({ type: "maneuver", slug: "trip", targetId: "cT" }, troopActor())).toBe(true);
     expect(troopImmune({ type: "npcStrike", slug: "grasping-mandibles", targetId: "cT" }, troopActor())).toBe(false);
   });
   it("#3488: a single-target npcAbility (a save-based, no-damage ability) is filtered; an area one is not", () => {
@@ -106,12 +106,12 @@ describe("filterTroopImmune / dropTroopImmune", () => {
     const list = realList();
     const out = dropTroopImmune(list, combat);
     const key = (c) => `${c.type}:${c.slug ?? ""}:${c.targetId ?? ""}`;
-    expect(out.map(key)).toEqual(list.filter((c) => !(c.targetId === "cT" && (c.type === "castDebuff" || (c.type === "maneuver" && c.slug === "demoralize")))).map(key));
+    expect(out.map(key)).toEqual(list.filter((c) => !(c.targetId === "cT" && (c.type === "castDebuff" || c.type === "maneuver"))).map(key));
     expect(out.some((c) => c.type === "maneuver" && c.slug === "demoralize" && c.targetId === "cT")).toBe(false);
     expect(out.some((c) => c.type === "castDebuff" && c.targetId === "cT")).toBe(false);
     expect(out.some((c) => c.type === "maneuver" && c.slug === "demoralize" && c.targetId === "cP")).toBe(true);
     expect(out.some((c) => c.type === "castDebuff" && c.targetId === "cP")).toBe(true);
-    expect(out.some((c) => c.type === "maneuver" && c.slug === "trip" && c.targetId === "cT")).toBe(true);
+    expect(out.some((c) => c.type === "maneuver" && c.slug === "trip" && c.targetId === "cT")).toBe(false); // #4276
     expect(out.at(-1).type).toBe("endTurn");
   });
   it("does not mutate its input and returns the same array when nothing is removed", () => {
