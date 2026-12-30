@@ -63,6 +63,7 @@ import { combatantTargets, applyTargetedByAttackReactions, pushTokenAway, execut
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 import { seam } from "./combat-seams.mjs"; // #2728
+import { offerEnemyDamageReactions } from "./damage-reactions.mjs"; // #4236, #4305: a leaf
 import { applyConditionWithReactions, rollSaveWithReactions, executeTossMove, withCoverBonus, applyOtherTriggeredReactions, resolveShieldBlockForHit, runPassiveEquipmentRiders } from "./combat-base-reactions.mjs"; // #2728 PR 3
 import { rollNpcAbilitySave, resolveAllyProtection, ONGOING_CORE, runeEventDeps, triggerAbilityDeps, executeChooseOneStrike, drainBloodRiderDeps, afflictionDeps, applyNpcAbilityDegree, refreshSustainedTarget } from "./combat-ability-reactions.mjs"; // #2728 PR 4
 
@@ -792,7 +793,7 @@ async function rollAndApplyStrikeAtVariantMarked(
  * (`.alter(0.5, 0)`) on success; unscaled on failure; double
  * (`.alter(2, 0)`) on criticalFailure.
  */
-export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker = null, { bypass = null, skipIWR = false, rollOptions = null, iwrBypass = null } = {}) {
+export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker = null, { bypass = null, skipIWR = false, rollOptions = null, iwrBypass = null, offerReactions = false } = {}) {
   if (!damageRoll || outcome === "criticalSuccess") return;
   const scaled =
     outcome === "success"
@@ -804,14 +805,20 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker
   // #1699: with an attacker in scope the source is noted before the damage and its own-event triggers follow.
   const tracked = beginDamageBy(attacker, target, scaled, "save");
   await withOwnDamage(tracked, async () => { // a throw drops the damage-source note
-    await applyTrackedDamage(tracked, () => damageActorOf(target).applyDamage({ // dmg-reaction: wired existing seam
+    const args = {
       damage: scaled,
       token: target.token,
       outcome,
       ...(skipIWR ? { skipIWR: true } : {}), // #2981: the Pleroma's sphere damages "regardless of its normal immunities"
       ...(iwrBypass ? { pf2edcIwr: iwrBypass } : {}), // #3329: the one-shot immunity-only key the applyDamage wrapper consumes (reaction-intercept.mjs)
       ...(rollOptions ? { rollOptions: new Set(rollOptions) } : {}), // #3248: e.g. ["area-damage"] so an area-damage weakness applies; #3249: pf2e wants a Set (it calls .has at 0 HP)
-    }));
+    };
+    // #4305: a caller that is an enemy creature's own ability (a basic-save burst) offers the damaged creature's damage reactions (Iron Command, ...) through the #4236 seam; the
+    // seam applies through the target's own actor, so a troop's segment actor (a different damage actor) keeps the plain call.
+    const viaSeam = offerReactions && attacker?.combat && damageActorOf(target) === target.actor;
+    await applyTrackedDamage(tracked, () => (viaSeam
+      ? offerEnemyDamageReactions(attacker.combat, attacker, target, args) // dmg-reaction: wired a basic-save burst's damage
+      : damageActorOf(target).applyDamage(args))); // dmg-reaction: wired existing seam
     await seam.applyDefeatIfReducedToZero(target);
     if (attacker) await finishDamageBy(null, tracked, outcome);
   });

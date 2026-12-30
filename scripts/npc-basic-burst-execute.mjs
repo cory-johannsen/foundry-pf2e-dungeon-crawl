@@ -265,7 +265,7 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
       if (held) unwrapped.push(nameOf(victim));
       else if (hitIndexes.length) {
         const seenBefore = keysSeen ? keysSeen() : null;
-        await core.applyBasicSaveDamage(await rollFor(hitIndexes), outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ item }), ...(bypass ? { iwrBypass: bypass } : {}) }); // #3385: area iff the item's own text says options:area-damage
+        await core.applyBasicSaveDamage(await rollFor(hitIndexes), outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ item }), offerReactions: true, ...(bypass ? { iwrBypass: bypass } : {}) }); // #3385: area iff the item's own text says; #4305: the damaged creature's damage reactions options:area-damage
         if (seenBefore !== null && keysSeen() === seenBefore) notes.push(`${nameOf(victim)}: the applyDamage wrapper did not receive the weaker-of override (another module's wrapper may be bypassing it), so ${item.name}'s damage used the creature's normal immunities; check its Hit Points and apply the damage by hand`);
       }
       if (hitIndexes.length && !held && outcome !== "criticalSuccess") damagedIds.push(victim.id);
