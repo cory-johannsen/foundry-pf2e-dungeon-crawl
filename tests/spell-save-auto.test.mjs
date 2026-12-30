@@ -1,6 +1,6 @@
 // #4259: the pure rules: the stamp a player's save-spell card gets, who the acting client rolls for, and the area descriptor. Live shapes: spell.system.defense.save = { statistic, basic }, combatants with actor.saves.
 import { describe, it, expect } from "vitest";
-import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions } from "../scripts/spell-save-auto.mjs";
+import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, AI_SAVE_REGION_WAIT_MS, BURST_CENTRE_READING, regionForCard, cellOf, burstOriginCell, waitForRegion } from "../scripts/spell-save-auto.mjs";
 
 const spell = (over = {}) => ({ name: "Made-Up Frost", system: { defense: { save: { statistic: "fortitude", basic: true } }, ...over }, spellcasting: { statistic: { dc: { value: 22 } } } });
 const combat = { id: "cmb", round: 3, scene: { grid: { size: 100 } } };
@@ -75,5 +75,84 @@ describe("pickSpellConditions (#4298)", () => {
     expect(pickSpellConditions({ outcome: "failure", save: "will" })).toEqual({ source: "none", reason: "unreadable" });
     expect(pickSpellConditions()).toEqual({ source: "none", reason: "unreadable" });
     expect(pickSpellConditions({ parsed: { failure: [] }, outcome: "failure", save: "will" })).toEqual({ source: "none", reason: "unreadable" }); // an empty list is no tags
+  });
+});
+
+describe("burst Region helpers (#4297)", () => {
+  const live = (id, x = 250, y = 150) => ({ flags: { pf2e: { messageId: id } }, shapes: [{ type: "circle", x, y, radius: 300 }] });
+  it("the wait bound is 30 s and the centre reading is one named constant", () => {
+    expect(AI_SAVE_REGION_WAIT_MS).toBe(30000);
+    expect(BURST_CENTRE_READING).toBe("round");
+  });
+  it("regionForCard matches the card id only, from an array or a Collection-like", () => {
+    const a = live("m1");
+    expect(regionForCard([live("m2"), a], "m1")).toBe(a);
+    expect(regionForCard({ contents: [a] }, "m1")).toBe(a);
+    expect(regionForCard([{ shapes: [] }, null], "m1")).toBeNull();
+    expect(regionForCard([a], "")).toBeNull();
+    expect(regionForCard(undefined, "m1")).toBeNull();
+  });
+  it("cellOf: the intersection reading rounds, the cell-centre reading floors", () => {
+    expect(cellOf(250, 150, 100, "round")).toEqual({ gx: 3, gy: 2 });
+    expect(cellOf(250, 150, 100, "floor")).toEqual({ gx: 2, gy: 1 });
+    expect(cellOf(250, 150, 100)).toEqual(cellOf(250, 150, 100, BURST_CENTRE_READING));
+    expect(cellOf(NaN, 1, 100)).toBeNull();
+    expect(cellOf(1, 1, 0)).toBeNull();
+  });
+  it("burstOriginCell reads a live circle and refuses anything else", () => {
+    expect(burstOriginCell(live("m"), 100)).toEqual({ gx: 3, gy: 2 });
+    expect(burstOriginCell(live("m"), 100, "floor")).toEqual({ gx: 2, gy: 1 });
+    expect(burstOriginCell({ shapes: [{ type: "rectangle", x: 0, y: 0 }] }, 100)).toBeNull();
+    expect(burstOriginCell({ shapes: [] }, 100)).toBeNull();
+    expect(burstOriginCell(null, 100)).toBeNull();
+  });
+  describe("waitForRegion", () => {
+    const harness = (found) => {
+      const subs = new Set();
+      let timerFn = null;
+      return {
+        subs,
+        fire: () => [...subs].forEach((f) => f()),
+        timeout: () => timerFn?.(),
+        opts: {
+          find: () => found.value,
+          subscribe: (cb) => { subs.add(cb); return () => subs.delete(cb); },
+          timeoutMs: 50,
+          setTimer: (fn, ms) => { timerFn = fn; return ms; },
+          clearTimer: () => { timerFn = null; },
+        },
+        timerSet: () => timerFn !== null,
+      };
+    };
+    it("an existing Region resolves at once with nothing subscribed", async () => {
+      const found = { value: { id: 1 } };
+      const h = harness(found);
+      await expect(waitForRegion(h.opts)).resolves.toEqual({ id: 1 });
+      expect(h.subs.size).toBe(0);
+      expect(h.timerSet()).toBe(false);
+    });
+    it("a Region arriving through the subscription resolves it and unsubscribes", async () => {
+      const found = { value: null };
+      const h = harness(found);
+      const p = waitForRegion(h.opts);
+      h.fire();
+      found.value = { id: 2 };
+      h.fire();
+      await expect(p).resolves.toEqual({ id: 2 });
+      expect(h.subs.size).toBe(0);
+      expect(h.timerSet()).toBe(false);
+    });
+    it("a notification with no matching Region does not resolve it; the timeout resolves null and unsubscribes", async () => {
+      const found = { value: null };
+      const h = harness(found);
+      let settled = false;
+      const p = waitForRegion(h.opts).then((v) => { settled = true; return v; });
+      h.fire();
+      await Promise.resolve();
+      expect(settled).toBe(false);
+      h.timeout();
+      await expect(p).resolves.toBeNull();
+      expect(h.subs.size).toBe(0);
+    });
   });
 });
