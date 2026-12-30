@@ -5,6 +5,7 @@
  * (#2388) and reaches the eight recursive-group seams only as `seam.*`; their registration stays in dungeon-combat.mjs.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { awaitCombatEndCleanup } from "./combat-end-cleanup.mjs"; // #4319: a leaf
 import { guidedByTheStarsBeforeSave } from "./trigger-timed-live.mjs"; // #3319
 import { controlDc } from "./technology-control-combat.mjs"; // #2340
 import { panicAfterAiSave } from "./panic-the-dead-hooks.mjs"; // #2590
@@ -288,6 +289,8 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
   if (dedupedLootedOriginalActorIds.length)
     await Actor.deleteDocuments(dedupedLootedOriginalActorIds);
   await combat.delete();
+  // #4319: the deleteCombat cleanup (async writes on the combatants' actors) finishes before their unlinked tokens are deleted below.
+  await awaitCombatEndCleanup(combat.id);
   const allNpcTokenIds = [...npcTokenIds, ...emptyDefeatedTokenIds];
   const allNpcActorIds = moduleCreatedActorIds(
     new Set([...npcActorIds, ...emptyDefeatedActorIds]),

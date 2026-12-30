@@ -46,7 +46,7 @@ describe("#1188 module wiring", () => {
     expect(src).toMatch(/from "\.\/soul-confirm\.mjs"/);
   });
   it("expires pending soul cards when a combat is deleted", () => {
-    const hook = src.match(/Hooks\.on\("deleteCombat", async \(combat\) => \{[\s\S]*?\n\}\);/)[0];
+    const hook = src.match(/async function runCombatEndCleanup\(combat\) \{[\s\S]*?\n\}\n/)[0]; // #4319: the deleteCombat cleanup is a tracked function
     expect(hook).toContain("expireSoulConfirmsForCombat(combat)");
   });
 });

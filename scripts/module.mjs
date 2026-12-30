@@ -1,4 +1,5 @@
 import { loadSpellNeverOffered } from "./spell-never-offered.mjs"; // #3924
+import { trackCombatEndCleanup } from "./combat-end-cleanup.mjs"; // #4319: a leaf
 import { loadBattleFormSpells } from "./battle-form-spells.mjs"; // #3958
 import { loadShieldCantripPin } from "./shield-cantrip.mjs"; // #4026
 import { loadSoundPackMaps } from "./sound-pack-maps.mjs"; // #4172
@@ -2075,7 +2076,9 @@ safeRegister("registerViciousSwingHooks", () => registerViciousSwingHooks());
 
 /** #616: remove the Stealth display conditions this module applied and the
  * detection flags when a combat ends (active GM only, so it runs once). */
-Hooks.on("deleteCombat", async (combat) => {
+// #4319: the cleanup runs as a tracked promise so resolveCombatInner can wait for it before it deletes the unlinked tokens its writes target.
+Hooks.on("deleteCombat", (combat) => trackCombatEndCleanup(combat.id, runCombatEndCleanup(combat)));
+async function runCombatEndCleanup(combat) {
   // #1386: close any pending player reaction prompt of this combat first
   // (whichever client holds it; a no-op elsewhere).
   cancelPlayerReactionPrompts(combat.id, "combat-ended");
@@ -2126,7 +2129,7 @@ Hooks.on("deleteCombat", async (combat) => {
   } catch (err) {
     console.error("pf2e-dungeon-crawl | #1296: return after deleteCombat failed", err);
   }
-});
+}
 
 /** #943: PF2e RAW decreases Frightened by 1 at the end of the frightened
  * creature's turn; the pf2e system doesn't (its condition end-of-turn
