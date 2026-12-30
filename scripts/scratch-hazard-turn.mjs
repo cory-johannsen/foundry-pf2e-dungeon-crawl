@@ -5,7 +5,8 @@
  * not a real-play scene, the chosen combatant a hazard combatant, and no other call in flight. Returns plain JSON for the REST relay.
  */
 import { aiTurnsHeld } from "./scratch-hold-ai.mjs";
-import { isRealPlayScene } from "./scratch-rewards.mjs";
+import { isRealPlayScene, REAL_PLAY_SCENE_FLAGS } from "./scratch-rewards.mjs";
+import { isScratchScene } from "./scratch-dungeon.mjs";
 import { playHazardTurn } from "./hazard-turn-runtime.mjs";
 import { isHazardCombatant, HAZARD_COMBATANT_FLAG, routineFor, routineTargets } from "./hazard-turn.mjs";
 
@@ -29,18 +30,22 @@ export function isScratchHallScene(scene) {
   return !isRealPlayScene(scene, { ignoreRoomTiles: true });
 }
 
+/** #4284: a scratch dungeon scene (`isScratchScene`) that carries no encounter-scene flag; its dungeonRuns entry, room tiles and slot tokens are its own build, not real play. */
+const isScratchDungeonScene = (scene) => isScratchScene(scene) && !REAL_PLAY_SCENE_FLAGS.some((k) => (scene?.getFlag?.("pf2e-dungeon-crawl", k) ?? scene?.flags?.["pf2e-dungeon-crawl"]?.[k]) != null);
+
 /** A hazard-type actor's combatant, flagged or not (the harness's startCombat does not set `hazardCombatant`; joinHazard does). */
 const isHazardActorCombatant = (c) => isHazardCombatant(c) || c?.actor?.type === "hazard";
 
 /**
  * #4192: the held-combat guard both the hazard runner and the held-turn read share. Throws ("holdAi: ... refusing to <verb>, nothing run") unless the combat's scene is flagged `holdAi`
  * and is not real play (a `dungeonRoomBuilt` tile alone is allowed on a held `zz` scene, #3458). `requireZz` (the read) also refuses a scene not named "zz..." even with no real-play marker.
- * Touches nothing.
+ * A scratch DUNGEON scene (`isScratchScene`, #4284) is accepted too. Touches nothing.
  */
 export function assertScratchHeldCombat(combat, verb = "run a hazard turn", { requireZz = false } = {}) {
   const where = `scene "${combat?.scene?.name ?? combat?.scene?.id ?? "?"}"`;
   if (!aiTurnsHeld(combat)) throw new Error(`holdAi: ${where} is not flagged holdAi; refusing to ${verb}, nothing run`);
-  if (isRealPlayScene(combat.scene) && !isScratchHallScene(combat.scene)) {
+  // #4284: a scratch dungeon (startDungeon: the `scratch` flag with a runId AND the `zz-scratch` name, the test deleteScratchDungeon uses) has a dungeonRuns entry, tiles and slot tokens by construction; it is not real play.
+  if (isRealPlayScene(combat.scene) && !isScratchHallScene(combat.scene) && !isScratchDungeonScene(combat.scene)) {
     throw new Error(`holdAi: ${where} is a real-play scene (encounter scene or dungeon run, or a room tile on a scene not named "zz..." and flagged holdAi); refusing to ${verb}, nothing run`);
   }
   if (requireZz && !/^zz/i.test(String(combat.scene?.name ?? ""))) throw new Error(`holdAi: ${where} is not named "zz..."; refusing to ${verb}, nothing run`);
