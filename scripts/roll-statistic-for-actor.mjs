@@ -10,7 +10,7 @@
  * Imports only `roll-for-actor.mjs` (the relay, the pending list and the Override) and the import-free `module-roll-marker.mjs`, nothing from the combat files.
  */
 import { isModuleRolling, withModuleRoll } from "./module-roll-marker.mjs"; // import-free (#2543): a card the module rolls carries the same marker when the owner's client creates it
-import { relayToPlayer, defaultRelayDeps, SOCKET, consumeCancelled, answerPending, physicalRollUserFor } from "./roll-for-actor.mjs";
+import { relayToPlayer, defaultRelayDeps, SOCKET, consumeCancelled, answerPending, physicalRollUserFor, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS } from "./roll-for-actor.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const STATISTIC_REQUEST = "statisticRollRequest";
@@ -57,6 +57,10 @@ export function serialiseStatisticArgs(args) {
         if (!Array.isArray(value) || value.some((o) => typeof o !== "string")) throw new NotPlain("extraRollOptions");
         out.extraRollOptions = [...value];
         break;
+      case "traits":
+        if (!Array.isArray(value) || value.some((t) => typeof t !== "string")) throw new NotPlain("traits");
+        out.traits = [...value];
+        break;
       case "modifiers":
         if (!Array.isArray(value) || value.some((m) => typeof m?.toObject !== "function")) throw new NotPlain("a modifier without toObject");
         out.modifiers = value.map((m) => m.toObject());
@@ -90,7 +94,7 @@ export function relayedRollFromReply(reply) {
     natural,
     messageId,
     options: { degreeOfSuccess: reply.degreeOfSuccess, handRolled: true },
-    dice: natural ? [{ faces: 20, results: [{ result: natural, active: true }] }] : [],
+    dice: natural ? [{ faces: 20, total: natural, results: [{ result: natural, active: true }] }] : [], // `total` as a Die term has it (rollSkillTotal reads it)
     handRolled: true,
     relayed: true,
   };
@@ -132,6 +136,35 @@ export async function rollStatisticForActor(actor, statistic, args, deps = defau
   );
 }
 
+/**
+ * Extra milliseconds a caller's own timeout must allow when it waits on a roll for `actor`: 0 unless the roll would be relayed to a player,
+ * else the relay's own wait (the table timeout setting) plus ten seconds for the digital fallback. A caller that gives up sooner would walk
+ * away from a roll that is still pending and then get a second one.
+ */
+export function relayWaitMs(actor, deps = defaultRelayDeps()) {
+  try {
+    if (!physicalRollUserFor(actor, deps)) return 0;
+    const seconds = Math.max(MIN_TIMEOUT_SECONDS, Number(deps.timeoutSeconds?.() ?? DEFAULT_TIMEOUT_SECONDS) || DEFAULT_TIMEOUT_SECONDS);
+    return (seconds + 10) * 1000;
+  } catch {
+    return 0;
+  }
+}
+
+const DEGREE_OUTCOMES = ["criticalFailure", "failure", "success", "criticalSuccess"];
+/**
+ * The outcome ("criticalFailure" .. "criticalSuccess") of the check a call site just rolled through `rollStatisticForActor`. A relayed roll
+ * is read by its own card id (`game.messages.get(messageId)`, never "the last message", which may be someone else's), falling back to the
+ * degree the player's client reported; a local roll keeps the long-standing read of the newest chat message's context.
+ */
+export function outcomeOfRoll(roll, messages = globalThis.game?.messages) {
+  if (roll?.relayed) {
+    const card = roll.messageId ? messages?.get?.(roll.messageId) : null;
+    return card?.flags?.pf2e?.context?.outcome ?? DEGREE_OUTCOMES[roll.degreeOfSuccess] ?? null;
+  }
+  return messages?.contents?.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+}
+
 /** GM side: a player's reply (`statisticRollResponse`) goes to the roll waiting for it. */
 export function handleStatisticReply(msg) {
   if (!isObj(msg) || msg.type !== STATISTIC_RESPONSE) return;
@@ -160,6 +193,7 @@ export async function handleStatisticRequest(msg, deps = playerDeps()) {
     const args = { createMessage: true, skipDialog: true };
     if (Number.isFinite(msg.dc)) args.dc = { value: msg.dc };
     if (msg.extraRollOptions?.length) args.extraRollOptions = msg.extraRollOptions;
+    if (msg.traits?.length) args.traits = msg.traits;
     if (msg.modifiers?.length) args.modifiers = msg.modifiers.map((m) => deps.buildModifier(m));
     if (msg.originUuid) args.origin = await deps.fromUuid(msg.originUuid);
     if (msg.itemUuid) args.item = await deps.fromUuid(msg.itemUuid);

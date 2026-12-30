@@ -6,6 +6,7 @@
  * reasoning trap-combat.mjs's own docblock already gives for traps).
  */
 
+import { rollStatisticForActor, outcomeOfRoll } from "./roll-statistic-for-actor.mjs"; // #2863
 import { announceSkillCriticalFailure } from "./skill-critical-failure-flavor.mjs";
 
 /** Suppresses PF2e's own check confirmation dialog for the duration of
@@ -38,9 +39,8 @@ export async function rollSkillChallengeAttempt(actor, skill, dc) {
   const skillStat = actor.skills?.[skill];
   if (!skillStat) return null;
   return withCheckDialogSuppressed(async () => {
-    await skillStat.roll({ dc: { value: dc }, createMessage: true });
-    const outcome =
-      game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+    const roll = await rollStatisticForActor(actor, `skill:${skill}`, { dc: { value: dc }, createMessage: true }); // #2863
+    const outcome = outcomeOfRoll(roll);
     // #604: skill-agnostic flavor only; see skill-critical-failure-flavor.mjs.
     if (outcome === "criticalFailure") {
       await announceSkillCriticalFailure(actor.name, skill);

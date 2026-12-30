@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { withModuleRoll, isModuleRolling } from "../scripts/module-roll-marker.mjs";
 import { resetPhysicalDiceForTests, overridePendingRoll, pendingPhysicalRolls, handlePlayerRequest } from "../scripts/roll-for-actor.mjs";
 import {
-  rollStatisticForActor, serialiseStatisticArgs, relayedRollFromReply, handleStatisticReply, handleStatisticRequest, registerStatisticRollSocket, statisticFor,
+  rollStatisticForActor, outcomeOfRoll, relayWaitMs, serialiseStatisticArgs, relayedRollFromReply, handleStatisticReply, handleStatisticRequest, registerStatisticRollSocket, statisticFor,
 } from "../scripts/roll-statistic-for-actor.mjs";
 
 // #2863 Task 5: the whole-system-roll relay with injected deps. Live shapes (checked by the ops-verifier, noted on the ticket): `actor.uuid` is a
@@ -91,7 +91,7 @@ describe("the relayed roll is readable like a roll", () => {
     const roll = await p;
     expect(roll).toMatchObject({ total: 21, degreeOfSuccess: 2, natural: 14, messageId: "m1", handRolled: true, relayed: true });
     expect(roll.options).toEqual({ degreeOfSuccess: 2, handRolled: true });
-    expect(roll.dice[0]).toEqual({ faces: 20, results: [{ result: 14, active: true }] });
+    expect(roll.dice[0]).toEqual({ faces: 20, total: 14, results: [{ result: 14, active: true }] });
     expect(actor.skills.athletics.roll).not.toHaveBeenCalled();
     expect(pendingPhysicalRolls()).toEqual([]);
   });
@@ -138,6 +138,7 @@ describe("everything else is one digital statistic.roll with the same arguments"
   });
   it.each([
     ["a blind roll", { ...args, rollMode: "blindroll" }],
+    ["traits that are not strings", { ...args, traits: [1] }],
     ["a roll with no card", { ...args, createMessage: false }],
     ["an unknown argument", { ...args, target: { uuid: "x" } }],
     ["a dc that is not {value}", { ...args, dc: { value: 20, label: "x" } }],
@@ -298,5 +299,45 @@ describe("statisticFor", () => {
   it("names perception, skills (also by getStatistic) and saves; unknown is null", () => {
     const actor = { perception: "P", saves: { will: "W" }, skills: { athletics: "A" }, getStatistic: (s) => (s === "lore" ? "L" : null) };
     expect(["perception", "save:will", "skill:athletics", "skill:lore", "skill:nope", "save:nope", "x:y", "perception:x"].map((s) => statisticFor(actor, s))).toEqual(["P", "W", "A", "L", null, null, null, null]);
+  });
+});
+
+describe("serialising traits (#2863 Task 6: the trap save passes them)", () => {
+  it("traits travel as plain strings and the player's client passes them on", async () => {
+    expect(serialiseStatisticArgs({ dc: { value: 15 }, createMessage: true, traits: ["fire", "trap"] }).traits).toEqual(["fire", "trap"]);
+    const stat = { roll: vi.fn(async () => ({ total: 5, degreeOfSuccess: 1, dice: [] })) };
+    const pd = { userId: () => PLAYER.id, emit: vi.fn(), fromUuid: async () => ({ id: "a", saves: { reflex: stat } }), buildModifier: (o) => o, cardIdFor: () => null };
+    await handleStatisticRequest({ type: "statisticRollRequest", id: "t1", userId: PLAYER.id, actorUuid: "Actor.x", statistic: "save:reflex", dc: 15, traits: ["fire"] }, pd);
+    expect(stat.roll.mock.calls[0][0].traits).toEqual(["fire"]);
+  });
+});
+
+describe("outcomeOfRoll", () => {
+  const messages = (cards, last) => ({ get: (id) => cards[id], contents: last ? [last] : [] });
+  const card = (outcome) => ({ flags: { pf2e: { context: { outcome } } } });
+  it("a relayed roll is read from its own card, not the newest message", () => {
+    expect(outcomeOfRoll({ relayed: true, messageId: "m1", degreeOfSuccess: 1 }, messages({ m1: card("success") }, card("criticalFailure")))).toBe("success");
+  });
+  it("a relayed roll whose card is not there yet falls back to the reported degree", () => {
+    expect(outcomeOfRoll({ relayed: true, messageId: "m9", degreeOfSuccess: 3 }, messages({}, card("failure")))).toBe("criticalSuccess");
+    expect(outcomeOfRoll({ relayed: true, messageId: null, degreeOfSuccess: 0 }, messages({}))).toBe("criticalFailure");
+  });
+  it("a local roll keeps reading the newest chat message", () => {
+    expect(outcomeOfRoll({ degreeOfSuccess: 3 }, messages({}, card("failure")))).toBe("failure");
+    expect(outcomeOfRoll(undefined, messages({}))).toBeNull();
+  });
+});
+
+describe("relayWaitMs: a caller's own timeout must outlast a pending relay", () => {
+  it("0 for an AI actor, an opted-out owner and an actor with no owner; the table timeout plus ten seconds for a relayed one", () => {
+    expect(relayWaitMs(aiActor(), deps)).toBe(0);
+    expect(relayWaitMs({ name: "x" }, deps)).toBe(0);
+    expect(relayWaitMs(mkActor(), deps)).toBe(70000);
+    deps.timeoutSeconds = () => 120;
+    expect(relayWaitMs(mkActor(), deps)).toBe(130000);
+    deps.timeoutSeconds = () => 3;
+    expect(relayWaitMs(mkActor(), deps)).toBe(20000);
+    deps.users = () => { throw new Error("boom"); };
+    expect(relayWaitMs(mkActor(), deps)).toBe(0);
   });
 });

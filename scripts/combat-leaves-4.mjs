@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { rollStatisticForActor } from "./roll-statistic-for-actor.mjs"; // #2863
 import { battleFormGuardRefuses } from "./battle-form.mjs";
 import { barrierShieldActive } from "./barrier-shield.mjs"; // #3984
 import { actorIsDeafened, createCopiesOnEachSegment, deleteOnEachSegment, isTroop, troopConditionValue, troopConditions, troopHasCondition } from "./troop-segments.mjs"; // #3445, #3491
@@ -5215,7 +5216,7 @@ export async function executeTargetedSelfEffectFeat(combat, combatant, candidate
     let degree;
     try {
       const roll = await withDialogsSuppressed(() =>
-        actor.perception.roll({ dc: { value: dc }, createMessage: true, skipDialog: true }),
+        rollStatisticForActor(actor, "perception", { dc: { value: dc }, createMessage: true, skipDialog: true }), // #2863
       );
       degree = roll?.degreeOfSuccess;
     } catch (err) {

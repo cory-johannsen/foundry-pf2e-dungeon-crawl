@@ -17,6 +17,7 @@
  * effect)` (agentSelfEffectSource), `now()` and `localize`.
  */
 
+import { rollStatisticForActor } from "./roll-statistic-for-actor.mjs"; // #2863
 import { applyChoice } from "./feat-effect-choices.mjs";
 import { frequencyLockUpdate } from "./frequency-refill.mjs";
 
@@ -87,7 +88,7 @@ export function selfCheckExecutors({ combatant, item, now = () => globalThis.gam
       const religion = actor?.skills?.religion;
       if (!religion || typeof religion.roll !== "function") return { started: false, text: "no Religion skill" };
       const dc = sacredDefenseDc(religion.mod, religion.rank);
-      const roll = await religion.roll({ dc: { value: dc }, skipDialog: true, createMessage: true });
+      const roll = await rollStatisticForActor(actor, "skill:religion", { dc: { value: dc }, skipDialog: true, createMessage: true }); // #2863
       const outcome = typeof roll?.degreeOfSuccess === "number" ? OUTCOMES[roll.degreeOfSuccess] : null;
       if (!outcome) return { started: false, text: "the Religion check gave no result" };
       if (state) state.selfCheck = { outcome, dc, dcPick: DC_PICKS[dc] };

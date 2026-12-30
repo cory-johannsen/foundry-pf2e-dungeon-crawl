@@ -44,6 +44,7 @@
  *     no client registered), so this relies on the static pf2e.mjs source
  *     read above plus unit tests against real bestiary fixture data.
  */
+import { rollStatisticForActor, outcomeOfRoll } from "./roll-statistic-for-actor.mjs"; // #2863
 import { forcesWriteValue } from "./force-hostility.mjs";
 import { conditionValueOf, clumsyToRemove } from "./npc-carry-rider.mjs";
 import { carryEntries } from "./npc-carry.mjs"; // #1863
@@ -254,9 +255,8 @@ export async function resolveAthleticsRider(
   const dc = target?.actor?.saves?.[saveKey]?.dc?.value;
   if (!athletics || dc == null) return null;
 
-  await athletics.roll({ dc: { value: dc }, createMessage: true });
-  const rollOutcome =
-    game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+  const athleticsRoll = await rollStatisticForActor(combatant.actor, "skill:athletics", { dc: { value: dc }, createMessage: true }); // #2863
+  const rollOutcome = outcomeOfRoll(athleticsRoll);
 
   const attacker = escapeHtml(combatant?.name ?? "Attacker");
   if (rollOutcome === "success" || rollOutcome === "criticalSuccess") {

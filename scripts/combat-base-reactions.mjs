@@ -5,6 +5,7 @@
  * (#2388) and reaches the eight recursive-group seams only as `seam.*`; their registration stays in dungeon-combat.mjs.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { rollStatisticForActor, outcomeOfRoll, relayWaitMs } from "./roll-statistic-for-actor.mjs"; // #2863
 import { guidedByTheStarsBeforeSave } from "./trigger-timed-live.mjs"; // #3319
 import { controlDc } from "./technology-control-combat.mjs"; // #2340
 import { panicAfterAiSave } from "./panic-the-dead-hooks.mjs"; // #2590
@@ -941,7 +942,7 @@ function saveRerollFor(saver, saveSlug, dc, rollArgs = {}) {
     if (!statistic) return null;
     enterModuleSaveRoll();
     try {
-      const roll = await statistic.roll({ dc: { value: dc }, createMessage: true, skipDialog: true, ...rollArgs, ...gritRerollArgs(bonus) });
+      const roll = await rollStatisticForActor(saver.actor, `save:${saveSlug}`, { dc: { value: dc }, createMessage: true, skipDialog: true, ...rollArgs, ...gritRerollArgs(bonus) }); // #2863
       const summary = summarizeSaveRoll(roll);
       return summary.outcome ? summary : null;
     } catch (err) {
@@ -1030,12 +1031,12 @@ export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc
       ? { dc: { value: dc }, createMessage: true, extraRollOptions: areaOptions, ...(options.modifiers?.length ? { modifiers: options.modifiers } : {}) } // #3650: a per-target modifier (Reflective Arrows' bright-light penalty)
       : { dc: { value: dc }, createMessage: true, ...(options.modifiers?.length ? { modifiers: options.modifiers } : {}) };
     roll = areaSave
-      ? await withSaveCover(combat ?? caster?.combat ?? globalThis.game?.combat ?? null, options.area, target, () => saveStat.roll(rollArgs))
-      : await saveStat.roll(rollArgs);
+      ? await withSaveCover(combat ?? caster?.combat ?? globalThis.game?.combat ?? null, options.area, target, () => rollStatisticForActor(target.actor, `save:${saveSlug}`, rollArgs)) // #2863
+      : await rollStatisticForActor(target.actor, `save:${saveSlug}`, rollArgs);
   } finally {
     leaveModuleSaveRoll();
   }
-  const outcome = game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+  const outcome = outcomeOfRoll(roll); // #2863: a relayed roll is read by its own card id, a local one by the newest message as before
   if (!outcome) return outcome;
   const summary = summarizeSaveRoll(roll);
   const traits = options.traits ?? options.spell?.system?.traits?.value ?? [];
@@ -1987,6 +1988,7 @@ async function runKineticJunctionStep(combat, combatant, item, descriptor) {
 export async function rollNpcAbilitySaveDetailed(combatant, target, item, descriptor) {
   const alt = descriptor.alternativeCheck ?? null;
   let statistic = target.actor?.saves?.[descriptor.save];
+  let statisticSlug = `save:${descriptor.save}`; // #2863: names the statistic for rollStatisticForActor
   let chosen = null;
   let chosenSlug = descriptor.save;
   if (alt) {
@@ -1997,6 +1999,7 @@ export async function rollNpcAbilitySaveDetailed(combatant, target, item, descri
     chosen = { reflexMod, skillMod };
     if (!statistic || (skillStat && pickAlternativeCheck({ reflexMod, skillMod }) === "skill")) {
       statistic = skillStat;
+      statisticSlug = `skill:${alt.skill}`;
       chosenSlug = alt.skill;
     } else {
       chosenSlug = alt.save;
@@ -2023,7 +2026,7 @@ export async function rollNpcAbilitySaveDetailed(combatant, target, item, descri
   await guidedByTheStarsBeforeSave(combatant, target, chosenSlug); // #3319
   let timer;
   const timeout = new Promise((resolve) => {
-    timer = setTimeout(() => resolve(undefined), NPC_ABILITY_SAVE_TIMEOUT_MS);
+    timer = setTimeout(() => resolve(undefined), NPC_ABILITY_SAVE_TIMEOUT_MS + relayWaitMs(target.actor)); // #2863: a roll waiting on its owner outlasts the plain timeout
   });
   const rollArgs = { origin: combatant.actor, item, extraRollOptions };
   let outcome;
@@ -2031,14 +2034,14 @@ export async function rollNpcAbilitySaveDetailed(combatant, target, item, descri
   enterModuleSaveRoll();
   try {
     const doRoll = () =>
-      statistic.roll({
+      rollStatisticForActor(target.actor, statisticSlug, {
         dc: { value: descriptor.dc },
         origin: rollArgs.origin,
         item,
         extraRollOptions,
         skipDialog: true,
         createMessage: true,
-      });
+      }); // #2863
     roll = await Promise.race([
       areaSave ? withSaveCover(combatant.combat ?? null, descriptor.area, target, doRoll) : doRoll(),
       timeout,

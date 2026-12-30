@@ -6,6 +6,7 @@
  * reveal or a party member simply walking somewhere), so it has no `combat`
  * object to thread through the way every function in that file does.
  */
+import { rollStatisticForActor, outcomeOfRoll } from "./roll-statistic-for-actor.mjs"; // #2863
 import { controlDc, withControlExtras } from "./technology-control-combat.mjs"; // #2340
 import { areaEffectOptionsFor } from "./area-effect-option.mjs"; // #4005
 import {
@@ -189,9 +190,8 @@ export async function rollTrapDisableAttempt(hazardActor, actor, skill) {
   if (!skillStat) return null;
 
   return withDialogsSuppressed(async () => {
-    await skillStat.roll({ dc: { value: check.dc }, createMessage: true });
-    const outcome =
-      game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+    const disableRoll = await rollStatisticForActor(actor, `skill:${check.skill}`, { dc: { value: check.dc }, createMessage: true }); // #2863
+    const outcome = outcomeOfRoll(disableRoll);
     const disabled = outcome === "success" || outcome === "criticalSuccess";
     if (disabled) await hazardActor.setFlag(MODULE_ID, "trapDisabled", true);
     return { disabled, outcome, dc: check.dc, skill: check.skill };
@@ -305,7 +305,7 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
         const areaSave = !!parsed.areaFeet && parsed.save === "reflex";
         const doSave = async () => {
           await guidedBeforeHazardSave(hazardActor, { actor, token }, parsed.save, deps.combat); // #4112
-          return saveStat.roll({
+          return rollStatisticForActor(actor, `save:${parsed.save}`, { // #2863
             dc: { value: controlDc(deps.combat ?? game.combat, hazardActor, { actor, token }, parsed.dc) }, // #2340
             origin: hazardActor,
             item: actionItem,

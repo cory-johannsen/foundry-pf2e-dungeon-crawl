@@ -262,7 +262,7 @@ describe("wiring (source pins)", () => {
     const lines = rt.split("\n");
     const calls = lines.map((l, i) => (l.includes("await guidedBeforeHazardSave(") ? i : -1)).filter((i) => i >= 0);
     expect(calls).toHaveLength(3);
-    for (const i of calls) expect(lines.slice(i + 1, i + 3).join("\n")).toMatch(/stat\.roll\(/);
+    for (const i of calls) expect(lines.slice(i + 1, i + 3).join("\n")).toMatch(/rollStatisticForActor\(actor, `save:/); // #2863: the save roll goes through the relay helper now (was stat.roll)
     expect(rt).toMatch(/guidedBeforeHazardSave\(hazardActor, \{ actor, token: mover\.object \?\? mover \}, save\)/);
     expect(rt).toMatch(/guidedBeforeHazardSave\(hazardActor, \{ actor, token \}, spec\.save\)/);
     expect(rt).toMatch(/guidedBeforeHazardSave\(hazardActor, \{ actor, token: mover\.object \?\? mover \}, spec\.save\)/);
