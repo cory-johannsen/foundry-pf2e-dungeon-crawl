@@ -91,6 +91,7 @@ describe.each(["Skitterstitch", "Skinstitch"])("Stitch Skin: %s (#1672)", (name)
   it("combat end clears the store", async () => {
     const { combat } = setup(name);
     await setAbilityMemory(combat, "npc", "flay", "succeeded");
+    game.combats = { ...game.combats, has: () => true }; // #4271: this combat is still listed (the flag memories are cleared only on a live combat; a deleted one is gone with them)
     await endProseTogglesAtCombatEnd(combat);
     expect(getAbilityMemory(combat, "npc", "flay")).toBeNull();
     expect(combat.getFlag(MODULE_ID, "abilityMemory")).toBeFalsy();

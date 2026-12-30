@@ -5093,15 +5093,30 @@ export async function computeNpcProseEntries(combat, combatant, actionsRemaining
   }
 }
 
-/** #984: combat-end -- every prose toggle still on is turned off. */
+/** #4271: one combat-end step, never throwing: a failure is logged and the next step still runs. */
+async function endStep(label, step) {
+  try {
+    await step();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #4271: combat-end step "${label}" failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * #984: combat-end -- every prose toggle still on is turned off. The deleteCombat hook passes the DELETED document, so the two flag memories (#1672 ability memory, #1688
+ * creature events) are cleared only when the combat is still in `game.combats`: on a deleted one they went with the document and updating it throws "Combat id does not
+ * exist" (#4271). Each step is isolated (#4271): one failure is logged and the rest still run.
+ */
 export async function endProseTogglesAtCombatEnd(combat) {
   clearDamageSources(); // #1699: no damage-source note outlives the fight
-  const deps = await proseDeps();
-  await endProseToggles(combat, deps);
-  await endForms(combat, deps); // #1077
-  await endRagesAtCombatEnd(combat); // #1668
-  await clearAllAbilityMemory(combat); // #1672
-  await clearCreatureEvents(combat); // #1688
+  let deps = null;
+  await endStep("prose dependencies", async () => { deps = await proseDeps(); });
+  if (deps) await endStep("prose toggles", () => endProseToggles(combat, deps));
+  if (deps) await endStep("forms", () => endForms(combat, deps)); // #1077
+  await endStep("rages", () => endRagesAtCombatEnd(combat)); // #1668
+  if (!game.combats?.has?.(combat?.id)) return;
+  await endStep("ability memory", () => clearAllAbilityMemory(combat)); // #1672
+  await endStep("creature events", () => clearCreatureEvents(combat)); // #1688
 }
 
 // --- #983: NPC summon/conjure execution ------------------------------------
