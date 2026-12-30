@@ -27,3 +27,18 @@ export function auditPools({ slots, durationOf, limit = MAX_POOL_SOUND_SECONDS }
   }
   return { long, unknown, overlaps };
 }
+
+/**
+ * #4282: the coverage of one project override file (`data/sound-overrides/<id>.json`) over `slotKeys`: how many slots it maps (a non-empty list),
+ * how many it leaves unmapped on purpose (a key of `unmapped` it does not also map), and the slot keys that are neither. Pure; a missing or
+ * malformed `raw` maps nothing.
+ */
+export function overrideCoverage({ id, raw, slotKeys }) {
+  const object = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+  const slots = object(raw?.slots);
+  const unmapped = object(raw?.unmapped);
+  const mapped = slotKeys.filter((k) => Array.isArray(slots[k]) && slots[k].length > 0);
+  const onPurpose = slotKeys.filter((k) => !mapped.includes(k) && Object.hasOwn(unmapped, k));
+  const missing = slotKeys.filter((k) => !mapped.includes(k) && !onPurpose.includes(k));
+  return { id, mapped: mapped.length, total: slotKeys.length, unmappedOnPurpose: onPurpose.length, missing };
+}
