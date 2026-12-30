@@ -14,6 +14,7 @@
     "sound-index": "node tools/sound-index.mjs",
     "packs:build": "node tools/build-creature-art-pack.mjs",
     "packs:check": "node tools/check-creature-art-pack.mjs",
+    "sounds:coverage": "node tools/audit-sound-durations.mjs --coverage",
     "audit:character-reactions": "node tools/audit-character-reactions.mjs",
     "audit:environments": "node tools/audit-creature-environments.mjs",
     "audit:transformations": "node tools/audit-transformations.mjs",

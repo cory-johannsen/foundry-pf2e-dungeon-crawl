@@ -23,6 +23,8 @@ import {
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TAG = `${MODULE_ID} | #4172:`;
+const TAG_4282 = `${MODULE_ID} | #4282:`;
+const OVERRIDES_DIR = `modules/${MODULE_ID}/data/sound-overrides`;
 const SAFE_ID = /^[A-Za-z0-9._-]+$/;
 
 const decoded = (p) => {
@@ -173,6 +175,28 @@ export function supportedModules(modules) {
   return out;
 }
 
+/** #4282: the safe module ids the project index names (`{ version: 1, modules: [id, ...] }`); `[]` for anything else. */
+function indexIds(index) {
+  if (!index || typeof index !== "object" || Array.isArray(index) || index.version !== 1 || !Array.isArray(index.modules)) return [];
+  return index.modules.filter((id) => typeof id === "string" && SAFE_ID.test(id) && id !== "." && id !== "..");
+}
+
+const hasOwnMap = (m) => !!m.flags?.[MODULE_ID]?.soundMap;
+
+/**
+ * #4282: `[{ id, file }]` for each ACTIVE module that the project index names and that ships no `soundMap` flag of its own,
+ * in module order; `file` is the project's override file url. Pure. A module with its own map keeps it (loadSoundPackMaps logs that).
+ */
+export function projectOverrideModules(modules, index) {
+  const ids = new Set(indexIds(index));
+  const out = [];
+  for (const m of moduleList(modules)) {
+    if (m.active !== true || typeof m.id !== "string" || !ids.has(m.id) || hasOwnMap(m)) continue;
+    out.push({ id: m.id, file: `${OVERRIDES_DIR}/${m.id}.json` });
+  }
+  return out;
+}
+
 let CACHE = {}; // { moduleId: { slotKey: [paths] } }, in load order
 
 async function defaultFetchJson(url) {
@@ -182,16 +206,50 @@ async function defaultFetchJson(url) {
 }
 
 /**
+ * #4282: after the pack maps, reads the project's override file for each active, flagless module the static index names
+ * (the index is fetched once, and only when some module is active). Each such module's `modules/<id>/` prefix is allowed
+ * once before its file is validated. A pack that ships its own map keeps it (one log line). Never throws.
+ */
+async function loadProjectOverrides({ modules, fetcher, browser, say, next }) {
+  const active = moduleList(modules).filter((m) => m.active === true && typeof m.id === "string");
+  if (!active.length) return;
+  let index;
+  try {
+    index = await fetcher(`${OVERRIDES_DIR}/index.json`);
+  } catch (err) {
+    say(`${TAG_4282} the project sound override index is unavailable (${err?.message ?? err}); no project files`);
+    return;
+  }
+  const named = new Set(indexIds(index));
+  const raw = Array.isArray(index?.modules) ? index.modules : [];
+  for (const id of raw) if (!(typeof id === "string" && named.has(id))) say(`${TAG_4282} the index entry ${JSON.stringify(id)} is not a safe module id; skipped`);
+  for (const m of active) if (named.has(m.id) && hasOwnMap(m)) say(`${TAG_4282} ${m.id} ships its own sound map; the project file is ignored`);
+  for (const { id, file } of projectOverrideModules(active, index)) {
+    try {
+      if (!ALLOWED_PREFIXES.includes(`modules/${id}/`)) ALLOWED_PREFIXES.push(`modules/${id}/`);
+      const checked = validateSoundMap(await fetcher(file), id);
+      for (const p of checked.problems) say(`${TAG_4282} ${id}: ${p}`);
+      if (checked.fatal) continue;
+      const expanded = await expandSoundMap(checked.slots, browser);
+      for (const p of expanded.problems) say(`${TAG_4282} ${id}: ${p}`);
+      next[id] = expanded.slots;
+    } catch (err) {
+      say(`${TAG_4282} ${id}: its project sound override file is unavailable (${err?.message ?? err}); skipped`);
+    }
+  }
+}
+
+/**
  * Reads each supported module's map into the cache (replacing it). Never rejects: a failed fetch or browse skips that
  * module with a log line. Called from the `ready` hook (module.mjs); nothing is read at load.
  */
 export async function loadSoundPackMaps({ modules, fetchJson, browse, log } = {}) {
   const say = typeof log === "function" ? log : (m) => console.warn(m);
   const next = {};
+  const fetcher = typeof fetchJson === "function" ? fetchJson : defaultFetchJson;
+  const browser = typeof browse === "function" ? browse : defaultBrowse;
   try {
     const list = supportedModules(modules ?? globalThis.game?.modules);
-    const fetcher = typeof fetchJson === "function" ? fetchJson : defaultFetchJson;
-    const browser = typeof browse === "function" ? browse : defaultBrowse;
     for (const { id, mapFile } of list) {
       try {
         const checked = validateSoundMap(await fetcher(`modules/${id}/${mapFile}`), id);
@@ -204,6 +262,7 @@ export async function loadSoundPackMaps({ modules, fetchJson, browse, log } = {}
         say(`${TAG} ${id}: its sound map is unavailable (${err?.message ?? err}); skipped`);
       }
     }
+    await loadProjectOverrides({ modules: modules ?? globalThis.game?.modules, fetcher, browser, say, next });
   } catch (err) {
     try {
       say(`${TAG} the sound maps could not be read (${err?.message ?? err})`);
