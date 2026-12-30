@@ -176,6 +176,39 @@ export function canUserSendWidenedAction(actionName, user, run, partyMembers) {
   });
 }
 
+/** #4378: why a relayed dungeon action is refused. One code per cause, one lang key per code (`failed` = the GM client's handler could
+ * not complete it, or an older GM client sent no reason). */
+export const REFUSAL_REASONS = Object.freeze({ noRun: "noRun", runComplete: "runComplete", noPartyCharacter: "noPartyCharacter", notHost: "notHost" });
+export const REFUSAL_LANG_KEYS = Object.freeze({
+  noRun: "PF2EDC.Dungeon.Refusal.NoRun",
+  runComplete: "PF2EDC.Dungeon.Refusal.RunComplete",
+  noPartyCharacter: "PF2EDC.Dungeon.Refusal.NoPartyCharacter",
+  notHost: "PF2EDC.Dungeon.Refusal.NotHost",
+  failed: "PF2EDC.Dungeon.Refusal.ActionFailed",
+});
+
+/**
+ * #4378: the reason `isAuthorizedRequest` would refuse `actionName` from `user` ({ id, isGM }), or null when it would allow it. Reuses
+ * the same predicates and never changes them; a GM acts directly (no relay) so a GM gets null. `isAuthorizedRequest` is the arbiter: a
+ * request it refuses never comes back null. Pure.
+ */
+export function explainRequestRefusal(actionName, user, run, partyMembers) {
+  if (user?.isGM) return null;
+  if (!user?.id) return REFUSAL_REASONS.notHost;
+  const authorised = isAuthorizedRequest(actionName, user.id, run, {
+    ownsPartyCharacter: WIDENED_ACTIONS.has(actionName) && canRelayRoomFeature({ ...user, active: true }, partyMembers),
+  });
+  if (authorised) return null;
+  if (actionName === "startRun") return REFUSAL_REASONS.notHost;
+  if (WIDENED_ACTIONS.has(actionName)) {
+    if (!run) return REFUSAL_REASONS.noRun;
+    if (run.completed) return REFUSAL_REASONS.runComplete;
+    return REFUSAL_REASONS.noPartyCharacter;
+  }
+  if (!run?.hostUserId) return REFUSAL_REASONS.noRun;
+  return REFUSAL_REASONS.notHost;
+}
+
 /** #754: whether `userId` may roll a trap-disable attempt as `actor`. Like
  * the tracker's other skill checks, any party member may be chosen: the
  * actor must be in `partyMembers`, and the requester must be the GM, the
