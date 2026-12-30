@@ -3981,6 +3981,7 @@ graph LR
   scripts_combat_spell_executors_mjs --> scripts_troop_combatants_mjs
   scripts_combat_spell_executors_mjs --> scripts_area_damage_option_mjs
   scripts_combat_spell_executors_mjs --> scripts_combat_seams_mjs
+  scripts_combat_spell_executors_mjs --> scripts_damage_reactions_mjs
   scripts_combat_spell_executors_mjs --> scripts_combat_base_reactions_mjs
   scripts_combat_spell_executors_mjs --> scripts_combat_ability_reactions_mjs
   scripts_combat_strike_executors_mjs --> scripts_technology_control_combat_mjs
