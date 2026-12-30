@@ -229,6 +229,22 @@ async function stampSpent(actor, combat, spent, used) {
   await actor.setFlag(MODULE_ID, FORCED_ACTIONS_FLAG, { source: rec.source, count: rec.count, kind: rec.kind, fraction: rec.fraction, [MODULE_FLAG_SPENT]: { stamp: turnStampOf(combat), spent, used }, ...(rec.immuneNoted ? { immuneNoted: true } : {}) });
 }
 
+const MAX_RECORDED_STRIDES = 3;
+
+/**
+ * #4192: adds `strides` ([{ result, from, to }], at most 3) to the record's `spent` of this turn, in a SECOND write (the stamp must stay written BEFORE the Strides, #3450).
+ * Writes nothing when there is no record or no spent entry, or no strides. Never throws: a failure is logged and the spend result is unchanged.
+ */
+export async function recordStrides(actor, strides) {
+  try {
+    const rec = readForcedActions(actor);
+    if (!rec?.spent || !Array.isArray(strides) || !strides.length) return;
+    await actor.setFlag(MODULE_ID, FORCED_ACTIONS_FLAG, { source: rec.source, count: rec.count, kind: rec.kind, fraction: rec.fraction, spent: { ...rec.spent, strides: strides.slice(0, MAX_RECORDED_STRIDES) }, ...(rec.immuneNoted ? { immuneNoted: true } : {}) });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #4192: recording the dancing Strides failed:`, err?.message ?? err);
+  }
+}
+
 /**
  * The actions of the current turn already used up by dancing (0 when the creature has no record or this turn has not been handled). The heuristic
  * turn reads it for the actions it plans with; never throws.
@@ -309,10 +325,20 @@ export async function spendDancingActions(combat, combatant, deps = {}) {
     await stampSpent(actor, combat, spent, used);
     const maxFeet = strideFeet(landSpeedOf(actor), rec.fraction);
     const results = []; // #3701: one per spent action, in order
+    const strides = []; // #4192: { result, from, to } per spent action, for the verifier's held-turn read
+    const posOf = () => {
+      try {
+        const t = combatant.token;
+        return Number.isFinite(t?.x) && Number.isFinite(t?.y) ? { x: t.x, y: t.y } : null;
+      } catch {
+        return null;
+      }
+    };
     let foeName = "";
     for (let i = 0; i < spent; i += 1) {
+      const from = posOf();
       const nearest = maxFeet > 0 ? d.nearestOpponent?.(combat, combatant) : null; // a Stride of 0 feet is not asked for: stepToward reads 0 as "no cap"
-      if (!nearest) { results.push(maxFeet > 0 ? "no-opponent" : "no-land-speed"); continue; } // nothing to Stride toward: the action is still spent dancing
+      if (!nearest) { results.push(maxFeet > 0 ? "no-opponent" : "no-land-speed"); strides.push({ result: results[results.length - 1], from, to: from }); continue; } // nothing to Stride toward: the action is still spent dancing
       foeName = nearest.combatant?.name ?? foeName;
       try {
         results.push(String(await d.stepToward(combat, combatant, nearest.combatant, nearest.distanceSquares, { maxFeet })));
@@ -320,7 +346,9 @@ export async function spendDancingActions(combat, combatant, deps = {}) {
         results.push("failed");
         console.warn(`${MODULE_ID} | #3450: ${combatant.name}'s dancing Stride failed:`, err?.message ?? err);
       }
+      strides.push({ result: results[results.length - 1], from, to: posOf() });
     }
+    await recordStrides(actor, strides);
     await reportDancing(d, combatant.name ?? actor.name, spent, results, foeName);
     const state = d.getTurnState?.(combat, combatant.id);
     if (state && d.setTurnState) await d.setTurnState(combat, combatant.id, { ...state, actionsRemaining: Math.max(0, ACTIONS_PER_TURN - used) });

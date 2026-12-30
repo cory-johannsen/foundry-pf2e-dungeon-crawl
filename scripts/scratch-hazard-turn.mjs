@@ -32,13 +32,23 @@ export function isScratchHallScene(scene) {
 /** A hazard-type actor's combatant, flagged or not (the harness's startCombat does not set `hazardCombatant`; joinHazard does). */
 const isHazardActorCombatant = (c) => isHazardCombatant(c) || c?.actor?.type === "hazard";
 
+/**
+ * #4192: the held-combat guard both the hazard runner and the held-turn read share. Throws ("holdAi: ... refusing to <verb>, nothing run") unless the combat's scene is flagged `holdAi`
+ * and is not real play (a `dungeonRoomBuilt` tile alone is allowed on a held `zz` scene, #3458). `requireZz` (the read) also refuses a scene not named "zz..." even with no real-play marker.
+ * Touches nothing.
+ */
+export function assertScratchHeldCombat(combat, verb = "run a hazard turn", { requireZz = false } = {}) {
+  const where = `scene "${combat?.scene?.name ?? combat?.scene?.id ?? "?"}"`;
+  if (!aiTurnsHeld(combat)) throw new Error(`holdAi: ${where} is not flagged holdAi; refusing to ${verb}, nothing run`);
+  if (isRealPlayScene(combat.scene) && !isScratchHallScene(combat.scene)) {
+    throw new Error(`holdAi: ${where} is a real-play scene (encounter scene or dungeon run, or a room tile on a scene not named "zz..." and flagged holdAi); refusing to ${verb}, nothing run`);
+  }
+  if (requireZz && !/^zz/i.test(String(combat.scene?.name ?? ""))) throw new Error(`holdAi: ${where} is not named "zz..."; refusing to ${verb}, nothing run`);
+}
+
 /** Throws ("holdAi: ... refusing ...") unless `combat` is a held scratch combat and `combatant` a hazard combatant on it. Touches nothing. */
 export function assertScratchHazardTurn(combat, combatant) {
-  const where = `scene "${combat?.scene?.name ?? combat?.scene?.id ?? "?"}"`;
-  if (!aiTurnsHeld(combat)) throw new Error(`holdAi: ${where} is not flagged holdAi; refusing to run a hazard turn, nothing run`);
-  if (isRealPlayScene(combat.scene) && !isScratchHallScene(combat.scene)) {
-    throw new Error(`holdAi: ${where} is a real-play scene (encounter scene or dungeon run, or a room tile on a scene not named "zz..." and flagged holdAi); refusing to run a hazard turn, nothing run`);
-  }
+  assertScratchHeldCombat(combat, "run a hazard turn");
   if (!combatant || !isHazardActorCombatant(combatant)) throw new Error(`holdAi: ${combatant?.name ?? "the current combatant"} is not a hazard combatant; refusing to run a hazard turn, nothing run`);
 }
 

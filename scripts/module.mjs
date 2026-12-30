@@ -340,6 +340,7 @@ import { registerMarshalStanceHooks } from "./marshal-stance-riders.mjs"; // #33
 import { registerIncomingAttackLifecycle } from "./incoming-attack-lifecycle.mjs"; // #3599
 import { registerInventiveOffensiveHooks } from "./inventive-offensive.mjs"; // #3360
 import { runHazardTurn } from "./scratch-hazard-turn.mjs"; // #3458
+import { readHeldTurn } from "./scratch-held-turn.mjs"; // #4192
 import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
 import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
@@ -862,6 +863,8 @@ Hooks.once("ready", async () => {
     }),
     // #3458: TEST/VERIFICATION entry point: runs the production hazard turn once on a scratch combat held by holdAi (throws elsewhere).
     runHazardTurn: (combatId, opts) => runHazardTurn(combatId, opts),
+    // #4192: TEST/VERIFICATION entry point, GM only: reads what a dancing AI creature did at the start of its held turn on a scratch combat (read-only by default; opts.includePending: true also builds the held pending turn, which WRITES the turn's vocabulary picks and NPC firearm models as flags on the scratch combat: ask the owner first). The scratch guard (held, zz, not real play), not this namespace, protects it.
+    readHeldTurn: (combatId, combatantId, opts) => readHeldTurn(combatId, combatantId, opts, { getTurnState: getAgentTurnState, getPending: (combat) => getPendingAgentTurn(combat) }),
     applyAgentDecision: (
       combatId,
       combatantId,
