@@ -12,6 +12,8 @@ import {
   autoResolveIfDecided,
 } from "../scripts/dungeon-combat.mjs";
 import { resolvingCombatIds } from "../scripts/combat-primitives.mjs";
+import { trackHookChain } from "../scripts/hook-chains.mjs";
+import { writeCorpseRecord } from "../scripts/corpses.mjs";
 
 const MODULE = "pf2e-dungeon-crawl";
 const GRID = 100;
@@ -537,4 +539,26 @@ describe("#4370 a blast that kills the last foe finishes before the combat can e
     expect(resolvingCombatIds.has(combat.id)).toBe(true);
     resolvingCombatIds.delete(combat.id);
   });
+  // Live v0.134.754 (3 of 3): the killed foe's own updateActor chain writes its corpse record on the TOKEN after the blast returned; the end had already deleted the token.
+  it("a kill's detached hook chain finishes its token write before the detonation returns (the combat can only end after)", async () => {
+    const { dragon, goblin, combat } = setup();
+    await applyDefeatIfReducedToZero(dragon);
+    combat.turn = 1;
+    const scene = { tokens: new Set([goblin.token.id]) };
+    scene.tokens.get = () => null;
+    goblin.token.parent = scene;
+    const writes = [];
+    goblin.token.setFlag = async (_m, key) => { if (!scene.tokens.has(goblin.token.id)) throw new Error(`undefined id [${goblin.token.id}] does not exist in the EmbeddedCollection collection`); writes.push(key); };
+    const gateOpen = Promise.resolve();
+    const chain = trackHookChain(async () => { await gateOpen; await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0)); await writeCorpseRecord(goblin); });
+    const goblinDamage = goblin.actor.applyDamage;
+    goblin.actor.applyDamage = async (args) => { await goblinDamage(args); goblin.isDefeated = true; void chain(); }; // the hook fires and is not awaited by the damage path
+    goblin.actor.system.attributes.hp.max = 30;
+    goblin.getFlag = () => undefined;
+    globalThis.game.time = { worldTime: 10 };
+    await detonateDuePendingBlasts(combat);
+    scene.tokens.delete(goblin.token.id); // the end's token deletion, right after the re-check
+    expect(writes.length).toBe(1);
+  });
 });
+

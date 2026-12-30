@@ -1,3 +1,4 @@
+import { trackHookChain } from "./hook-chains.mjs"; // #4370
 import { loadSpellNeverOffered } from "./spell-never-offered.mjs"; // #3924
 import { loadBattleFormSpells } from "./battle-form-spells.mjs"; // #3958
 import { loadShieldCantripPin } from "./shield-cantrip.mjs"; // #4026
@@ -1603,7 +1604,7 @@ Hooks.on("renderTokenHUD", (app, element) => handleRegurgitateHud(app, element))
 Hooks.on("renderTokenHUD", (app, element) => handlePartDisableHud(app, element)); // #3689: GM-only, mark a hazard part disabled
 Hooks.on("renderTokenHUD", (app, element) => handleUnitedCompanionHud(app, element)); // #3985: GM-only, pair/unpair the united companion
 safeRegister("registerUnitedCompanionHooks", () => registerUnitedCompanionHooks(Hooks)); // #3985: auto-pair at combat start, clean up on token delete
-Hooks.on("updateActor", async (actor, changes, options) => {
+Hooks.on("updateActor", trackHookChain(async (actor, changes, options) => { // #4370: tracked, so a blast settles the kills' chains before the combat can end
   // #1156: a destroyed bone chariot lands its transition before the defeat.
   await handleOstoviteActorUpdate(actor, changes, options);
   await autoDefeatZeroHpNpcs(actor, changes);
@@ -1626,7 +1627,7 @@ Hooks.on("updateActor", async (actor, changes, options) => {
   // #853: this hook fires on every connected client; only the active GM
   // subtracts, so the carry-over is written once, not once per client.
   if (game.users?.activeGM?.isSelf) await subtractXpOnLevelUp(actor, changes);
-});
+}));
 // #2231: a troop at 0 HP disperses (a GM note; no condition).
 Hooks.on("updateActor", handleTroopUpdate);
 Hooks.on("updateActor", handleDamageTakenUpdate); // #2833: the per-combat "has taken damage" record (Fanatical Frenzy); active GM only, inside
@@ -1645,21 +1646,21 @@ Hooks.on("updateCombatant", (combatant, changes) => {
   if (changes?.defeated === true) return onPcDeadSignal(combatant.actor, { assumeDead: true });
   if (changes?.defeated === false) return onPcReviveSignal(combatant.actor);
 });
-Hooks.on("createItem", async (item) => {
+Hooks.on("createItem", trackHookChain(async (item) => { // #4370
   // #1931: falling Unconscious ends a form that says so (Fold Form); a failure here never blocks the rest.
   Promise.resolve(handleFormConditionCreated(item)).catch((err) => console.warn(`${MODULE_ID} | #1931: ending a form on Unconscious failed:`, err?.message ?? err));
   onCombatAutoResolved(await maybeResolveCombatForCondition(item));
-});
+}));
 /** #960: Slough Skin negation of a harmful condition the system applied. */
 Hooks.on("createItem", handleConditionCreatedForReactions);
 /** #2235: a sound when a condition is first applied (active GM client, token on the viewed scene). */
 // Wrapped: the hook's second argument is the create options, not the handler's test deps.
 Hooks.on("createItem", (item) => handleConditionCreatedSound(item));
-Hooks.on("updateCombatant", async (combatant, changes) =>
+Hooks.on("updateCombatant", trackHookChain(async (combatant, changes) => // #4370
   onCombatAutoResolved(
     await maybeResolveCombatForCombatant(combatant, changes),
   ),
-);
+));
 
 /** #1254: a player client cannot write a Combatant; relay the tracker's two
  * queue flags through the GM. MUST stay registered before the #1212 hook below:
