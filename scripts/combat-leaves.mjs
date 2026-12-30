@@ -3208,8 +3208,7 @@ export async function handleDamageRollForWound(message) {
       if (woundCardsHandled.size > 200) woundCardsHandled.delete(woundCardsHandled.values().next().value);
     }
     const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
-    const roll = new DamageRollClass(precisionFormula(follow));
-    await roll.evaluate();
+    const roll = await rollForActor(damageCardAttacker(message), new DamageRollClass(precisionFormula(follow))); // #2863: the attacker's own dice when they opted in
     await actor.applyDamage({ damage: roll, token, outcome: "success" }); // dmg-reaction: persistent a wound follow-up damage roll
     const name = globalThis.foundry?.utils?.escapeHTML?.(actor.name ?? "The target") ?? actor.name ?? "The target";
     await ChatMessage.create({ content: `<p>${name} takes ${roll.total ?? follow.formula} extra precision damage from the surgical wound.</p>` });

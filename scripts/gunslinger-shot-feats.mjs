@@ -9,6 +9,7 @@
  * Requirements are not in the closed set the generic parser reads (the second clause of each is about carried items), so
  * the offer checks them itself from the actor's items and the table pins the Requirements text.
  */
+import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { alchemicalBombOf, ammoLoaded, blackPowderCount, bombDamageType, firearmFunctional, isRangedFirearm, maxRangeFeet, misfireRulePinned, persistentDiceForBombLevel, wieldedWeapons } from "./firearm-state.mjs";
 import { conditionItemUuid } from "./condition-uuid.mjs";
 import { RELOAD_COMPOSITION_KINDS } from "./reload-composition-feats.mjs";
@@ -104,10 +105,10 @@ export function smokeZoneParams(combat, combatant, item, core) {
 
 /** Rolls `formula` as damage and applies it to `actor` (the way Triangle Shot's bleed and the surgical wound do:
  * `outcome: "success"`, so a persistent instance becomes pf2e's own persistent-damage condition and a critical never doubles it). */
-async function applyDamageFormula(actor, token, formula) {
+async function applyDamageFormula(actor, token, formula, rollerActor = actor) {
   const DamageRoll = globalThis.CONFIG?.Dice?.rolls?.find((r) => r.name === "DamageRoll");
   if (!DamageRoll) throw new Error("no DamageRoll class");
-  const roll = await new DamageRoll(formula).evaluate();
+  const roll = await rollForActor(rollerActor, new DamageRoll(formula)); // #2863: the shooter's own dice when they opted in
   await actor.applyDamage({ damage: roll, token, outcome: "success" }); // dmg-reaction: counter a shot feat rider
   return roll;
 }
@@ -174,7 +175,7 @@ async function alchemicalShot(combat, combatant, candidate, now, ctx, weapon, co
   if (core.HIT_TONES.has(rolled)) {
     if (!target.isDefeated) {
       try {
-        await applyDamageFormula(target.actor, target.token, `(${dice})[persistent,${type}]`);
+        await applyDamageFormula(target.actor, target.token, `(${dice})[persistent,${type}]`, actor);
         texts.push(`${dice} persistent ${type} damage`);
       } catch (err) {
         console.warn("#2285: the persistent damage failed:", err?.message ?? err);
