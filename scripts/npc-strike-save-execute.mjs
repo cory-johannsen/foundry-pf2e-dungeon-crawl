@@ -12,6 +12,7 @@
 import { earlierHitOk } from "./npc-strike-save.mjs";
 import { isLivingTarget } from "./npc-own-state-apply.mjs"; // #2965: "damages a living creature"
 import { controlledOf } from "./controlled-creature.mjs"; // #2965: prefer a target that is not already controlled
+import { offerEnemyDamageReactions } from "./damage-reactions.mjs"; // #4236: a leaf
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -93,7 +94,7 @@ export async function executeStrikeThenSave(combat, combatant, item, descriptor,
         const roll = new core.DamageRoll(`${bonus.formula}[${bonus.type}]`);
         await roll.evaluate();
         const dealt = await core.doubleOnCrit(roll, outcomes[0], target.actor);
-        await target.actor.applyDamage({ damage: dealt, token: target.token, outcome: "success" }); // dmg-reaction: wired pending-wire-4236
+        await offerEnemyDamageReactions(combat, combatant, target, { damage: dealt, token: target.token, outcome: "success" }); // dmg-reaction: wired the Strike-then-save extra damage
         await core.applyDefeat(target);
         text.push(`+${dealt.total ?? bonus.formula} ${bonus.type} damage`);
       } catch (err) {

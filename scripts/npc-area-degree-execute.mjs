@@ -16,6 +16,7 @@
 import { areaDegreeEntryFor, areaDegreeOutcome, AREA_DEGREE_FAMILY } from "./npc-area-degree.mjs";
 import { breathDamageRollFormula } from "./breath-multi-damage.mjs";
 import { inlineDcBonus } from "./inline-dc-bonus.mjs";
+import { offerEnemyDamageReactions } from "./damage-reactions.mjs"; // #4236: a leaf
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
@@ -90,7 +91,7 @@ export async function executeAreaDegree(combat, combatant, item, candidate, core
         const DamageRoll = damageClass();
         const roll = new DamageRoll(breathDamageRollFormula(damage, damage[0].formula, damage[0].type));
         await roll.evaluate();
-        await victim.actor.applyDamage({ damage: roll, token: victim.token }); // dmg-reaction: wired pending-wire-4236
+        await offerEnemyDamageReactions(combat, combatant, victim, { damage: roll, token: victim.token }); // dmg-reaction: wired the cone or area ability damage
         await core.applyDefeatIfReducedToZero(victim);
         damagedIds.push(victim.id);
         parts.push(damage.map((d) => `${d.formula} ${d.type}`).join(" and "));

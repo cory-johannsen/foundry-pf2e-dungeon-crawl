@@ -91,6 +91,7 @@ import { applyBasicSaveDamage, applyRedirectedSpell, castSpellEntry, applyAuraBa
 import { interceptSpellCasting, rollAndApplyStrikeAtVariant, TRICK_SHOT_CORE, npcStrikeSeries, executeTargetedStrikeFeat, RELOAD_COMPOSITION_CORE, executeMisfireFeat, SHOT_FEAT_CORE, CALLED_SHOT_CORE } from "./combat-strike-reactions.mjs"; // #2728 PR 6
 import { applyDefeatIfReducedToZero, stepToward, sequenceStepExecutors, offerReactiveStrikesAgainst, SIEGEBREAKER_CORE } from "./combat-death-and-movement.mjs"; // #2728 PR 7
 import { maybeRunDeathReactionAfterSystemDefeat, applyManualStrikeDamage, THREE_RANGED_CORE, rollAndApplyStrikeMarked, RECHARGE_FEAT_CORE, rollAndApplyDamage, castBreathWeaponAndApplyDamage, applyAllHitRider, applyBasicSaveDamagePlusCriticalDeath, applySpellshapeEffects, castTierScalingAreaSpellAndApplySavesMarked, castAutoHitAreaSpellAndApplyDamageMarked, killCombatant, executeTwoUnarmedStrikes, executeSequenceFeat, PENETRATING_FIRE_CORE, PAIRED_SHOTS_CORE, applySelfEffects } from "./combat-strike-executors.mjs"; // #2728 PR 8
+import { offerEnemyDamageReactions } from "./damage-reactions.mjs"; // #4236: a leaf
 
 /**
  * #476: marks every 0-HP NPC combatant of `actor` defeated, whatever damage
@@ -239,7 +240,7 @@ export function rollAndApplyStrike(...args) { return withModuleRoll(() => rollAn
 /** #1421: rolls the swallow's @Damage formula once and applies it to `target`
  * through the module's damage seam (resistances apply). Returns the total. */
 async function rollSwallowDamage(target, damage, flavor) {
-  return rollAndApplyDamage(target, swallowDamageFormula(damage), flavor);
+  return rollAndApplyDamage(target, swallowDamageFormula(damage), flavor); // no `by`: swallow damage stays plain, see rollAndApplyDamage
 }
 
 /** #1591: the damage of a `foeAreaDamage` ability to each live foe: one roll per foe through the damage seam, no
@@ -257,7 +258,7 @@ async function applyNpcFoeAreaDamage(combat, combatant, item, live) {
   for (const foe of live.foes) {
     const name = foe.name ?? foe.actor?.name ?? foe.id;
     try {
-      await rollAndApplyDamage(foe, `${damage}[${damageType}]`, `${item.name}: ${name}`);
+      await rollAndApplyDamage(foe, `${damage}[${damageType}]`, `${item.name}: ${name}`, { combat, combatant });
       hit.push(name);
     } catch (err) {
       console.error(`${MODULE_ID} | #1591: ${item.name} damage to ${name} failed:`, err?.message ?? err);
@@ -530,7 +531,7 @@ export async function applyAttackSpellOutcome(combatant, target, spell, outcome,
       // #1289: alter() returns a NEW roll; apply that one.
       const finalRoll = damageMultiplier != null ? await damageRoll.alter(Math.max(damageMultiplier, 2), 0) : damageRoll;
       carryBypass(finalRoll, castOptions?.bypass); // #1871: alter() returns a new roll with fresh options
-      await target.actor.applyDamage({ // dmg-reaction: wired pending-wire-4236
+      await offerEnemyDamageReactions(combatant.combat, combatant, target, { // dmg-reaction: wired an NPC's attack spell outcome
         damage: finalRoll,
         token: target.token,
         outcome,
@@ -598,7 +599,7 @@ function saveOutcomeDeps() {
     applyDamage: async (c, formula) => {
       const roll = new Roll(formula);
       await roll.evaluate();
-      await c.actor.applyDamage({ damage: roll.total, token: c.token }); // dmg-reaction: wired pending-wire-4236
+      await c.actor.applyDamage({ damage: roll.total, token: c.token }); // dmg-reaction: persistent suffocation damage to the creature itself, no enemy attacker
       await applyDefeatIfReducedToZero(c);
     },
     kill: (c) => killCombatant(c),
@@ -918,7 +919,7 @@ async function applyNpcDrain(combat, combatant, item, { entry, target, grabbed, 
       return roll;
     },
     applyDamage: async (roll, victim) => {
-      await victim.actor.applyDamage({ damage: roll, token: victim.token }); // dmg-reaction: wired pending-wire-4236
+      await offerEnemyDamageReactions(combat, combatant, victim, { damage: roll, token: victim.token }); // dmg-reaction: wired the drain damage
       await applyDefeatIfReducedToZero(victim);
     },
     heal: (amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }),
@@ -961,7 +962,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
         const adjustments = [{ source: item.name, stackKey: item.name, kind: "resistanceReduction", amount: bypassResistance, types: ["physical", entry.damage.type], appliesTo: "creatures" }];
         await applyDamageWithResistanceBypass(victim.actor, args, adjustments); // #3546: the wrapper-safe path
       } else {
-        await victim.actor.applyDamage(args); // dmg-reaction: wired pending-wire-4236
+        await offerEnemyDamageReactions(combat, combatant, victim, args); // dmg-reaction: wired the grab damage
       }
       await applyDefeatIfReducedToZero(victim);
       const after = hpTotal(victim.actor);
@@ -1128,7 +1129,7 @@ async function executeSpellstrikeSupportMarked(combat, combatant, candidate) {
       const roll = await rollForActor(combatant.actor, new DamageRollClass(`${Math.max(rank, 1)}d${last.fromSlot ? 8 : 4}[${energy}]`)); // #2863
       const crit = outcome === "criticalSuccess" && !immuneToCriticalHits(target.actor);
       const final = crit ? await roll.alter(2, 0) : roll;
-      await target.actor.applyDamage({ damage: final, token: target.token, outcome }); // dmg-reaction: wired pending-wire-4236
+      await offerEnemyDamageReactions(combat, combatant, target, { damage: final, token: target.token, outcome }); // dmg-reaction: wired the support Spellstrike's ray
       await applyDefeatIfReducedToZero(target);
     }
     return {
@@ -1270,7 +1271,7 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
         if (damage > 0 && DamageRollClass) {
           const roll = new DamageRollClass(`${damage}[bludgeoning]`);
           await roll.evaluate();
-          await target.actor.applyDamage({ damage: roll, token: target.token }); // dmg-reaction: wired pending-wire-4236
+          await offerEnemyDamageReactions(combat, combatant, target, { damage: roll, token: target.token }); // dmg-reaction: wired the Gunslinger feat's bludgeoning damage
           await applyDefeatIfReducedToZero(target);
           text += `, taking ${damage} bludgeoning damage`;
         }
