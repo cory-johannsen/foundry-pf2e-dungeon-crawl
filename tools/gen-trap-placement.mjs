@@ -150,19 +150,36 @@ export const ADVENTURE_ROWS = {
   "pf2e.troubles-in-otari-bestiary/Tongues of Flame": ["off", "complex: not automatable (an initiative routine the engine does not run as a walk-over trap)"],
   "pf2e.troubles-in-otari-bestiary/Viper Urn": ["on", "any"],
   "pf2e.troubles-in-otari-bestiary/Web Lurker Noose": ["off", "duplicate of the on row of the same name and level in pf2e.hazards"],
+  // #4309: Blood Drain (level 6, complex; the pack keeps it in a book folder). Automatable: the entersRoom areaSave reaction (#2749, #4187) and its hazard-routines row. Standalone: its one adventure
+  // reference is flavour ("A tiny spark of Nin's will ..."): Nin is a deity (deities/other-gods/nin.json), not a character the trap needs; the save, damage, disable skills and reset are in its own text.
+  // Not a duplicate: no earlier Blood Drain at level 6. Trigger walk (its Drain Blood reaction fires when a living creature enters the room).
+  "pf2e.shades-of-blood-bestiary/Blood Drain": ["on", "room"],
 };
 
 const REVIEWER_756 = "#756 review by the row rules: automatable, standalone, not a duplicate";
 
+/**
+ * The trap-tagged hazards of every pack. A pack's own json files are all read; a hazard in a book FOLDER of the pack (shades-of-blood-bestiary/book-3-.../) is read too but marked
+ * `nested`, and buildTable keeps a nested doc only when ADVENTURE_ROWS names it (#4309): a pack's nested traps are not audited, so none enters the table by default.
+ */
 function trapDocs(packsDir) {
   const out = [];
+  const isTrap = (doc) => doc?.type === "hazard" && (doc.system?.traits?.value ?? []).includes("trap");
+  const read = (path) => { try { return JSON.parse(readFileSync(path, "utf8")); } catch { return null; } };
   for (const d of readdirSync(packsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
-    let files;
-    try { files = readdirSync(`${packsDir}/${d}`).filter((n) => n.endsWith(".json")); } catch { continue; }
-    for (const f of files.sort()) {
-      let doc;
-      try { doc = JSON.parse(readFileSync(`${packsDir}/${d}/${f}`, "utf8")); } catch { continue; }
-      if (doc?.type === "hazard" && (doc.system?.traits?.value ?? []).includes("trap")) out.push({ dir: d, doc });
+    let entries;
+    try { entries = readdirSync(`${packsDir}/${d}`, { withFileTypes: true }); } catch { continue; }
+    for (const f of entries.filter((e) => e.isFile() && e.name.endsWith(".json")).map((e) => e.name).sort()) {
+      const doc = read(`${packsDir}/${d}/${f}`);
+      if (isTrap(doc)) out.push({ dir: d, doc, nested: false });
+    }
+    for (const sub of entries.filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
+      let files;
+      try { files = readdirSync(`${packsDir}/${d}/${sub}`).filter((n) => n.endsWith(".json")); } catch { continue; }
+      for (const f of files.sort()) {
+        const doc = read(`${packsDir}/${d}/${sub}/${f}`);
+        if (isTrap(doc)) out.push({ dir: d, doc, nested: true });
+      }
     }
   }
   return out;
@@ -172,7 +189,8 @@ export function buildTable(packsDir) {
   const traps = {};
   const missing = [];
   const seenBase = new Set();
-  for (const { dir, doc } of trapDocs(packsDir)) {
+  for (const { dir, doc, nested } of trapDocs(packsDir)) {
+    if (nested && !ADVENTURE_ROWS[rowKey(packNameOf(dir), doc.name)]) continue; // #4309: an unreviewed nested trap stays out of the table
     if (dir === "hazards") {
       const row = TAGS[doc.name];
       if (!row) { missing.push(doc.name); continue; }
