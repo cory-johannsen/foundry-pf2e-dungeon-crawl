@@ -91,7 +91,7 @@ import { interceptSpellCasting, rollAndApplyStrikeAtVariant, TRICK_SHOT_CORE, np
 import { applyDefeatIfReducedToZero, stepToward, sequenceStepExecutors, offerReactiveStrikesAgainst, SIEGEBREAKER_CORE } from "./combat-death-and-movement.mjs"; // #2728 PR 7
 import { maybeRunDeathReactionAfterSystemDefeat, applyManualStrikeDamage, THREE_RANGED_CORE, rollAndApplyStrikeMarked, RECHARGE_FEAT_CORE, rollAndApplyDamage, castBreathWeaponAndApplyDamage, applyAllHitRider, applyBasicSaveDamagePlusCriticalDeath, applySpellshapeEffects, castTierScalingAreaSpellAndApplySavesMarked, castAutoHitAreaSpellAndApplyDamageMarked, killCombatant, executeTwoUnarmedStrikes, executeSequenceFeat, PENETRATING_FIRE_CORE, PAIRED_SHOTS_CORE, applySelfEffects } from "./combat-strike-executors.mjs"; // #2728 PR 8
 import { offerEnemyDamageReactions } from "./damage-reactions.mjs"; // #4236: a leaf
-import { applyDamageWithResistanceBypass } from "./iwr-bypass-damage.mjs"; // #2023, #3546: Crush Chitin ignores the first 5 of a resistance (#4263: handed to the damage reactions helper)
+import { applyDamageWithResistanceBypass, reactionsSkippedNotice } from "./iwr-bypass-damage.mjs"; // #2023, #3546: Crush Chitin ignores the first 5 of a resistance (#4263: handed to the damage reactions helper)
 
 /**
  * #476: marks every 0-HP NPC combatant of `actor` defeated, whatever damage
@@ -931,6 +931,7 @@ async function applyNpcDrain(combat, combatant, item, { entry, target, grabbed, 
 
 /** #2023: applies a reviewed grabbed-creature save ability (npc-grab-save-apply.mjs holds the logic; this builds its deps from the module's helpers). */
 async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
+  const skipNotes = new Set(); // #4294: GM-only notes a skipped damage reaction adds to this grab's record line
   const hpTotal = (actor) => {
     const hp = actor?.system?.attributes?.hp;
     return (Number(hp?.value) || 0) + (Number.isFinite(hp?.temp) ? hp.temp : 0);
@@ -960,7 +961,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
       const args = { damage: scaled, token: victim.token };
       if (bypassResistance > 0) {
         const adjustments = [{ source: item.name, stackKey: item.name, kind: "resistanceReduction", amount: bypassResistance, types: ["physical", entry.damage.type], appliesTo: "creatures" }];
-        await offerEnemyDamageReactions(combat, combatant, victim, args, undefined, { iwrAdjustments: adjustments, plainBypass: applyDamageWithResistanceBypass }); // dmg-reaction: wired the grab damage through the Crush Chitin resistance bypass (#3546, #4263)
+        await offerEnemyDamageReactions(combat, combatant, victim, args, undefined, { iwrAdjustments: adjustments, plainBypass: applyDamageWithResistanceBypass, onReactionsSkipped: reactionsSkippedNotice({ note: (m) => skipNotes.add(m) }) }); // dmg-reaction: wired the grab damage through the Crush Chitin resistance bypass (#3546, #4263)
       } else {
         await offerEnemyDamageReactions(combat, combatant, victim, args); // dmg-reaction: wired the grab damage
       }
@@ -1010,8 +1011,9 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
     ...smotheringGraspDeps(), // #2371: Smothering Grasp (smothering-grasp.mjs): the Blinded effect, the Remaining Air, the breathes and already-Blinded reads
     ...drainRiderDeps({ combatant, rollTotal: rollDiceTotal }), // #2746: the Drainberry Bush's berry clusters, the Strangleroot's Blood Engorged, the hourly Drained decrease (drain-blood-riders.mjs)
   };
-  if (VARIANT_ABILITIES.includes(entry.ability)) return applyDrainVariant({ combatant, item, entry, target }, deps); // #2369
-  return afterAttachedDrain(combat, combatant, entry, await (entry.ability === "bloodDrain" ? applyBloodDrain : applyGrabSave)({ combatant, item, entry, target }, deps)); // #2367, #2738: a landed attached drain marks the attach drained
+  const withSkipNotes = (result) => (skipNotes.size && result && typeof result === "object" ? { ...result, gmNote: [result.gmNote, ...skipNotes].filter(Boolean).join("\n") } : result); // #4294
+  if (VARIANT_ABILITIES.includes(entry.ability)) return withSkipNotes(await applyDrainVariant({ combatant, item, entry, target }, deps)); // #2369
+  return withSkipNotes(await afterAttachedDrain(combat, combatant, entry, await (entry.ability === "bloodDrain" ? applyBloodDrain : applyGrabSave)({ combatant, item, entry, target }, deps))); // #2367, #2738: a landed attached drain marks the attach drained
 }
 
 /** #2272: the core collaborators npc-two-strike.mjs gets (it never imports this file, #2388). */
