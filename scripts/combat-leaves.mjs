@@ -3,7 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
-import { actorIsDeafened, createCopiesOnEachSegment, deleteOnEachSegmentOf, troopConditions, troopHasCondition, troopSegmentActors } from "./troop-segments.mjs"; // #3445, #3479
+import { actorIsDeafened, createCopiesOnEachSegment, deleteOnEachSegmentOf, troopConditions, troopHasCondition, troopSegmentActors, troopTokens } from "./troop-segments.mjs"; // #3445, #3479
 import { applyRiderConditions } from "./npc-coupled-conditions.mjs"; // #2390
 import { sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
 import { withBondedGuardians, placementEntry } from "./guardian-defenses.mjs"; // #2360
@@ -1549,6 +1549,58 @@ export async function computeConePlacements(
   }
 }
 
+/** #4242: the tokens an area tests for a pool entry: a troop's segment tokens, any other entry's own token (none when it has none). */
+function areaTokensOf(entry) {
+  try {
+    return troopTokens(entry);
+  } catch {
+    return entry?.token ? [entry.token] : [];
+  }
+}
+
+/**
+ * #4242: the per-placement measurement `{ centre, radiusFeet, rows }` (read-only; the placement's `affected` lists do not depend on it). `centre` is the
+ * burst origin in scene pixels and its grid cell, `test` names the inclusion test applied; a row is `{ id, name, side, inTemplate, centreFeet, segment? }`: one per token tested, `inTemplate` is
+ * whether the token's CENTRE is in the template (the rule this placer uses), `centreFeet` the straight-line distance between the two centres in feet, and
+ * `segment: { index, count }` on a troop's segment token. Rows: every token in the template plus the 12 nearest outside it, nearest first. Never throws:
+ * on any failure the placement just has no `measure`.
+ */
+function measureOf(origin, radiusFeet, foes, allies, shape, gridSize, gridDistanceFt) {
+  try {
+    const rows = [];
+    for (const [side, pool] of [["foe", foes], ["ally", allies]]) {
+      for (const o of pool) {
+        const tokens = areaTokensOf(o);
+        tokens.forEach((token, index) => {
+          const c = tokenCenter(token, gridSize);
+          const row = {
+            id: o.id, name: o.name, side,
+            inTemplate: !!shape.contains(c.x - origin.x, c.y - origin.y),
+            centreFeet: Math.round((Math.hypot(c.x - origin.x, c.y - origin.y) / gridSize) * gridDistanceFt),
+          };
+          if (tokens.length > 1) row.segment = { index: index + 1, count: tokens.length };
+          rows.push(row);
+        });
+      }
+    }
+    const byDistance = (a, b) => a.centreFeet - b.centreFeet;
+    const inside = rows.filter((r) => r.inTemplate).sort(byDistance);
+    const outside = rows.filter((r) => !r.inTemplate).sort(byDistance).slice(0, AREA_MEASURE_OUTSIDE_ROWS);
+    return {
+      centre: { x: origin.x, y: origin.y, gx: Math.floor(origin.x / gridSize), gy: Math.floor(origin.y / gridSize) },
+      radiusFeet,
+      test: AREA_INCLUSION_TEST,
+      rows: [...inside, ...outside].sort(byDistance),
+    };
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #4242: measuring an area placement failed:`, err?.message ?? err);
+    return undefined;
+  }
+}
+const AREA_MEASURE_OUTSIDE_ROWS = 12;
+/** #4242: the inclusion test the placer applies to a token ("centre": its centre is in the template); the placement log names the test in use so it cannot disagree with the placer (#4256 may change it). */
+const AREA_INCLUSION_TEST = "centre";
+
 /**
  * The real Foundry-computed set of opponents/allies caught by a circular
  * burst/emanation template centered at each of `centers` in turn — the
@@ -1603,20 +1655,25 @@ export async function computeAreaPlacements(
       }
       const shape = canvasObject?.shape ?? null;
       const origin = tokenCenter(centers[i].originToken, gridSize);
+      // #4242: every token of an entry is tested on its own (a troop's segment tokens; any other entry is its one token), and the entry is in the area
+      // when ANY of them has its centre in the template -- as creaturesInShapeAt does for a troop (#2530). A non-troop keeps its single-token test.
+      const insideTemplate = (token) => {
+        const center = tokenCenter(token, gridSize);
+        return shape.contains(center.x - origin.x, center.y - origin.y);
+      };
       const contained = (pool) =>
         shape
           ? pool
-              .filter((o) => {
-                const center = tokenCenter(o.token, gridSize);
-                return shape.contains(center.x - origin.x, center.y - origin.y);
-              })
+              .filter((o) => areaTokensOf(o).some(insideTemplate))
               .map((o) => ({ id: o.id, name: o.name }))
           : [];
+      const measure = shape ? measureOf(origin, radiusFeet, rawOpponents, rawAllies, shape, gridSize, scene.grid?.distance ?? 5) : undefined;
       return {
         centerType: centers[i].centerType,
         centerId: centers[i].centerId,
         affected: withBondedGuardians(contained(rawOpponents), combat, { asEntry: placementEntry }), // #2360
         affectedAllies: withBondedGuardians(contained(rawAllies), combat, { asEntry: placementEntry }),
+        ...(measure ? { measure } : {}),
       };
     });
   } finally {

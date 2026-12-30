@@ -2705,6 +2705,13 @@ export function areaGeometryNote(combat, area, caught) {
   return geometryLines(combat, area, caught, { measure: areaDistanceSquares, measuresOf, los: hasLineOfSight });
 }
 
+/** #4242: the GM-note lines of a candidate's `placementNote` (why its area centre was chosen: counts, the other centres, the rule, the measured tokens); [] without one. Never throws. */
+export function placementNoteLines(candidate) {
+  const note = candidate?.placementNote;
+  if (!note) return [];
+  return geometryLines({}, { kind: "placement", placement: note.chosen, others: note.others, label: note.label, why: note.why }, [], {});
+}
+
 /** #1063: the live creatures (friend or foe) whose footprint is within a
  * burst/emanation of `feet` centered on `center` (a token-like `{x, y, width,
  * height}` point), with a clear line from it, minus `exclude` (combatant or
@@ -3842,7 +3849,7 @@ export async function recordAgentAction(
     summary: display.summary,
     target: display.targetId ? { id: display.targetId, name: display.targetName } : null,
     result: display.result,
-    gmNote: display.gmNote,
+    gmNote: [display.gmNote, ...placementNoteLines(candidate)].filter(Boolean).join("\n") || display.gmNote, // #4242: GM-only: why the area's centre was chosen
     rationale: rationale || null,
     source,
     // #1188: a declined soul-ability record is GM-only (nothing was done).
