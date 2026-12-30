@@ -7,6 +7,7 @@
  *
  * Rotation is clockwise degrees about the tile centre. Canonical pieces:
  * end@0 open S; mid@0 open N+S; corner@0 walls N+W, open S+E.
+ * #4351: fill@0 open N+E+S+W; edge@0 wall N (open E+S+W).
  */
 export const PIECE_OPENINGS = {
   single: [],
@@ -14,10 +15,14 @@ export const PIECE_OPENINGS = {
   'mid@0': ['N', 'S'], 'mid@90': ['E', 'W'],
   'corner@0': ['S', 'E'], 'corner@90': ['S', 'W'],
   'corner@180': ['N', 'W'], 'corner@270': ['N', 'E'],
+  // #4351 (a swelling hallway's interior): fill = open on all four sides; edge@0 has its wall on N (open E+S+W), rotated clockwise.
+  'fill@0': ['N', 'E', 'S', 'W'],
+  'edge@0': ['E', 'S', 'W'], 'edge@90': ['N', 'S', 'W'], 'edge@180': ['N', 'E', 'W'], 'edge@270': ['N', 'E', 'S'],
 };
 
 const END_ROTATION_BY_OPENING = { S: 0, W: 90, N: 180, E: 270 };
 const CORNER_ROTATION_BY_PAIR = { ES: 0, SW: 90, NW: 180, EN: 270 };
+const EDGE_ROTATION_BY_WALL = { N: 0, E: 90, S: 180, W: 270 }; // #4351: the wall is on the one missing side
 const SIDE_DELTA = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
 
 export function cellKey(cell) {
@@ -47,8 +52,10 @@ export function hasBlock2x2(cellSet) {
 
 /** The art variant + rotation for a cell with these openings. 3+ openings
  * (a T or cross where two corridors share a cell) have no dedicated art: a
- * straight `mid` along the first opposite pair (N-S preferred) is used. */
-export function corridorPieceForOpenings(openings) {
+ * straight `mid` along the first opposite pair (N-S preferred) is used.
+ * #4351: with `widePieces` (a swelling hallway's own cells) 3 openings are an
+ * `edge` (wall on the missing side) and 4 a `fill`; without it nothing changes. */
+export function corridorPieceForOpenings(openings, { widePieces = false } = {}) {
   const open = new Set(openings);
   const n = open.size;
   if (n === 0) return { variant: 'single', rotation: 0 };
@@ -59,6 +66,8 @@ export function corridorPieceForOpenings(openings) {
     const pair = [...open].sort().join('');
     return { variant: 'corner', rotation: CORNER_ROTATION_BY_PAIR[pair] };
   }
+  if (widePieces && n === 4) return { variant: 'fill', rotation: 0 };
+  if (widePieces && n === 3) return { variant: 'edge', rotation: EDGE_ROTATION_BY_WALL[['N', 'E', 'S', 'W'].find((side) => !open.has(side))] };
   return open.has('N') && open.has('S')
     ? { variant: 'mid', rotation: 0 }
     : { variant: 'mid', rotation: 90 };

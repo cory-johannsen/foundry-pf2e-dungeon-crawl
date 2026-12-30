@@ -130,6 +130,9 @@ const CORRIDOR_ART_BY_VARIANT = {
   mid: `${ROOM_ART_DIR}/corridor-mid.webp`,
   // #823: walls on N+W (canonical), open S+E; chosen by corridor-pieces.mjs for a bend.
   corner: `${ROOM_ART_DIR}/corridor-corner.webp`,
+  // #4351: a swelling hallway's interior (fill: open on all four sides) and side (edge: wall on one side); chosen only with corridorEdgeTiles' widePieces option.
+  fill: `${ROOM_ART_DIR}/corridor-fill.webp`,
+  edge: `${ROOM_ART_DIR}/corridor-edge.webp`,
   // #438: the collapsed-rubble cap for #427's dead-end stub corridors — not
   // chosen by corridorTileVariant; the stub builder asks for it by name.
   rubble: `${ROOM_ART_DIR}/corridor-rubble.webp`,
