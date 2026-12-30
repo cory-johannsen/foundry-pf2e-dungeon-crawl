@@ -891,6 +891,7 @@ export async function applyAgentDecision(
         candidate.rechargeFormula,
         { centerType: candidate.centerType, centerId: candidate.centerId },
         candidate.damage,
+        candidate.areaType ?? "cone", // #4353
       );
     // #1700: a pending Volcanic Purge for this breath burns the creatures that failed their save.
     const breathItem = combatant.actor?.items?.get(candidate.itemId);

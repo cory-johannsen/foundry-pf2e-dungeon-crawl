@@ -639,6 +639,7 @@ const GROUPS = [
         "scripts/regurgitate-hud.mjs", // #2354
         "scripts/enemy-choice.mjs",
         "scripts/npc-reactions-death.mjs",
+        "scripts/power-source.mjs", // #4353
         "scripts/npc-reactions-other-death.mjs",
         "scripts/ostovite-chariot.mjs",
         "scripts/troop-segments.mjs",

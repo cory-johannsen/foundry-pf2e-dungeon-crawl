@@ -20,6 +20,7 @@ import { withoutMoveActions } from './immobilized-candidates.mjs'; // #3828
 import { traceOffer } from './offer-trace.mjs'; // #3735
 import { summarisePlacement } from './area-geometry-note.mjs'; // #4242
 import { dealtEnergy, lastCastFacts } from './cast-derived-choices.mjs'; // #3337
+import { POWER_SOURCE_DAMAGE, readPowerSource, parsePowerSourceVariants } from './power-source.mjs'; // #4353
 
 export const MAX_ACTIONS_PER_TURN = 3;
 export const AGENT_MELEE_REACH_SQUARES = 1;
@@ -875,7 +876,8 @@ export function hasSpellSlotRemaining(spell, entry) {
  * `[[/gmr NdM #Recharge ...]]` roll becomes `rechargeFormula`, or `null`
  * when the ability has no recharge text at all.
  */
-export function parseBreathWeaponEffect(descriptionHtml) {
+export function parseBreathWeaponEffect(descriptionHtml, { actor } = {}) {
+  if (POWER_SOURCE_DAMAGE.test(descriptionHtml)) return powerSourceBreathEffect(descriptionHtml, actor); // #4353
   const damageMatch = /@Damage\[(\d+d\d+)\[(\w+)\]/.exec(descriptionHtml);
   const templateMatch = /@Template\[(\w+)\|distance:(\d+)\]/.exec(descriptionHtml);
   // #2096: the save is written `dc:N|basic` or `basic|dc:N` (the Magma Dragons).
@@ -890,6 +892,35 @@ export function parseBreathWeaponEffect(descriptionHtml) {
     distanceFeet: Number(templateMatch[2]),
     save: checkMatch[1],
     dc: Number(checkMatch[2]),
+    rechargeFormula: rechargeMatch ? rechargeMatch[1] : null,
+  };
+}
+
+const powerSourceWarned = new WeakMap(); // actor -> Set<html>: one warning per actor and text
+/**
+ * #4353: the Juggernaut's Energy Projector, whose damage type, area and save follow the armor's power source (the text's own bullet list). Returns the actor's variant as a literal
+ * breath effect, or null with ONE warning per actor and text when the flag or a bullet is missing: nothing is guessed (no silent default to cold).
+ */
+function powerSourceBreathEffect(html, actor) {
+  const source = readPowerSource(actor);
+  const variant = source ? parsePowerSourceVariants(html)?.[source] : null;
+  if (!variant) {
+    const seen = actor && typeof actor === "object" ? (powerSourceWarned.get(actor) ?? powerSourceWarned.set(actor, new Set()).get(actor)) : null;
+    if (!seen?.has(html)) {
+      seen?.add(html);
+      console.warn(`pf2e-dungeon-crawl | #4353: ${actor?.name ?? actor?.id ?? "an actor"} has a power-source ability but ${source ? "its text has no usable bullet for " + source : "no valid flags.system.powerSource (cold, electricity, fire or poison)"}; it is not offered`);
+    }
+    return null;
+  }
+  const rechargeMatch = /\[\[\/gmr (\d+d\d+) ?#Recharge/.exec(html);
+  return {
+    damageFormula: POWER_SOURCE_DAMAGE.exec(html)[1],
+    damageType: source,
+    damage: [],
+    areaType: variant.areaType,
+    distanceFeet: variant.distanceFeet,
+    save: variant.save,
+    dc: variant.dc,
     rechargeFormula: rechargeMatch ? rechargeMatch[1] : null,
   };
 }
@@ -933,6 +964,7 @@ export function buildBreathWeaponCandidates({ readyBreathWeapons, actionsRemaini
       itemId: ability.itemId, cost: ability.cost,
       damageFormula: ability.damageFormula, damageType: ability.damageType, damage: ability.damage ?? null,
       save: ability.save, dc: ability.dc, rechargeFormula: ability.rechargeFormula ?? null,
+      ...(ability.areaType === 'line' ? { areaType: 'line' } : {}), // #4353: only a line is named; a cone is the default and the candidate keeps its old shape
       centerType: best.centerType, centerId: best.centerId,
       affectedIds: best.affected.map((o) => o.id),
       ...placementNoteOf(best, ability.placements, CHOOSER_WHY.breathWeapon, ability.label), // #4242

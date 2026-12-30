@@ -4931,7 +4931,7 @@ export function recheckOwnStateParry(actor) {
 export async function purgeBreathOffer(combat, combatant, entry) {
   const breath = actorActionItems(combatant.actor).find((i) => isBreathWeaponInScope(i) && actionItemSlug(i) === entry.purge.breathSlug);
   if (!breath || !isAbilityRecharged(combat, combatant.id, entry.purge.breathSlug)) return null;
-  const effect = parseBreathWeaponEffect(breath.system.description?.value ?? "");
+  const effect = parseBreathWeaponEffect(breath.system.description?.value ?? "", { actor: breath.actor }); // #4353
   const placements = await computeConePlacements(combat, combatant.token, combatantTargets(combat, combatant), effect.distanceFeet);
   return placements.some((p) => p.affected.length > 0) ? { cost: breath.system.actions.value, name: breath.name } : null;
 }

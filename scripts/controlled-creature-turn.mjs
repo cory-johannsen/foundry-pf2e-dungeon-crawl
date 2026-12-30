@@ -23,7 +23,7 @@ export function thrallOrdersDeps(combat, thrall, impl = {}) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const shapeAt = impl.creaturesInShapeAt ?? creaturesInShapeAt;
-  const parseBreath = impl.parseBreath ?? ((item) => parseBreathWeaponEffect(item?.system?.description?.value ?? ""));
+  const parseBreath = impl.parseBreath ?? ((item) => parseBreathWeaponEffect(item?.system?.description?.value ?? "", { actor: item?.actor })); // #4353
   const terrain = (impl.terrainContext ?? makeTerrainContext)(combat.scene, gridSize);
   return {
     destinationOf: (candidate) => {
