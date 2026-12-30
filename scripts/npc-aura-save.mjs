@@ -5,6 +5,7 @@
  * validator, the loader and the pure rules (creature filter, toggle, radius, once-per-turn stamps); the executor that
  * rolls and applies is added below it and takes every Foundry-bound step through a deps bag.
  */
+import { segmentViews, segmentLabel } from "./troop-segments.mjs"; // #4383
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
@@ -210,14 +211,18 @@ export async function runAuraEndTurnSaves(combat, creature, deps) {
         if (!entry) continue;
         try {
           if (!auraOn(entry, bearer.actor) || !creatureAllowed(entry, creature.actor)) continue;
-          const distance = deps.distanceFeet(deps.auraCenterOf(bearer), creature.token);
-          if (!inAura(distance, entry)) continue;
-          const key = { round: combat.round ?? 0, turn: combat.turn ?? 0, creatureId: creature.id, bearerId: bearer.id };
-          if (!shouldRun({ stamps, ...key })) continue;
-          // Recorded before the roll, so a failure part-way never rolls the same turn end twice.
-          stamps = recordStamp(stamps, key);
-          await combat.setFlag?.(MODULE_ID, STAMP_FLAG, stamps);
-          await runOne(combat, bearer, creature, item, entry, deps);
+          // #4383: a troop's segments are each in or out of the aura on their own ("make any checks or saves separately for each segment"): each segment in the aura saves once and is stamped by itself.
+          for (const target of segmentViews(creature)) {
+            if (!target.token) continue;
+            const distance = deps.distanceFeet(deps.auraCenterOf(bearer), target.token);
+            if (!inAura(distance, entry)) continue;
+            const key = { round: combat.round ?? 0, turn: combat.turn ?? 0, creatureId: target.segmentTokenId != null ? `${creature.id}:${target.segmentTokenId}` : creature.id, bearerId: bearer.id };
+            if (!shouldRun({ stamps, ...key })) continue;
+            // Recorded before the roll, so a failure part-way never rolls the same turn end twice.
+            stamps = recordStamp(stamps, key);
+            await combat.setFlag?.(MODULE_ID, STAMP_FLAG, stamps);
+            await runOne(combat, bearer, target, item, entry, deps);
+          }
         } catch (err) {
           console.error(`${MODULE_ID} | #2145: ${item.name} of ${bearer.name} against ${creature.name} failed:`, err?.message ?? err);
         }
@@ -244,5 +249,5 @@ async function runOne(combat, bearer, creature, item, entry, deps) {
     await deps.applyBasicSaveDamage(roll, outcome, creature, bearer, { rollOptions: areaDamageOptionsFor({ item }) }); // #3385: area iff the aura text says options:area-damage
   }
   const applied = outcome === "failure" || outcome === "criticalFailure" ? await applyDegreeConditions(combat, bearer, creature, item, entry, outcome, deps) : [];
-  await deps.chatLine({ bearer: bearer.name, aura: item.name, creature: creature.name, outcome, save: entry.save.stat, dc: entry.save.dc, applied: applied.join(", ") });
+  await deps.chatLine({ bearer: bearer.name, aura: item.name, creature: `${segmentLabel(creature)}${creature.name}`, outcome, save: entry.save.stat, dc: entry.save.dc, applied: applied.join(", ") });
 }

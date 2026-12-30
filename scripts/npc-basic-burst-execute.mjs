@@ -23,6 +23,7 @@
  * #3650 (alternative areas): computeConePlacements(combat, token, foes, distanceFeet, allies) for a cone mode; a per-target save modifier goes to
  * rollSaveWithReactions as `{ modifiers: [game.pf2e.Modifier] }`.
  */
+import { fanOutByTokenIds, affectedSegmentsOf } from "./troop-area-fanout.mjs"; // #4383
 import { placementNoteOf, CHOOSER_WHY } from "./agent-candidates.mjs"; // #4242: why this centre (a pure leaf)
 import { cloakActive } from "./cloak-of-high-tide.mjs"; // #3729: a leaf, no combat import
 import { basicBurstEntryFor, modeApplies, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, ZONE_TERRAIN, entryForMode, modeCountOf, actionChoicesOf, saveModifierFor, resolveChoices, scaledPersistentFormula, persistentScale, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
@@ -32,7 +33,7 @@ import { ridersFor, splitRiders, selfHpLossFor, escapeRecord } from "./burst-rid
 import { addPersistentDamage } from "./hazard-routine-save.mjs"; // #3649: persistent damage on a failure
 import { stepToward } from "./npc-step.mjs"; // #3647: the Stride after the burst
 import { stateFor, DETECTION } from "./stealth-detection.mjs"; // #3647: whether the user is hidden from a target
-import { troopSegments, troopTokens } from "./troop-segments.mjs";
+import { troopSegments, troopTokens, segmentViews, segmentLabel } from "./troop-segments.mjs"; // #4383: segmentViews, segmentLabel
 import { areaDamageOptionsFor } from "./area-damage-option.mjs";
 import { inlineDcBonus } from "./inline-dc-bonus.mjs";
 import { isDamageWrapperInstalled, iwrKeysSeen } from "./damage-wrapper-state.mjs"; // #3726: the weaker-of key needs the applyDamage wrapper (a leaf with no imports)
@@ -193,7 +194,9 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   const { placements, burstFeet } = await placementsFor(combat, combatant, entry, core);
   const placement = placements.find((p) => p.centerId === aim.id);
   const byId = new Map((combat.combatants ?? []).map((c) => [c.id, c]));
-  const victims = [...(placement?.affected ?? []), ...(placement?.affectedAllies ?? [])].map((o) => byId.get(o.id)).filter(Boolean);
+  const caughtEntries = [...(placement?.affected ?? []), ...(placement?.affectedAllies ?? [])];
+  // #4383: a troop in the burst saves once per caught segment (Troop Defenses), each with its own result; the placement recorded which segments it caught.
+  const victims = fanOutByTokenIds(caughtEntries.map((o) => byId.get(o.id)).filter(Boolean), affectedSegmentsOf(caughtEntries).affectedSegments, segmentViews);
   if (!victims.length) return noop;
 
   let regionId = null;
@@ -268,13 +271,13 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
         await core.applyBasicSaveDamage(await rollFor(hitIndexes), outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ item }), ...(bypass ? { iwrBypass: bypass } : {}) }); // #3385: area iff the item's own text says; #4318: the damaged creature's damage reactions are offered by the funnel's default
         if (seenBefore !== null && keysSeen() === seenBefore) notes.push(`${nameOf(victim)}: the applyDamage wrapper did not receive the weaker-of override (another module's wrapper may be bypassing it), so ${item.name}'s damage used the creature's normal immunities; check its Hit Points and apply the damage by hand`);
       }
-      if (hitIndexes.length && !held && outcome !== "criticalSuccess") damagedIds.push(victim.id);
+      if (hitIndexes.length && !held && outcome !== "criticalSuccess" && !damagedIds.includes(victim.id)) damagedIds.push(victim.id); // #4383: a troop's segments are one combatant
       if (entry.gmNote === "criticalFailureExtraDamage" && outcome === "criticalFailure") critFailed.push(nameOf(victim)); // #3726
       const persisted = await applyPersistentLines(item, victim, hits.filter((l) => l.persistent), outcome, core, notes); // #3652
       outcomes.push(outcome);
       const rider = await applyRiders(combat, combatant, item, victim, ridersFor(entry, outcome), core, regionId, outcome); // #3649: after this creature's damage; #3718: the Region that holds it
       notes.push(...rider.notes);
-      lines.push(`${nameOf(victim)} ${DEGREE_LABEL[outcome]} the ${entry.save.type} save${hits.length ? ` (${hits.map((d) => `${d.formula} ${d.persistent ? "persistent " : ""}${d.type}`).join(" and ")})` : ""}${persisted}${rider.text}`);
+      lines.push(`${segmentLabel(victim)}${nameOf(victim)} ${DEGREE_LABEL[outcome]} the ${entry.save.type} save${hits.length ? ` (${hits.map((d) => `${d.formula} ${d.persistent ? "persistent " : ""}${d.type}`).join(" and ")})` : ""}${persisted}${rider.text}`);
     } catch (err) {
       console.error(`${MODULE_ID} | #3481: ${item.name} against ${nameOf(victim)} failed:`, err?.message ?? err);
       notes.push(`${nameOf(victim)}: ${item.name} failed (${err?.message ?? err}); resolve it by hand`);

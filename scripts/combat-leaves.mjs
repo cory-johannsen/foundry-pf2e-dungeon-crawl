@@ -1526,11 +1526,13 @@ export async function computeConePlacements(
         canvasObject.shape = canvasObject._computeShape();
       }
       const shape = canvasObject?.shape ?? null;
+      // #4383: a troop is caught per SEGMENT (each of its tokens is tested, #2530/#4242 as for a burst) and the entry names the caught segment tokens, so the executors fan out to one save each.
       const contained = (pool) =>
         shape
           ? pool
-              .filter((o) => tokenInArea(shape, origin, o.token, gridSize)) // #4256: any square of the creature's space
-              .map((o) => ({ id: o.id, name: o.name }))
+              .map((o) => ({ o, caught: areaTokensOf(o).filter((t) => tokenInArea(shape, origin, t, gridSize)) })) // #4256: any square of the creature's space
+              .filter(({ caught }) => caught.length)
+              .map(({ o, caught }) => caughtEntry(o, caught))
           : [];
       // #915: allies too, for an NPC ability that affects every creature.
       return {
@@ -1546,6 +1548,18 @@ export async function computeConePlacements(
       created.map((t) => t.id),
     );
   }
+}
+
+/**
+ * #4383: a placement entry `{ id, name }`, plus `segmentTokenIds` (the ids of the caught segment tokens) when the entry is a troop that has more than one segment token: the
+ * area then affects each caught segment with its own save ("make any checks or saves separately for each segment", Troop Defenses). Anything else is the bare entry it always was.
+ */
+function caughtEntry(o, caughtTokens) {
+  const entry = { id: o.id, name: o.name };
+  try {
+    if (troopTokens(o).length > 1) entry.segmentTokenIds = caughtTokens.map((t) => t.id);
+  } catch { /* a pseudo entry: the bare entry */ }
+  return entry;
 }
 
 /** #4242: the tokens an area tests for a pool entry: a troop's segment tokens, any other entry's own token (none when it has none). */
@@ -1659,8 +1673,9 @@ export async function computeAreaPlacements(
       const contained = (pool) =>
         shape
           ? pool
-              .filter((o) => areaTokensOf(o).some(insideTemplate))
-              .map((o) => ({ id: o.id, name: o.name }))
+              .map((o) => ({ o, caught: areaTokensOf(o).filter(insideTemplate) }))
+              .filter(({ caught }) => caught.length)
+              .map(({ o, caught }) => caughtEntry(o, caught)) // #4383: names the caught segment tokens of a troop
           : [];
       const measure = shape ? measureOf(origin, radiusFeet, rawOpponents, rawAllies, shape, gridSize, scene.grid?.distance ?? 5) : undefined;
       return {

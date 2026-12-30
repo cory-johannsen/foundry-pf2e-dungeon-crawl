@@ -6,6 +6,8 @@
  * (#2388) and reaches the seam functions only as `seam.*`.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { fanOutByTokenIds } from "./troop-area-fanout.mjs"; // #4383
+import { segmentViews } from "./troop-segments.mjs"; // #4383
 import { isStrideRefusal, recordRefusedStride } from "./stride-refusal.mjs"; // #3710
 import { hasArrived, mistEscapeExpired, mistEscapeRecord } from "./mist-escape.mjs"; // #2127
 import { endMistEscape } from "./mist-escape-runtime.mjs"; // #2127
@@ -840,9 +842,9 @@ export async function applyAgentDecision(
         spellshapeCastOptions(candidate),
       );
   } else if (candidate.type === "castArea") {
-    const targets = withBondedGuardians(detectableOpponents(combat, combatant).filter((c) =>
+    const targets = fanOutByTokenIds(withBondedGuardians(detectableOpponents(combat, combatant).filter((c) =>
       candidate.affectedIds.includes(c.id),
-    ), combat); // #2360: the host's hidden guardian takes the area too
+    ), combat), candidate.affectedSegments, segmentViews); // #2360: the host's hidden guardian takes the area too; #4383: one entry per caught troop segment
     if (targets.length)
       executionResult = await castAreaSpellAndApplySaves(
         combatant,
@@ -875,9 +877,9 @@ export async function applyAgentDecision(
         candidate.conditionsByOutcome,
       );
   } else if (candidate.type === "breathWeapon") {
-    const targets = withBondedGuardians(detectableOpponents(combat, combatant).filter((c) =>
+    const targets = fanOutByTokenIds(withBondedGuardians(detectableOpponents(combat, combatant).filter((c) =>
       candidate.affectedIds.includes(c.id),
-    ), combat); // #2360: the host's hidden guardian takes the area too
+    ), combat), candidate.affectedSegments, segmentViews); // #2360: the host's hidden guardian takes the area too; #4383: one entry per caught troop segment
     if (targets.length)
       executionResult = await castBreathWeaponAndApplyDamage(
         combat,
@@ -951,9 +953,9 @@ export async function applyAgentDecision(
         candidate.entryId,
       );
   } else if (candidate.type === "castAreaTier") {
-    const targets = withBondedGuardians(detectableOpponents(combat, combatant).filter((c) =>
+    const targets = fanOutByTokenIds(withBondedGuardians(detectableOpponents(combat, combatant).filter((c) =>
       candidate.affectedIds.includes(c.id),
-    ), combat); // #2360: the host's hidden guardian takes the area too
+    ), combat), candidate.affectedSegments, segmentViews); // #2360: the host's hidden guardian takes the area too; #4383: one entry per caught troop segment
     if (targets.length)
       executionResult = await castTierScalingAreaSpellAndApplySaves(
         combatant,
@@ -1035,9 +1037,9 @@ export async function applyAgentDecision(
         candidate.save,
       );
   } else if (candidate.type === "castAutoHitAreaTier") {
-    const targets = withBondedGuardians(detectableOpponents(combat, combatant).filter((c) =>
+    const targets = fanOutByTokenIds(withBondedGuardians(detectableOpponents(combat, combatant).filter((c) =>
       candidate.affectedIds.includes(c.id),
-    ), combat); // #2360: the host's hidden guardian takes the area too
+    ), combat), candidate.affectedSegments, segmentViews); // #2360: the host's hidden guardian takes the area too; #4383: one entry per caught troop segment
     if (targets.length)
       executionResult = await castAutoHitAreaSpellAndApplyDamage(
         combatant,

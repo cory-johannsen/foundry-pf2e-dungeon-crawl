@@ -156,7 +156,8 @@ function aggregateTone(results) {
 
 /** One per-target entry from a multi-target executor -> `{text, tone}`. */
 function describeTargetEntry(entry, nameOf) {
-  const name = nameOf(entry?.targetId) ?? "a creature";
+  const base = nameOf(entry?.targetId) ?? "a creature";
+  const name = typeof entry?.segment === "string" && entry.segment ? `${base} (${entry.segment})` : base; // #4383: a troop's caught segment
   const save = SAVE_RESULT[entry?.outcome];
   if (save) {
     // npcAbility entries also say what the degree applied.
@@ -167,7 +168,7 @@ function describeTargetEntry(entry, nameOf) {
   }
   if (typeof entry?.text === "string" && entry.text) {
     // #2802: some executors already lead their line with the target's name; do not say it twice.
-    const named = entry.text.startsWith(`${name}:`) || entry.text.startsWith(`${name} `);
+    const named = entry.text.startsWith(`${base}:`) || entry.text.startsWith(`${base} `);
     return { text: named ? entry.text : `${name}: ${entry.text}`, tone: entry.tone ?? "neutral" };
   }
   if ((entry && Object.hasOwn(entry, "healed")) || entry?.effect === "heal") {

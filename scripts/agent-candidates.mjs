@@ -8,6 +8,8 @@
  * `docs/superpowers/specs/2026-09-20-agent-bridge-combat-ai-design.md`.
  */
 
+import { affectedSegmentsOf } from "./troop-area-fanout.mjs"; // #4383
+export { affectedSegmentsOf };
 import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
 import { permitsCandidate } from "./restricted-quickened-merge.mjs"; // #2960
 import { buildNpcSummonCandidates } from "./npc-summon-vocabulary.mjs";
@@ -422,7 +424,7 @@ export function buildAreaSpellCandidates({ readyAreaSpells, actionsRemaining }) 
       save: spell.save, basic: spell.basic,
       ...spellFacts(spell), // #2163
       centerType: best.centerType, centerId: best.centerId,
-      affectedIds: best.affected.map((o) => o.id),
+      affectedIds: best.affected.map((o) => o.id), ...affectedSegmentsOf(best.affected), // #4383
       affectedAllyIds: (best.affectedAllies ?? []).map((o) => o.id),
       ...placementNoteOf(best, spell.placements, CHOOSER_WHY.areaSpell, spell.label), // #4242
       summary: `${spell.label} (hits ${best.affected.map((o) => o.name).join(', ')})`
@@ -460,7 +462,7 @@ export function buildTierScalingAreaSpellCandidates({ readyTierScalingAreaSpells
       spellId: tier.id, entryId: tier.entryId, cost: tier.cost,
       save: tier.save, basic: tier.basic,
       centerType: best.centerType, centerId: best.centerId,
-      affectedIds: best.affected.map((o) => o.id),
+      affectedIds: best.affected.map((o) => o.id), ...affectedSegmentsOf(best.affected), // #4383
       affectedAllyIds: (best.affectedAllies ?? []).map((o) => o.id),
       ...placementNoteOf(best, tier.placements, CHOOSER_WHY.areaSpell, tier.label), // #4242
       summary: `${tier.label} (hits ${best.affected.map((o) => o.name).join(', ')})`
@@ -712,7 +714,7 @@ export function buildAutoHitAreaSpellCandidates({ readyAutoHitAreaSpells, action
       spellId: tier.id, entryId: tier.entryId, cost: tier.cost,
       save: tier.save, basic: tier.basic, noSave: tier.noSave,
       centerType: best.centerType, centerId: best.centerId,
-      affectedIds: best.affected.map((o) => o.id),
+      affectedIds: best.affected.map((o) => o.id), ...affectedSegmentsOf(best.affected), // #4383
       affectedAllyIds: (best.affectedAllies ?? []).map((o) => o.id),
       ...placementNoteOf(best, tier.placements, CHOOSER_WHY.areaSpell, tier.label), // #4242
       summary: `${tier.label} (hits ${best.affected.map((o) => o.name).join(', ')})`
@@ -966,7 +968,7 @@ export function buildBreathWeaponCandidates({ readyBreathWeapons, actionsRemaini
       save: ability.save, dc: ability.dc, rechargeFormula: ability.rechargeFormula ?? null,
       ...(ability.areaType === 'line' ? { areaType: 'line' } : {}), // #4353: only a line is named; a cone is the default and the candidate keeps its old shape
       centerType: best.centerType, centerId: best.centerId,
-      affectedIds: best.affected.map((o) => o.id),
+      affectedIds: best.affected.map((o) => o.id), ...affectedSegmentsOf(best.affected), // #4383
       ...placementNoteOf(best, ability.placements, CHOOSER_WHY.breathWeapon, ability.label), // #4242
       summary: `${ability.label} (hits ${best.affected.map((o) => o.name).join(', ')})`
     });

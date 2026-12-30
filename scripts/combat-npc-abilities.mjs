@@ -80,6 +80,9 @@ import { troopConditionValueOf } from "./combat-condition-reads.mjs"; // #3602: 
 import { MODULE_ID, postPublicChat, combatantAllies, REACH_EPSILON, actionItemSlug, actorActionItems, actorHasCondition, heldItemsOf, actorLevelOf, conditionValue, strikeUsable, spendFirearmRound, TARGETED_ACTION_VOCABULARY_CAP, kineticImpulseRequirementsHold, CASCADING_RAY_RANGE_FEET, headshotTargetOk, trainedInDeception, pistolTwirlWeapon, reloadsWithOneInteract, mythicSpendSummary, MELEE_REACH_SQUARES, drawHitCardMultiplier, swallowDamageFormula, isAirborne, strikeTone, SAVE_OUTCOME_TEXT, explicitModifier, carryBypass, findFeatItem, applyNpcSelfHeal, writeLargerTempHp, rollSkillAgainstDc, SOUL_DRAINED_FLAG, DYING_DEATH_VALUE, ordinal, SOUL_TRAPPED_FLAG, grabbedLivingTarget, ownStateHealBlocked, spendTargetedFeatUse, CASCADING_RAY_ENERGY, spellstrikeRayRank, HIT_TONES, describeAlternativeRoll, abilityRequiresHold, roundUseKey, planRaise, rollDiceTotal, escalatedDegree, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, lightFlatCheckMisses, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getDemoralizeImmunityUntil, immuneToDemoralize, featGatingTraits, targetedActionUsable, senseTraitAgainst, targetEffectMarkedTokens, readyMeleeStrikeActions, hasLineOfSight, applyBestiaryEffect, strikeResultText, runManeuverCheck, attackedOrCastThisTurn, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, raiseDoomed, announceAndWhisper, executeMythicSpendFeat, reloadOneInteract, claimRaisedCondition, resolveItemDestruction, buildSustainingEntry } from "./combat-leaves.mjs"; // #2388
 import { isAbilityRecharged, resolveDyingTargets, unarmedStrikeActionFor, targetedStrikeActionFor, getAgentTurnState, setAgentTurnState, saveAreaFor, creaturesInShapeAt, emanationGeometryNote, shapeGeometryNote, setNpcAbilityImmunityUntil, setNpcAbilityTurnImmunity, isOpponentTarget, executeTargetEffectFeat, applyNpcAbilityCondition } from "./combat-leaves-2.mjs"; // #2388
+import { segmentLabel } from "./troop-segments.mjs"; // #4383
+import { fanOutSegments } from "./troop-area-fanout.mjs"; // #4383: one save per caught troop segment
+import { areaCaughtViews } from "./troop-area-caught.mjs"; // #4383
 import { detectableOpponents, sequenceVocabularyEntries, featureContextFor, otherCombatantFootprints, walkLeapMove, coverInputFor, npcStrikeActions, forcedMoveDepsFor } from "./combat-leaves-3.mjs"; // #2388
 import { resolveOpponentForTurn, resolveAttackTargetForTurn, askCoverFireDuck, planLeapMove, multiStrikeVariantActions, ownStateRequirementsHold, spellstrikeFeatNow, executeMagusAnalysis, gunslingerFeatNow, pushReportingObstacle } from "./combat-leaves-4.mjs"; // #2388
 import { combatantTokenIds } from "./troop-combatants.mjs"; // #3495
@@ -1580,6 +1583,17 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   // #1610: creatures whose failed save put liquid items at risk (consumed after the loop).
   const destructionQueue = [];
   const gmLines = [`${descriptor.save} DC ${descriptor.dc}`];
+  // #4383: an area ability affects every segment of a troop in range, each with its own save and its own result (Troop Defenses, "make any checks or saves separately for each
+  // segment"): the troop's combatant becomes one entry per caught segment, measured by the same finder the #4190 note uses. Not an area (or no troop caught): `targets` as it was.
+  targets = fanOutSegments(targets, areaCaughtViews(combat, combatant, descriptor, candidate));
+  // The "temporarily immune" window is written by the FIRST segment's save: every segment of the troop reads the state from before this use, not what a sibling just wrote.
+  const immuneBefore = new Map();
+  const wasImmune = (t) => {
+    const id = (t.realCombatant ?? t).id;
+    if (!immuneBefore.has(id)) immuneBefore.set(id, worldTime < getNpcAbilityImmunityUntil(combat, item.id, id));
+    return immuneBefore.get(id);
+  };
+  const immunityWritten = new Set();
   // #1102: a sustainable ability records who it affected, on the source actor.
   const sustain = descriptor.sustain ?? null;
   const abilitySlug = actionItemSlug(item);
@@ -1588,10 +1602,11 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   const sustained = [];
   if (rolled) gmLines.push(`Rolled ${rolled.total} on the d${descriptor.random.die}: ${rolled.entry.text}`);
   for (const target of targets) {
+    const firstResult = results.length;
     try {
       if (
         isImmuneToAbility(target.actor, item, descriptor.targeting) ||
-        worldTime < getNpcAbilityImmunityUntil(combat, item.id, target.id)
+        wasImmune(target)
       ) {
         results.push({ targetId: target.id, text: "immune" });
         continue;
@@ -1632,7 +1647,8 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
         gmLines.push(`${target.name}: no save result -- resolve by hand`);
         continue;
       }
-      if (descriptor.immuneSeconds) {
+      if (descriptor.immuneSeconds && !immunityWritten.has(target.id)) {
+        immunityWritten.add(target.id);
         await setNpcAbilityImmunityUntil(combat, item.id, target.id, worldTime + descriptor.immuneSeconds);
       }
       // #1097: "temporarily immune until the start of the source's next turn".
@@ -1715,6 +1731,10 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
       console.error(`${MODULE_ID} | #915: ${item.name} against ${target.name} failed:`, err.message);
       results.push({ targetId: target.id, text: "not resolved" });
       gmLines.push(`${target.name}: failed (${err.message}) -- resolve by hand`);
+    } finally {
+      // #4383: a troop's caught segment names itself on every line it produced ("segment 2 of 2"), so the card lists each segment with its own save.
+      const segment = segmentLabel(target).replace(/: $/, "");
+      if (segment) for (const r of results.slice(firstResult)) r.segment ??= segment;
     }
   }
   // #1610: the GM confirms which queued liquid items are destroyed (nothing is deleted before this).
