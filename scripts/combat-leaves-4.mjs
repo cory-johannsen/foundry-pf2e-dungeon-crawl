@@ -137,7 +137,7 @@ import { noteHiddenForChoice } from "./hidden-choice-log.mjs";
 import { resolveFeatDC } from "./feat-action-sequences.mjs";
 import { isHostileCheckContext } from "./antagonize.mjs";
 import { reactionItemsFor, withinFeet, isHitOutcome, defensiveReactionMode, reactionGmNoteHtml, degreeOfSuccess, COORDINATED_CHARGE_REACTION_DEF } from "./npc-reactions.mjs";
-import { ferocityOffered, parseDelayedBlast, isLivingActor } from "./npc-reactions-death.mjs";
+import { ferocityOffered, parseDelayedBlast, resolveBlastDamageType, isLivingActor } from "./npc-reactions-death.mjs";
 import { damageTypesInclude } from "./npc-reactions-bespoke.mjs";
 import { isEncumbered } from "./npc-reactions-ally.mjs";
 import { messageTargets, CRITICAL_HINT_TTL_MS, scuttleCandidates, scoreScuttleCell, pickScuttleCell } from "./ostovite-chariot.mjs";
@@ -2327,7 +2327,7 @@ function warnUnreadableSelfDestruct(reactor, item) {
   const key = `${reactor?.actor?.id ?? reactor?.id}|${item?.id ?? item?.name}`;
   if (unreadableSelfDestructWarned.has(key)) return;
   unreadableSelfDestructWarned.add(key);
-  console.warn(`${MODULE_ID} | #4343: ${reactor?.name ?? "a creature"}'s Self-Destruct text could not be read (no damage, template, save or Disable a Device clause matched); it will not arm`);
+  console.warn(`${MODULE_ID} | #4343: ${reactor?.name ?? "a creature"}'s Self-Destruct text could not be read (no damage, template, save or Disable a Device clause matched, or its flags.system.powerSource is missing or not cold/electricity/fire/poison); it will not arm`);
 }
 
 /** #959: the `reducedToZero` options for `reactor` -- the shared gates
@@ -2356,7 +2356,7 @@ export function collectDeathReactionOptions(combat, reactor, { allowDefeated = f
       if (choice) options.push({ reactor, def, ctx: { item, ...choice } });
     } else if (def.kind === "delayedBlast") {
       if (everHandled) continue;
-      const params = parseDelayedBlast(item);
+      const params = resolveBlastDamageType(parseDelayedBlast(item), reactor.actor); // #4348: a power-source type is read from the actor first
       if (params) options.push({ reactor, def, ctx: { item, params } });
       else warnUnreadableSelfDestruct(reactor, item); // #4343: never a silent miss
     } else if (def.kind === "exitStage") {
