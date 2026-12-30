@@ -1955,6 +1955,7 @@ graph LR
     scripts_aura_overlay_mjs["aura-overlay.mjs"]
     scripts_aura_source_mjs["aura-source.mjs"]
     scripts_barrier_shield_mjs["barrier-shield.mjs"]
+    scripts_basic_save_reactions_mjs["basic-save-reactions.mjs"]
     scripts_battle_form_spells_mjs["battle-form-spells.mjs"]
     scripts_battle_form_mjs["battle-form.mjs"]
     scripts_battle_medicine_mjs["battle-medicine.mjs"]
@@ -3987,6 +3988,8 @@ graph LR
   scripts_combat_spell_executors_mjs --> scripts_area_damage_option_mjs
   scripts_combat_spell_executors_mjs --> scripts_combat_seams_mjs
   scripts_combat_spell_executors_mjs --> scripts_damage_reactions_mjs
+  scripts_combat_spell_executors_mjs --> scripts_hazard_turn_mjs
+  scripts_combat_spell_executors_mjs --> scripts_basic_save_reactions_mjs
   scripts_combat_spell_executors_mjs --> scripts_combat_base_reactions_mjs
   scripts_combat_spell_executors_mjs --> scripts_combat_ability_reactions_mjs
   scripts_combat_strike_executors_mjs --> scripts_technology_control_combat_mjs
