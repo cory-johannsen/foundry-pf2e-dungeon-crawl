@@ -39,6 +39,7 @@ import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; // #2145
 import { spendReactionFor } from "./extra-reaction.mjs"; // #3609: Create Opening's extra reaction and the effect stamps
 import { grantStrikeBuffExtraAction } from "./restricted-quickened-merge.mjs"; // #3972
+import { settleHookChains } from "./hook-chains.mjs"; // #4370
 import { MODULE_ID, resolvingCombatIds, REACH_EPSILON, actionItemSlug, INVOKING_REACTION_KINDS, hpBeforeUpdate, actorKey, proximityEndTurnOffered, lastTurnCombatantId, reactionDecisionNote, postReactionChat, itemHasRollOptionModifier, noRangePenaltyOffset, escapeCardsHandled, actorHasCondition, plural, placedAt, strikeUsable, spendFirearmRound, finisherRollOption, reloadsWithOneInteract, tokenCell, postMoveDisruptedNote, circumstanceModifier, itemModifier, strikeTone, SAVE_OUTCOME_TEXT, explicitModifier, actorHpPool, nameOfCombatantId, TARGETED_ATTACK_TEXT, hitPointsOf, spendTargetedFeatUse, removeMythicExtraDiceEffect, spendBlackPowder, damagePartsFromFormula, HIT_TONES, endOfTargetsNextTurn, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, lightFlatCheckMisses, coverItemTokensForCombat, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, setAbilityRecharge, markReactionUsed, damagedAlreadyEmitted, applyRevealingLight, getDemoralizeImmunityUntil, immuneToDemoralize, featGatingTraits, clearInfusion, hasLineOfSight, executeSelfDestructSetup, pendingBlastsOf, strikeResultText, runManeuverCheck, recordNpcAbilityExpiry, createMythicExtraDiceEffect, reloadOneInteract, applyMisfire, finalShotAftermathSource, applyTimedPenalty } from "./combat-leaves.mjs"; // #2388
 import { strikeInReach, collectEscapeMoveOptions, locateCombatantForActor, takeDamagerOf, chooseEnemyOutcome, readInfusedCorpse, targetedStrikeActionFor, twinFeintStrikePair, lungeStrikeFor, getAgentTurnState, setAgentTurnState, collectConditionReactionOptions, removePendingBlast, npcMoveStrikeActions, npcMoveStrikeFrom, computeManeuverMapModifier, applyNpcAbilityCondition } from "./combat-leaves-2.mjs"; // #2388
@@ -648,6 +649,9 @@ export async function detonateDuePendingBlasts(combat) {
       await removePendingBlast(combat, blast.id);
       await detonateBlast(combat, blast);
     }
+    // #4370: the kills' own hook chains (updateActor, createItem, updateCombatant in module.mjs) are detached from the damage and still write (the corpse record on the token);
+    // they settle here, inside the hold, before the caller's re-check can end the combat and delete the tokens.
+    if (due.length) await settleHookChains();
   } finally {
     if (holding) resolvingCombatIds.delete(combat.id);
   }

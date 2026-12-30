@@ -98,6 +98,7 @@ export async function writeCorpseRecord(combatant) {
     const token = combatant.token;
     if (!token || typeof token.setFlag !== "function") return false;
     if (token.getFlag?.(MODULE_ID, FLAG)) return false;
+    if (token.parent?.tokens?.has?.(token.id) === false) return false; // #4370: the token left its scene (the combat ended and deleted it) before this write
     const now = globalThis.game?.time?.worldTime;
     if (!Number.isFinite(now)) return false;
     const round = globalThis.game?.combat?.round ?? combatant.parent?.round ?? null;

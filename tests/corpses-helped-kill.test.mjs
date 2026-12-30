@@ -1,5 +1,5 @@
 // #2088 Task 1: who damaged a creature, copied to its corpse as helpedKillBy.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { withDamager, buildCorpseRecord, writeCorpseRecord, corpsesNear } from '../scripts/corpses.mjs';
 import { foundrySetFlag } from './helpers/foundry-flag-store.mjs';
 
@@ -76,5 +76,24 @@ describe('corpsesNear helpedKillBy filter (#2088)', () => {
   });
   it('is not applied when the option is absent', () => {
     expect(corpsesNear([corpseToken('c', rec())], { x: 0, y: 0 }, { adjacent: true, maxAgeSeconds: 60, now: 130 })).toHaveLength(1);
+  });
+});
+
+describe('writeCorpseRecord skips a token already deleted from its scene (#4370)', () => {
+  const mk = (inScene) => {
+    const setFlag = vi.fn(async () => {});
+    return { setFlag, combatant: { id: 'c', actor: { type: 'npc', name: 'x' }, parent: { getFlag: () => undefined }, token: { id: 't', getFlag: () => undefined, setFlag, parent: { tokens: { has: () => inScene } } } } };
+  };
+  it('no write once the scene no longer holds the token', async () => {
+    globalThis.game = { time: { worldTime: 5 } };
+    const { setFlag, combatant } = mk(false);
+    expect(await writeCorpseRecord(combatant)).toBe(false);
+    expect(setFlag).not.toHaveBeenCalled();
+  });
+  it('writes while the scene holds it', async () => {
+    globalThis.game = { time: { worldTime: 5 } };
+    const { setFlag, combatant } = mk(true);
+    expect(await writeCorpseRecord(combatant)).toBe(true);
+    expect(setFlag).toHaveBeenCalledTimes(1);
   });
 });
