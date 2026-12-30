@@ -2190,6 +2190,7 @@ graph LR
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
     scripts_heuristic_spellstrike_mjs["heuristic-spellstrike.mjs"]
     scripts_hidden_choice_log_mjs["hidden-choice-log.mjs"]
+    scripts_hook_chains_mjs["hook-chains.mjs"]
     scripts_hp_loss_mjs["hp-loss.mjs"]
     scripts_hp_tier_effect_mjs["hp-tier-effect.mjs"]
     scripts_icy_protection_mjs["icy-protection.mjs"]
@@ -4134,6 +4135,7 @@ graph LR
   scripts_combat_strike_reactions_mjs --> scripts_npc_aura_save_mjs
   scripts_combat_strike_reactions_mjs --> scripts_extra_reaction_mjs
   scripts_combat_strike_reactions_mjs --> scripts_restricted_quickened_merge_mjs
+  scripts_combat_strike_reactions_mjs --> scripts_hook_chains_mjs
   scripts_combat_strike_reactions_mjs --> scripts_combat_primitives_mjs
   scripts_combat_strike_reactions_mjs --> scripts_combat_leaves_mjs
   scripts_combat_strike_reactions_mjs --> scripts_combat_leaves_2_mjs
@@ -5011,6 +5013,7 @@ graph LR
   scripts_module_off_guard_effect_mjs --> scripts_condition_uuid_mjs
   scripts_module_off_guard_effect_mjs --> scripts_incoming_attack_lifecycle_mjs
   scripts_module_off_guard_effect_mjs --> scripts_troop_segments_mjs
+  scripts_module_mjs --> scripts_hook_chains_mjs
   scripts_module_mjs --> scripts_spell_never_offered_mjs
   scripts_module_mjs --> scripts_battle_form_spells_mjs
   scripts_module_mjs --> scripts_shield_cantrip_mjs
