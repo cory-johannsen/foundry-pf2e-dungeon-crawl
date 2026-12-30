@@ -2321,6 +2321,15 @@ export function orbitTokenAround(combat, source, target, feet, direction) {
   });
 }
 
+const unreadableSelfDestructWarned = new Set();
+/** #4343: a Self-Destruct whose text parseDelayedBlast cannot read never arms; say so once per creature and text (the item card alone was whispered before). */
+function warnUnreadableSelfDestruct(reactor, item) {
+  const key = `${reactor?.actor?.id ?? reactor?.id}|${item?.id ?? item?.name}`;
+  if (unreadableSelfDestructWarned.has(key)) return;
+  unreadableSelfDestructWarned.add(key);
+  console.warn(`${MODULE_ID} | #4343: ${reactor?.name ?? "a creature"}'s Self-Destruct text could not be read (no damage, template, save or Disable a Device clause matched); it will not arm`);
+}
+
 /** #959: the `reducedToZero` options for `reactor` -- the shared gates
  * (agent-controlled NPC, reaction unused this round) plus each kind's own
  * eligibility (Ferocity: Wounded below 3 and a parseable rider; Strike
@@ -2349,6 +2358,7 @@ export function collectDeathReactionOptions(combat, reactor, { allowDefeated = f
       if (everHandled) continue;
       const params = parseDelayedBlast(item);
       if (params) options.push({ reactor, def, ctx: { item, params } });
+      else warnUnreadableSelfDestruct(reactor, item); // #4343: never a silent miss
     } else if (def.kind === "exitStage") {
       if (isExitStageItem(item)) options.push({ reactor, def, ctx: { item } }); // #2458
     }

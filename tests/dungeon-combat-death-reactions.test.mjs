@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { collectDeathReactionOptions } from "../scripts/combat-leaves-4.mjs";
+import { requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import {
   applyDefeatIfReducedToZero,
   autoDefeatZeroHpNpcs,
@@ -358,5 +362,61 @@ describe("#959 Self-Destruct lifecycle", () => {
     expect(await detonateDuePendingBlasts(combat)).toBe(true);
     expect(hero.applyDamageCalls).toHaveLength(1);
     expect([...hero.applyDamageCalls[0].rollOptions]).toEqual(["area-damage"]);
+  });
+});
+
+// #4343: Self-Destruct never armed live because pf2e 8.7.2's cancel clause is `[[/act disable-device dc=N]]`. The REAL pack texts (item description html) drive the real defeat flow.
+describe("#4343 Self-Destruct arms from the real pf2e 8.7.2 texts", () => {
+  beforeEach(() => installFoundryStubs());
+  const packText = (rel) => {
+    const actor = JSON.parse(readFileSync(join(requirePf2eDataDir().packsDir, "pathfinder-monster-core-2", rel), "utf8"));
+    return actor.items.find((i) => i.name === "Self-Destruct").system.description.value;
+  };
+  function setup(html) {
+    const item = reactionItem("Self-Destruct");
+    item.system.description = { value: html };
+    const spy = dyingNpc({ id: "spy", items: [item], x: 500, y: 500 });
+    const hero = pc({ x: 600, y: 500 });
+    hero.actorId = "pc-actor";
+    const goblin = npc({ id: "goblin", x: 9000, y: 9000 });
+    const combat = makeCombat({ combatants: [hero, spy, goblin] });
+    combat.turns = [hero, spy, goblin];
+    combat.turn = 0;
+    spy.parent = combat;
+    return { spy, hero, combat };
+  }
+  it.each([
+    ["clockwork-spy.json", 16],
+    ["clockwork-dragon.json", 37],
+  ])("%s: the defeat records a pending blast with the pack's cancel DC and says so in the start chat", async (file, dc) => {
+    const { spy, combat } = setup(packText(file));
+    await applyDefeatIfReducedToZero(spy);
+    expect(spy.toggles).toBe(1);
+    expect(hasPendingBlasts(combat)).toBe(true);
+    expect(combat.flags.pendingBlasts[0]).toMatchObject({ reactorId: "spy", detonateAt: { round: 1, turn: 1 }, params: { cancel: { statistic: "thievery", dc } } });
+    expect(ChatMessage.calls.at(-1).content).toContain("SelfDestructStartChat");
+    expect(ChatMessage.calls.at(-1).content).toContain(`"dc":${dc}`);
+    expect(ChatMessage.calls.at(-1).content).toContain('"statistic":"thievery"');
+  });
+  it("the cancel check meets the pack DC: below it the blast stays, at it the blast is cancelled", async () => {
+    const { spy, combat } = setup(packText("clockwork-spy.json"));
+    await applyDefeatIfReducedToZero(spy);
+    const check = (total) => ({ speaker: { actor: "pc-actor" }, flags: { pf2e: { context: { options: ["action:disable-a-device"] } } }, rolls: [{ total }] });
+    await handleSelfDestructCancelCheck(check(15));
+    expect(hasPendingBlasts(combat)).toBe(true);
+    await handleSelfDestructCancelCheck(check(16));
+    expect(hasPendingBlasts(combat)).toBe(false);
+  });
+  it("an unreadable Self-Destruct text is loud: one console warning naming #4343 and the creature, still no blast", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { spy, combat } = setup("<p>It explodes eventually.</p>");
+    await applyDefeatIfReducedToZero(spy);
+    expect(hasPendingBlasts(combat)).toBe(false);
+    const lines = warn.mock.calls.map((c) => String(c[0])).filter((l) => l.includes("#4343"));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/Self-Destruct/);
+    collectDeathReactionOptions(combat, combat.combatants.find((c) => c.id === "spy"), { allowDefeated: true }); // the same creature and text again: still one line
+    expect(warn.mock.calls.map((c) => String(c[0])).filter((l) => l.includes("#4343"))).toHaveLength(1);
+    warn.mockRestore();
   });
 });
