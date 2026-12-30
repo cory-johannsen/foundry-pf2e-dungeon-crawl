@@ -31,6 +31,7 @@ function digestScene(h, scene) {
 // different art file/rotation, a bend gets the new corner piece, stacked duplicate tiles are gone). Tiles are visual
 // only, so every WALL digest below is the value computed on the pre-#823 code (8428daad) and is UNCHANGED; only the
 // tile digests were re-pinned. (The pre-#823 combined walls+tiles digests were 8743a565..., 7c040a14... and 93561df2...)
+// #859 re-pin (tiles only; every walls digest unchanged): the overshoot tiles inside a room's own rect are no longer drawn, and the last real cell is an end cap.
 // #860 re-pin (tiles only): west-face incoming corridors now run one cell west of the destination room's first column, so
 // the corridor TILE digests moved; every WALL digest below is unchanged (verified: walls identical before and after).
 describe('runs without the routing flag keep their geometry exactly (#427)', () => {
@@ -45,10 +46,10 @@ describe('runs without the routing flag keep their geometry exactly (#427)', () 
     return { walls: walls.digest('hex'), tiles: tiles.digest('hex') };
   };
   it('layoutVersion 2 builds the same walls and (re-pinned, #823) tiles (40 seeds)', async () => {
-    expect(await sceneDigests(2)).toEqual({ walls: '377bbba9292cb5f38d96abcbf6040168077198f835f46241a9a7db626619950a', tiles: 'beb78ef5ec6552697a48b6acfe397a18fcb7b603dcb28d297a9e49edfae8cd39' });
+    expect(await sceneDigests(2)).toEqual({ walls: '377bbba9292cb5f38d96abcbf6040168077198f835f46241a9a7db626619950a', tiles: 'd0eca9100d34ab39b28dd34692b4510568dbf402b04fcce3be5aa5018fcdbf1e' });
   }, 120000);
   it('layoutVersion 1 builds the same walls and (re-pinned, #823) tiles (40 seeds)', async () => {
-    expect(await sceneDigests(1)).toEqual({ walls: '5a3aca8075f93e250cafb8590f833b30222b1b6652f82cb051b69f39b75587c3', tiles: 'be0de9a5cb8b0c259e7b927fc093a0971421b21d934ff9185c9d88edc14dcb32' });
+    expect(await sceneDigests(1)).toEqual({ walls: '5a3aca8075f93e250cafb8590f833b30222b1b6652f82cb051b69f39b75587c3', tiles: '18b4a9e08b0e241be299ece0986cbf4e57859d8f7786ce9a22d9787f7e29ef3c' });
   }, 120000);
   it('a v3 run without the flag: the whole pipeline (reseed, stubs, walls) is unchanged; tiles re-pinned (#823) (40 seeds)', async () => {
     const walls = createHash('sha256');
@@ -66,7 +67,7 @@ describe('runs without the routing flag keep their geometry exactly (#427)', () 
     // #906 re-pin (deliberate, layout-level): every NEW v3 layout drops the detour rooms no corridor can reach, with or
     // without the routing flag; this digest hashes the layout itself (was walls c69fe85b..., tiles 3dcc98a0...).
     // A persisted run keeps its stored layout, so no existing run moves.
-    expect({ walls: walls.digest('hex'), tiles: tiles.digest('hex') }).toEqual({ walls: '53e9f60d3f9ea70b4f82226f919fffefbf7d98749a1d4fae6ff1a695131b5710', tiles: '654348b88ad963fa0d04f7e44b9e3b7ff778f26e10e5192c8781c5afa5b9a802' });
+    expect({ walls: walls.digest('hex'), tiles: tiles.digest('hex') }).toEqual({ walls: '53e9f60d3f9ea70b4f82226f919fffefbf7d98749a1d4fae6ff1a695131b5710', tiles: '5b10934e633522b06c8810d6012e772afa66f98c4766055afb13dca49c184cba' });
   }, 300000);
 });
 

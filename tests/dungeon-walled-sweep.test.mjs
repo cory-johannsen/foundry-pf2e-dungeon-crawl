@@ -106,7 +106,9 @@ describe('#585: dead edges that cannot be stubs are walled (500 seeds, retreat o
       // #860 re-pin: west-face corridor legs moved off the destination room's first column, so tiles inside a room
       // drop 6163 -> 4676 (shipped) / 1987 -> 1227 (walled) and the visible-door mismatches 130 -> 0 (west-face doors now have a corridor tile directly in front of them); dup and the walled/lost counts are unchanged.
       // #906: tiles inside a room 4676 -> 3922 (shipped) / 1227 -> 1099 (walled): the dropped detours' fallback lines.
-      .toEqual([19, 0, 3922, 1099, 0, 0]);
+      .toEqual([19, 0, 2631, 129, 0, 0]);
+    // #859: tiles inside a room 3922 -> 2631 (shipped) / 1099 -> 129 (walled): the overshoot tiles are no longer drawn. Named limit (follow-up ticket): the 129 left in the walled scene are one corridor
+    // (sweep-119, room-room-room-entry-0-1->room-merge-12, a non-routed layout) running through a third room's rect, a routing finding and not overshoot; the shipped remainder is not classified.
     expect([t.unreachBefore, t.unreachAfter, t.goalLostBefore, t.goalLostAfter]).toEqual([2124, 2075, 245, 240]); // #906: was 2305/2259/271/266
   }, 900000);
 });
