@@ -16,10 +16,10 @@
 
 - Never roll a second damage: the module does NOT call `spell.rollDamage` for a player's cast (the player's own Damage click would double it). It applies `message.rolls[0]` of the caster's damage card.
 - Damage: `applyBasicSaveDamage(roll, outcome, target, caster, { rollOptions: areaDamageOptionsFor({ item: spell, area }) })` (`combat-spell-executors.mjs` ~795): full on failure, half on success, none on critical success, double on critical failure; `rollOptions` as the AI-caster path passes (#3385, area-damage). One damage card is applied once (`flags.pf2e-dungeon-crawl.aiDamageApplied: [combatant ids]` persisted with `setFlag`, plus an in-memory Set of message ids). A damage card from another spell or another caster is ignored. A player-controlled, defeated or unrecorded target is untouched. Runs only on the acting client (`isActiveGmClient()`).
-- Link (Task 1 confirms): the damage card's `flags.pf2e.origin.messageId` equals the cast card's id; fallback only if absent: same caster actor, same spell (origin uuid), same round, newest stamped cast card.
+- Link (confirmed live, v0.134.722): the spell damage card has NO `origin.messageId` (null) and no top-level `flags.pf2e.messageId`; only `origin.uuid` and the speaker link it. `damageCardLink` therefore picks the stamped cast card with the same `origin.uuid` and speaker actor, for the combat's live round, that still has a recorded AI outcome whose damage is not applied (`aiDamageApplied` on the CAST card). Exactly one candidate links; none applies nothing; two (two casts of the spell in flight) apply to neither and send one GM whisper. `origin.messageId` is never read.
 - Conditions: at save time, through the helpers the AI-caster path uses (Task 1 names them from `castAreaSpellAndApplySavesMarked`, `combat-npc-abilities.mjs` ~397, and `applySaveSpellOutcome`); no damage roll needed. A spell whose conditions cannot be applied that way goes to a GM-only note naming the target and degree (a named limit).
 - The card's button is not removed. After the module applies damage, #4259's GM-only note changes to "damage applied automatically; do not click Apply on the card" (edit the existing whisper text; do not post a second line per target).
-- Burst cover: when the player's placed `MeasuredTemplate` for the card exists as the save rolls (`flags.pf2e.origin.messageId` on the template, or `flags.pf2e.messageId`: Task 1 confirms which), `areaFor` builds the `area` argument from it (its `x`/`y` as the origin); with none, no cover and the GM note says so. The handler never waits for a template (a GM-less run must not stall).
+- Burst cover (NAMED LIMIT, follow-up ticket; not implemented in #4268): the placed area is a REGION (`flags.pf2e.messageId` = the cast card id, `areaShape`), created only after the player places it, i.e. after the save has rolled; the handler never waits, and cover at damage time is too late for the Reflex save bonus. The specifier decides between delaying the save until the Region exists (with a timeout) and keeping the limit. Meanwhile a player-cast burst has no cover origin.
 - Scope: spells with a save from a human-driven caster, as #4259. Not here: saves from other cards, spells with no save. `scripts/dungeon-combat.mjs` is not edited (#2388); source-pin tests that read `reaction-intercept.mjs` or `combat-spell-executors.mjs` run after edits. Foundry 14 only; agents never bump `module.json`. Live shapes only in fixtures.
 
 ## Live data shape
@@ -27,8 +27,8 @@
 | Field | Shape the code reads | How it was checked |
 |---|---|---|
 | Cast card stamp | `flags["pf2e-dungeon-crawl"].spellSave = { combatId, casterId, round, targetIds, dc, save, slug, area }` and `aiSavesRolled` (from #4259) | #4259's plan |
-| Damage card | `message.flags.pf2e.context.type === "damage-roll"`, `message.flags.pf2e.origin` (`type: "spell"`, `uuid`, `messageId`?), `message.rolls[0]` a `DamageRoll` (has `alter`, `total`), `message.speaker` | Task 1 reads it live (pf2e 8.7.2) |
-| Template | `MeasuredTemplate` document: `x`, `y`, `t`, `distance`, `flags.pf2e.origin` / `messageId` | Task 1 |
+| Damage card | `message.flags.pf2e.context.type === "damage-roll"`, `message.flags.pf2e.origin` (`type: "spell"`, `uuid`; `messageId` is NULL live), `message.rolls[0]` a `DamageRoll` (has `alter`, `total`), `message.speaker` | Task 1 read it live (pf2e 8.7.2, v0.134.722) |
+| Region (not a MeasuredTemplate) | `RegionDocument`: `flags.pf2e.messageId` (the cast card id), `areaShape`, one circle shape for a burst; created after placement | Task 1 (live) |
 | Outcome record | `flags["pf2e-dungeon-crawl"].aiSaveOutcomes = { <combatantId>: "success" | ... }` (new) | Task 2 |
 
 Fixtures use these live shapes (unlinked tokens, `DamageRoll`-like object with `alter`).
@@ -68,7 +68,9 @@ Fixtures use these live shapes (unlinked tokens, `DamageRoll`-like object with `
 - [ ] **Step 4: Run** the two tests, #4259's tests (`tests/spell-save-auto.test.mjs`, `tests/reaction-intercept-spell-save.test.mjs`), `tests/reaction-intercept-*.test.mjs`, the source-pin tests of the edited files (`grep -ln "readFileSync" tests/*.test.mjs` naming them), `tests/module-load-safety.test.mjs`, `tests/combat-module-cycles.test.mjs` and the whole-`scripts/` scan guards (`grep -ln readdirSync tests/*.test.mjs`), same `flock` command. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(#4268): apply a player's damage roll to AI targets of the spell`.
 
-### Task 3: Conditions at save time and burst cover
+### Task 3: Conditions at save time and burst cover (NOT BUILT: both halves are named limits)
+
+> **Outcome (#4268 PR #4291):** Task 1 showed no helper applies a plain spell's own text conditions (only `applySpellshapeEffects`, spellshape casts) and that the burst Region exists only after the save rolled. Neither half was written; each is a named limit with a follow-up ticket filed through the reporter (numbers on #4268). The steps below are kept as the original intent.
 
 **Files:**
 - Modify: `scripts/reaction-intercept.mjs`, `scripts/spell-save-auto.mjs`
@@ -91,7 +93,7 @@ Fixtures use these live shapes (unlinked tokens, `DamageRoll`-like object with `
 
 ## Self-review
 
-- **Spec coverage:** apply the player's roll with `applyBasicSaveDamage`, never a second roll (Task 2); link by `messageId` with a stated fallback (Task 1, Task 2); conditions at save time with the helpers named (Tasks 1, 3); the button stays, GM note text changes (Task 2); burst cover from the placed template, never waiting (Task 3); scope and tests as listed; live check (Gate).
-- **Decisions beyond the spec:** outcomes are recorded on the cast card so the later damage card can scale per target; the template link key is confirmed live (two candidates named); the pure helpers stay in the leaf with the applier injected so the leaf imports no combat module (#2388).
+- **Spec coverage:** apply the player's roll with `applyBasicSaveDamage`, never a second roll (Task 2); link by spell uuid, speaker, round and an unapplied recorded outcome, never by `messageId` (null live), ambiguity applies to neither (Task 1, Task 2); conditions at save time with the helpers named (Tasks 1, 3); the button stays, GM note text changes (Task 2); burst cover from the placed template, never waiting (Task 3); scope and tests as listed; live check (Gate).
+- **Decisions beyond the spec:** outcomes are recorded on the cast card so the later damage card can scale per target; the live read replaced the template with a Region and removed the `messageId` link (see the Link and Burst cover constraints); the pure helpers stay in the leaf with the applier injected so the leaf imports no combat module (#2388).
 - **Type consistency:** `aiSaveOutcomes`, `aiDamageApplied`, `damageCardLink`, `aiDamageTargets`, `applyAiSpellDamage`, `areaFromTemplate` named the same throughout.
 - **Proportion:** three tasks (live read, damage, conditions and cover).
