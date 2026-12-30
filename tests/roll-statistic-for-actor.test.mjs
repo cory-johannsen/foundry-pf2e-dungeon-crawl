@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { withModuleRoll, isModuleRolling } from "../scripts/module-roll-marker.mjs";
 import { resetPhysicalDiceForTests, overridePendingRoll, pendingPhysicalRolls, handlePlayerRequest } from "../scripts/roll-for-actor.mjs";
 import {
-  rollStatisticForActor, outcomeOfRoll, relayWaitMs, serialiseStatisticArgs, relayedRollFromReply, handleStatisticReply, handleStatisticRequest, registerStatisticRollSocket, statisticFor,
+  rollStatisticForActor, markCardHandRolled, outcomeOfRoll, relayWaitMs, serialiseStatisticArgs, relayedRollFromReply, handleStatisticReply, handleStatisticRequest, registerStatisticRollSocket, statisticFor,
 } from "../scripts/roll-statistic-for-actor.mjs";
 
 // #2863 Task 5: the whole-system-roll relay with injected deps. Live shapes (checked by the ops-verifier, noted on the ticket): `actor.uuid` is a
@@ -249,6 +249,31 @@ describe("the player's client", () => {
     expect(stat.roll).toHaveBeenCalledTimes(1);
     expect(stat.roll).toHaveBeenCalledWith({ createMessage: true, skipDialog: true, dc: { value: 20 }, extraRollOptions: ["area-effect"], modifiers: [{ built: { slug: "map" } }], origin: { id: "hazard" }, token: { id: "t-object" } });
     expect(out).toEqual([{ type: "statisticRollResponse", id: "s1", userId: PLAYER.id, result: { total: 21, degreeOfSuccess: 2, natural: 14, messageId: "m1" } }]);
+  });
+  it("marks the player's own card as rolled by hand before replying (#2863 live check)", async () => {
+    const calls = [];
+    const card = { flavor: "<h4>Reflex Save</h4>", update: vi.fn(async (d) => { calls.push(d); }) };
+    pdeps.markHandRolled = (id) => markCardHandRolled(id, { get: (i) => (i === "m1" ? card : null) }, "rolled by hand");
+    await handleStatisticRequest(request(), pdeps);
+    expect(card.update).toHaveBeenCalledTimes(1);
+    expect(calls[0].flavor).toBe('<h4>Reflex Save</h4> <span class="pf2edc-hand-rolled">(rolled by hand)</span>');
+    expect(calls[0]["flags.pf2e-dungeon-crawl.handRolled"]).toBe(true);
+    expect(out).toHaveLength(1);
+  });
+  it("the player's default deps mark the card through markCardHandRolled (source pin)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../scripts/roll-statistic-for-actor.mjs", import.meta.url), "utf8");
+    expect(src).toContain("markHandRolled: (messageId) => markCardHandRolled(messageId),");
+  });
+  it("a card that cannot be marked or found does not stop the reply", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const bad = { update: vi.fn(async () => { throw new Error("denied"); }) };
+    expect(await markCardHandRolled("m1", { get: () => bad }, "x")).toBe(false);
+    expect(await markCardHandRolled("nope", { get: () => null }, "x")).toBe(false);
+    expect(await markCardHandRolled(null, { get: () => bad }, "x")).toBe(false);
+    pdeps.markHandRolled = (id) => markCardHandRolled(id, { get: () => bad }, "x");
+    await handleStatisticRequest(request(), pdeps);
+    expect(out[0].result.total).toBe(21);
   });
   it("does nothing on a client that is not the target user", async () => {
     await handleStatisticRequest(request({ userId: "u-other" }), pdeps);
