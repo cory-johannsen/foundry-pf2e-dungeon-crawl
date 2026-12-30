@@ -14,6 +14,7 @@
  * Not evaluated here (said in `notes`): a cone's template shape (those rows are `offered: null` when the real path holds
  * nothing), the bonded-guardian widening of a placement (#2360), and the pistol move entries (#2317).
  */
+import { tokenSquareCentres } from "./area-inclusion.mjs"; // #4256
 import { moveSaveSetOpts, computeNpcAbilityVocabulary, computeNpcMoveEntries, combatantTargets, npcMoveDescriptorFor, planNpcMove, computeNpcProseEntries, proseDeps } from "./combat-leaves-4.mjs";
 import { computeReadyNpcAbilities } from "./combat-leaves-3.mjs";
 import { buildNpcMoveVocabulary, NPC_ABILITY_VOCABULARY_CAP, withinRangeAndSight, npcAbilityRangeSquares } from "./agent-candidates.mjs";
@@ -69,10 +70,7 @@ function readOnlyPlacers(seen) {
       const origin = tokenCenter(center.originToken, gridSize);
       const inside = (pool) =>
         pool
-          .filter((o) => {
-            const c = tokenCenter(o.token, gridSize);
-            return Math.hypot(c.x - origin.x, c.y - origin.y) <= radiusPx;
-          })
+          .filter((o) => tokenSquareCentres(o.token, gridSize).some((c) => Math.hypot(c.x - origin.x, c.y - origin.y) <= radiusPx)) // #4256: any square of the space, as computeAreaPlacements
           .map((o) => ({ id: o.id, name: o.name }));
       return { centerType: center.centerType, centerId: center.centerId, affected: inside(rawOpponents), affectedAllies: inside(rawAllies) };
     });

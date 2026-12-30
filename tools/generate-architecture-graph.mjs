@@ -639,6 +639,7 @@ const GROUPS = [
         "scripts/ostovite-chariot.mjs",
         "scripts/troop-segments.mjs",
         "scripts/area-geometry-note.mjs", // #4190
+        "scripts/area-inclusion.mjs", // #4256
         "scripts/linked-effect-create.mjs", // #3272
         "scripts/chant-rider.mjs", // #3271
         "scripts/tracker-scripted-moves.mjs", // #3492

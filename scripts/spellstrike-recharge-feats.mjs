@@ -19,6 +19,7 @@
  * in by the dispatch lines. Every executor re-reads its requirements and returns `{ performed: false }`, spending nothing, when one
  * no longer holds.
  */
+import { tokenSquareCentres } from "./area-inclusion.mjs"; // #4256
 import { bestConeFacing, conePolygonPx, pointInPolygon } from "./prose-zones.mjs";
 import { tokenCenter } from "./combat-primitives.mjs";
 import { spellFirstDamageType } from "./spellstrike.mjs";
@@ -121,7 +122,7 @@ export function spellCrashVictims(combat, combatant, shape, core) {
   const foes = around.filter((c) => core.isOpponent(combat, combatant, c));
   const facing = bestConeFacing(origin, foes.map(pointOf), feet, opts);
   const polygon = conePolygonPx({ origin, facingRad: facing, lengthFeet: feet, ...opts });
-  return around.filter((c) => pointInPolygon(pointOf(c), polygon));
+  return around.filter((c) => tokenSquareCentres(c.token, size).some((pt) => pointInPolygon(pt, polygon))); // #4256: any square of the creature's space is in the cone
 }
 
 /**

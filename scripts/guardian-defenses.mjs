@@ -22,6 +22,7 @@
  *
  * Imports only bond.mjs, and never dungeon-combat.mjs (#2388).
  */
+import { tokenInArea } from "./area-inclusion.mjs"; // #4256
 import { guardiansBondedTo } from "./bond.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -471,9 +472,7 @@ export function templateAreaNote(template, scene) {
       if (!host.actor || isDowned(host)) continue;
       const guardians = guardiansBondedTo(scene, host.id).filter((g) => !isDowned(g));
       if (!guardians.length) continue;
-      const cx = host.x + ((host.width ?? 1) * grid) / 2;
-      const cy = host.y + ((host.height ?? 1) * grid) / 2;
-      if (shape.contains(cx - template.x, cy - template.y) !== true) continue;
+      if (!tokenInArea(shape, { x: template.x, y: template.y }, host, grid)) continue; // #4256: any square of the host's space, as computeAreaPlacements
       lines.push(`${guardians.map(nameOfToken).join(", ")} (bonded to ${nameOfToken(host)})`);
     }
     if (!lines.length) return null;

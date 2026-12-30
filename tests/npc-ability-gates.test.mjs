@@ -107,6 +107,13 @@ describe("save abilities: one rejecting gate each, and the reason names it", () 
     expect(r.offered).toBe(false);
     expect(r.reasons[0]).toMatch(/^count: /);
   });
+  it("count (added late, #4256): a Large (2x2) opponent with one square inside the 50 ft emanation is caught, as the real placer catches it", async () => {
+    const b = board({ items: [actionItem({ id: "i1", name: "Terrifying Display", description: EMANATION })], foes: [{ id: "pc1", gx: 10, gy: 0 }] });
+    b.others[0].token.width = 2; b.others[0].token.height = 2; // squares at 10-11: the nearest square centre is exactly 10 squares (50 ft) from the user; the token middle is 11
+    expect(find(await explain(b), "Terrifying Display")).toMatchObject({ offered: true, reasons: [] });
+    const medium = board({ items: [actionItem({ id: "i1", name: "Terrifying Display", description: EMANATION })], foes: [{ id: "pc1", gx: 11, gy: 0 }] });
+    expect(find(await explain(medium), "Terrifying Display").reasons[0]).toMatch(/^count: /); // a Medium one square farther is out, as before
+  });
   it("cone: a cone's template is not evaluated read-only, so offered is null with a cone reason (and the real path holds nothing either)", async () => {
     const CONE = '<p>The creature breathes a @Template[cone|distance:30]{30-foot cone}. Each creature in the area must attempt a @Check[reflex|dc:20] save.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected.</p><p><strong>Success</strong> The creature is unaffected.</p><p><strong>Failure</strong> The creature is frightened 1.</p><p><strong>Critical Failure</strong> The creature is frightened 2.</p>';
     const b = board({ items: [actionItem({ id: "i7", name: "Fearsome Roar", description: CONE })] });
