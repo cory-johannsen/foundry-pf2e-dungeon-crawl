@@ -18,7 +18,7 @@ export function trackCombatEndCleanup(combatId, promise) {
  * Resolves once every cleanup tracked for `combatId` has settled (a rejection is swallowed: the cleanup logs its own errors), or after `timeoutMs`, whichever first, so a
  * hung cleanup never blocks the combat end. Never throws.
  */
-export async function awaitCombatEndCleanup(combatId, { timeoutMs = 15_000 } = {}) {
+export async function awaitCombatEndCleanup(combatId, { timeoutMs = 5_000 } = {}) {
   const set = pending.get(combatId);
   if (!set?.size) return;
   pending.delete(combatId);
