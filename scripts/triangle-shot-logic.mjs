@@ -9,6 +9,7 @@
  * Shared by the player's card driver (triangle-shot.mjs) and the AI Monk's
  * executor (combat-three-ranged-strikes.mjs). No Foundry globals.
  */
+import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { mapVariantIndex } from "./defensive-advance-logic.mjs";
 import { wouldDefeatHeld } from "./flurry-of-blows-logic.mjs";
 
@@ -107,9 +108,9 @@ export function isStanding(target) {
  * never doubles it. Must run where the target can be updated (GM client). Resolves
  * whether it was applied.
  */
-export async function applyBleedWith(target, DamageRoll) {
+export async function applyBleedWith(target, DamageRoll, rollerActor = null) {
   if (!isStanding(target)) return false;
-  const roll = await new DamageRoll(BLEED_DAMAGE_FORMULA).evaluate();
+  const roll = await rollForActor(rollerActor, new DamageRoll(BLEED_DAMAGE_FORMULA)); // #2863: the Monk's own dice when they opted in
   await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" }); // dmg-reaction: counter a bleed rider of a Strike
   return true;
 }

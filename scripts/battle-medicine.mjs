@@ -10,6 +10,7 @@
  *
  * Never imports dungeon-combat.mjs (#2388): the AI wiring in the core is a thin call into this module.
  */
+import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { featActionCost, rollSkillAgainstDc } from "./combat-primitives.mjs";
 import { areHostile } from "./force-hostility.mjs";
@@ -360,7 +361,7 @@ export function battleMedicineEntries(combat, combatant, actionsRemaining, deps 
 }
 
 async function defaultRoll(formula, combatant) {
-  const roll = await new globalThis.Roll(formula).evaluate();
+  const roll = await rollForActor(combatant?.actor, new globalThis.Roll(formula)); // #2863: the medic's own dice when they opted in
   try {
     await roll.toMessage?.({ speaker: globalThis.ChatMessage?.getSpeaker?.({ actor: combatant.actor, token: combatant.token }), flavor: `${BATTLE_MEDICINE.name}` });
   } catch (err) {

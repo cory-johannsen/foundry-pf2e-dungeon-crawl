@@ -21,6 +21,7 @@
  * player's sheet roll has no hook. Instant Return answers an enemy's module-rolled ranged Strike. The enemy ammunition's special
  * effects cannot be read from its attack, so the Instant Return card says to apply them by hand.
  */
+import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { degreeOfSuccess, reactionGmNoteHtml, reactionItemsFor } from "./npc-reactions.mjs";
 import { ammoLoaded, deflectingShotWeapon, findReloadAmmo, maxRangeFeet, wieldedWeapons, isRangedFirearm, firearmFunctional } from "./firearm-state.mjs";
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
@@ -382,8 +383,7 @@ export async function executeRedirectingShot(combat, option, attacker, target, d
     const weapon = deflectingShotWeapon(reactor.actor, pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt));
     if (!weapon || weapon.id !== ctx.weaponId || !(await spendFirearmRound(weapon))) return noop;
     await markReactionUsed(combat, reactor.id, combat.round);
-    const roll = new Roll("1d20");
-    await roll.evaluate();
+    const roll = await rollForActor(reactor.actor, new Roll("1d20")); // #2863: the gunslinger's own dice when they opted in
     const d20 = naturalD20(roll) ?? Number(roll.total);
     await roll.toMessage?.({ flavor: `${reactor.name}: Redirecting Shot (fortune), a d20 for ${attacker.name}'s attack on ${target.name}` });
     const outcome = redirectedDegree({ attackTotal: Number(ctx.rollTotal), natural: Number(ctx.natural), d20, dc: Number(ctx.dcValue), coverBonus: ctx.coverBonus ?? 0 });

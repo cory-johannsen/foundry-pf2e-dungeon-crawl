@@ -43,16 +43,16 @@ const handledBleeds = new Set();
 const trackerLogOf = (combatant) => combatant?.flags?.[TRACKER_NAMESPACE]?.log;
 
 /** Rolls and applies the bleed (GM client only); resolves whether it was applied. */
-export async function applyBleedNow(target) {
+export async function applyBleedNow(target, rollerActor = null) {
   const DamageRoll = globalThis.CONFIG.Dice.rolls.find((r) => r.name === "DamageRoll");
-  return applyBleedWith(target, DamageRoll);
+  return applyBleedWith(target, DamageRoll, rollerActor);
 }
 
 /** After the combined damage landed: apply the bleed (GM client) or ask the GM client to (player client). Never throws. */
 export async function deliverBleed({ combat, mover, target, cardId }, d) {
   try {
     if (!isStanding(target)) return d.log?.debug?.(`${TAG} target defeated; no bleed`);
-    if (d.game.user?.isGM) return void (await (d.applyBleedNow ?? applyBleedNow)(target));
+    if (d.game.user?.isGM) return void (await (d.applyBleedNow ?? applyBleedNow)(target, mover?.actor ?? null));
     d.game.socket.emit(SOCKET, { type: RELAY_TYPE, combatId: combat.id, monkId: mover.id, targetId: target.id, cardId });
   } catch (err) {
     d.log?.error?.(`${TAG} Triangle Shot bleed failed:`, err?.message ?? err);
@@ -82,7 +82,7 @@ export async function handleTriangleShotBleedRelay(msg, senderId, deps = {}) {
     const key = `${msg.cardId}:${msg.targetId}`;
     if (handledBleeds.has(key)) return false;
     handledBleeds.add(key);
-    return await (d.applyBleedNow ?? applyBleedNow)(target);
+    return await (d.applyBleedNow ?? applyBleedNow)(target, monk.actor);
   } catch (err) {
     d.log?.error?.(`${TAG} Triangle Shot bleed relay failed:`, err?.message ?? err);
     return false;
