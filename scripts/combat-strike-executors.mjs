@@ -312,8 +312,8 @@ async function rollAndApplyDamage(target, formula, flavor, by = null) {
   await roll.evaluate();
   await roll.toMessage?.({ flavor });
   const args = { damage: roll, token: target.token };
-  if (by) await offerEnemyDamageReactions(by.combat, by.combatant, target, args); // dmg-reaction: wired a foe-area ability's damage to each foe
-  else await target.actor.applyDamage(args); // dmg-reaction: counter swallow damage: the swallowed creature is inside its swallower, no other reactor is offered it
+  if (by) await offerEnemyDamageReactions(by.combat, by.combatant, target, args); // dmg-reaction: wired a foe-area ability's damage to each foe, and swallow damage (#4263)
+  else await target.actor.applyDamage(args); // dmg-reaction: counter no attacker was handed in, so no reactor can be offered it
   await applyDefeatIfReducedToZero(target);
   return roll.total;
 }

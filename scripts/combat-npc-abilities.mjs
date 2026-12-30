@@ -28,7 +28,6 @@ import { persistentDamageTaken } from "./persistent-damage-taken.mjs"; // #2368
 import { afterAttachedDrain } from "./attach-rider.mjs"; // #2738
 import { applyUntilHealed, untilHealedSource } from "./until-healed.mjs"; // #2367
 import { drainRiderDeps } from "./drain-blood-riders.mjs"; // #2746
-import { applyDamageWithResistanceBypass } from "./iwr-bypass-damage.mjs"; // #2023, #3546: Crush Chitin ignores the first 5 of a resistance
 import { breathDamageType, readEruption } from "./npc-fire-abilities.mjs"; // #1591
 import { immuneToCriticalHits } from "./npc-move-trailing.mjs";
 import { readTrapSoulGems, useTrapSoulGem } from "./npc-dying-abilities.mjs";
@@ -92,6 +91,7 @@ import { interceptSpellCasting, rollAndApplyStrikeAtVariant, TRICK_SHOT_CORE, np
 import { applyDefeatIfReducedToZero, stepToward, sequenceStepExecutors, offerReactiveStrikesAgainst, SIEGEBREAKER_CORE } from "./combat-death-and-movement.mjs"; // #2728 PR 7
 import { maybeRunDeathReactionAfterSystemDefeat, applyManualStrikeDamage, THREE_RANGED_CORE, rollAndApplyStrikeMarked, RECHARGE_FEAT_CORE, rollAndApplyDamage, castBreathWeaponAndApplyDamage, applyAllHitRider, applyBasicSaveDamagePlusCriticalDeath, applySpellshapeEffects, castTierScalingAreaSpellAndApplySavesMarked, castAutoHitAreaSpellAndApplyDamageMarked, killCombatant, executeTwoUnarmedStrikes, executeSequenceFeat, PENETRATING_FIRE_CORE, PAIRED_SHOTS_CORE, applySelfEffects } from "./combat-strike-executors.mjs"; // #2728 PR 8
 import { offerEnemyDamageReactions } from "./damage-reactions.mjs"; // #4236: a leaf
+import { applyDamageWithResistanceBypass } from "./iwr-bypass-damage.mjs"; // #2023, #3546: Crush Chitin ignores the first 5 of a resistance (#4263: handed to the damage reactions helper)
 
 /**
  * #476: marks every 0-HP NPC combatant of `actor` defeated, whatever damage
@@ -239,8 +239,8 @@ export function rollAndApplyStrike(...args) { return withModuleRoll(() => rollAn
 
 /** #1421: rolls the swallow's @Damage formula once and applies it to `target`
  * through the module's damage seam (resistances apply). Returns the total. */
-async function rollSwallowDamage(target, damage, flavor) {
-  return rollAndApplyDamage(target, swallowDamageFormula(damage), flavor); // no `by`: swallow damage stays plain, see rollAndApplyDamage
+async function rollSwallowDamage(target, damage, flavor, by = null) {
+  return rollAndApplyDamage(target, swallowDamageFormula(damage), flavor, by); // #4263: `by` = { combat, combatant: the swallower }; none means plain damage
 }
 
 /** #1591: the damage of a `foeAreaDamage` ability to each live foe: one roll per foe through the damage seam, no
@@ -960,7 +960,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
       const args = { damage: scaled, token: victim.token };
       if (bypassResistance > 0) {
         const adjustments = [{ source: item.name, stackKey: item.name, kind: "resistanceReduction", amount: bypassResistance, types: ["physical", entry.damage.type], appliesTo: "creatures" }];
-        await applyDamageWithResistanceBypass(victim.actor, args, adjustments); // #3546: the wrapper-safe path
+        await offerEnemyDamageReactions(combat, combatant, victim, args, undefined, { iwrAdjustments: adjustments, plainBypass: applyDamageWithResistanceBypass }); // dmg-reaction: wired the grab damage through the Crush Chitin resistance bypass (#3546, #4263)
       } else {
         await offerEnemyDamageReactions(combat, combatant, victim, args); // dmg-reaction: wired the grab damage
       }
