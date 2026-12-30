@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { corridorTilesForSegments } from '../scripts/dungeon-scene.mjs';
-import { hallwayWideningEnabled, targetWidth, widenableRows, planHallway, hallwaySideChecker } from '../scripts/hallway-width.mjs';
+import { hallwayWideningEnabled, targetWidth, widenableRows, planHallway, hallwaySideChecker, hallwayWalls } from '../scripts/hallway-width.mjs';
 
 const vert = (gx, gy, len) => ({ gx, gy, gw: 1, gh: len });
 const horiz = (gx, gy, len) => ({ gx, gy, gw: len, gh: 1 });
@@ -76,7 +76,7 @@ describe('planHallway', () => {
     expect(left.width).toBe(2);
     expect(left.extraCells.every((c) => c.gx === 6)).toBe(true);
     const both = plan([vert(5, 0, 10)], { blockedCells: new Set(['4,4', '6,6']) });
-    expect(both).toEqual({ width: 1, extraCells: [], wideRows: [] });
+    expect(both).toEqual({ width: 1, extraCells: [], wideRows: [], runs: [] });
   });
   it('width 2 tries the seeded side first and then the other', () => {
     const a = plan([vert(5, 0, 10)], { forceWidth: 2 });
@@ -86,8 +86,8 @@ describe('planHallway', () => {
     expect(b.extraCells[0].gx).not.toBe(a.extraCells[0].gx);
   });
   it('enabled false or a target of 1 returns the plain plan', () => {
-    expect(plan([vert(5, 0, 10)], { enabled: false })).toEqual({ width: 1, extraCells: [], wideRows: [] });
-    expect(plan([vert(5, 0, 10)], { forceWidth: 1 })).toEqual({ width: 1, extraCells: [], wideRows: [] });
+    expect(plan([vert(5, 0, 10)], { enabled: false })).toEqual({ width: 1, extraCells: [], wideRows: [], runs: [] });
+    expect(plan([vert(5, 0, 10)], { forceWidth: 1 })).toEqual({ width: 1, extraCells: [], wideRows: [], runs: [] });
   });
   it('without forceWidth the seeded target is used (deterministic)', () => {
     const p1 = planHallway({ seed: 's', edgeId: 'a->b', segments: [vert(5, 0, 10)], blockedCells: new Set(), enabled: true });
@@ -129,6 +129,20 @@ describe('more planHallway rules (added late: mutants 9, 11, 13, 14, 24 survived
   });
 });
 
+describe('a strip never opens a joint onto another leg of its own edge (added late: found by the routed sweep, sweep-83)', () => {
+  it('a horizontal run ending at a bend whose next leg runs along the strip is refused on that side', () => {
+    const segs = [horiz(300, 58, 7), vert(306, 58, 19)]; // the corner (306,58); the leg goes south along x=306
+    const p = plan(segs);
+    expect(p.extraCells.some((c) => c.gy === 59 && c.gx === 305)).toBe(false);
+    expect(p.extraCells.some((c) => c.gy === 59 && c.gx <= 305)).toBe(false); // the south side would touch the leg on its last cell: the whole run refuses that side
+    expect(p.extraCells.filter((c) => c.gx <= 305).every((c) => c.gy === 57)).toBe(true); // the north side is free
+  });
+  it('a transit crossing cell beside the strip refuses it too', () => {
+    const p = plan([horiz(2, 7, 10)], { transitCells: [{ gx: 8, gy: 8 }] });
+    expect(p.extraCells.some((c) => c.gy === 8)).toBe(false);
+  });
+});
+
 describe('hallwaySideChecker: the walls and the layout cell', () => {
   const cellIdOf = (gx, gy) => `${Math.floor(gx / 20)},${Math.floor(gy / 20)}`;
   const flank = (x, y1, y2) => ({ x1: x, y1, x2: x, y2 });
@@ -154,12 +168,67 @@ describe('hallwaySideChecker: the walls and the layout cell', () => {
     const nearEdge = vert(18, 0, 10); // strip 19 is inside cell 0, the ring 20 is in cell 1
     expect(hallwaySideChecker({ cellIdOf, roomCells: new Set(), plainWalls: [flank(19, 0, 10)] })(nearEdge, 1, widenableRows([nearEdge])[0].cells)).toBe(false);
   });
+  it('refuses a side when another wall (a margin passage cap) lies on the flank line or crosses the strip (added late: found by the routed sweep, sweep-0)', () => {
+    const seg = vert(5, 0, 10);
+    const cells = widenableRows([seg])[0].cells;
+    const base = [flank(5, 0, 10), flank(6, 0, 10)];
+    const mk = (otherWalls) => hallwaySideChecker({ cellIdOf, roomCells: new Set(), plainWalls: base, otherWalls })(seg, 1, cells);
+    expect(mk([])).toBe(true);
+    expect(mk([flank(6, 0, 7)])).toBe(false); // coincident with the flank (the live passage cap)
+    expect(mk([{ x1: 6, y1: 4, x2: 8, y2: 4 }])).toBe(false); // crosses the strip
+    expect(mk([flank(7, 2, 5)])).toBe(false); // on the strip's outer line
+    expect(mk([flank(6.5, 2, 5)])).toBe(false); // a fractional line inside the strip
+    expect(mk([flank(8, 0, 10)])).toBe(true); // beyond the ring
+    expect(mk([flank(6, 9, 12)])).toBe(true); // only touches the neck row (row 9 is the last cell, never widened)
+    expect(mk([{ x1: 6, y1: 0, x2: 6, y2: 1 }])).toBe(true); // a bare end-point touch of the first widened row is not an overlap
+  });
   it('a horizontal run reads the horizontal flank lines', () => {
     const seg = horiz(2, 7, 10);
     const h = (y, x1, x2) => ({ x1, y1: y, x2, y2: y });
     const ok = hallwaySideChecker({ cellIdOf, roomCells: new Set(), plainWalls: [h(7, 2, 12), h(8, 2, 12)] });
     expect(ok(seg, -1, widenableRows([seg])[0].cells)).toBe(true);
     expect(ok(seg, 1, widenableRows([seg])[0].cells)).toBe(true);
+  });
+});
+
+describe('hallwayWalls: the strip replaces the flank over the run only', () => {
+  const seg = vert(5, 0, 10);
+  const walls = () => [{ x1: 5, y1: 0, x2: 5, y2: 10 }, { x1: 6, y1: 0, x2: 6, y2: 10 }, { x1: 0, y1: 0, x2: 9, y2: 0 }];
+  it('width 3 cuts both flanks over rows 1-8, adds the outer lines and the cross lines, and keeps the necks', () => {
+    const p = plan([seg]);
+    const out = hallwayWalls(walls(), [seg], p);
+    const has = (w) => out.some((o) => o.x1 === w.x1 && o.y1 === w.y1 && o.x2 === w.x2 && o.y2 === w.y2);
+    expect(has({ x1: 5, y1: 0, x2: 5, y2: 1 })).toBe(true); // west neck flank
+    expect(has({ x1: 5, y1: 9, x2: 5, y2: 10 })).toBe(true);
+    expect(has({ x1: 6, y1: 0, x2: 6, y2: 1 })).toBe(true); // east neck flank
+    expect(out.some((o) => o.x1 === 5 && o.x2 === 5 && o.y2 - o.y1 > 1)).toBe(false); // no flank left over the swelling
+    expect(has({ x1: 4, y1: 1, x2: 4, y2: 9 })).toBe(true); // west outer line
+    expect(has({ x1: 7, y1: 1, x2: 7, y2: 9 })).toBe(true); // east outer line
+    expect(has({ x1: 4, y1: 1, x2: 5, y2: 1 })).toBe(true); // cross lines
+    expect(has({ x1: 6, y1: 9, x2: 7, y2: 9 })).toBe(true);
+    expect(has({ x1: 0, y1: 0, x2: 9, y2: 0 })).toBe(true); // an unrelated wall is untouched
+  });
+  it('width 2 touches one side only', () => {
+    const p = plan([seg], { forceWidth: 2 });
+    const out = hallwayWalls(walls(), [seg], p);
+    const side = p.extraCells[0].gx === 6 ? 6 : 4;
+    expect(out.some((o) => o.x1 === side + (side === 6 ? 1 : 0) && o.x2 === side + (side === 6 ? 1 : 0))).toBe(true);
+    const otherFlank = side === 6 ? 5 : 6;
+    expect(out.filter((o) => o.x1 === otherFlank && o.x2 === otherFlank)).toEqual(walls().filter((o) => o.x1 === otherFlank && o.x2 === otherFlank));
+  });
+  it('a horizontal run mirrors it, and a plan with no runs returns the walls themselves', () => {
+    const h = horiz(2, 7, 10);
+    const p = plan([h]);
+    const out = hallwayWalls([{ x1: 2, y1: 7, x2: 12, y2: 7 }, { x1: 2, y1: 8, x2: 12, y2: 8 }], [h], p);
+    expect(out.some((o) => o.y1 === 6 && o.y2 === 6 && o.x1 === 3 && o.x2 === 11)).toBe(true);
+    expect(out.some((o) => o.y1 === 9 && o.y2 === 9 && o.x1 === 3 && o.x2 === 11)).toBe(true);
+    const input = walls();
+    expect(hallwayWalls(input, [seg], { runs: [] })).toBe(input);
+  });
+  it('a flank wall longer than the run is split, not dropped, and carries its other fields', () => {
+    const p = plan([seg]);
+    const out = hallwayWalls([{ x1: 5, y1: -3, x2: 5, y2: 14, tag: 'x' }, { x1: 6, y1: 0, x2: 6, y2: 10 }], [seg], p);
+    expect(out.filter((o) => o.tag === 'x').map((o) => [o.y1, o.y2]).sort((a, b) => a[0] - b[0])).toEqual([[-3, 1], [9, 14]]);
   });
 });
 
