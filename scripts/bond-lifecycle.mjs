@@ -476,7 +476,7 @@ export async function applyRetaliateRiders(riders, { reactor, attacker, outcome 
     } catch (err) {
       warn("posting the Retaliate bleed roll failed", err);
     }
-    await deps.applyBasicSaveDamage(roll, outcome === "criticalSuccess" ? "criticalFailure" : "failure", attacker, reactor); // not-area: Retaliate bleed on the one attacker
+    await deps.applyBasicSaveDamage(roll, outcome === "criticalSuccess" ? "criticalFailure" : "failure", attacker, reactor, { reactions: false }); // not-area: Retaliate bleed on the one attacker // dmg-reaction: counter a reaction's own rider
     notes.push(`Additional ${label} damage to ${nameOf(attacker)}${outcome === "criticalSuccess" ? " (doubled on a critical hit)" : ""}.`);
   } catch (err) {
     console.error(`${MODULE_ID} | #2011: Retaliate's additional ${label} damage failed:`, err?.message ?? err);

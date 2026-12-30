@@ -64,6 +64,8 @@ import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 import { seam } from "./combat-seams.mjs"; // #2728
 import { offerEnemyDamageReactions } from "./damage-reactions.mjs"; // #4236, #4305: a leaf
+import { isHazardCombatant } from "./hazard-turn.mjs"; // #4318: a hazard attacker never offers a reaction
+import { offersBasicSaveReactions } from "./basic-save-reactions.mjs"; // #4318: a leaf
 import { applyConditionWithReactions, rollSaveWithReactions, executeTossMove, withCoverBonus, applyOtherTriggeredReactions, resolveShieldBlockForHit, runPassiveEquipmentRiders } from "./combat-base-reactions.mjs"; // #2728 PR 3
 import { rollNpcAbilitySave, resolveAllyProtection, ONGOING_CORE, runeEventDeps, triggerAbilityDeps, executeChooseOneStrike, drainBloodRiderDeps, afflictionDeps, applyNpcAbilityDegree, refreshSustainedTarget } from "./combat-ability-reactions.mjs"; // #2728 PR 4
 
@@ -236,7 +238,7 @@ function spellInterceptDeps(autoRedirect) {
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       const roll = new DamageRollClass(`(${formula})[force]`);
       await roll.evaluate();
-      await applyBasicSaveDamage(roll, outcome, caster, reactor); // not-area: the one caster takes the feedback
+      await applyBasicSaveDamage(roll, outcome, caster, reactor, { reactions: false }); // not-area: the one caster takes the feedback // dmg-reaction: counter Alter Dweomer's feedback is a reaction's own damage
       return outcome;
     },
   };
@@ -249,7 +251,7 @@ async function applyRedirectedSpell(combatant, intercepted, spell, save, dc) {
   for (let i = 0; i < intercepted.redirects.length; i++) {
     const outcome = await rollSaveWithReactions(combatant.combat, combatant, combatant, save, dc, {});
     const damageRoll = await spell.rollDamage?.({ target: { document: combatant.token }, outcome, createMessage: true });
-    await applyBasicSaveDamage(damageRoll, outcome, combatant, null, { rollOptions: areaDamageOptionsFor({ item: spell }) }); // #3385
+    await applyBasicSaveDamage(damageRoll, outcome, combatant, null, { rollOptions: areaDamageOptionsFor({ item: spell }), reactions: false }); // #3385 // dmg-reaction: self a redirected spell hurts its own caster
   }
 }
 
@@ -288,7 +290,7 @@ async function detonateBlast(combat, blast) {
           degree != null
             ? ["criticalFailure", "failure", "success", "criticalSuccess"][degree]
             : (game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? "failure");
-        await applyBasicSaveDamage(roll, outcome, target, null, { rollOptions: areaDamageOptionsFor({ area: "burst" }) }); // #3385: the blast is a burst
+        await applyBasicSaveDamage(roll, outcome, target, combat.combatants.get?.(blast.reactorId) ?? null, { rollOptions: areaDamageOptionsFor({ area: "burst" }) }); // #3385: the blast is a burst; #4318: its source is the self-destructing creature
       } catch (err) {
         console.error(`${MODULE_ID} | #959: Self-Destruct on ${target.name} failed:`, err?.message ?? err);
       }
@@ -793,7 +795,7 @@ async function rollAndApplyStrikeAtVariantMarked(
  * (`.alter(0.5, 0)`) on success; unscaled on failure; double
  * (`.alter(2, 0)`) on criticalFailure.
  */
-export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker = null, { bypass = null, skipIWR = false, rollOptions = null, iwrBypass = null, offerReactions = false } = {}) {
+export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker = null, { bypass = null, skipIWR = false, rollOptions = null, iwrBypass = null, reactions = true } = {}) {
   if (!damageRoll || outcome === "criticalSuccess") return;
   const scaled =
     outcome === "success"
@@ -813,12 +815,13 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker
       ...(iwrBypass ? { pf2edcIwr: iwrBypass } : {}), // #3329: the one-shot immunity-only key the applyDamage wrapper consumes (reaction-intercept.mjs)
       ...(rollOptions ? { rollOptions: new Set(rollOptions) } : {}), // #3248: e.g. ["area-damage"] so an area-damage weakness applies; #3249: pf2e wants a Set (it calls .has at 0 HP)
     };
-    // #4305: a caller that is an enemy creature's own ability (a basic-save burst) offers the damaged creature's damage reactions (Iron Command, ...) through the #4236 seam; the
-    // seam applies through the target's own actor, so a troop's segment actor (a different damage actor) keeps the plain call.
-    const viaSeam = offerReactions && attacker?.combat && damageActorOf(target) === target.actor;
+    // #4318 (#4305): an enemy creature's own ability damaging a creature on the other side offers the damaged creature's damage reactions (Iron Command, ...) through the #4236
+    // seam by default; a caller that must not (a Strike's own line, a reaction's rider, a hazard, persistent or environmental damage) passes `reactions: false` and says why.
+    // The seam applies through the target's own actor, so a troop's segment actor (a different damage actor) keeps the plain call.
+    const viaSeam = offersBasicSaveReactions({ attacker, target, reactions, combatantOpponents, damageActorOf, isHazardCombatant });
     await applyTrackedDamage(tracked, () => (viaSeam
-      ? offerEnemyDamageReactions(attacker.combat, attacker, target, args) // dmg-reaction: wired a basic-save burst's damage
-      : damageActorOf(target).applyDamage(args))); // dmg-reaction: wired existing seam
+      ? offerEnemyDamageReactions(attacker.combat, attacker, target, args) // dmg-reaction: wired a basic-save funnel's damage
+      : damageActorOf(target).applyDamage(args))); // dmg-reaction: helper the plain branch when no reaction is offered
     await seam.applyDefeatIfReducedToZero(target);
     if (attacker) await finishDamageBy(null, tracked, outcome);
   });
@@ -1158,7 +1161,7 @@ async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       if (!formula || !DamageRollClass) return { performed: false };
       const roll = await new DamageRollClass(formula).evaluate({ minimize: true });
-      await applyBasicSaveDamage(roll, "failure", victim, combatant); // not-area: a Strike's damage
+      await applyBasicSaveDamage(roll, "failure", victim, combatant, { reactions: false }); // not-area: a Strike's damage // dmg-reaction: counter a Strike's own damage line offers its reactions through the Strike seam
       return { performed: true, total: roll.total };
     },
     conditionValue: (actor, condition) => troopConditionValueOf(actor, condition, { rethrow: true }),
@@ -1257,14 +1260,14 @@ export const SPELL_DEGREE_CORE = Object.freeze({ castSpellEntry, rollSaveWithRea
  * on a success, full on a failure, double on a critical failure). Returns the card text, or a hand-apply
  * note when it could not be applied. Never throws: the ability's conditions still apply.
  */
-async function applyAuraBasicDamage(basic, outcome, target) {
+async function applyAuraBasicDamage(basic, outcome, target, attacker = null) {
   if (outcome === "criticalSuccess") return null;
   const label = `${basic.formula} ${basic.damageType}`;
   try {
     const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
     const roll = new DamageRollClass(`${basic.formula}[${basic.damageType}]`);
     await roll.evaluate();
-    await applyBasicSaveDamage(roll, outcome, target, null, { rollOptions: basic.rollOptions ?? [] }); // area-option-from-caller: basic.rollOptions is the sibling aura's own @Damage |options: tail (siblingDamageOf, #3635), never added here
+    await applyBasicSaveDamage(roll, outcome, target, attacker, { rollOptions: basic.rollOptions ?? [] }); // area-option-from-caller: basic.rollOptions is the sibling aura's own @Damage |options: tail (siblingDamageOf, #3635), never added here
     const scale = outcome === "success" ? "half" : outcome === "criticalFailure" ? "double" : "full";
     return `${label} damage (${scale})`;
   } catch (err) {

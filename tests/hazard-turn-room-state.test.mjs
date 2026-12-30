@@ -301,7 +301,8 @@ describe("Lava Flume Tube (through hazardTurn)", () => {
     it("the burst's damage goes through applyBasicSaveDamage with no roll options: the pack's @Damage[4d6[fire]] has no options:area-damage (#3385)", async () => {
       const core = await burned(oneChannel(), [mkCreature("a", 800, 100)]);
       expect(core.applyBasicSaveDamage).toHaveBeenCalledTimes(1);
-      expect(core.applyBasicSaveDamage.mock.calls[0].length).toBe(4); // roll, outcome, target, source: no options object, so no "area-damage"
+      expect(core.applyBasicSaveDamage.mock.calls[0].length).toBe(5); // roll, outcome, target, source, { reactions: false } (#4318): no rollOptions, so no "area-damage"
+      expect(core.applyBasicSaveDamage.mock.calls[0][4]).toEqual({ reactions: false });
       expect(areaDamageOptionsFor({ text: "@Damage[4d6[fire]] damage to each creature within 10 feet of the channel" })).toEqual([]);
       expect(areaDamageOptionsFor({ text: "@Damage[4d6[fire]|options:area-damage]" })).toEqual(["area-damage"]);
     });

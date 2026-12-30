@@ -828,7 +828,7 @@ async function applyBasicSaveDamagePlusCriticalDeath(combat, combatant, item, ta
   const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
   const roll = new DamageRollClass(rider.formula);
   await roll.evaluate();
-  await applyBasicSaveDamage(roll, outcome, target, combatant); // not-area: Pull Apart rider hits the one target
+  await applyBasicSaveDamage(roll, outcome, target, combatant, { reactions: false }); // not-area: Pull Apart rider hits the one target // dmg-reaction: counter the Pull Apart rider rides the Strike that offered its reactions
   applied.push(`${SAVE_OUTCOME_TEXT[outcome]} ${rider.save} save, +${roll.total ?? rider.formula} damage`);
   if (outcome === "criticalFailure") {
     if (!target.isDefeated) {

@@ -1691,7 +1691,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
           };
         }
         // #1795: a basic save's damage (Focus Gaze against the Solar Flare aura): rolled once, scaled by the degree.
-        const basicNote = descriptor.basicDamage ? await applyAuraBasicDamage(descriptor.basicDamage, outcome, target) : null;
+        const basicNote = descriptor.basicDamage ? await applyAuraBasicDamage(descriptor.basicDamage, outcome, target, combatant) : null;
         const applied = await applyNpcAbilityDegree(combat, combatant, item, target, degree, {
           dc: descriptor.dc,
           ...sustainOptions,

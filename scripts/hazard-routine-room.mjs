@@ -217,7 +217,7 @@ export async function applyLavaTurnStart(combat, creature, hazard, deps = {}) {
     let hit = 0;
     try {
       const roll = await (deps.rollDamage ?? rollHazardDamage)("8d6", "fire", { combatant: hazard, flavor: `${nameOf(hazard)} (8d6 fire, starts its turn in lava)` });
-      await deps.applyBasicSaveDamage(roll, "failure", creature, hazard); // not-area: Lava Flume Tube's @Damage[8d6[fire]] carries no options:area-damage in the pack; it hits the one creature that starts its turn in lava
+      await deps.applyBasicSaveDamage(roll, "failure", creature, hazard, { reactions: false }); // not-area: Lava Flume Tube's @Damage[8d6[fire]] carries no options:area-damage in the pack; it hits the one creature that starts its turn in lava // dmg-reaction: hazard a hazard routine's damage
       hit = 1;
     } catch (err) {
       console.warn(`${MODULE_ID} | #3448: lava damage to ${creature.name} failed:`, err?.message ?? err);
