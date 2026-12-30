@@ -312,6 +312,7 @@ export async function applySwordLightEmanation(combat, combatant, target, { rank
         gmLines.push(`Unsheathing the Sword-Light: the damage to ${victim.name ?? victim.id} failed (${err?.message ?? err}) -- apply ${damage} ${type} by hand`);
       }
     }
+    gmLines.push(...(core.shapeGeometryNote?.(combat, combatant, target.token, { kind: "emanation", feet: SWORD_LIGHT_FEET, name: "Unsheathing the Sword-Light", exclude: [combatant.id, target.id] }) ?? [])); // #4306: the #4190 troop geometry, GM-only, none without a troop
     gmLines.push(`Unsheathing the Sword-Light: ${damage} ${type} to ${hits.length} creature${hits.length === 1 ? "" : "s"} within ${SWORD_LIGHT_FEET} feet of the target, allies included; the cold iron and silver treatment is not applied.`);
   } catch (err) {
     gmLines.push(`Unsheathing the Sword-Light: the emanation failed (${err?.message ?? err}) -- apply it by hand`);

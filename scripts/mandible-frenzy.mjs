@@ -19,7 +19,7 @@
 import { actionItemSlug, whisperGmContent, tokenCell, footprintGapSquares, REACH_EPSILON, FEAT_TURN_GATING_TRAITS, FREQUENCY_PER_LABELS } from "./combat-primitives.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs"; // #3840
 import { loadCostScaledTable, costScaledEntryFor, costScaledOffers, describeCostScaledOffer, usedThisRound, stampRound } from "./npc-cost-scaled-area-save.mjs";
-import { creaturesInEmanation } from "./combat-leaves-2.mjs"; // #3270: the emanation reaches from every segment of a troop (#2530)
+import { creaturesInEmanation, emanationGeometryNote } from "./combat-leaves-2.mjs"; // #3270: the emanation reaches from every segment of a troop (#2530)
 import { segmentLabel } from "./troop-segments.mjs"; // #3270
 import { usesLeft, spendUse } from "./npc-skill-reactions.mjs";
 import { recordMandibleFrenzyFailures, clearMandibleFrenzyFailures } from "./mandible-frenzy-record.mjs";
@@ -156,7 +156,7 @@ export async function executeCostScaledAreaSave(combat, combatant, candidate, it
   }
   if (!damageRoll) {
     lines.push(`${label}: the ${row.formula} ${row.type} damage roll failed; resolve it by hand for ${victims.map(nameOf).join(", ")}.`);
-    return { performed: true, attacks: 0, text: `${label}: the damage roll failed; the GM resolves it by hand`, tone: "neutral", results, failedIds: [], gmNote: lines.join("\n") };
+    return { performed: true, attacks: 0, text: `${label}: the damage roll failed; the GM resolves it by hand`, tone: "neutral", results, failedIds: [], gmNote: [lines.join("\n"), ...emanationGeometryNote(combat, combatant, entry.emanationFeet, item.name)].join("\n") }; // #4306
   }
 
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -193,7 +193,7 @@ export async function executeCostScaledAreaSave(combat, combatant, candidate, it
   const failedNames = victims.filter((v) => failedIds.includes(v.id)).map(nameOf);
   const push = await pushFailed(combat, combatant, entry, failedViews, deps); // #3840: an entry with pushOnFailure pushes what failed
   const text = [`${label}: ${described.join("; ") || "no creature resolved"}`, failedNames.length ? `Failed the save: ${failedNames.join(", ")}` : "No creature failed the save", push.text].filter(Boolean).join(". ");
-  return { performed: true, attacks: 0, text, tone: failedIds.length ? "success" : "neutral", results, failedIds, gmNote: lines.length ? lines.join("\n") : `${entry.save} DC ${entry.dc}, ${entry.emanationFeet}-foot emanation` };
+  return { performed: true, attacks: 0, text, tone: failedIds.length ? "success" : "neutral", results, failedIds, gmNote: [lines.length ? lines.join("\n") : `${entry.save} DC ${entry.dc}, ${entry.emanationFeet}-foot emanation`, ...emanationGeometryNote(combat, combatant, entry.emanationFeet, item.name)].join("\n") }; // #4306: the #4190 troop geometry, GM-only, none without a troop
 }
 
 /**

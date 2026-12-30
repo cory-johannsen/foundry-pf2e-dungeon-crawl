@@ -20,6 +20,7 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { actionItemSlug, tokenCell } from "./combat-primitives.mjs";
 import { enemiesInEmanation } from "./mandible-frenzy.mjs";
+import { emanationGeometryNote } from "./combat-leaves-2.mjs"; // #4306
 import { trampleMultiplier, describeTrampleResult } from "./npc-trample.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 
@@ -300,5 +301,5 @@ export async function executeBloodSpray(combat, combatant, candidate, item, deps
   const ended = await endEngorged(combatant.actor); // always: "Afterward, the strangleroot is no longer blood engorged."
   if (!ended) lines.push(`${nameOf(combatant)}: the Blood Engorged effect could not be removed; delete it by hand.`);
   const text = `${label}: ${described.join("; ") || (victims.length ? "no creature resolved" : "no creature was caught")}. ${nameOf(combatant)} is no longer blood engorged.`;
-  return { performed: true, attacks: 0, text, tone: anyFailed ? "success" : "neutral", results, gmNote: lines.length ? lines.join("\n") : `${entry.save} DC ${entry.dc}, ${entry.emanationFeet}-foot emanation` };
+  return { performed: true, attacks: 0, text, tone: anyFailed ? "success" : "neutral", results, gmNote: [lines.length ? lines.join("\n") : `${entry.save} DC ${entry.dc}, ${entry.emanationFeet}-foot emanation`, ...emanationGeometryNote(combat, combatant, entry.emanationFeet, item.name)].join("\n") }; // #4306: the #4190 troop geometry, GM-only, none without a troop
 }

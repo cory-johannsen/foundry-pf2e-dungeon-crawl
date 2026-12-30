@@ -699,6 +699,7 @@ export async function explodeCreation(cell, flag, deps) {
       notes.push(`${who}: failed (${err?.message ?? err}) -- resolve by hand`);
     }
   }
+  notes.push(...(deps.shapeGeometryNote?.(combat, combatant, center, { kind: "emanation", feet: flag.emanationFeet, name: item.name }) ?? [])); // #4306: the #4190 troop geometry, GM-only (the sphere owner or a victim may be a troop), none without one
   const text = `the sphere of creation explodes in blinding light: ${lines.join("; ") || "no creature is in the emanation"}`;
   try {
     await deps.postChat?.(`<p>${esc(text)}.</p>`);

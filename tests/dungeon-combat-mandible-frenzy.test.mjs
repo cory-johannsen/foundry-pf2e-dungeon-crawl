@@ -7,6 +7,7 @@ import { mandibleFrenzyFailures } from "../scripts/mandible-frenzy-record.mjs";
 import { clearMandibleFrenzyOnTurnEnd } from "../scripts/mandible-frenzy.mjs";
 import { installGlobals } from "./helpers/feat-execution-fixture.mjs";
 import { foundrySetFlag } from "./helpers/foundry-flag-store.mjs";
+import { makeTroopUser } from "./helpers/make-troop-user.mjs"; // #4306
 
 // #2230 Task 2: the Giant Ant Army's Mandible Frenzy through the REAL pipeline: the real pf2e 8.7.2 item
 // (tests/fixtures/npc-cost-scaled-area-save-slice.json), the reviewed table, computeNpcSelfEntries (the vocabulary
@@ -371,5 +372,31 @@ describe("module wiring (#2230)", () => {
     const at = src.indexOf("clearMandibleFrenzyOnTurnEnd(combat, changes)");
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(src.indexOf("autoPlayCombatantTurnIfDue(combat);", at));
+  });
+});
+
+// ---- #4306 (added after the wiring: the Frightful Chorus test was the behavioural red; this one is checked by a reverted-source mutant): the cost-scaled executor prints the #4190 troop geometry, GM-only ----
+describe("Mandible Frenzy (executeCostScaledAreaSave) prints the troop geometry note (#4306)", () => {
+  it("a troop user: the GM note carries the emanation heading and the nearest segment; the result text does not", async () => {
+    const w = world(antItem(), { victims: enemyRow });
+    makeTroopUser(w.army, [[0, 0], [0, 12]], { size: 4 });
+    const r = await run(w, 3);
+    expect(r.performed).toBe(true);
+    expect(r.gmNote).toMatch(/emanation from/);
+    expect(r.gmNote).toMatch(/segment/);
+    expect(r.text).not.toMatch(/emanation from/);
+  });
+  it("a troop user whose damage roll cannot be made still gets the geometry in the GM note (added late: mutant W4 survived)", async () => {
+    const w = world(antItem(), { victims: enemyRow });
+    makeTroopUser(w.army, [[0, 0], [0, 12]], { size: 4 });
+    globalThis.CONFIG.Dice.rolls = [];
+    const r = await run(w, 3);
+    expect(r.gmNote).toMatch(/resolve it by hand/);
+    expect(r.gmNote).toMatch(/emanation from/);
+  });
+  it("no troop on either side: no geometry line", async () => {
+    const w = world(antItem(), { victims: enemyRow });
+    const r = await run(w, 3);
+    expect(r.gmNote ?? "").not.toMatch(/emanation from/);
   });
 });

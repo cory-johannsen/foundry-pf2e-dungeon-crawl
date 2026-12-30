@@ -79,7 +79,7 @@ import { createOnEachSegment, createCopiesOnEachSegment, deleteOnEachSegment } f
 import { troopConditionValueOf } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
 import { MODULE_ID, postPublicChat, combatantAllies, REACH_EPSILON, actionItemSlug, actorActionItems, actorHasCondition, heldItemsOf, actorLevelOf, conditionValue, strikeUsable, spendFirearmRound, TARGETED_ACTION_VOCABULARY_CAP, kineticImpulseRequirementsHold, CASCADING_RAY_RANGE_FEET, headshotTargetOk, trainedInDeception, pistolTwirlWeapon, reloadsWithOneInteract, mythicSpendSummary, MELEE_REACH_SQUARES, drawHitCardMultiplier, swallowDamageFormula, isAirborne, strikeTone, SAVE_OUTCOME_TEXT, explicitModifier, carryBypass, findFeatItem, applyNpcSelfHeal, writeLargerTempHp, rollSkillAgainstDc, SOUL_DRAINED_FLAG, DYING_DEATH_VALUE, ordinal, SOUL_TRAPPED_FLAG, grabbedLivingTarget, ownStateHealBlocked, spendTargetedFeatUse, CASCADING_RAY_ENERGY, spellstrikeRayRank, HIT_TONES, describeAlternativeRoll, abilityRequiresHold, roundUseKey, planRaise, rollDiceTotal, escalatedDegree, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, lightFlatCheckMisses, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getDemoralizeImmunityUntil, immuneToDemoralize, featGatingTraits, targetedActionUsable, senseTraitAgainst, targetEffectMarkedTokens, readyMeleeStrikeActions, hasLineOfSight, applyBestiaryEffect, strikeResultText, runManeuverCheck, attackedOrCastThisTurn, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, raiseDoomed, announceAndWhisper, executeMythicSpendFeat, reloadOneInteract, claimRaisedCondition, resolveItemDestruction, buildSustainingEntry } from "./combat-leaves.mjs"; // #2388
-import { isAbilityRecharged, resolveDyingTargets, unarmedStrikeActionFor, targetedStrikeActionFor, getAgentTurnState, setAgentTurnState, saveAreaFor, creaturesInShapeAt, setNpcAbilityImmunityUntil, setNpcAbilityTurnImmunity, isOpponentTarget, executeTargetEffectFeat, applyNpcAbilityCondition } from "./combat-leaves-2.mjs"; // #2388
+import { isAbilityRecharged, resolveDyingTargets, unarmedStrikeActionFor, targetedStrikeActionFor, getAgentTurnState, setAgentTurnState, saveAreaFor, creaturesInShapeAt, emanationGeometryNote, shapeGeometryNote, setNpcAbilityImmunityUntil, setNpcAbilityTurnImmunity, isOpponentTarget, executeTargetEffectFeat, applyNpcAbilityCondition } from "./combat-leaves-2.mjs"; // #2388
 import { detectableOpponents, sequenceVocabularyEntries, featureContextFor, otherCombatantFootprints, walkLeapMove, coverInputFor, npcStrikeActions, forcedMoveDepsFor } from "./combat-leaves-3.mjs"; // #2388
 import { resolveOpponentForTurn, resolveAttackTargetForTurn, askCoverFireDuck, planLeapMove, multiStrikeVariantActions, ownStateRequirementsHold, spellstrikeFeatNow, executeMagusAnalysis, gunslingerFeatNow, pushReportingObstacle } from "./combat-leaves-4.mjs"; // #2388
 import { combatantTokenIds } from "./troop-combatants.mjs"; // #3495
@@ -1022,7 +1022,7 @@ const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, che
 /** #2981: the collaborators pleroma-spheres.mjs needs (it never imports this file, #2388); exported: module.mjs registers its hooks with them. */
 export const PLEROMA_CORE = Object.freeze({
   isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, opponents: combatantOpponents, allies: combatantAllies, footprints: (combat, c) => otherCombatantFootprints(combat, c, combat.scene?.grid?.size ?? 100), lineOfSight: hasLineOfSight,
-  creaturesInShapeAt, rollSave: rollNpcAbilitySave, applyBasicSaveDamage, applyCondition: applyConditionWithReactions, kill: killCombatant,
+  creaturesInShapeAt, shapeGeometryNote, rollSave: rollNpcAbilitySave, applyBasicSaveDamage, applyCondition: applyConditionWithReactions, kill: killCombatant,
   combatsOf: () => Array.from(game.combats ?? []), scenesOf: () => Array.from(game.scenes ?? []), actionItems: actorActionItems, whisperGm: whisperGmContent, postChat: postPublicChat,
 });
 
@@ -1723,6 +1723,9 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
     await recordSustaining(combatant.actor, abilitySlug, buildSustainingEntry({ combat, combatant, item, descriptor, abilitySlug, sustained, priorEntry }));
   }
   if (descriptor.family === "override") { const appears = await revealForFrighten(combat, combatant, item); if (appears) gmLines.push(appears); } // #2874: Frighten reveals a poltergeist
+  // #4306: an emanation or burst ability (Frightful Chorus) prints the #4190 troop geometry, GM-only, [] with no troop on either side; it re-measures for the note and never changes who was affected.
+  if (descriptor.shape?.areaType === "emanation") gmLines.push(...emanationGeometryNote(combat, combatant, descriptor.shape.distanceFeet, item.name));
+  else if (descriptor.shape?.areaType === "burst") gmLines.push(...shapeGeometryNote(combat, combatant, (combat.combatants?.get?.(candidate.centerId) ?? Array.from(combat.combatants ?? []).find((c) => c.id === candidate.centerId))?.token, { kind: "burst", feet: descriptor.shape.distanceFeet, name: item.name }));
   if (descriptor.riderText) gmLines.push(`Also applies (by hand): ${descriptor.riderText}`);
   if (descriptor.cardNote) gmLines.push(descriptor.cardNote);
   if (descriptor.mode === "auto" && descriptor.family === "sustained") gmLines.push("Outcome from the reviewed sustained-ability table");
