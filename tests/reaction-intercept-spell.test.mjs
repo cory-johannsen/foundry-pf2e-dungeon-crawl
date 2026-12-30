@@ -109,7 +109,7 @@ describe("interceptSpellMessage (#1391)", () => {
     // the reservation stops a second cast the same round from choosing the same reactor
     const b = spellMsg();
     mod.interceptSpellMessage(b);
-    expect(b.updateSource).not.toHaveBeenCalled();
+    expect(b.updateSource.mock.calls[0]?.[0].flags[FLAG].spellReaction).toBeUndefined(); // #4259: a save spell still gets its spellSave stamp, but no reaction stamp
   });
   it("also marks a spell card without a defense (no spell-cast context)", () => {
     mocks.collect.mockReturnValue([option()]);
@@ -150,7 +150,7 @@ describe("interceptSpellMessage (#1391)", () => {
     mocks.collect.mockReturnValue([]);
     const none = spellMsg();
     mod.interceptSpellMessage(none);
-    expect(none.updateSource).not.toHaveBeenCalled();
+    expect(none.updateSource.mock.calls.every(([u]) => u.flags[FLAG].spellReaction === undefined)).toBe(true); // #4259: only the spellSave stamp, never a reaction stamp
   });
   it("never throws on malformed data", () => {
     expect(() => mod.interceptSpellMessage(null)).not.toThrow();
