@@ -287,8 +287,20 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
   const dedupedLootedOriginalActorIds = moduleCreatedActorIds(new Set(lootedOriginalActorIds));
   if (dedupedLootedOriginalActorIds.length)
     await Actor.deleteDocuments(dedupedLootedOriginalActorIds);
+  // #4319: a living (or otherwise not-yet-converted) non-Party NPC's token goes BEFORE the combat does, as summoned minions' do (#983). Its combatant then leaves first (the
+  // deleteCombatant cleanups run) and the system's end-of-combat handlers never write to its synthetic actor; deleted after combat.delete() the same write failed once per natural
+  // end ("undefined id [..] does not exist in the EmbeddedCollection collection", live v0.134.733, only while such a combatant was still in the combat).
+  let leftoverNpcTokenIds = npcTokenIds;
+  if (npcTokenIds.length && scene) {
+    try {
+      await scene.deleteEmbeddedDocuments("Token", npcTokenIds);
+      leftoverNpcTokenIds = [];
+    } catch (err) {
+      console.error("pf2e-dungeon-crawl | #4319: deleting the NPC tokens before the combat failed; retrying after it:", err?.message ?? err);
+    }
+  }
   await combat.delete();
-  const allNpcTokenIds = [...npcTokenIds, ...emptyDefeatedTokenIds];
+  const allNpcTokenIds = [...leftoverNpcTokenIds, ...emptyDefeatedTokenIds];
   const allNpcActorIds = moduleCreatedActorIds(
     new Set([...npcActorIds, ...emptyDefeatedActorIds]),
   );
