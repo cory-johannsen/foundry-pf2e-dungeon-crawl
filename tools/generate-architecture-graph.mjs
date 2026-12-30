@@ -116,6 +116,7 @@ const GROUPS = [
         "scripts/scratch-hazard-turn.mjs", // #3458
         "scripts/scratch-heuristic-turn.mjs", // #4284
         "scripts/scratch-run-candidate.mjs", // #4306
+        "scripts/scratch-disable-hazard.mjs", // #4316
         "scripts/vocabulary-caps.mjs", // #3082
         "scripts/combat-primitives.mjs",
         "scripts/combat-leaves.mjs",
