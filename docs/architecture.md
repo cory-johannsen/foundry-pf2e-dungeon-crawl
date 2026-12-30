@@ -2410,6 +2410,7 @@ graph LR
     scripts_save_speaker_combatant_mjs["save-speaker-combatant.mjs"]
     scripts_scene_marker_region_behavior_mjs["scene-marker-region-behavior.mjs"]
     scripts_scene_marker_mjs["scene-marker.mjs"]
+    scripts_scratch_disable_hazard_mjs["scratch-disable-hazard.mjs"]
     scripts_scratch_dungeon_mjs["scratch-dungeon.mjs"]
     scripts_scratch_force_trap_mjs["scratch-force-trap.mjs"]
     scripts_scratch_hazard_turn_mjs["scratch-hazard-turn.mjs"]
@@ -5070,6 +5071,7 @@ graph LR
   scripts_module_mjs --> scripts_forced_decisions_mjs
   scripts_module_mjs --> scripts_scratch_heuristic_turn_mjs
   scripts_module_mjs --> scripts_scratch_run_candidate_mjs
+  scripts_module_mjs --> scripts_scratch_disable_hazard_mjs
   scripts_module_mjs --> scripts_fixture_items_mjs
   scripts_module_mjs --> scripts_stale_run_entries_mjs
   scripts_module_mjs --> scripts_dungeon_levels_mjs
@@ -5765,6 +5767,7 @@ graph LR
   scripts_save_outcome_hooks_mjs --> scripts_troop_segments_mjs
   scripts_save_speaker_combatant_mjs --> scripts_troop_combatants_mjs
   scripts_scene_marker_region_behavior_mjs --> scripts_scene_marker_mjs
+  scripts_scratch_disable_hazard_mjs --> scripts_scratch_hazard_turn_mjs
   scripts_scratch_force_trap_mjs --> scripts_trap_placement_mjs
   scripts_scratch_hazard_turn_mjs --> scripts_scratch_hold_ai_mjs
   scripts_scratch_hazard_turn_mjs --> scripts_scratch_rewards_mjs
