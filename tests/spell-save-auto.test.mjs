@@ -1,6 +1,6 @@
 // #4259: the pure rules: the stamp a player's save-spell card gets, who the acting client rolls for, and the area descriptor. Live shapes: spell.system.defense.save = { statistic, basic }, combatants with actor.saves.
 import { describe, it, expect } from "vitest";
-import { buildSpellSaveStamp, aiSaveTargets, areaFor } from "../scripts/spell-save-auto.mjs";
+import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions } from "../scripts/spell-save-auto.mjs";
 
 const spell = (over = {}) => ({ name: "Made-Up Frost", system: { defense: { save: { statistic: "fortitude", basic: true } }, ...over }, spellcasting: { statistic: { dc: { value: 22 } } } });
 const combat = { id: "cmb", round: 3, scene: { grid: { size: 100 } } };
@@ -53,5 +53,27 @@ describe("areaFor", () => {
     expect(areaFor(combat, c, "wall")).toBeUndefined();
     expect(areaFor(combat, { token: {} }, "cone")).toBeUndefined();
     expect(areaFor(combat, null, "cone")).toBeUndefined();
+  });
+});
+
+describe("pickSpellConditions (#4298)", () => {
+  const row = { save: "reflex", degrees: { failure: { conditions: [{ slug: "slowed", value: 1 }] } } };
+  const parsed = { failure: [{ slug: "frightened", value: 1 }], criticalFailure: [{ slug: "fleeing", value: null }] };
+  it("a row for this save with the degree wins over the tags", () => {
+    expect(pickSpellConditions({ row, parsed, outcome: "failure", save: "reflex" })).toEqual({ source: "row", degree: row.degrees.failure });
+  });
+  it("a row for this save without the degree is empty (the tags are not consulted)", () => {
+    expect(pickSpellConditions({ row, parsed, outcome: "criticalFailure", save: "reflex" })).toEqual({ source: "none", reason: "empty" });
+  });
+  it("a row for another save is ignored: the tags apply", () => {
+    expect(pickSpellConditions({ row, parsed, outcome: "failure", save: "will" })).toEqual({ source: "tags", conditions: parsed.failure });
+  });
+  it("tags for the degree; a degree without tags when others have them is empty; no tags at all is unreadable", () => {
+    expect(pickSpellConditions({ parsed, outcome: "criticalFailure", save: "will" })).toEqual({ source: "tags", conditions: parsed.criticalFailure });
+    expect(pickSpellConditions({ parsed, outcome: "success", save: "will" })).toEqual({ source: "none", reason: "empty" });
+    expect(pickSpellConditions({ parsed: {}, outcome: "failure", save: "will" })).toEqual({ source: "none", reason: "unreadable" });
+    expect(pickSpellConditions({ outcome: "failure", save: "will" })).toEqual({ source: "none", reason: "unreadable" });
+    expect(pickSpellConditions()).toEqual({ source: "none", reason: "unreadable" });
+    expect(pickSpellConditions({ parsed: { failure: [] }, outcome: "failure", save: "will" })).toEqual({ source: "none", reason: "unreadable" }); // an empty list is no tags
   });
 });

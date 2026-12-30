@@ -32,8 +32,11 @@ vi.mock("../scripts/dungeon-combat.mjs", () => ({
   resolveAllyProtection: async () => ({ resistance: 0, negate: false, after: null }),
   applyDamageWithProtection: async () => {},
   rollSaveWithReactions: mocks.rollSave,
+  applyConditionWithReactions: async () => true, // #4298
+  SPELL_DEGREE_CORE: {}, // #4298
   applyBasicSaveDamage: mocks.applyDamage,
 }));
+vi.mock("../scripts/spell-degree-cast.mjs", () => ({ lookupSpellDegreeRow: () => ({ row: null }), getSpellDegreeTable: () => [], loadSpellDegreeTable: async () => [], applyRowDegreeTo: async () => {}, degreeItemFor: () => ({ id: "i" }) })); // #4298: no reviewed row here (its own tests: ai-spell-conditions)
 vi.mock("../scripts/dungeon-critical-deck.mjs", () => ({ naturalD20: () => 12 }));
 
 const mod = await import("../scripts/reaction-intercept.mjs");
@@ -62,7 +65,7 @@ beforeEach(() => {
   spell = {
     name: "Fireball",
     rank: 3,
-    system: { defense: { save: { statistic: "reflex" } }, damage: { a: { formula: "6d6", type: "fire" } } },
+    system: { description: { value: "<p><strong>Success</strong> @UUID[Compendium.pf2e.conditionitems.Item.abc]{Frightened 1}</p>" }, defense: { save: { statistic: "reflex" } }, damage: { a: { formula: "6d6", type: "fire" } } },
     spellcasting: { statistic: { dc: { value: 24 } } },
   };
   globalThis.game = {
