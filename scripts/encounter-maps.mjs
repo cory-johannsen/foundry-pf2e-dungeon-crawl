@@ -140,7 +140,7 @@ export function buildForbiddenRegionData(map, { gridSize = 64, behaviorType = "p
   });
 }
 
-const TERRAIN_ZONE_STYLE = {
+export const TERRAIN_ZONE_STYLE = {
   difficult: { prefix: "Difficult", color: "#b8862b" },
   "greater-difficult": { prefix: "Greater difficult", color: "#a14a1e" },
   water: { prefix: "Water", color: "#2f6fb5" },
