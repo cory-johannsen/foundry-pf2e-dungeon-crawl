@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { rollStatisticForActor } from "./roll-statistic-for-actor.mjs"; // #2863
 import { actorIsDeafened, createCopiesOnEachSegment, deleteOnEachSegmentOf, troopConditions, troopHasCondition, troopSegmentActors, troopTokens } from "./troop-segments.mjs"; // #3445, #3479
 import { applyRiderConditions } from "./npc-coupled-conditions.mjs"; // #2390
 import { sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
@@ -2491,7 +2492,7 @@ export async function walkStepsOnTerrainBare(combat, mover, steps, gridSize) {
       unevenAt,
       walk: (cells) => walkTokenThroughSteps(token, cells, gridSize),
       rollBalance: async (dc) => {
-        const roll = await withDialogsSuppressed(() => actor.skills?.acrobatics?.roll({ dc: { value: dc }, createMessage: true }));
+        const roll = await withDialogsSuppressed(() => rollStatisticForActor(actor, "skill:acrobatics", { dc: { value: dc }, createMessage: true })); // #2863
         const degree = roll?.degreeOfSuccess;
         return degree != null ? ["criticalFailure", "failure", "success", "criticalSuccess"][degree] : "failure";
       },
@@ -4058,7 +4059,7 @@ export async function rollSkillTotal(actor, skillSlug) {
   try {
     const statistic = actor?.skills?.[skillSlug] ?? actor?.getStatistic?.(skillSlug);
     if (typeof statistic?.roll !== "function") return null;
-    const roll = await withDialogsSuppressed(() => statistic.roll({ createMessage: true }));
+    const roll = await withDialogsSuppressed(() => rollStatisticForActor(actor, `skill:${skillSlug}`, { createMessage: true })); // #2863
     if (!Number.isFinite(roll?.total)) return null;
     const d20 = (roll.dice ?? []).find((d) => d?.faces === 20) ?? roll.dice?.[0];
     return { total: roll.total, natural: Number.isFinite(d20?.total) ? d20.total : null };

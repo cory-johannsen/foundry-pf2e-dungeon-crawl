@@ -18,6 +18,7 @@
  * specific exception.
  */
 
+import { rollStatisticForActor, outcomeOfRoll } from "./roll-statistic-for-actor.mjs"; // #2863
 import { announceSkillCriticalFailure } from "./skill-critical-failure-flavor.mjs";
 
 /** Same dialog-suppression pattern skill-challenge.mjs's own
@@ -51,9 +52,8 @@ export async function rollPuzzleStageAttempt(actor, skill, dc) {
   const stat = skill === "perception" ? actor.perception : actor.skills?.[skill];
   if (!stat) return null;
   return withCheckDialogSuppressed(async () => {
-    await stat.roll({ dc: { value: dc }, createMessage: true });
-    const outcome =
-      game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+    const roll = await rollStatisticForActor(actor, skill === "perception" ? "perception" : `skill:${skill}`, { dc: { value: dc }, createMessage: true }); // #2863
+    const outcome = outcomeOfRoll(roll);
     // #604: skill-agnostic flavor only; see skill-critical-failure-flavor.mjs.
     if (outcome === "criticalFailure") {
       await announceSkillCriticalFailure(actor.name, skill);

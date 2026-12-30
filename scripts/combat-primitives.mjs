@@ -5,6 +5,7 @@
  */
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { rollForActor } from "./roll-for-actor.mjs"; // #2863
+import { rollStatisticForActor } from "./roll-statistic-for-actor.mjs"; // #2863
 import { SIZE_ORDER } from "./foundry-api.mjs";
 import { healApplyArgs } from "./heal-args.mjs"; // #3228, #3277
 import { areHostile, forceIdOf, readForces } from "./force-hostility.mjs";
@@ -101,7 +102,7 @@ export const DISPLAY_CONDITIONS = new Set([DETECTION.UNNOTICED, DETECTION.UNDETE
 
 export const stealthDefaults = {
   rollStealth: (actor) =>
-    withDialogsSuppressed(() => actor.skills.stealth.roll({ createMessage: true })),
+    withDialogsSuppressed(() => rollStatisticForActor(actor, "skill:stealth", { createMessage: true })), // #2863
   hasCondition: (actor, slug) =>
     Boolean(actor.hasCondition?.(slug) ?? actor.conditions?.bySlug?.(slug)?.length) || troopHasCondition(actor, slug), // #3480: any troop segment
   // #616: Statistic#roll resolves to the CheckRoll, which carries
@@ -110,7 +111,7 @@ export const stealthDefaults = {
   // only used when the roll result itself is unavailable.
   rollPerception: (actor, dc) =>
     withDialogsSuppressed(async () => {
-      const roll = await actor.perception.roll({ dc: { value: dc }, createMessage: true });
+      const roll = await rollStatisticForActor(actor, "perception", { dc: { value: dc }, createMessage: true }); // #2863
       const byDegree = ["criticalFailure", "failure", "success", "criticalSuccess"];
       if (byDegree[roll?.degreeOfSuccess]) return byDegree[roll.degreeOfSuccess];
       // Fallback only when the roll carried no degree AND the newest chat
@@ -3089,7 +3090,7 @@ export async function rollSkillAgainstDc(actor, skillSlug, dc, { createMessage =
   try {
     const statistic = actor?.skills?.[skillSlug] ?? actor?.getStatistic?.(skillSlug);
     if (typeof statistic?.roll !== "function" || !Number.isFinite(dc)) return null;
-    const roll = await withDialogsSuppressed(() => statistic.roll({ dc: { value: dc }, createMessage, ...(modifiers.length ? { modifiers } : {}) }));
+    const roll = await withDialogsSuppressed(() => rollStatisticForActor(actor, `skill:${skillSlug}`, { dc: { value: dc }, createMessage, ...(modifiers.length ? { modifiers } : {}) })); // #2863
     const degree = degreeName(roll?.degreeOfSuccess);
     return degree ? { degree, total: roll.total } : null;
   } catch (err) {

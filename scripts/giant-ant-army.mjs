@@ -28,6 +28,7 @@
  * `deps`: mapModifier(combat, combatant) -> a Modifier | null (the Grapple's multiple attack penalty);
  * afflictions(combat) -> the afflictions.mjs deps (afflictionDeps); isActiveGm() -> boolean; isModuleCombat(combat) -> boolean.
  */
+import { rollStatisticForActor } from "./roll-statistic-for-actor.mjs"; // #2863
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { loadArmyGrabTable, armyGrabEntryFor } from "./npc-army-grab-table.mjs";
 import { troopSegments } from "./troop-segments.mjs";
@@ -181,7 +182,7 @@ async function postCard(item) {
 async function rollAthletics(actor, modifier) {
   try {
     const roll = await withDialogsSuppressed(() =>
-      actor.skills.athletics.roll({ createMessage: true, extraRollOptions: ["action:grapple"], ...(modifier ? { modifiers: [modifier] } : {}) }),
+      rollStatisticForActor(actor, "skill:athletics", { createMessage: true, extraRollOptions: ["action:grapple"], ...(modifier ? { modifiers: [modifier] } : {}) }), // #2863
     );
     return Number.isFinite(roll?.total) ? { total: roll.total, natural: naturalD20(roll) } : null;
   } catch (err) {

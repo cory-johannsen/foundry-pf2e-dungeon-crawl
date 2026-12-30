@@ -8,6 +8,7 @@
  * a hazard flagged `trapDisabled` never fires; each entry fires at most once per (hazard, creature, event) through
  * the `hazardReactionLatch` actor flag.
  */
+import { rollStatisticForActor } from "./roll-statistic-for-actor.mjs"; // #2863
 import {
   getHazardReactionTable,
   hazardReactionsFor,
@@ -232,7 +233,7 @@ async function fireChoiceSave(entry, { hazardToken, hazardActor, scene, mover },
   await announceFired(entry, hazardActor, mover.name ?? actor.name, svc);
   await postNotes(entry, hazardActor, actor.name, svc);
   await guidedBeforeHazardSave(hazardActor, { actor, token: mover.object ?? mover }, save); // #4112
-  const roll = await svc.suppress(() => stat.roll({ dc: { value: spec.dc }, origin: hazardActor, item, token: mover.object ?? mover, createMessage: true }));
+  const roll = await svc.suppress(() => rollStatisticForActor(actor, `save:${save}`, { dc: { value: spec.dc }, origin: hazardActor, item, token: mover.object ?? mover, createMessage: true })); // #2863
   const outcome = DEGREE_OUTCOMES[roll?.degreeOfSuccess] ?? null;
   if (outcome === null) {
     await svc.whisper("PF2EDC.Dungeon.Trap.SaveUnavailableChat", { trap: hazardActor.name, name: actor.name, save });
@@ -495,7 +496,7 @@ async function fireDegreeSave(entry, { hazardToken, hazardActor, scene, mover },
   await postNotes(entry, hazardActor, actor.name, svc);
   const token = mover.object ?? mover;
   await guidedBeforeHazardSave(hazardActor, { actor, token }, spec.save); // #4112
-  const roll = await svc.suppress(() => stat.roll({ dc: { value: spec.dc }, origin: hazardActor, item, token, extraRollOptions: ["damaging-effect"], createMessage: true }));
+  const roll = await svc.suppress(() => rollStatisticForActor(actor, `save:${spec.save}`, { dc: { value: spec.dc }, origin: hazardActor, item, token, extraRollOptions: ["damaging-effect"], createMessage: true })); // #2863
   const outcome = DEGREE_OUTCOMES[roll?.degreeOfSuccess] ?? null;
   if (!outcome) {
     await svc.whisper("PF2EDC.Dungeon.Trap.SaveUnavailableChat", { trap: hazardActor.name, name: actor.name, save: spec.save });
@@ -536,7 +537,7 @@ async function firePrelude(entry, { hazardToken, hazardActor, scene, mover }, sv
   await stampActivity(hazardActor, worldNow(deps)); // #3683: the Prelude is the orchestra's activity; the hour of quiet runs from here
   await postNotes(entry, hazardActor, actor.name, svc);
   await guidedBeforeHazardSave(hazardActor, { actor, token: mover.object ?? mover }, spec.save); // #4112
-  const roll = await svc.suppress(() => stat.roll({ dc: { value: spec.dc }, origin: hazardActor, item, token: mover.object ?? mover, extraRollOptions: preludeRollOptions(item), createMessage: true })); // #3682: the item's traits as roll options so the system's incapacitation shift applies; harmless if it also derives them (a Set)
+  const roll = await svc.suppress(() => rollStatisticForActor(actor, `save:${spec.save}`, { dc: { value: spec.dc }, origin: hazardActor, item, token: mover.object ?? mover, extraRollOptions: preludeRollOptions(item), createMessage: true })); // #3682; #2863: the item's traits as roll options so the system's incapacitation shift applies; harmless if it also derives them (a Set)
   const outcome = DEGREE_OUTCOMES[roll?.degreeOfSuccess] ?? null;
   const count = outcome === null ? undefined : entry.resolve.degrees[outcome];
   if (count === undefined) {

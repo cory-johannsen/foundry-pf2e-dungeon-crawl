@@ -6,6 +6,7 @@
  * (#2388) and reaches the eight recursive-group seams only as `seam.*`; their registration stays in dungeon-combat.mjs.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { rollStatisticForActor } from "./roll-statistic-for-actor.mjs"; // #2863
 import { withControlExtras } from "./technology-control-combat.mjs"; // #2340
 import { logNotOffered } from "./offered-options-log.mjs"; // #2143
 import { executeBodyguardEffect } from "./icy-protection.mjs"; // #2149
@@ -284,7 +285,7 @@ async function detonateBlast(combat, blast) {
       try {
         const saveStat = target.actor.saves?.[params.save];
         if (!saveStat) continue;
-        const saveRoll = await saveStat.roll({ dc: { value: params.dc }, createMessage: true });
+        const saveRoll = await rollStatisticForActor(target.actor, `save:${params.save}`, { dc: { value: params.dc }, createMessage: true }); // #2863
         const degree = saveRoll?.degreeOfSuccess;
         const outcome =
           degree != null

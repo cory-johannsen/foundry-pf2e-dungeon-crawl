@@ -6,6 +6,7 @@
  * (#2388) and reaches the eight recursive-group seams only as `seam.*`; their registration stays in dungeon-combat.mjs.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { rollStatisticForActor, outcomeOfRoll } from "./roll-statistic-for-actor.mjs"; // #2863
 import { livingFortificationAtInitiative } from "./trigger-timed-live.mjs"; // #3319
 import { conditionsForTarget, withThenConditions } from "./npc-coupled-conditions.mjs";
 import { makeFoundryApi } from "./foundry-api.mjs";
@@ -524,8 +525,8 @@ export async function attemptEscapeFromGrab(combat, ally, grab, deps = {}) {
     let outcome;
     if (deps.rollSkill) outcome = await deps.rollSkill(ally, best.slug, dc);
     else {
-      await best.stat.roll({ dc: { value: dc }, createMessage: true, skipDialog: true }); // #3196: no check dialog
-      outcome = game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+      const escapeRoll = await rollStatisticForActor(ally.actor, `skill:${best.slug}`, { dc: { value: dc }, createMessage: true, skipDialog: true }); // #3196: no check dialog; #2863
+      outcome = outcomeOfRoll(escapeRoll);
     }
     if (outcome === "success" || outcome === "criticalSuccess") {
       await releaseGrab(combat, { id: grab.grabberId }, { targetId: ally.id }); // #1865: only this captive
