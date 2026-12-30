@@ -126,6 +126,7 @@ const GROUPS = [
         "scripts/combat-seams.mjs", // #2728
         "scripts/combat-state.mjs", // #2728
         "scripts/combat-base-reactions.mjs", // #2728 PR 3
+        "scripts/combatant-leave.mjs", // #4319
         "scripts/combat-ability-reactions.mjs", // #2728 PR 4
         "scripts/combat-spell-executors.mjs", // #2728 PR 5
         "scripts/combat-strike-reactions.mjs", // #2728 PR 6
