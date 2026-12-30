@@ -73,7 +73,8 @@ import { damageAmountsOf } from "./triggering-damage-type.mjs"; // #3336
 import { findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3187
 import { isHitOutcome } from "./npc-reactions.mjs";
 import { markSpellReactionForPlayerCast } from "./spell-intercept.mjs";
-import { buildSpellSaveStamp, aiSaveTargets, areaFor, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG } from "./spell-save-auto.mjs"; // #4259
+import { buildSpellSaveStamp, aiSaveTargets, areaFor, damageCardLink, aiDamageTargets, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG, AI_SAVE_OUTCOMES_FLAG, AI_DAMAGE_APPLIED_FLAG } from "./spell-save-auto.mjs"; // #4259, #4268
+import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #4268
 import {
   attackReactionContext,
   attackReactionsInFlight,
@@ -99,6 +100,7 @@ import {
   resolveAllyProtection,
   rollNpcSelfSave,
   rollSaveWithReactions,
+  applyBasicSaveDamage,
 } from "./dungeon-combat.mjs";
 import { applyBrainLoss, brainLossDamage, brainLossProfile, brainLossTrigger, readBrainState, syncBrainStupefied, writeBrainState } from "./npc-brain-collect.mjs";
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
@@ -488,20 +490,70 @@ export async function rollAiSpellSaves(message) {
     const spell = message.item;
     const area = areaFor(combat, caster, stamp.areaShape);
     const rolled = [];
+    const outcomes = { ...(message.flags?.[MODULE_ID]?.[AI_SAVE_OUTCOMES_FLAG] ?? {}) };
     for (const target of targets) {
       try {
-        await rollSaveWithReactions(combat, caster, target, stamp.save, stamp.dc, { spell, area, intercepted: { cancelledCasting: false, cancelledFor: new Set() } });
+        const outcome = await rollSaveWithReactions(combat, caster, target, stamp.save, stamp.dc, { spell, area, intercepted: { cancelledCasting: false, cancelledFor: new Set() } });
+        if (typeof outcome === "string") outcomes[target.id] = outcome; // #4268: the damage card scales per target from this
         rolled.push(target.name ?? target.actor?.name ?? target.id);
       } catch (err) {
         console.error(`${MODULE_ID} | #4259: ${target?.name ?? target?.id}'s automatic ${stamp.save} save failed:`, err?.message ?? err);
       }
     }
+    if (Object.keys(outcomes).length) await message.setFlag(MODULE_ID, AI_SAVE_OUTCOMES_FLAG, outcomes).catch((err) => console.error(`${MODULE_ID} | #4268: recording the save outcomes failed:`, err?.message ?? err));
     if (rolled.length) {
       const esc = (v) => foundry.utils.escapeHTML(String(v));
-      await whisperGm(`<p>${rolled.map(esc).join(", ")}: the ${esc(stamp.save)} save against ${esc(spell?.name ?? "the spell")} was rolled automatically; do not click the card's save button (a click rolls a second save).</p>`);
+      const dealsDamage = Object.keys(spell?.system?.damage ?? {}).length > 0;
+      const damageNote = dealsDamage ? " The damage you roll for it is applied automatically too: do not click Apply on the damage card." : ""; // #4268
+      await whisperGm(`<p>${rolled.map(esc).join(", ")}: the ${esc(stamp.save)} save against ${esc(spell?.name ?? "the spell")} was rolled automatically; do not click the card's save button (a click rolls a second save).${damageNote}</p>`);
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #4259: rolling an AI target's spell save failed:`, err?.message ?? err);
+  }
+}
+
+/** Damage-card ids this client has already handled (the persisted `aiDamageApplied` flag backs it across a reload). */
+const aiDamageCards = new Set();
+
+/**
+ * createChatMessage, acting client only (#4268): a player's spell DAMAGE card tied to a cast card stamped by #4259 has the player's own roll (`message.rolls[0]`, never a
+ * second roll) applied to each AI target whose save outcome the cast card recorded, scaled by that outcome through `applyBasicSaveDamage` (failure full, success half,
+ * critical success none, critical failure double) with the same `rollOptions` the AI-caster path passes. Once per damage card (an in-memory set plus the persisted
+ * `aiDamageApplied` flag, written BEFORE the damage); targets one after another; a player-controlled, defeated, unrecorded or already-applied target is untouched.
+ * Never throws; failures log `#4268`.
+ */
+export async function applyAiSpellDamage(message) {
+  try {
+    if (!isActiveGmClient()) return;
+    const pf = message?.flags?.pf2e;
+    if (pf?.context?.type !== "damage-roll" || pf?.origin?.type !== "spell" || !message.id || aiDamageCards.has(message.id)) return;
+    const stamped = Array.from(game.messages?.contents ?? []).slice(-60).filter((m) => m.flags?.[MODULE_ID]?.[SPELL_SAVE_FLAG]);
+    const cast = damageCardLink(message, stamped, { liveRound: (st) => game.combats?.get?.(st.combatId)?.round });
+    if (!cast) return;
+    aiDamageCards.add(message.id);
+    const stamp = cast.flags[MODULE_ID][SPELL_SAVE_FLAG];
+    const combat = game.combats?.get?.(stamp.combatId);
+    const roll = message.rolls?.[0];
+    if (!combat || !roll || !isModuleCombat(combat)) return;
+    const members = Array.from(combat.combatants?.contents ?? combat.combatants ?? []);
+    const caster = members.find((c) => c.id === stamp.casterId);
+    if (!caster) return;
+    const already = Array.isArray(message.flags?.[MODULE_ID]?.[AI_DAMAGE_APPLIED_FLAG]) ? message.flags[MODULE_ID][AI_DAMAGE_APPLIED_FLAG] : [];
+    const partyIds = partyActorIds();
+    const todo = aiDamageTargets(cast, { alreadyApplied: already })
+      .map((t) => ({ ...t, target: members.find((c) => c.id === t.combatantId) }))
+      .filter((t) => t.target && !t.target.isDefeated && t.target.id !== caster.id && !isExcludedFromAutoPlay(t.target, partyIds));
+    if (!todo.length) return;
+    await message.setFlag(MODULE_ID, AI_DAMAGE_APPLIED_FLAG, [...already, ...todo.map((t) => t.combatantId)]);
+    for (const { target, outcome } of todo) {
+      try {
+        await applyBasicSaveDamage(roll, outcome, target, caster, { rollOptions: areaDamageOptionsFor({ item: cast.item }) }); // #3385: the spell rule
+      } catch (err) {
+        console.error(`${MODULE_ID} | #4268: applying ${target?.name ?? target?.id}'s spell damage failed:`, err?.message ?? err);
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #4268: applying a player's spell damage to AI targets failed:`, err?.message ?? err);
   }
 }
 
@@ -1023,6 +1075,7 @@ export function registerReactionInterception() {
   Hooks.on("createChatMessage", commitInterceptedAttack);
   Hooks.on("createChatMessage", commitInterceptedSpell);
   Hooks.on("createChatMessage", rollAiSpellSaves); // #4259
+  Hooks.on("createChatMessage", applyAiSpellDamage); // #4268
   Hooks.on("createChatMessage", commitInterceptedSave);
   Hooks.on("createChatMessage", commitSaveReroll);
   Hooks.on("createChatMessage", commitUnveilSecret);

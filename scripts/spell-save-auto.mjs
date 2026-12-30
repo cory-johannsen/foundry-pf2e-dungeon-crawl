@@ -4,6 +4,8 @@
 
 export const SPELL_SAVE_FLAG = "spellSave";
 export const AI_SAVES_ROLLED_FLAG = "aiSavesRolled";
+export const AI_SAVE_OUTCOMES_FLAG = "aiSaveOutcomes"; // #4268: { combatantId: degree } written on the cast card as each AI target's save is rolled
+export const AI_DAMAGE_APPLIED_FLAG = "aiDamageApplied"; // #4268: combatant ids the module already applied this damage card's roll to
 
 const SAVE_SLUGS = new Set(["fortitude", "reflex", "will"]);
 
@@ -64,4 +66,36 @@ export function areaFor(combat, caster, shape) {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * #4268: the stamped cast card a spell damage card belongs to. `castMessages` is the stamped cards, oldest first. pf2e's own link comes first: the damage card's
+ * `flags.pf2e.origin.messageId` equals the cast card's id. Only when that key is ABSENT does the fallback apply: the newest stamped card of the same caster actor
+ * (speaker.actor) and spell (origin.uuid) whose stamp is for the combat's live round (`liveRound(stamp)`). A messageId that names no stamped card gives null (it
+ * belongs to a card this module did not stamp).
+ */
+export function damageCardLink(damage, castMessages, { liveRound } = {}) {
+  const pf = damage?.flags?.pf2e;
+  const cards = Array.from(castMessages ?? []);
+  const named = pf?.origin?.messageId;
+  if (named) return cards.find((m) => m.id === named) ?? null;
+  const uuid = pf?.origin?.uuid;
+  const actor = damage?.speaker?.actor;
+  if (!uuid || !actor) return null;
+  for (let i = cards.length - 1; i >= 0; i -= 1) {
+    const m = cards[i];
+    const stamp = m.flags?.["pf2e-dungeon-crawl"]?.[SPELL_SAVE_FLAG];
+    if (m.flags?.pf2e?.origin?.uuid !== uuid || m.speaker?.actor !== actor || !stamp) continue;
+    if (typeof liveRound === "function" && liveRound(stamp) !== stamp.round) continue;
+    return m;
+  }
+  return null;
+}
+
+/** #4268: `[{ combatantId, outcome }]` for the AI targets whose save outcome the cast card recorded and whose damage was not applied yet. */
+export function aiDamageTargets(castMessage, { alreadyApplied = [] } = {}) {
+  const outcomes = castMessage?.flags?.["pf2e-dungeon-crawl"]?.[AI_SAVE_OUTCOMES_FLAG];
+  if (!outcomes || typeof outcomes !== "object") return [];
+  const done = new Set(alreadyApplied);
+  return Object.entries(outcomes).filter(([id, outcome]) => typeof outcome === "string" && !done.has(id)).map(([combatantId, outcome]) => ({ combatantId, outcome }));
 }
