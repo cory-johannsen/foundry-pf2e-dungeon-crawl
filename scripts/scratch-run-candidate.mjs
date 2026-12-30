@@ -4,11 +4,11 @@
  * executor wrote (the #4190 troop geometry note, for one) without scraping chat. `module.api.applyAgentDecision` could run the same candidate but returns only the next pending turn,
  * has no scratch guard, and the verifier cannot list the candidate ids without a second, writing call (`getPendingAgentTurn` stores the held turn's vocabulary). Every guard runs BEFORE
  * `getPending` or `apply` and a refusal throws ("holdAi: ... refusing ..., nothing run"): the active GM client, a held `zz` scratch combat that is not real play, the combat's CURRENT
- * combatant (a given `combatantId` must equal it), an actor recorded in `scratch.actorIds` that is no character, Party member or player-owned actor, and no other call in flight.
+ * combatant (a given `combatantId` must equal it), an actor recorded in `scratch.actorIds` that is no character, Party member or player-owned actor (#4380: or a flagged zz clone with a token on the scene, `isScratchPlayerActor`), and no other call in flight.
  * An unknown id, an unknown or ambiguous name refuses before anything runs and lists the candidates. No model call; no setting is written. A leaf: imports the scratch guard only;
  * reads `game` inside calls.
  */
-import { assertScratchHeldCombat } from "./scratch-hazard-turn.mjs";
+import { assertScratchHeldCombat, isScratchPlayerActor } from "./scratch-hazard-turn.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const MAX_NOTES = 12;
@@ -25,6 +25,15 @@ const refuse = (why) => new Error(`holdAi: ${why}; refusing to run a candidate, 
 const scratchActorIds = (scene) => {
   const rec = scene?.getFlag?.(MODULE_ID, "scratch") ?? scene?.flags?.[MODULE_ID]?.scratch;
   return Array.isArray(rec?.actorIds) ? rec.actorIds : [];
+};
+
+/** #4380: the Party's member actor ids, read at call time (`game.actors.party.members` is an Array of Actors). */
+const partyMemberIdsNow = () => {
+  try {
+    return listOf(globalThis.game?.actors?.party?.members).map((m) => m?.id).filter(Boolean);
+  } catch {
+    return [];
+  }
 };
 
 /** The ability name a candidate answers to: its `name`, else the summary's leading words up to a colon or a parenthesis. */
@@ -57,9 +66,11 @@ export function createRunCandidateApi(deps = {}) {
       if (!combatant) throw refuse("the combat has no current combatant");
       if (opts?.combatantId && opts.combatantId !== combatant.id) throw refuse(`"${opts.combatantId}" is not the current combatant`);
       const actor = combatant.actor;
-      if (!actor || actor.type === "character" || actor.type === "party") throw refuse("the current combatant is a character or a Party member");
-      if (actor.hasPlayerOwner) throw refuse("the current combatant's actor is player-owned");
-      if (!scratchActorIds(combat.scene).includes(actor.id)) throw refuse("the current combatant's actor is not recorded in this scratch scene's scratch.actorIds");
+      // #4380: only a flagged zz clone with a token on this held scene plays as a player character; every other character, Party member and player-owned actor stays refused.
+      const scratchPlayer = isScratchPlayerActor(actor, combat.scene, { partyMemberIds: (deps.partyMemberIds ?? partyMemberIdsNow)() });
+      if (!actor || (!scratchPlayer && (actor.type === "character" || actor.type === "party"))) throw refuse("the current combatant is a character or a Party member");
+      if (!scratchPlayer && actor.hasPlayerOwner) throw refuse("the current combatant's actor is player-owned");
+      if (!scratchPlayer && !scratchActorIds(combat.scene).includes(actor.id)) throw refuse("the current combatant's actor is not recorded in this scratch scene's scratch.actorIds");
       if (inFlight) throw refuse("a candidate is already running (a second call)");
       inFlight = true;
       try {

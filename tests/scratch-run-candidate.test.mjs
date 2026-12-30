@@ -173,3 +173,49 @@ describe("wiring", () => {
     expect(src).toMatch(/\.\.\.createRunCandidateApi\(\{ getPending: \(c\) => getPendingAgentTurn\(c\), apply: applyAgentDecision \}\)/);
   });
 });
+
+// #4380: a flagged zz clone playing as a player character runs through runCandidate; every other player-owned / character / Party combatant is still refused.
+describe("runCandidate and a scratch player character (#4380)", () => {
+  const clone = (over = {}) => ({
+    id: "pc1", name: "zz-Healer", type: "character", hasPlayerOwner: true,
+    getFlag: (m, k) => (m === MODULE && k === "zzScratch" ? "run1" : undefined), ...over,
+  });
+  const playerWorld = ({ actor = clone(), tokens = [{ id: "t1", actorId: "pc1" }], partyMemberIds = [] } = {}) => {
+    const sc = scene();
+    sc.tokens = tokens;
+    const current = npc("k1", actor.id, {});
+    current.actor = actor;
+    const w = world({ sc, current });
+    w.deps.partyMemberIds = () => partyMemberIds;
+    w.api = createRunCandidateApi(w.deps);
+    return w;
+  };
+  it("a flagged zz clone with a token on the held scene runs the candidate (not in scratch.actorIds)", async () => {
+    const w = playerWorld();
+    await expect(w.api.runCandidate("cb1", { candidateId: "strike:claw" })).resolves.toMatchObject({ ok: true, candidate: { id: "strike:claw" } });
+    expect(w.apply).toHaveBeenCalledTimes(1);
+  });
+  const stillRefused = [
+    ["a real player-owned character is still refused", () => playerWorld({ actor: clone({ name: "Seraphina", getFlag: () => undefined, id: "a1" }) }), /character|Party/],
+    ["a real character recorded in scratch.actorIds is still refused", () => playerWorld({ actor: clone({ name: "Seraphina", getFlag: () => undefined, id: "a1", hasPlayerOwner: false }) }), /character|Party/],
+    ["a party-type actor carrying the flag is refused", () => playerWorld({ actor: clone({ type: "party" }) }), /character|Party/],
+    ["a Party member carrying the flag and a zz name is refused", () => playerWorld({ partyMemberIds: ["pc1"] }), /character|Party/],
+    ["an unflagged zz character is refused", () => playerWorld({ actor: clone({ getFlag: () => undefined }) }), /character|Party/],
+    ["a flagged clone with no token on this scene is refused", () => playerWorld({ tokens: [{ id: "t9", actorId: "other" }] }), /character|Party/],
+  ];
+  for (const [name, build, re] of stillRefused) {
+    it(name, async () => {
+      const w = build();
+      await expect(w.api.runCandidate("cb1", { candidateId: "strike:claw" })).rejects.toThrow(/nothing run/);
+      await expect(w.api.runCandidate("cb1", { candidateId: "strike:claw" })).rejects.toThrow(re);
+      expect(w.getPending).not.toHaveBeenCalled();
+      expect(w.apply).not.toHaveBeenCalled();
+    });
+  }
+  it("a flagged clone on a scene that is not held / not zz is refused with the scene's own message", async () => {
+    const w = playerWorld();
+    w.combat.scene = Object.assign(scene({ flags: { holdAi: false } }), { tokens: [{ id: "t1", actorId: "pc1" }] });
+    await expect(w.api.runCandidate("cb1", { candidateId: "strike:claw" })).rejects.toThrow(/holdAi/);
+    expect(w.apply).not.toHaveBeenCalled();
+  });
+});
