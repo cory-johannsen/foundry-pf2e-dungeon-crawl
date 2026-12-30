@@ -2531,6 +2531,7 @@ graph LR
     scripts_hazard_buffs_mjs["hazard-buffs.mjs"]
     scripts_hazard_reaction_runtime_mjs["hazard-reaction-runtime.mjs"]
     scripts_hazard_reactions_mjs["hazard-reactions.mjs"]
+    scripts_hazard_start_combat_mjs["hazard-start-combat.mjs"]
     scripts_narrative_mechanics_mjs["narrative-mechanics.mjs"]
     scripts_puzzle_mechanics_mjs["puzzle-mechanics.mjs"]
     scripts_puzzle_mjs["puzzle.mjs"]
@@ -4776,6 +4777,7 @@ graph LR
   scripts_hazard_reaction_runtime_mjs --> scripts_dungeon_layout_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_stealth_detection_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_turn_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_hazard_start_combat_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_routine_save_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_reset_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_damage_seam_mjs
@@ -4813,6 +4815,8 @@ graph LR
   scripts_hazard_routine_save_mjs --> scripts_hazard_reset_mjs
   scripts_hazard_routine_save_mjs --> scripts_npc_reactions_death_mjs
   scripts_hazard_sheet_hint_mjs --> scripts_hazard_flag_hints_mjs
+  scripts_hazard_start_combat_mjs --> scripts_hazard_turn_mjs
+  scripts_hazard_start_combat_mjs --> scripts_dungeon_runner_mjs
   scripts_hazard_trigger_diagnosis_mjs --> scripts_hazard_reactions_mjs
   scripts_hazard_trigger_diagnosis_mjs --> scripts_hazard_area_mjs
   scripts_hazard_trigger_diagnosis_mjs --> scripts_hazard_turn_mjs
@@ -4980,6 +4984,7 @@ graph LR
   scripts_module_mjs --> scripts_combat_leaves_2_mjs
   scripts_module_mjs --> scripts_hazard_action_trigger_mjs
   scripts_module_mjs --> scripts_hazard_flood_exposure_mjs
+  scripts_module_mjs --> scripts_hazard_start_combat_mjs
   scripts_module_mjs --> scripts_hazard_channels_button_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_ui_physical_dice_tracker_mjs
