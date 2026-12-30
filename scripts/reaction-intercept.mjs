@@ -73,6 +73,7 @@ import { damageAmountsOf } from "./triggering-damage-type.mjs"; // #3336
 import { findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3187
 import { isHitOutcome } from "./npc-reactions.mjs";
 import { markSpellReactionForPlayerCast } from "./spell-intercept.mjs";
+import { buildSpellSaveStamp, aiSaveTargets, areaFor, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG } from "./spell-save-auto.mjs"; // #4259
 import {
   attackReactionContext,
   attackReactionsInFlight,
@@ -97,6 +98,7 @@ import {
   applyDamageWithProtection,
   resolveAllyProtection,
   rollNpcSelfSave,
+  rollSaveWithReactions,
 } from "./dungeon-combat.mjs";
 import { applyBrainLoss, brainLossDamage, brainLossProfile, brainLossTrigger, readBrainState, syncBrainStupefied, writeBrainState } from "./npc-brain-collect.mjs";
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
@@ -408,7 +410,12 @@ export function interceptSpellMessage(message) {
     const options = collectPlayerSpellReactionOptions(combat, caster, targets, spell, dc, { tradition, requiresSave }).filter(
       (o) => !spentLocally.has(spentKey(o.reactor, combat)),
     );
-    if (!options.length) return;
+    // #4259: the save stamp is written whether or not a reaction is eligible (the common case has none); it and the reaction stamp go out in ONE updateSource.
+    const saveStamp = message.flags?.[MODULE_ID]?.[SPELL_SAVE_FLAG] ? null : buildSpellSaveStamp({ combat, caster, targets, spell, dc });
+    if (!options.length) {
+      if (saveStamp) message.updateSource({ flags: { [MODULE_ID]: { ...message.flags?.[MODULE_ID], [SPELL_SAVE_FLAG]: saveStamp } } });
+      return;
+    }
     const reactorIds = [...new Set(options.map((o) => o.reactor.id))];
     for (const o of options) spentLocally.add(spentKey(o.reactor, combat));
     const decision = {
@@ -423,7 +430,7 @@ export function interceptSpellMessage(message) {
       requiresSave,
     };
     const marked = markSpellReactionForPlayerCast({ flags: message.flags }, decision);
-    message.updateSource({ flags: { [MODULE_ID]: marked.flags[MODULE_ID] } });
+    message.updateSource({ flags: { [MODULE_ID]: saveStamp ? { ...marked.flags[MODULE_ID], [SPELL_SAVE_FLAG]: saveStamp } : marked.flags[MODULE_ID] } });
   } catch (err) {
     recordError("spellCast", err);
   }
@@ -447,6 +454,54 @@ export async function commitInterceptedSpell(message) {
     await commitPlayerSpellReaction(combat, c, message.item);
   } catch (err) {
     console.error(`${MODULE_ID} | #1391: spell-reaction commit failed:`, err?.message ?? err);
+  }
+}
+
+// --- createChatMessage: an AI target of a player's spell rolls its save automatically (#4259) ---
+
+/** Message ids this client has already handled (the persisted `aiSavesRolled` flag backs it across a reload). */
+const aiSaveCards = new Set();
+
+/**
+ * createChatMessage, on the client that acts for the AI (`isActiveGmClient()`) only: a player's spell card stamped `spellSave` (by `interceptSpellMessage`) has each AI-controlled,
+ * living target roll its save through `rollSaveWithReactions` (cover, the `area-effect` option and the save reactions), once per card: an in-memory set of message ids plus the
+ * persisted `aiSavesRolled` flag (target ids), written BEFORE the rolls so a reload or a second client never rolls twice. `intercepted` is pre-filled with no cancellations: #1391
+ * already committed the counteract-style reactions for this cast. Targets roll one after another (the roll helper's module-save flag is module-wide). One GM whisper names the
+ * creatures rolled for (the card's own button cannot be removed: a click rolls a second save). Never throws; failures log `#4259`.
+ */
+export async function rollAiSpellSaves(message) {
+  try {
+    if (!isActiveGmClient()) return;
+    const stamp = message?.flags?.[MODULE_ID]?.[SPELL_SAVE_FLAG];
+    if (!stamp || !message.id || aiSaveCards.has(message.id)) return;
+    aiSaveCards.add(message.id);
+    const combat = game.combats?.get?.(stamp.combatId);
+    if (!combat || combat.round !== stamp.round || !isModuleCombat(combat)) return;
+    const members = Array.from(combat.combatants?.contents ?? combat.combatants ?? []);
+    const caster = members.find((c) => c.id === stamp.casterId);
+    if (!caster || caster.isDefeated) return;
+    const already = Array.isArray(message.flags?.[MODULE_ID]?.[AI_SAVES_ROLLED_FLAG]) ? message.flags[MODULE_ID][AI_SAVES_ROLLED_FLAG] : [];
+    const partyIds = partyActorIds();
+    const targets = aiSaveTargets(combat, stamp, { isAi: (c) => !isExcludedFromAutoPlay(c, partyIds), alreadyRolled: already });
+    if (!targets.length) return;
+    await message.setFlag(MODULE_ID, AI_SAVES_ROLLED_FLAG, [...already, ...targets.map((t) => t.id)]);
+    const spell = message.item;
+    const area = areaFor(combat, caster, stamp.areaShape);
+    const rolled = [];
+    for (const target of targets) {
+      try {
+        await rollSaveWithReactions(combat, caster, target, stamp.save, stamp.dc, { spell, area, intercepted: { cancelledCasting: false, cancelledFor: new Set() } });
+        rolled.push(target.name ?? target.actor?.name ?? target.id);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #4259: ${target?.name ?? target?.id}'s automatic ${stamp.save} save failed:`, err?.message ?? err);
+      }
+    }
+    if (rolled.length) {
+      const esc = (v) => foundry.utils.escapeHTML(String(v));
+      await whisperGm(`<p>${rolled.map(esc).join(", ")}: the ${esc(stamp.save)} save against ${esc(spell?.name ?? "the spell")} was rolled automatically; do not click the card's save button (a click rolls a second save).</p>`);
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #4259: rolling an AI target's spell save failed:`, err?.message ?? err);
   }
 }
 
@@ -967,6 +1022,7 @@ export function registerReactionInterception() {
   });
   Hooks.on("createChatMessage", commitInterceptedAttack);
   Hooks.on("createChatMessage", commitInterceptedSpell);
+  Hooks.on("createChatMessage", rollAiSpellSaves); // #4259
   Hooks.on("createChatMessage", commitInterceptedSave);
   Hooks.on("createChatMessage", commitSaveReroll);
   Hooks.on("createChatMessage", commitUnveilSecret);

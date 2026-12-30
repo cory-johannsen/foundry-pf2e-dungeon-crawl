@@ -678,6 +678,7 @@ const GROUPS = [
         "scripts/reaction-intercept.mjs",
         "scripts/reaction-intercept-core.mjs",
         "scripts/reaction-intercept-html.mjs",
+        "scripts/spell-save-auto.mjs", // #4259
         "scripts/action-tracker-log.mjs",
         "scripts/action-restriction.mjs",
         "scripts/action-restriction-install.mjs",
