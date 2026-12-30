@@ -10,7 +10,7 @@ const IMPORT = /import\s*\{[^}]*\boffer(EnemyDamageReactions)\b[^}]*\}\s*from\s*
 
 // file -> the argument heads each offer call is expected to carry (attacker, target) in source order
 const WIRED = {
-  "combat-npc-abilities.mjs": ["combatant.combat, combatant, target, {", "combat, combatant, victim, {", "combat, combatant, victim, args", "combat, combatant, target, {", "combat, combatant, target, {"],
+  "combat-npc-abilities.mjs": ["combatant.combat, combatant, target, {", "combat, combatant, victim, {", "combat, combatant, victim, args, undefined",  "combat, combatant, victim, args", "combat, combatant, target, {", "combat, combatant, target, {"],
   "combat-strike-executors.mjs": [
     "by.combat, by.combatant, target,", "combat, combatant, victim,", "combat, combatant, target,", "combat, combatant, target,", "combat, combatant, target,", "combat, combatant, target,",
     "combatant.combat, combatant, target,", "combatant.combat, combatant, target,", "combatant.combat, combatant, target,", "combat, combatant, target,", "combat, combatant, target,", "combat, combatant, victim,",

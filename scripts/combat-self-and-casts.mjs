@@ -921,7 +921,7 @@ export async function swallowTurnEnd(combat, combatant) {
     const record = swallowRecordOf(combat, combatant?.id);
     if (!record || combatant.isDefeated) return;
     const swallower = Array.from(combat.combatants ?? []).find((c) => c.id === record.swallowerId);
-    const total = await rollSwallowDamage(combatant, record.damage, `${combatant.name ?? "A creature"} takes damage inside ${swallower?.name ?? "its swallower"}`);
+    const total = await rollSwallowDamage(combatant, record.damage, `${combatant.name ?? "A creature"} takes damage inside ${swallower?.name ?? "its swallower"}`, swallower ? { combat, combatant: swallower } : null); // #4263
     return total;
   } catch (err) {
     console.error(`${MODULE_ID} | #1421: swallow damage failed:`, err?.message ?? err);
@@ -994,7 +994,7 @@ export async function applyNpcSwallowWhole(combat, combatant, item, descriptor, 
   await writeSwallows(combat, (r) => { r[target.id] = record; });
   const result = { performed: true, attacks: 0, degree: rolled.degree, tone: "success", target: { id: target.id, name: targetName } };
   try {
-    result.damaged = await rollSwallowDamage(target, params.damage, `${item.name}: ${targetName} is swallowed whole`);
+    result.damaged = await rollSwallowDamage(target, params.damage, `${item.name}: ${targetName} is swallowed whole`, { combat, combatant }); // #4263
   } catch (err) {
     console.error(`${MODULE_ID} | #1421: applying ${item.name}'s damage failed:`, err?.message ?? err);
     gm.push(`${targetName}: could not apply the swallow damage ${params.damage}; roll it by hand.`);
