@@ -2391,6 +2391,7 @@ graph LR
     scripts_player_misfire_button_mjs["player-misfire-button.mjs"]
     scripts_player_reactions_mjs["player-reactions.mjs"]
     scripts_pleroma_spheres_mjs["pleroma-spheres.mjs"]
+    scripts_power_source_mjs["power-source.mjs"]
     scripts_prose_zones_mjs["prose-zones.mjs"]
     scripts_quickened_minute_mjs["quickened-minute.mjs"]
     scripts_rage_rounds_mjs["rage-rounds.mjs"]
@@ -2706,6 +2707,7 @@ graph LR
   scripts_agent_candidates_mjs --> scripts_offer_trace_mjs
   scripts_agent_candidates_mjs --> scripts_area_geometry_note_mjs
   scripts_agent_candidates_mjs --> scripts_cast_derived_choices_mjs
+  scripts_agent_candidates_mjs --> scripts_power_source_mjs
   scripts_agent_feature_state_mjs --> scripts_firearm_state_mjs
   scripts_agent_feature_state_mjs --> scripts_spellstrike_mjs
   scripts_ai_action_digest_mjs --> scripts_ui_ai_action_log_view_mjs
@@ -3076,6 +3078,7 @@ graph LR
   scripts_combat_agent_turn_mjs --> scripts_wall_of_fire_execute_mjs
   scripts_combat_agent_turn_mjs --> scripts_dropped_weapon_mjs
   scripts_combat_agent_turn_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_combat_agent_turn_mjs --> scripts_npc_ongoing_execute_mjs
   scripts_combat_agent_turn_mjs --> scripts_sound_mimicry_mjs
   scripts_combat_agent_turn_mjs --> scripts_npc_ended_by_mjs
   scripts_combat_agent_turn_mjs --> scripts_blindheim_light_mjs
@@ -5557,6 +5560,7 @@ graph LR
   scripts_npc_reactions_ally_mjs --> scripts_npc_reaction_text_mjs
   scripts_npc_reactions_ally_mjs --> scripts_troop_segments_mjs
   scripts_npc_reactions_death_mjs --> scripts_pack_links_mjs
+  scripts_npc_reactions_death_mjs --> scripts_power_source_mjs
   scripts_npc_reactions_other_death_mjs --> scripts_npc_reactions_death_mjs
   scripts_npc_reactions_saves_mjs --> scripts_npc_reactions_mjs
   scripts_npc_reactions_saves_mjs --> scripts_npc_reactions_spells_mjs
