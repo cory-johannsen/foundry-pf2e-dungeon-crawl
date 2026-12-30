@@ -5655,6 +5655,7 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_reaction_intercept_mjs --> scripts_spell_intercept_mjs
   scripts_reaction_intercept_mjs --> scripts_spell_save_auto_mjs
+  scripts_reaction_intercept_mjs --> scripts_area_damage_option_mjs
   scripts_reaction_intercept_mjs --> scripts_dungeon_combat_mjs
   scripts_reaction_intercept_mjs --> scripts_npc_brain_collect_mjs
   scripts_reaction_intercept_mjs --> scripts_dungeon_critical_deck_mjs
