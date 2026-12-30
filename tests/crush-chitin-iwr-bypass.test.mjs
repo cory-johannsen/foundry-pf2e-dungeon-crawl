@@ -140,7 +140,7 @@ describe("the Crush Chitin call site uses the wrapper-safe path (#3546)", () => 
     const { readFileSync } = await import("node:fs");
     const src = readCombatSource();
     // #4263: the call site is the damage reactions helper, handed the bypass funnel and the adjustments (a wrapper-down or failing call still ends in applyDamageWithResistanceBypass)
-    expect(src).toMatch(/await offerEnemyDamageReactions\(combat, combatant, victim, args, undefined, \{ iwrAdjustments: adjustments, plainBypass: applyDamageWithResistanceBypass \}\);/);
+    expect(src).toMatch(/await offerEnemyDamageReactions\(combat, combatant, victim, args, undefined, \{ iwrAdjustments: adjustments, plainBypass: applyDamageWithResistanceBypass, onReactionsSkipped: reactionsSkippedNotice\(\{ note: \(m\) => skipNotes\.add\(m\) \}\) \}\);/);
     expect(src).not.toMatch(/withIwrAdjustments\(victim\.actor/);
   });
 });
