@@ -170,38 +170,3 @@ describe('Hurl Javelins! carries its placement note to the candidate (#4305)', (
     expect(candidate.placementNote).toBeUndefined();
   });
 });
-
-describe('applyBasicSaveDamage offerReactions (#4305)', () => {
-  const roll = () => ({ total: 12, instances: [], alter: vi.fn(async () => roll()) });
-  const victim = (over = {}) => ({ id: 'v', name: 'V', token: { id: 'tk' }, actor: { id: 'va', type: 'npc', system: { attributes: { hp: { value: 50, max: 50 } } }, applyDamage: vi.fn(async () => {}) }, ...over });
-  const attacker = (over = {}) => ({ id: 'a', name: 'A', combat: { id: 'c' }, actor: { id: 'aa' }, ...over });
-  it('with the option and a combat it offers reactions', async () => {
-    const v = victim();
-    await applyBasicSaveDamage(roll(), 'failure', v, attacker(), { offerReactions: true });
-    expect(reactions.resolveAllyProtection).toHaveBeenCalledTimes(1);
-    expect(v.actor.applyDamage).toHaveBeenCalledTimes(1);
-    expect(v.actor.applyDamage.mock.calls[0][0]).toMatchObject({ outcome: 'failure', token: v.token }); // the same args as the plain path
-  });
-  it('without the option (every other caller) no reaction is offered and the damage still applies', async () => {
-    const v = victim();
-    await applyBasicSaveDamage(roll(), 'failure', v, attacker());
-    expect(reactions.resolveAllyProtection).not.toHaveBeenCalled();
-    expect(v.actor.applyDamage).toHaveBeenCalledTimes(1);
-    expect(v.actor.applyDamage.mock.calls[0][0]).toMatchObject({ outcome: 'failure', token: v.token });
-  });
-  it('an attacker with no combat, or none, keeps the plain call', async () => {
-    const v = victim();
-    await applyBasicSaveDamage(roll(), 'failure', v, attacker({ combat: undefined }), { offerReactions: true });
-    await applyBasicSaveDamage(roll(), 'failure', v, null, { offerReactions: true });
-    expect(reactions.resolveAllyProtection).not.toHaveBeenCalled();
-    expect(v.actor.applyDamage).toHaveBeenCalledTimes(2);
-  });
-  it('a troop segment view (its damage actor is the real combatant\'s, not the view\'s) keeps the plain call to that actor', async () => {
-    const real = { actor: { id: 'real', type: 'npc', system: { attributes: { hp: { value: 50, max: 50 } } }, applyDamage: vi.fn(async () => {}) } };
-    const v = victim({ segmentTokenId: 'seg', realCombatant: real });
-    await applyBasicSaveDamage(roll(), 'failure', v, attacker(), { offerReactions: true });
-    expect(reactions.resolveAllyProtection).not.toHaveBeenCalled();
-    expect(real.actor.applyDamage).toHaveBeenCalledTimes(1);
-    expect(v.actor.applyDamage).not.toHaveBeenCalled();
-  });
-});

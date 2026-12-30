@@ -158,7 +158,7 @@ describe("onLavaTurnStart (#3668, #3669): the flow", () => {
   it("a creature 5 ft from the lava takes 2d6 heat with the emanation area option; 10 ft takes none; heatFeet 10 reaches it; 0 turns the reach off", async () => {
     let r = await run(actorOf(), tokenAt(4, 6));
     expect(r.deps.rollFire).toHaveBeenCalledWith("2d6");
-    expect(r.applied[0][3]).toEqual({ rollOptions: ["area-damage"] });
+    expect(r.applied[0][3]).toEqual({ rollOptions: ["area-damage"], reactions: false }); // #4318: environment, no reaction
     expect(r.posts[0]).toMatch(/nearby|heat/i);
     r = await run(actorOf(), tokenAt(3, 6));
     expect(r.deps.applyFire).not.toHaveBeenCalled();
@@ -170,16 +170,16 @@ describe("onLavaTurnStart (#3668, #3669): the flow", () => {
   it("heatFeet 0 leaves on-lava damage unchanged (immersion, no area option)", async () => {
     const r = await run(actorOf(), tokenAt(6, 6), { heatFeet: 0 });
     expect(r.deps.rollFire).toHaveBeenCalledWith("20d6");
-    expect(r.applied[0][3]).toEqual({ rollOptions: [] });
+    expect(r.applied[0][3]).toEqual({ rollOptions: [], reactions: false });
     expect(r.posts[0]).toMatch(/immers/i);
   });
   it("immersion carries no area option; contact heat (1 of 4 squares) carries it; the card names what applied", async () => {
     let r = await run(actorOf(), tokenAt(7, 6, { size: 2 }));
     expect(r.deps.rollFire).toHaveBeenCalledWith("20d6");
-    expect(r.applied[0][3]).toEqual({ rollOptions: [] });
+    expect(r.applied[0][3]).toEqual({ rollOptions: [], reactions: false });
     r = await run(actorOf(), tokenAt(7, 7, { size: 2 }));
     expect(r.deps.rollFire).toHaveBeenCalledWith("2d6");
-    expect(r.applied[0][3]).toEqual({ rollOptions: ["area-damage"] });
+    expect(r.applied[0][3]).toEqual({ rollOptions: ["area-damage"], reactions: false }); // #4318: environment, no reaction
     expect(r.posts[0]).toMatch(/contact/i);
   });
   it("a flier at elevation 0 on lava takes immersion; at elevation 10 above it only heat; a creature takes one hit only", async () => {
@@ -188,7 +188,7 @@ describe("onLavaTurnStart (#3668, #3669): the flow", () => {
     r = await run(actorOf({ fly: 60 }), tokenAt(6, 6, { elevation: 10 }));
     expect(r.deps.rollFire).toHaveBeenCalledWith("2d6");
     expect(r.applied).toHaveLength(1);
-    expect(r.applied[0][3]).toEqual({ rollOptions: ["area-damage"] });
+    expect(r.applied[0][3]).toEqual({ rollOptions: ["area-damage"], reactions: false }); // #4318: environment, no reaction
   });
   it("fire immunity is not bypassed (the applier gets no bypass option); a bad scene, token or setting never throws", async () => {
     const r = await run(actorOf(), tokenAt(4, 6));

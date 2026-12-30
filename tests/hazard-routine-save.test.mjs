@@ -173,7 +173,7 @@ describe("runSaveStep", () => {
     deps.targets = [cb("a")];
     await runSaveStep(combat, hazard, gtStep(), deps);
     expect(calls.damage).toHaveLength(1);
-    expect(calls.damage[0].options).toBeUndefined();
+    expect(calls.damage[0].options).toEqual({ reactions: false }); // #4318: no area-damage option; a hazard's damage opts out of reactions
   });
   it("the multiplier-to-scaling map is exactly applyBasicSaveDamage's outcome vocabulary", () => {
     expect(SAVE_OUTCOME_FOR_MULTIPLIER).toEqual({ 0.5: "success", 1: "failure", 2: "criticalFailure" });

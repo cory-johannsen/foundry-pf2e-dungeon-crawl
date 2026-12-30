@@ -201,7 +201,7 @@ describe("the eruption in the routine (the hazard's own turn)", () => {
     expect(saveCore.rollSave.mock.calls[0][3]).toMatchObject({ save: "reflex", dc: 37 });
     const dmg = saveCore.applyBasicSaveDamage.mock.calls; // a basic save: success takes half (applied as "success"), failure full
     expect(dmg.map((c) => [c[2].name, c[1]]).sort()).toEqual([["adjacent", "success"], ["near", "failure"]]);
-    for (const c of dmg) expect(c[4]).toEqual({ rollOptions: ["area-damage"] });
+    for (const c of dmg) expect(c[4]).toEqual({ reactions: false, rollOptions: ["area-damage"] });
     expect(deps.post.mock.calls.map((c) => c[0]).join("")).toMatch(/Chromatic Eruption: 1d4 = 3, electricity damage/);
     expect(deps.endTurn).toHaveBeenCalledTimes(1);
     expect(combat.combatants).toContain(prisonCombatant()); // not reset: still below maximum
@@ -421,7 +421,7 @@ describe("the takesDamage reactions", () => {
     reactionDeps.routineTable = [row];
     await fire(40);
     expect(saveCore.applyBasicSaveDamage).toHaveBeenCalled();
-    for (const c of saveCore.applyBasicSaveDamage.mock.calls) expect(c[4]).toEqual({ rollOptions: [] }); // the text names no area-damage option, so none is passed
+    for (const c of saveCore.applyBasicSaveDamage.mock.calls) expect(c[4]).toEqual({ reactions: false, rollOptions: [] }); // the text names no area-damage option, so none is passed
   });
   it("the reset turns the toggles the reactions set back off", async () => {
     await fire(40);

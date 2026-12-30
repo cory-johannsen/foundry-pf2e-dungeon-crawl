@@ -65,7 +65,7 @@ describe("applyAuraBasicDamage forwards exactly the carried options (source pin:
   const body = src.slice(start, src.indexOf("\n}\n", start));
   it("passes basic.rollOptions (empty when absent) to applyBasicSaveDamage", () => {
     expect(start).toBeGreaterThan(0);
-    expect(body).toContain("await applyBasicSaveDamage(roll, outcome, target, null, { rollOptions: basic.rollOptions ?? [] });");
+    expect(body).toContain("await applyBasicSaveDamage(roll, outcome, target, attacker, { rollOptions: basic.rollOptions ?? [] });") // #4318: the bearer is the attacker;
   });
   it("never invents the option: no area-damage, no emanation default, no areaDamageOptionsFor here", () => {
     expect(body).not.toContain("area-damage");

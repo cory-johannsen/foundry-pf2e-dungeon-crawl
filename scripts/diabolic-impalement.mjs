@@ -191,7 +191,7 @@ export async function applyImpaleTurnEnd(combat, previous, core) {
     for (const { dragon, entry } of holders) {
       if (previous.isDefeated) break;
       try {
-        await core.applyBasicSaveDamage(await damageRoll(entry.impale.endOfTurn), "failure", previous, dragon); // not-area: the one impaled creature
+        await core.applyBasicSaveDamage(await damageRoll(entry.impale.endOfTurn), "failure", previous, dragon, { reactions: false }); // not-area: the one impaled creature // dmg-reaction: persistent the impaled creature's end-of-turn damage
       } catch (err) {
         console.error(`${MODULE_ID} | #2213: ${nameOf(dragon)}'s impaling damage to ${nameOf(previous)} failed:`, err?.message ?? err);
         continue;

@@ -144,7 +144,7 @@ export async function onLavaTurnStart(combatant, deps = {}) {
     if (!hit) return;
     const roll = await deps.rollFire(hit.formula);
     const rollOptions = hit.kind === "immersion" ? [] : areaDamageOptionsFor({ area: "emanation" }); // #3385: heat is an emanation, immersion is not an area
-    await deps.applyFire(roll, combatant, undefined, { rollOptions });
+    await deps.applyFire(roll, combatant, undefined, { rollOptions, reactions: false }); // dmg-reaction: environment lava is terrain, not a creature's damage
     await deps.post?.(`<p>${esc(combatant.name ?? combatant.actor.name)} takes ${esc(hit.formula)} fire damage from ${CARD[hit.kind]}.</p>`);
   } catch (err) {
     console.error(`${MODULE_ID} | #3472: lava damage for ${combatant?.name} failed:`, err?.message ?? err);

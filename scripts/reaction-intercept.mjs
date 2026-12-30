@@ -617,7 +617,7 @@ export async function applyAiSpellDamage(message) {
     await cast.setFlag(MODULE_ID, AI_DAMAGE_APPLIED_FLAG, [...already, ...todo.map((t) => t.combatantId)]);
     for (const { target, outcome } of todo) {
       try {
-        await applyBasicSaveDamage(roll, outcome, target, caster, { rollOptions: areaDamageOptionsFor({ item: cast.item }) }); // #3385: the spell rule
+        await applyBasicSaveDamage(roll, outcome, target, caster, { rollOptions: areaDamageOptionsFor({ item: cast.item }), reactions: false }); // #3385: the spell rule // dmg-reaction: counter a redirected spell is a reaction's own damage
       } catch (err) {
         console.error(`${MODULE_ID} | #4268: applying ${target?.name ?? target?.id}'s spell damage failed:`, err?.message ?? err);
       }

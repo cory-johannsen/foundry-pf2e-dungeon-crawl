@@ -188,7 +188,7 @@ async function applyDancingCount(target, row, outcome, step, combatant, deps, sh
   if (!hit) return out;
   try {
     shared.roll ??= await (deps.rollDamage ?? rollHazardDamage)(hit.formula, "untyped", { combatant, flavor: `${itemName} (${hit.formula})` });
-    await deps.applyBasicSaveDamage(shared.roll, SAVE_OUTCOME_FOR_MULTIPLIER[hit.multiplier], target, combatant); // not-area: Dance of Death's @Damage[10d6] ("from moving faster than its body can manage") carries no options:area-damage in the pack and names no area; it is a creature's own overload, not a burst
+    await deps.applyBasicSaveDamage(shared.roll, SAVE_OUTCOME_FOR_MULTIPLIER[hit.multiplier], target, combatant, { reactions: false }); // not-area: Dance of Death's @Damage[10d6] ("from moving faster than its body can manage") carries no options:area-damage in the pack and names no area; it is a creature's own overload, not a burst // dmg-reaction: hazard a hazard routine's damage
     out.push(`${hit.formula} damage${hit.multiplier === 2 ? " (doubled)" : ""}`);
   } catch (err) {
     console.warn(`${MODULE_ID} | #3450: ${itemName}'s overload damage to ${target.name} failed:`, err?.message ?? err);
@@ -309,7 +309,7 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
         const scale = SAVE_OUTCOME_FOR_MULTIPLIER[row.damageMultiplier];
         if (damageRoll && scale) {
           try {
-            await deps.applyBasicSaveDamage(damageRoll, scale, target, combatant, ...(abilityItem ? [{ rollOptions: areaDamageOptionsFor({ item: abilityItem }) }] : [])); // #3452: a step with an `ability` reads area-damage from that item's own pack text (Chromatic Eruption's @Damage[10d6[untyped]|options:area-damage]); the rest are not-area: Gravehall Trap's @Damage[4d6[bludgeoning]], Flensing Blades' @Damage[(2d10+10)[slashing]] and Lava Flume Tube's @Damage[4d6[fire]] carry no options:area-damage in the pack; Flensing Blades' text says "each creature in its path" (a path, not an area; #3452 handles area wording); Lava Flume Tube's text names a 10-foot radius but its @Damage enricher has no options:area-damage, and per #3385 the option is the pack text's, so none (runSaveStep has no routine text to read; add the option to the row when the pack text gains it)
+            await deps.applyBasicSaveDamage(damageRoll, scale, target, combatant, { reactions: false, ...(abilityItem ? { rollOptions: areaDamageOptionsFor({ item: abilityItem }) } : {}) }); // #3452: a step with an `ability` reads area-damage from that item's own pack text (Chromatic Eruption's @Damage[10d6[untyped]|options:area-damage]); the rest are not-area: Gravehall Trap's @Damage[4d6[bludgeoning]], Flensing Blades' @Damage[(2d10+10)[slashing]] and Lava Flume Tube's @Damage[4d6[fire]] carry no options:area-damage in the pack; Flensing Blades' text says "each creature in its path" (a path, not an area; #3452 handles area wording); Lava Flume Tube's text names a 10-foot radius but its @Damage enricher has no options:area-damage, and per #3385 the option is the pack text's, so none (runSaveStep has no routine text to read; add the option to the row when the pack text gains it) // dmg-reaction: hazard a hazard routine's damage
           } catch (err) {
             console.warn(`${MODULE_ID} | #3251: ${item.name}'s damage to ${target.name} failed:`, err?.message ?? err);
           }
