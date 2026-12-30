@@ -30,6 +30,7 @@ import { executeNpcProseCandidate, endForm } from "./npc-prose-execute.mjs";
 import { spawnSummonCreature, stripSummonLoot, applySummonAdjustments, deleteSummonedTokenAndActor, itemKeys, isLiveMinion, summonRecordOf, resolveSummonChoice, applyDerivedStats } from "./npc-summon.mjs";
 import { walkTokenThroughSteps } from "./token-walk.mjs";
 import { catFallReduction } from "./cat-fall.mjs"; // #2592
+import { softLandingReduction, landingKindsAtCell } from "./carry-landing.mjs"; // #4243
 import { resolveForcedMoveHazards } from "./area-move.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 import { payEncounterLoot } from "./force-loot.mjs"; // #2208 (the #1562 list model is read there)
@@ -828,6 +829,7 @@ function forcedMoveHazardDeps(combat) {
     isPartyActor: (actor) => !!actor && (globalThis.game?.actors?.party?.members ?? []).some((m) => m.id === actor.id),
     applyFall: (target, fall) => applyFallToCombatant(combat, target, fall),
     fallReduction: (target) => catFallReduction(target.actor), // #2592
+    landingReduction: (target, cell, feet) => softLandingReduction(landingKindsAtCell(combat?.scene, cell, Math.max(0, (Number(target?.token?.elevation) || 0) - feet))), // #4243
   };
 }
 

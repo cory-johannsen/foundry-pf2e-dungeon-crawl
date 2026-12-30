@@ -40,6 +40,17 @@ export function landingKinds(scene, token, elevation) {
   }
 }
 
+/** #4243: Terrain kinds (a Set) at the centre of grid cell `cell` ({ gx, gy }) at `elevation`; empty when unreadable. */
+export function landingKindsAtCell(scene, cell, elevation) {
+  try {
+    const grid = scene?.grid?.size ?? 100;
+    if (!Number.isFinite(cell?.gx) || !Number.isFinite(cell?.gy)) return new Set();
+    return terrainAt(scene, { x: cell.gx * grid + grid / 2, y: cell.gy * grid + grid / 2, elevation }).kinds;
+  } catch {
+    return new Set();
+  }
+}
+
 /** The living combatant (not the faller or the carrier) sharing the faller's landing square within 5 ft of
  * `elevation`, or null. */
 export function landingOccupant(combat, faller, carrierId, elevation) {
