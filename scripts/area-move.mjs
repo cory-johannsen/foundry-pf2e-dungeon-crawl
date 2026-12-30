@@ -451,7 +451,8 @@ export function fallPhrase(feet, adjust) {
   if (!adjust || (!adjust.reduction && !adjust.landsOnFeet)) return base;
   if (fallDamage(feet).damage === 0) return base;
   if (adjust.landsOnFeet) return `${base} but lands on its feet (Cat Fall)`;
-  return `${base}, treated as ${Math.max(0, feet - adjust.reduction)} ft by Cat Fall`;
+  const sources = Array.isArray(adjust.sources) && adjust.sources.length ? adjust.sources : ["Cat Fall"]; // #4243: each source of the reduction is named
+  return `${base}, treated as ${Math.max(0, feet - adjust.reduction)} ft by ${sources.join(" and ")}`;
 }
 
 /**
@@ -467,6 +468,8 @@ export function fallPhrase(feet, adjust) {
  *     displace hop), so only a non-party creature is reported;
  *   fallReduction(target) -> { reduction, landsOnFeet } | undefined   (#2592) the faller's Cat Fall
  *     adjustment, passed to fallDamage; absent or throwing means a normal fall;
+ *   landingReduction(target, cell, feet) -> number   (#4243) the water landing's 20 ft, added to Cat Fall's;
+ *     absent, throwing or not a positive number means 0 from that source;
  *   applyFall(target, fall, { feet, cell }) applies the damage and Prone.
  * Failures are logged and reported as a note and never undo the move.
  * Returns the notes (GM-facing lines), `[]` for plain movement.
@@ -485,6 +488,17 @@ export async function resolveForcedMoveHazards(combat, target, steps, deps) {
         adjust = deps.fallReduction?.(target);
       } catch (err) {
         console.error(`${MODULE_ID} | #2592: reading ${name}'s Cat Fall failed:`, err?.message ?? err);
+      }
+      let water = 0; // #4243: a water landing shortens the fall by 20 ft and adds to Cat Fall's reduction (a forced move is never a dive)
+      try {
+        const w = deps.landingReduction?.(target, { gx: hit.gx, gy: hit.gy }, hit.feet);
+        if (Number.isFinite(w) && w > 0) water = w;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #4243: reading ${name}'s water landing failed:`, err?.message ?? err);
+      }
+      if (water) {
+        const cat = Number.isFinite(adjust?.reduction) && adjust.reduction > 0 ? adjust.reduction : 0;
+        adjust = { ...(adjust ?? {}), reduction: cat + water, landsOnFeet: !!adjust?.landsOnFeet, sources: [...(cat ? ["Cat Fall"] : []), "the water landing"] };
       }
       const fall = fallDamage(hit.feet, adjust);
       const phrase = fallPhrase(hit.feet, adjust);
