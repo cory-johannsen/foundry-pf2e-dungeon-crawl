@@ -3086,6 +3086,7 @@ graph LR
   scripts_combat_base_reactions_mjs --> scripts_npc_summon_mjs
   scripts_combat_base_reactions_mjs --> scripts_token_walk_mjs
   scripts_combat_base_reactions_mjs --> scripts_cat_fall_mjs
+  scripts_combat_base_reactions_mjs --> scripts_carry_landing_mjs
   scripts_combat_base_reactions_mjs --> scripts_area_move_mjs
   scripts_combat_base_reactions_mjs --> scripts_treasure_mjs
   scripts_combat_base_reactions_mjs --> scripts_force_loot_mjs
