@@ -2906,6 +2906,7 @@ graph LR
   scripts_combat_ability_reactions_mjs --> scripts_combat_leaves_4_mjs
   scripts_combat_ability_reactions_mjs --> scripts_combat_seams_mjs
   scripts_combat_ability_reactions_mjs --> scripts_combat_base_reactions_mjs
+  scripts_combat_ability_reactions_mjs --> scripts_damage_reactions_mjs
   scripts_combat_agent_loop_mjs --> scripts_stride_refusal_mjs
   scripts_combat_agent_loop_mjs --> scripts_mist_escape_mjs
   scripts_combat_agent_loop_mjs --> scripts_mist_escape_runtime_mjs
@@ -3737,6 +3738,7 @@ graph LR
   scripts_combat_npc_abilities_mjs --> scripts_combat_strike_reactions_mjs
   scripts_combat_npc_abilities_mjs --> scripts_combat_death_and_movement_mjs
   scripts_combat_npc_abilities_mjs --> scripts_combat_strike_executors_mjs
+  scripts_combat_npc_abilities_mjs --> scripts_damage_reactions_mjs
   scripts_combat_primitives_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_primitives_mjs --> scripts_roll_for_actor_mjs
   scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
@@ -4036,6 +4038,7 @@ graph LR
   scripts_combat_strike_executors_mjs --> scripts_combat_spell_executors_mjs
   scripts_combat_strike_executors_mjs --> scripts_combat_strike_reactions_mjs
   scripts_combat_strike_executors_mjs --> scripts_combat_death_and_movement_mjs
+  scripts_combat_strike_executors_mjs --> scripts_damage_reactions_mjs
   scripts_combat_strike_reactions_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_strike_reactions_mjs --> scripts_agent_candidates_mjs
   scripts_combat_strike_reactions_mjs --> scripts_aura_linked_save_mjs
@@ -5245,6 +5248,7 @@ graph LR
   scripts_npc_area_degree_execute_mjs --> scripts_npc_area_degree_mjs
   scripts_npc_area_degree_execute_mjs --> scripts_breath_multi_damage_mjs
   scripts_npc_area_degree_execute_mjs --> scripts_inline_dc_bonus_mjs
+  scripts_npc_area_degree_execute_mjs --> scripts_damage_reactions_mjs
   scripts_npc_area_degree_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_army_grab_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_attach_mjs --> scripts_npc_prose_table_mjs
@@ -5409,6 +5413,7 @@ graph LR
   scripts_npc_move_save_mjs --> scripts_cloak_of_high_tide_mjs
   scripts_npc_move_trailing_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_trailing_mjs --> scripts_dungeon_strike_riders_mjs
+  scripts_npc_move_trailing_mjs --> scripts_damage_reactions_mjs
   scripts_npc_nearby_creature_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_nearby_creature_mjs --> scripts_troop_segments_mjs
   scripts_npc_ongoing_effects_mjs --> scripts_npc_prose_table_mjs
@@ -5546,6 +5551,7 @@ graph LR
   scripts_npc_strike_save_execute_mjs --> scripts_npc_strike_save_mjs
   scripts_npc_strike_save_execute_mjs --> scripts_npc_own_state_apply_mjs
   scripts_npc_strike_save_execute_mjs --> scripts_controlled_creature_mjs
+  scripts_npc_strike_save_execute_mjs --> scripts_damage_reactions_mjs
   scripts_npc_strike_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_strike_save_mjs --> scripts_creature_events_mjs
   scripts_npc_strike_shapes_mjs --> scripts_npc_ability_parse_mjs
@@ -5766,6 +5772,7 @@ graph LR
   scripts_smoke_cone_execute_mjs --> scripts_spell_region_mjs
   scripts_smoke_cone_execute_mjs --> scripts_smoke_cone_mjs
   scripts_smoke_cone_execute_mjs --> scripts_troop_segments_mjs
+  scripts_smoke_cone_execute_mjs --> scripts_damage_reactions_mjs
   scripts_smoke_cone_mjs --> scripts_npc_prose_table_mjs
   scripts_smoke_cone_mjs --> scripts_spell_region_mjs
   scripts_smothering_grasp_live_mjs --> scripts_save_outcome_effects_mjs
@@ -5808,6 +5815,7 @@ graph LR
   scripts_spellshape_extra_targets_mjs --> scripts_npc_move_trailing_mjs
   scripts_spellshape_extra_targets_mjs --> scripts_combat_leaves_mjs
   scripts_spellshape_extra_targets_mjs --> scripts_combat_leaves_4_mjs
+  scripts_spellshape_extra_targets_mjs --> scripts_damage_reactions_mjs
   scripts_spellshape_state_mjs --> scripts_npc_self_parse_mjs
   scripts_spellshape_state_mjs --> scripts_npc_ability_parse_mjs
   scripts_spellshape_state_mjs --> scripts_npc_prose_table_mjs
