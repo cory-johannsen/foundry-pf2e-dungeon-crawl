@@ -708,7 +708,7 @@ export async function requestPlayerReactionDecision(combat, reactor, owners, { c
     const byId = new Map(options.map((o) => [reactionCandidateId(o.def.id, reactor.id, o.optionKey ?? null), o])); // #1701
     const optionIds = candidates.map((c) => c.id).filter((id) => id !== "decline");
     const ownerIds = owners.map((u) => u.id);
-    prompt = playerReactionRegistry.open({ combatId: combat.id, reactorId: reactor.id, ownerIds, optionIds, timeoutMs });
+    prompt = playerReactionRegistry.open({ combatId: combat.id, reactorId: reactor.id, ownerIds, optionIds, labels: Object.fromEntries(optionIds.map((id) => [id, byId.get(id)?.def.label ?? id])), timeoutMs }); // #4380: labels, so a scratch answer can name an option
     const html = reactionPromptHtml({
       reactorName: reactor.name,
       triggerText: trigger,

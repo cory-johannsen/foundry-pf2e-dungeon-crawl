@@ -170,7 +170,9 @@ describe("wiring", () => {
   it("module.mjs passes the production getPendingAgentTurn and applyAgentDecision into the testing API's extraApi", () => {
     const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
     expect(src).toMatch(/import \{ createRunCandidateApi \} from "\.\/scratch-run-candidate\.mjs";/);
-    expect(src).toMatch(/\.\.\.createRunCandidateApi\(\{ getPending: \(c\) => getPendingAgentTurn\(c\), apply: applyAgentDecision \}\)/);
+    expect(src).toMatch(/\.\.\.createRunCandidateApi\(\{ getPending: \(c\) => getPendingAgentTurn\(c\), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt \}\)/); // #4380: the registry and the GM answer joined the deps
+    expect(src).toMatch(/safeRegister\("scratchPlayerResolver", \(\) => setScratchPlayerResolver\(/); // #4380
+    expect(src).toMatch(/Hooks\.once\("ready", \(\) => safeRegister\("scratchPlayerResolver"/); // registered at ready, never at load
   });
 });
 
@@ -217,5 +219,76 @@ describe("runCandidate and a scratch player character (#4380)", () => {
     w.combat.scene = Object.assign(scene({ flags: { holdAi: false } }), { tokens: [{ id: "t1", actorId: "pc1" }] });
     await expect(w.api.runCandidate("cb1", { candidateId: "strike:claw" })).rejects.toThrow(/holdAi/);
     expect(w.apply).not.toHaveBeenCalled();
+  });
+});
+
+// #4380: answerReaction answers an open reaction prompt of a scratch player character, as the GM, through the module's own prompt registry.
+describe("answerReaction (#4380)", () => {
+  const clone = (over = {}) => ({ id: "pc1", name: "zz-Healer", type: "character", hasPlayerOwner: true, getFlag: (m, k) => (m === MODULE && k === "zzScratch" ? "run1" : undefined), ...over });
+  const setup = ({ actor = clone(), tokens = [{ id: "t1", actorId: "pc1" }], open = { promptId: "p1", optionIds: ["rs:redirecting-shot", "rs:other"], optionLabels: { "rs:redirecting-shot": "Redirecting Shot", "rs:other": "Other" } }, agent = false, gm = true } = {}) => {
+    const sc = scene(); sc.tokens = tokens;
+    const reactor = { id: "r1", name: "Healer", isDefeated: false, token: { id: "t1" }, actor, getFlag: (m, k) => (k === "agentControlled" ? agent : undefined) };
+    const current = npc("k1", "a1");
+    const combat = { id: "cb1", round: 1, turn: 0, scene: sc, combatants: { contents: [current, reactor] }, combatant: current };
+    globalThis.game = { combats: { get: () => combat }, messages: { contents: [] }, settings: { get: vi.fn(), set: vi.fn() }, user: { id: "gm1", isGM: true } };
+    const registry = { openFor: vi.fn(() => open) };
+    const answer = vi.fn(() => true);
+    let first = true;
+    answer.mockImplementation(() => { const r = first; first = false; if (r) registry.openFor.mockReturnValue(null); return r; });
+    const api = createRunCandidateApi({ isGm: () => gm, getPending: vi.fn(), apply: vi.fn(), registry, answer, partyMemberIds: () => [] });
+    return { api, registry, answer, combat };
+  };
+  it("answers by choiceId as the GM user", async () => {
+    const w = setup();
+    const r = await w.api.answerReaction("cb1", { reactorId: "r1", choiceId: "rs:redirecting-shot" });
+    expect(r).toMatchObject({ ok: true, promptId: "p1", choiceId: "rs:redirecting-shot" });
+    expect(w.answer).toHaveBeenCalledWith("p1", "rs:redirecting-shot", expect.objectContaining({ isGM: true }));
+  });
+  it("answers by option name, and 'Decline' / a null choiceId declines", async () => {
+    let w = setup();
+    expect(await w.api.answerReaction("cb1", { reactorId: "r1", name: "Redirecting Shot" })).toMatchObject({ ok: true, choiceId: "rs:redirecting-shot" });
+    w = setup();
+    expect(await w.api.answerReaction("cb1", { reactorId: "r1", name: "Decline" })).toMatchObject({ ok: true, choiceId: null });
+    expect(w.answer).toHaveBeenCalledWith("p1", null, expect.anything());
+    w = setup();
+    expect(await w.api.answerReaction("cb1", { reactorId: "r1", choiceId: null })).toMatchObject({ ok: true, choiceId: null });
+  });
+  it("an unknown choice or name refuses, lists the open choices, and answers nothing", async () => {
+    const w = setup();
+    await expect(w.api.answerReaction("cb1", { reactorId: "r1", choiceId: "nope" })).rejects.toThrow(/nothing run[\s\S]*Redirecting Shot|Redirecting Shot[\s\S]*nothing run/);
+    await expect(w.api.answerReaction("cb1", { reactorId: "r1", name: "Nope" })).rejects.toThrow(/Redirecting Shot/);
+    expect(w.answer).not.toHaveBeenCalled();
+  });
+  it("answering twice: the second call refuses", async () => {
+    const w = setup();
+    await w.api.answerReaction("cb1", { reactorId: "r1", choiceId: "rs:other" });
+    await expect(w.api.answerReaction("cb1", { reactorId: "r1", choiceId: "rs:other" })).rejects.toThrow(/no open reaction prompt/);
+  });
+  it("no open prompt refuses; while the reactor is still agent-controlled it says to turn its AI control off", async () => {
+    let w = setup({ open: null });
+    await expect(w.api.answerReaction("cb1", { reactorId: "r1", choiceId: null })).rejects.toThrow(/no open reaction prompt/);
+    w = setup({ open: null, agent: true });
+    await expect(w.api.answerReaction("cb1", { reactorId: "r1", choiceId: null })).rejects.toThrow(/agent-controlled: turn off its AI control/);
+  });
+  const refused = [
+    ["a real character reactor", { actor: clone({ name: "Seraphina", getFlag: () => undefined }) }],
+    ["an unflagged zz reactor", { actor: clone({ getFlag: () => undefined }) }],
+    ["a flagged clone with no token on the scene", { tokens: [] }],
+    ["a non-GM", { gm: false }],
+  ];
+  for (const [name, over] of refused) {
+    it(`refuses ${name} and answers nothing`, async () => {
+      const w = setup(over);
+      await expect(w.api.answerReaction("cb1", { reactorId: "r1", choiceId: null })).rejects.toThrow(/nothing run|GM/);
+      expect(w.answer).not.toHaveBeenCalled();
+    });
+  }
+  it("refuses a combat that is not a held zz scratch combat, and an unknown reactor", async () => {
+    const w = setup();
+    w.combat.scene = Object.assign(scene({ flags: { holdAi: false } }), { tokens: [{ id: "t1", actorId: "pc1" }] });
+    await expect(w.api.answerReaction("cb1", { reactorId: "r1", choiceId: null })).rejects.toThrow(/holdAi/);
+    const w2 = setup();
+    await expect(w2.api.answerReaction("cb1", { reactorId: "nobody", choiceId: null })).rejects.toThrow(/no combatant/);
+    expect(w2.answer).not.toHaveBeenCalled();
   });
 });

@@ -46,3 +46,35 @@ describe("isScratchPlayerActor (#4380)", () => {
     expect(isScratchPlayerActor(mkActor(), { get name() { throw new Error("x"); } })).toBe(false);
   });
 });
+
+// #4380: the production reaction path. livePlayerReactionOwners (the one production caller that names scratchPlayerIds) prompts a scratch clone only through the registered resolver.
+import { readFileSync, readdirSync } from "node:fs";
+import { beforeEach, afterEach } from "vitest";
+import { livePlayerReactionOwners } from "../scripts/combat-leaves.mjs";
+import { setScratchPlayerResolver } from "../scripts/player-reactions.mjs";
+
+describe("the production reaction path (#4380)", () => {
+  const owner = { id: "p1", active: true, isGM: false };
+  const reactor = () => ({ id: "k1", actor: { id: "pc1", testUserPermission: (u) => u.id === "p1" }, getFlag: () => undefined, parent: { scene: { id: "sc1" } } });
+  beforeEach(() => { globalThis.game = { users: [owner, { id: "gm", active: true, isGM: true }], actors: { party: { members: [] } }, settings: { get: () => ({}) } }; });
+  afterEach(() => { setScratchPlayerResolver(null); delete globalThis.game; });
+  it("no resolver: a non-Party clone is not promptable (as before)", () => {
+    expect(livePlayerReactionOwners(reactor(), { sourceIsAi: true })).toEqual([]);
+  });
+  it("the resolver names the clone: its active non-GM owner is prompted", () => {
+    setScratchPlayerResolver((r) => [r.actor.id]);
+    expect(livePlayerReactionOwners(reactor(), { sourceIsAi: true }).map((u) => u.id)).toEqual(["p1"]);
+  });
+  it("the resolver naming another actor prompts nobody", () => {
+    setScratchPlayerResolver(() => ["other"]);
+    expect(livePlayerReactionOwners(reactor(), { sourceIsAi: true })).toEqual([]);
+  });
+  it("scan: `scratchPlayerIds` appears in scripts/ only in player-reactions and combat-leaves (livePlayerReactionOwners); no other playerReactionOwners caller passes it", () => {
+    const dir = new URL("../scripts/", import.meta.url);
+    const hits = readdirSync(dir).filter((f) => f.endsWith(".mjs") && /scratchPlayerIds/.test(readFileSync(new URL(f, dir), "utf8")));
+    expect(hits.sort()).toEqual(["combat-leaves.mjs", "player-reactions.mjs"]);
+    const leaves = readFileSync(new URL("combat-leaves.mjs", dir), "utf8");
+    const fn = leaves.slice(leaves.indexOf("export function livePlayerReactionOwners"), leaves.indexOf("/** #1386: whether `source`"));
+    expect(fn).toMatch(/scratchPlayerIds: scratchPlayerIdsFor\(reactor\)/);
+  });
+});

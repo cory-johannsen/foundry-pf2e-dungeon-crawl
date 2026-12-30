@@ -50,10 +50,52 @@ function textLines(html) {
 }
 const isWhisper = (m) => Array.isArray(m?.whisper) ? m.whisper.length > 0 : listOf(m?.whisper).length > 0;
 
-/** `deps = { isGm, getCombat, getPending, apply, messages }`; `messages()` lists chat messages `{ id, content, whisper }` (defaults read `game`). */
+/** `deps = { isGm, getCombat, getPending, apply, messages, partyMemberIds, registry, answer }`; `messages()` lists chat messages `{ id, content, whisper }` (defaults read `game`). */
 export function createRunCandidateApi(deps = {}) {
   let inFlight = false;
   return {
+    /**
+     * #4380: answers the open reaction prompt of a scratch player character (a flagged zz clone, `isScratchPlayerActor`) as the GM, through the module's own prompt registry
+     * (`deps.registry.openFor`, `deps.answer(promptId, choiceId, user)`): `{ reactorId, choiceId }` (null or "decline" declines) or `{ reactorId, name }` (an option's label, or "Decline").
+     * The same guards as runCandidate run first; a refusal throws and answers nothing. The reactor's combatant must NOT be agent-controlled for a prompt to open (the verifier turns its
+     * AI control off in the tracker); the refusal says so. No setting is written.
+     */
+    async answerReaction(combatId, opts = {}) {
+      const isGm = deps.isGm ?? activeGm;
+      const getCombat = deps.getCombat ?? ((id) => globalThis.game?.combats?.get?.(id));
+      const why = (m) => new Error(`holdAi: ${m}; refusing to answer a reaction, nothing run`);
+      if (!isGm()) throw why("answerReaction is GM only");
+      const combat = getCombat(combatId ?? globalThis.game?.combat?.id);
+      if (!combat) throw why(`no combat "${combatId}"`);
+      assertScratchHeldCombat(combat, "answer a reaction", { requireZz: true });
+      const reactor = listOf(combat.combatants).find((c) => c?.id === opts?.reactorId);
+      if (!reactor) throw why(`no combatant "${opts?.reactorId}" in this combat`);
+      if (!isScratchPlayerActor(reactor.actor, combat.scene, { partyMemberIds: (deps.partyMemberIds ?? partyMemberIdsNow)() })) throw why("the reactor is not a scratch player character (a flagged zz clone with a token on this scene)");
+      const open = deps.registry?.openFor?.({ combatId: combat.id, reactorId: reactor.id }) ?? null;
+      if (!open) {
+        const ai = reactor.getFlag?.(MODULE_ID, "agentControlled") ? "; the reactor's combatant is still agent-controlled: turn off its AI control in the tracker first, or no prompt can open" : "";
+        throw why(`no open reaction prompt for "${reactor.name}"${ai}`);
+      }
+      const labels = open.optionLabels ?? {};
+      const choices = open.optionIds.map((id) => `${id} (${labels[id] ?? id})`).join("; ");
+      let choiceId;
+      if (opts?.choiceId !== undefined) {
+        choiceId = opts.choiceId === null || opts.choiceId === "decline" ? null : String(opts.choiceId);
+      } else if (typeof opts?.name === "string" && opts.name) {
+        if (opts.name === "Decline") choiceId = null;
+        else {
+          const hit = open.optionIds.filter((id) => (labels[id] ?? id) === opts.name);
+          if (hit.length !== 1) throw why(`${hit.length ? "more than one" : "no"} open option named "${opts.name}"; the open choices are: ${choices}, or Decline`);
+          choiceId = hit[0];
+        }
+      } else {
+        throw why(`give a choiceId or a name; the open choices are: ${choices}, or Decline`);
+      }
+      if (choiceId !== null && !open.optionIds.includes(choiceId)) throw why(`no open option "${choiceId}"; the open choices are: ${choices}, or Decline`);
+      const settled = (deps.answer ?? (() => false))(open.promptId, choiceId, globalThis.game?.user);
+      if (!settled) throw why(`the prompt "${open.promptId}" did not accept the answer (already settled?)`);
+      return { ok: true, promptId: open.promptId, choiceId, source: choiceId === null ? "declined" : "player" };
+    },
     async runCandidate(combatId, opts = {}) {
       const isGm = deps.isGm ?? activeGm;
       const getCombat = deps.getCombat ?? ((id) => globalThis.game?.combats?.get?.(id));

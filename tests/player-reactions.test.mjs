@@ -5,6 +5,8 @@ import {
   createPromptRegistry,
   reactionPromptHtml,
   reactionPromptActionFor,
+  setScratchPlayerResolver,
+  scratchPlayerIdsFor,
 } from "../scripts/player-reactions.mjs";
 import { escapeReactionHtml } from "../scripts/npc-reactions.mjs";
 
@@ -153,5 +155,41 @@ describe("reactionPromptActionFor", () => {
     expect(reactionPromptActionFor(msg(), { userId: "p2", isGM: false }).enabled).toBe(false);
     expect(reactionPromptActionFor({ flags: {} }, { userId: "p1" })).toBeNull();
     expect(reactionPromptActionFor(msg({ resolved: true }), { userId: "p1" }).enabled).toBe(false);
+  });
+});
+
+// #4380: a scratch player character (a flagged zz clone) is promptable through `scratchPlayerIds`; no option keeps today's behaviour.
+describe("scratch player reactions (#4380)", () => {
+  it("no scratchPlayerIds: a non-party actor still returns [] (as before)", () => {
+    expect(playerReactionOwners(actor("a1", ["p1"]), base({ partyIds: [] }))).toEqual([]);
+    expect(playerReactionOwners(actor("a1", ["p1"]), base({ partyIds: [], scratchPlayerIds: [] }))).toEqual([]);
+  });
+  it("scratchPlayerIds names the actor: an active non-GM owner is returned", () => {
+    expect(playerReactionOwners(actor("a1", ["p1"]), base({ partyIds: [], scratchPlayerIds: ["a1"] })).map((u) => u.id)).toEqual(["p1"]);
+  });
+  it("scratchPlayerIds does not bypass the AI-controlled, owner or source checks", () => {
+    expect(playerReactionOwners(actor("a1", ["p1"]), base({ partyIds: [], scratchPlayerIds: ["a1"], aiControlledIds: ["a1"] }))).toEqual([]);
+    expect(playerReactionOwners(actor("a1", ["p9"]), base({ partyIds: [], scratchPlayerIds: ["a1"] }))).toEqual([]);
+    expect(playerReactionOwners(actor("a1", ["p1"]), base({ partyIds: [], scratchPlayerIds: ["a1"], sourceIsAi: false }))).toEqual([]);
+  });
+  it("scratchPlayerIds naming another actor does not admit this one", () => {
+    expect(playerReactionOwners(actor("a1", ["p1"]), base({ partyIds: [], scratchPlayerIds: ["a2"] }))).toEqual([]);
+  });
+  it("the resolver seam: [] with none, the resolver's ids with one, [] when it throws", () => {
+    setScratchPlayerResolver(null);
+    expect(scratchPlayerIdsFor({ id: "k" })).toEqual([]);
+    setScratchPlayerResolver((r) => [r.id]);
+    expect(scratchPlayerIdsFor({ id: "k" })).toEqual(["k"]);
+    setScratchPlayerResolver(() => { throw new Error("x"); });
+    expect(scratchPlayerIdsFor({ id: "k" })).toEqual([]);
+    setScratchPlayerResolver(null);
+  });
+  it("openFor finds the open prompt by combat and reactor, with its labels, and is null once settled", () => {
+    const reg = createPromptRegistry({ setTimeout: () => 0, clearTimeout: () => {}, randomId: () => "p1" });
+    const { promptId } = reg.open({ combatId: "c1", reactorId: "r1", ownerIds: ["u1"], optionIds: ["o1"], labels: { o1: "Redirecting Shot" }, timeoutMs: 1000 });
+    expect(reg.openFor({ combatId: "c1", reactorId: "r1" })).toMatchObject({ promptId, optionIds: ["o1"], optionLabels: { o1: "Redirecting Shot" } });
+    expect(reg.openFor({ combatId: "c1", reactorId: "other" })).toBeNull();
+    reg.answer(promptId, null, { id: "gm", isGM: true });
+    expect(reg.openFor({ combatId: "c1", reactorId: "r1" })).toBeNull();
   });
 });
