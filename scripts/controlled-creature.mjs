@@ -257,6 +257,9 @@ export function thrallCandidateFilter(combat, thrall, candidates, deps = {}) {
   return kept.every((c) => c?.type === "endTurn") ? [] : kept;
 }
 
+/** #4284: the attribute on the refusal note's `<p>`, so a reader (the scratch heuristic-turn hook) tells the note from other chat without matching its prose. */
+export const THRALL_REFUSED_MARKER = "data-pf2edc-thrall-refused";
+
 const refused = new Set();
 
 /**
@@ -270,7 +273,7 @@ export async function refuseThrallTurn(combat, thrall, deps = {}) {
   if (!refused.has(key)) {
     refused.add(key);
     try {
-      await deps.post?.(`<p><strong>${escapeHtml(thrall.name)}</strong> refuses an obviously self-destructive order and does not act.</p>`);
+      await deps.post?.(`<p ${THRALL_REFUSED_MARKER}><strong>${escapeHtml(thrall.name)}</strong> refuses an obviously self-destructive order and does not act.</p>`);
     } catch (err) {
       console.warn(`${TAG} the refusal card failed:`, err?.message ?? err);
     }
