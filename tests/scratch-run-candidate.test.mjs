@@ -264,6 +264,11 @@ describe("answerReaction (#4380)", () => {
     await w.api.answerReaction("cb1", { reactorId: "r1", choiceId: "rs:other" });
     await expect(w.api.answerReaction("cb1", { reactorId: "r1", choiceId: "rs:other" })).rejects.toThrow(/no open reaction prompt/);
   });
+  it("a prompt that does not accept the answer (settled in the meantime) refuses", async () => {
+    const w = setup();
+    w.answer.mockImplementation(() => false);
+    await expect(w.api.answerReaction("cb1", { reactorId: "r1", choiceId: "rs:other" })).rejects.toThrow(/did not accept/);
+  });
   it("no open prompt refuses; while the reactor is still agent-controlled it says to turn its AI control off", async () => {
     let w = setup({ open: null });
     await expect(w.api.answerReaction("cb1", { reactorId: "r1", choiceId: null })).rejects.toThrow(/no open reaction prompt/);
@@ -286,7 +291,7 @@ describe("answerReaction (#4380)", () => {
   it("refuses a combat that is not a held zz scratch combat, and an unknown reactor", async () => {
     const w = setup();
     w.combat.scene = Object.assign(scene({ flags: { holdAi: false } }), { tokens: [{ id: "t1", actorId: "pc1" }] });
-    await expect(w.api.answerReaction("cb1", { reactorId: "r1", choiceId: null })).rejects.toThrow(/holdAi/);
+    await expect(w.api.answerReaction("cb1", { reactorId: "r1", choiceId: null })).rejects.toThrow(/is not flagged holdAi/);
     const w2 = setup();
     await expect(w2.api.answerReaction("cb1", { reactorId: "nobody", choiceId: null })).rejects.toThrow(/no combatant/);
     expect(w2.answer).not.toHaveBeenCalled();

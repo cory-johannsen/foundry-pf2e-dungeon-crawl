@@ -348,7 +348,8 @@ import { registerMonsterHunterHooks, registerMonsterHunterSocket } from "./monst
 import { registerMarshalStanceHooks } from "./marshal-stance-riders.mjs"; // #3326
 import { registerIncomingAttackLifecycle } from "./incoming-attack-lifecycle.mjs"; // #3599
 import { registerInventiveOffensiveHooks } from "./inventive-offensive.mjs"; // #3360
-import { runHazardTurn, isScratchPlayerActor } from "./scratch-hazard-turn.mjs"; // #3458, #4380
+import { runHazardTurn } from "./scratch-hazard-turn.mjs"; // #3458
+import { isScratchPlayerActor } from "./scratch-hazard-turn.mjs"; // #4380
 import { readHeldTurn } from "./scratch-held-turn.mjs"; // #4192
 import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
