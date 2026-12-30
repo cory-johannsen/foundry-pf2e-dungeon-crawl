@@ -19,6 +19,7 @@ import { nearestOpponent } from "./combat-leaves-4.mjs"; // #3450
 import { getAgentTurnState, setAgentTurnState } from "./combat-leaves-2.mjs"; // #3450
 import { installHazardActionTrigger, setHazardAfflictionCore } from "./hazard-action-trigger.mjs"; // #3446
 import { installHazardFloodExposure, setHazardFloodAfflictionCore } from "./hazard-flood-exposure.mjs"; // #3606
+import { setHazardCombatStarter } from "./hazard-start-combat.mjs"; // #4308
 import { installHazardChannelsButton } from "./hazard-channels-button.mjs"; // #3757
 import { getNpcAbilityImmunityUntil } from "./combat-leaves.mjs"; // #3251
 import { registerPhysicalDiceTracker } from "./ui/physical-dice-tracker.mjs"; // #2863
@@ -1079,6 +1080,7 @@ setDamageReactionsCore({ resolveAllyProtection, applyDamageWithProtection, bypas
 setHazardSaveCore({ rollSave: ENDED_BY_CORE.rollSave, applyDegree: ENDED_BY_CORE.applyDegree, applyBasicSaveDamage, getImmunityUntil: getNpcAbilityImmunityUntil }); // #3251: a routine step's own save
 setHazardReactionCore({ saveCore: getHazardSaveCore(), markReactionUsed }); // #3452: Lockdown Protocol runs the routine's eruption step through the same save core and spends the hazard's reaction
 setHazardCastCore({ castAreaSpellAndApplySaves, spellDegreeCore: SPELL_DEGREE_CORE }); // #3449: the Wheel of Misery's burst and line, cast through a proxy caster; #3685: its condition spells (Sleep, Paralyze, Blindness, Enfeeble) are cast from their reviewed spell-degree rows
+setHazardCombatStarter((scene, flagKey, flagValue, opts) => startCombatFor4184(scene, flagKey, flagValue, opts)); // #4308: a complex hazard that fires with no combat starts the party-plus-hazard combat (a call that reads nothing at load)
 Hooks.once("ready", () => loadSkillReactionTable()); // #1893: the reviewed luck / reroll / boost reactions and their gate verdicts
 Hooks.once("ready", () => loadStanceRequirementTable()); // #3124: every stance's own Requirements, checked when a player enters it
 Hooks.once("ready", () => runArtMigration(game)); // #1992
