@@ -42,13 +42,17 @@ const isHazardActorCombatant = (c) => isHazardCombatant(c) || c?.actor?.type ===
  * A scratch DUNGEON scene (`isScratchScene`, #4284) is accepted too. Touches nothing.
  */
 export function assertScratchHeldCombat(combat, verb = "run a hazard turn", { requireZz = false } = {}) {
-  const where = `scene "${combat?.scene?.name ?? combat?.scene?.id ?? "?"}"`;
-  if (!aiTurnsHeld(combat)) throw new Error(`holdAi: ${where} is not flagged holdAi; refusing to ${verb}, nothing run`);
-  // #4284: a scratch dungeon (startDungeon: the `scratch` flag with a runId AND the `zz-scratch` name, the test deleteScratchDungeon uses) has a dungeonRuns entry, tiles and slot tokens by construction; it is not real play.
-  if (isRealPlayScene(combat.scene) && !isScratchHallScene(combat.scene) && !isScratchDungeonScene(combat.scene)) {
+  assertScratchHeldScene(combat?.scene, verb, { requireZz });
+}
+
+/** #4316: the same guard for a bare scene (the disable-hazard hook has no combat). Same refusals and messages as assertScratchHeldCombat. */
+export function assertScratchHeldScene(scene, verb = "run a hazard turn", { requireZz = false } = {}) {
+  const where = `scene "${scene?.name ?? scene?.id ?? "?"}"`;
+  if (!aiTurnsHeld({ scene })) throw new Error(`holdAi: ${where} is not flagged holdAi; refusing to ${verb}, nothing run`);
+  if (isRealPlayScene(scene) && !isScratchHallScene(scene) && !isScratchDungeonScene(scene)) {
     throw new Error(`holdAi: ${where} is a real-play scene (encounter scene or dungeon run, or a room tile on a scene not named "zz..." and flagged holdAi); refusing to ${verb}, nothing run`);
   }
-  if (requireZz && !/^zz/i.test(String(combat.scene?.name ?? ""))) throw new Error(`holdAi: ${where} is not named "zz..."; refusing to ${verb}, nothing run`);
+  if (requireZz && !/^zz/i.test(String(scene?.name ?? ""))) throw new Error(`holdAi: ${where} is not named "zz..."; refusing to ${verb}, nothing run`);
 }
 
 /** Throws ("holdAi: ... refusing ...") unless `combat` is a held scratch combat and `combatant` a hazard combatant on it. Touches nothing. */
