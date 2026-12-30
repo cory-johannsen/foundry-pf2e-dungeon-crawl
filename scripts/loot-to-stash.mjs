@@ -92,6 +92,12 @@ async function relayDungeonAction(actionName, args) {
   return requestDungeonAction(actionName, args);
 }
 
+/** #4378: the same lazy import for the pre-click refusal notice (true = a notice was shown, do not relay). */
+async function refuseDungeonAction(actionName, args) {
+  const { refusalNotice } = await import("./dungeon-remote.mjs");
+  return refusalNotice(actionName, args);
+}
+
 /**
  * Loot-sheet render hook (ApplicationV2 or v1 `html`): adds the button for a
  * qualifying corpse with loot. Returns whether a button was added.
@@ -100,7 +106,7 @@ async function relayDungeonAction(actionName, args) {
 export function renderLootStashButton(
   sheet,
   html,
-  { lootNow = lootCorpseToStash, relay = relayDungeonAction } = {},
+  { lootNow = lootCorpseToStash, relay = relayDungeonAction, refuse = refuseDungeonAction } = {},
 ) {
   const actor = sheet?.actor;
   if (!isLootableCorpseActor(actor) || !corpseHasLoot(actor)) return false;
@@ -118,7 +124,8 @@ export function renderLootStashButton(
       if (globalThis.game.user?.isGM) await lootNow(actor.uuid);
       else {
         const token = corpseToken(actor);
-        await relay("lootToStash", { sceneId: token?.parent?.id ?? null, actorUuid: actor.uuid });
+        const args = { sceneId: token?.parent?.id ?? null, actorUuid: actor.uuid };
+        if (!(await refuse("lootToStash", args))) await relay("lootToStash", args);
       }
     } catch (err) {
       console.error(`${MODULE_ID} | #1067: loot to stash press failed:`, err);

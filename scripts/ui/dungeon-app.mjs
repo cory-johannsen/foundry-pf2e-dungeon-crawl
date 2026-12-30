@@ -26,7 +26,7 @@ import {
   userMayAttemptRoomFeatureCheck,
 } from "../dungeon-permissions.mjs";
 import { fulfillPendingCustomizations } from "../dungeon-customization-fulfillment.mjs";
-import { requestDungeonAction } from "../dungeon-remote.mjs";
+import { requestDungeonAction, refusalNotice } from "../dungeon-remote.mjs";
 import {
   lootGpForTreasureRoom,
   seededPick,
@@ -1807,6 +1807,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const sceneId = canvas?.scene?.id;
     const kind = target?.dataset?.kind;
     if (!sceneId || !kind) return;
+    if (!game.user.isGM && refusalNotice("roomFeatureInteract", { sceneId })) return; // #4378
     const roomId = getRunState(sceneId)?.currentRoomId;
     if (!roomId) return;
     if (game.user.isGM) {

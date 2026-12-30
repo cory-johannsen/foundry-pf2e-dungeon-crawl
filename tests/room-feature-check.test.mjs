@@ -182,6 +182,27 @@ describe("handleRoomFeatureClick (#822)", () => {
     expect(d.promptSkillChallenge).not.toHaveBeenCalled();
     expect(d.relay).not.toHaveBeenCalledWith("attemptPuzzleStage", expect.anything());
   });
+  it("#4378: a player's refused click sends no relay and opens no dialog; a GM is never asked", async () => {
+    let d = withClick({ isGM: false, refuse: vi.fn(() => true) });
+    await handleRoomFeatureClick(route("puzzle", "p1"), d);
+    expect(d.refuse).toHaveBeenCalledWith("roomFeatureInteract", route("puzzle", "p1"));
+    expect(d.relay).not.toHaveBeenCalled();
+    expect(d.promptPuzzleStage).not.toHaveBeenCalled();
+    d = withClick({ isGM: true, refuse: vi.fn(() => true) });
+    await handleRoomFeatureClick(route("puzzle", "p1"), d);
+    expect(d.refuse).not.toHaveBeenCalled();
+    expect(d.promptPuzzleStage).toHaveBeenCalledTimes(1);
+  });
+  it("#4378: a player whose attempt is refused sees no puzzle or skill-challenge dialog (reveal allowed, attempt refused)", async () => {
+    const refuse = vi.fn((a) => a !== "roomFeatureInteract");
+    let d = withClick({ isGM: false, refuse });
+    await handleRoomFeatureClick(route("puzzle", "p1"), d);
+    await handleRoomFeatureClick(route("skill_challenge", "c1"), d);
+    expect(refuse).toHaveBeenCalledWith("attemptPuzzleStage", { sceneId: "s1" });
+    expect(refuse).toHaveBeenCalledWith("attemptSkillChallenge", { sceneId: "s1" });
+    expect(d.promptPuzzleStage).not.toHaveBeenCalled();
+    expect(d.promptSkillChallenge).not.toHaveBeenCalled();
+  });
   it("treasure click: reveal/claim only, no dialog, no notice", async () => {
     const d = withClick({});
     await handleRoomFeatureClick(route("treasure", "t1"), d);

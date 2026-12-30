@@ -84,6 +84,28 @@ describe("dungeon-remote.mjs wiring (source pins)", () => {
   });
   it("refusalNotice is exported, skips a GM and uses refusalNoticeKey", () => {
     expect(remote).toMatch(/export function refusalNotice\(/);
-    expect(remote).toContain("refusalNoticeKey(");
+    expect(remote).toContain("const key = refusalNoticeKey(actionName, args, {");
+    expect(remote).toMatch(/if \(!key\) return false;\s+notify\(localize\(key\)\);\s+return true;/);
+  });
+});
+
+describe("click-path wiring pins (#4378)", () => {
+  const read = (p) => readFileSync(p, "utf8");
+  const before = (src, a, b) => { const i = src.indexOf(a), j = src.indexOf(b); expect(i, a).toBeGreaterThan(-1); expect(j, b).toBeGreaterThan(-1); expect(i).toBeLessThan(j); };
+  it("module.mjs: the trap-disable click checks before the dialog; the stairs click before the relay; the room-feature deps pass refuse", () => {
+    const m = read("scripts/module.mjs");
+    before(m, 'refusalNotice("attemptTrapDisable"', "await promptTrapDisable(");
+    before(m, 'refusalNotice("useStairs"', 'requestDungeonAction("useStairs"');
+    expect(m).toContain("refuse: refusalNotice,");
+    expect(m).toMatch(/!game\.user\.isGM && refusalNotice\("attemptTrapDisable"/);
+  });
+  it("dungeon-app.mjs: the tracker's room-feature click checks before reading the room and relaying (non-GM only)", () => {
+    const d = read("scripts/ui/dungeon-app.mjs");
+    before(d, 'refusalNotice("roomFeatureInteract"', 'requestDungeonAction("roomFeatureInteract"');
+    expect(d).toMatch(/!game\.user\.isGM && refusalNotice\("roomFeatureInteract"/);
+  });
+  it("marching-order-app.mjs and loot-to-stash.mjs ask before they relay", () => {
+    before(read("scripts/ui/marching-order-app.mjs"), 'refusalNotice("setMarchingOrder"', 'requestDungeonAction("setMarchingOrder"');
+    expect(read("scripts/loot-to-stash.mjs")).toContain('!(await refuse("lootToStash", args))');
   });
 });
