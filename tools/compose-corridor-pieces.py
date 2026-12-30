@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the five shipped corridor floor pieces (#857) from shared source
+"""Compose the shipped corridor floor pieces (#857) from shared source
 assets in tools/corridor-art-sources/ instead of #823's "paste a patch over a
 closed box" approach. Every piece's open edge is the SAME floor pixels by
 construction, so two pieces joined side by side show no seam.
@@ -7,6 +7,7 @@ construction, so two pieces joined side by side show no seam.
 Canonical openings (verbatim from scripts/corridor-pieces.mjs's own doc
 comment -- tests/corridor-pieces.test.mjs cross-checks this stays in sync):
   end@0 open S; mid@0 open N+S; corner@0 walls N+W, open S+E.
+  #4351 (swelling hallways): fill@0 open N+E+S+W (no walls); edge@0 wall N, open E+S+W.
 (Foundry rotates tiles clockwise; single = walls on all four sides.)
 
 Sources (see tools/corridor-art-sources/):
@@ -42,6 +43,8 @@ PIECES = {
     "corridor-mid.webp": "EW",   # open N+S
     "corridor-corner.webp": "NW",  # open S+E
     "corridor-rubble.webp": "NEW",  # end shape + rubble
+    "corridor-fill.webp": "",      # #4351: open on all four sides (a swelling hallway's middle)
+    "corridor-edge.webp": "N",     # #4351: wall N, open E+S+W (a swelling hallway's side)
 }
 
 

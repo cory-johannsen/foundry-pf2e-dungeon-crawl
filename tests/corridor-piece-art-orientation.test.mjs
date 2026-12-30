@@ -69,6 +69,8 @@ describe("#862 PIECE_OPENINGS matches the real art pixels, independent of the ta
     ["end", "corridor-end.webp", [0, 90, 180, 270]],
     ["mid", "corridor-mid.webp", [0, 90]],
     ["corner", "corridor-corner.webp", [0, 90, 180, 270]],
+    ["fill", "corridor-fill.webp", [0]], // #4351
+    ["edge", "corridor-edge.webp", [0, 90, 180, 270]], // #4351
   ])("%s: every rotation's PIECE_OPENINGS entry matches the real art, rotated in code from the real rotation-0 measurement", async (variant, file, rotations) => {
     const real0 = await realOpeningsAt0(file);
     expect(new Set(PIECE_OPENINGS[`${variant}@0`])).toEqual(real0);

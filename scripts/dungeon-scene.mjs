@@ -53,7 +53,9 @@ import {
   plannedMarginOpenings,
   planStubGeometries,
   routingForLayout,
+  layoutEdgeGeometry,
 } from "./dungeon-layout.mjs";
+import { hallwayWideningEnabled, planHallway, hallwaySideChecker, hallwayWalls, hallwayCutWalls } from "./hallway-width.mjs"; // #4351
 import { runPartyLevel, levelChain, chainWithOrphans } from "./dungeon-levels.mjs";
 import { freeSpotInRect, freeSpot, footprint } from "./placement.mjs";
 import {
@@ -130,6 +132,9 @@ const CORRIDOR_ART_BY_VARIANT = {
   mid: `${ROOM_ART_DIR}/corridor-mid.webp`,
   // #823: walls on N+W (canonical), open S+E; chosen by corridor-pieces.mjs for a bend.
   corner: `${ROOM_ART_DIR}/corridor-corner.webp`,
+  // #4351: a swelling hallway's interior (fill: open on all four sides) and side (edge: wall on one side); chosen only with corridorEdgeTiles' widePieces option.
+  fill: `${ROOM_ART_DIR}/corridor-fill.webp`,
+  edge: `${ROOM_ART_DIR}/corridor-edge.webp`,
   // #438: the collapsed-rubble cap for #427's dead-end stub corridors — not
   // chosen by corridorTileVariant; the stub builder asks for it by name.
   rubble: `${ROOM_ART_DIR}/corridor-rubble.webp`,
@@ -309,8 +314,10 @@ export function corridorTilesForSegments(segments, { fullWidth = false } = {}) {
  * another cell of this same corridor (corridor-pieces.mjs). A wide (#555)
  * corridor keeps today's pieces. `mainCells` stays the unfiltered list
  * #779's trap placement reads.
+ * #4351: `extraCells` (a swelling hallway's strip cells, from hallway-width.mjs) join the main leg's cell set, owned by 'main', and `widePieces` picks `fill`/`edge` pieces
+ * for 3 and 4 openings and skips the #555 legacy return for this edge; `mainCells` stays WITHOUT the extras and the result carries `extraCells`. Both absent: byte-identical.
  */
-export function corridorEdgeTiles({ corridorSegments, transitCells = [] }, { fullWidth = false, dropRects = [] } = {}) {
+export function corridorEdgeTiles({ corridorSegments, transitCells = [] }, { fullWidth = false, dropRects = [], extraCells = [], widePieces = false } = {}) {
   const main = corridorTilesForSegments(corridorSegments, { fullWidth });
   // #859: a main-leg cell inside a room's own rect (cornerConnector's zero-length final leg) is neither claimed nor drawn, so the last real cell sees no neighbour there and becomes an end cap.
   // `mainCells` below stays the unfiltered list (the #779 trap placement reads it); transit crossings are never filtered.
@@ -330,9 +337,10 @@ export function corridorEdgeTiles({ corridorSegments, transitCells = [] }, { ful
   };
   transits.forEach((t, i) => claim(t.cells, i));
   claim(mainClaim, 'main');
+  claim(extraCells, 'main'); // #4351
 
   const cellSet = new Set(owner.keys());
-  if (hasBlock2x2(cellSet)) {
+  if (!widePieces && hasBlock2x2(cellSet)) {
     return { main: drawn ? main.tiles.filter((_, i) => drawn[i]) : main.tiles, transit: transits.map((t) => t.tiles), mainCells: main.cells, legacy: true };
   }
 
@@ -341,9 +349,10 @@ export function corridorEdgeTiles({ corridorSegments, transitCells = [] }, { ful
     transit: transits.map(() => []),
     mainCells: main.cells,
     legacy: false,
+    ...(extraCells.length ? { extraCells } : {}),
   };
   for (const { cell, owner: who } of order) {
-    const { variant, rotation } = corridorPieceForOpenings(openingsOf(cell, cellSet));
+    const { variant, rotation } = corridorPieceForOpenings(openingsOf(cell, cellSet), { widePieces });
     const tile = corridorTileAt(cell.gx, cell.gy, variant, rotation);
     (who === 'main' ? result.main : result.transit[who]).push(tile);
   }
@@ -634,6 +643,91 @@ export function routingFromState(state) {
   });
 }
 
+const hallwayPlanCache = new WeakMap();
+const hallwayCellId = (gx, gy) => `${Math.floor((gx - INITIAL_GX) / COLUMN_STRIDE)},${Math.floor(gy / ROW_STRIDE)}`;
+const cellsOfRect = (r) => {
+  const out = [];
+  for (let x = Math.floor(r.gx); x < Math.ceil(r.gx + r.gw); x += 1) for (let y = Math.floor(r.gy); y < Math.ceil(r.gy + r.gh); y += 1) out.push(`${x},${y}`);
+  return out;
+};
+
+/**
+ * #4351: the swelling-hallway plan of every edge of a persisted run, `Map<"src->tgt", { segmentsKey, plan }>`, from the WHOLE layout (`layoutEdgeGeometry`, every room rect, every
+ * dead-end stub's floor), so a corridor built later never changes a plan made earlier. Empty unless `hallwayWideningEnabled()` and layoutVersion >= 3. Memoised per state object. Pure.
+ */
+export function hallwayPlansForState(state) {
+  const plans = new Map();
+  if (!hallwayWideningEnabled() || (state.layoutVersion ?? 1) < 3) return plans;
+  if (hallwayPlanCache.has(state)) return hallwayPlanCache.get(state);
+  const positions = state.layoutPositionByRoomId;
+  const occupiedCells = {};
+  for (const [id, pos] of Object.entries(positions)) occupiedCells[`${pos.rank},${pos.col}`] = id;
+  const stubEdges = state.stubEdges ?? {};
+  const walledEdges = state.walledEdges ?? {};
+  const routingFor = routingFromState(state);
+  const geo = layoutEdgeGeometry({
+    seed: state.seed, positionByRoomId: positions, occupiedCells, layoutEdges: state.layoutEdges, hiddenRooms: state.hiddenRooms ?? [],
+    hiddenIncomingByRoomId: state.hiddenIncomingByRoomId, incomingFaceByRoomId: state.incomingFaceByRoomId ?? {},
+    planFor: (sourceId) => outgoingPlanFromState(state.seed, sourceId, { ...state, stubEdges }), stubEdges: mergeEdgeMaps(stubEdges, walledEdges), routingFor,
+  });
+  const roomCells = new Set();
+  for (const [id, pos] of Object.entries(positions)) for (const k of cellsOfRect(roomRect(state.seed, id, pos.rank, pos.col))) roomCells.add(k);
+  // Every wall that is not an edge's own corridor flank: a room's margin walls and passage caps (they can lie ON the flank line and would stay behind as a wall across the strip), the
+  // room doors and every other wall of the corridors, and the dead-end stubs' walls. A strip that any of them touches is refused (hallway-width.mjs).
+  const excluded = mergeEdgeMaps(stubEdges, walledEdges);
+  const planFor = (sourceId) => outgoingPlanFromState(state.seed, sourceId, { ...state, stubEdges });
+  const marginWalls = [];
+  try {
+    for (const [id, pos] of Object.entries(positions)) {
+      const rect = roomRect(state.seed, id, pos.rank, pos.col);
+      marginWalls.push(...cellMarginWalls(rect, pos.rank, pos.col, plannedMarginOpenings(state.seed, id, pos, {
+        plan: planFor(id), hiddenChildId: (state.hiddenEdges?.[id] ?? [])[0] ?? null, edges: state.edges, hiddenEdges: state.hiddenEdges ?? {}, layoutEdges: state.layoutEdges,
+        hiddenIncomingByRoomId: state.hiddenIncomingByRoomId, positionByRoomId: positions, incomingFaceByRoomId: state.incomingFaceByRoomId ?? {}, occupiedCells, planFor,
+        layoutVersion: 3, stubEdges: excluded, routingFor,
+      })));
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | hallway widening skipped (margin walls unavailable):`, err?.message);
+    hallwayPlanCache.set(state, plans);
+    return plans;
+  }
+  const stubWalls = [];
+  if (Object.keys(stubEdges).length) {
+    const placed = planStubGeometries({
+      seed: state.seed, positionByRoomId: positions, occupiedCells, edges: state.edges, layoutEdges: state.layoutEdges, hiddenEdges: state.hiddenEdges ?? {}, hiddenRooms: state.hiddenRooms ?? [],
+      hiddenIncomingByRoomId: state.hiddenIncomingByRoomId, incomingFaceByRoomId: state.incomingFaceByRoomId ?? {}, stubEdges, walledEdges, routingFor,
+    });
+    for (const g of placed.geometries.values()) {
+      for (const f of g.floor) for (const k of cellsOfRect(f)) roomCells.add(k);
+      stubWalls.push(...g.walls, g.doorWall);
+    }
+  }
+  const cellsOf = (g) => {
+    const set = new Set(corridorTilesForSegments(g.result.corridorSegments, { fullWidth: true }).cells.map((c) => `${c.gx},${c.gy}`));
+    for (const t of g.result.transitCells) for (const c of corridorTilesForSegments(t.corridorSegments).cells) set.add(`${c.gx},${c.gy}`);
+    return set;
+  };
+  const owned = geo.map(cellsOf);
+  geo.forEach((g, i) => {
+    const blocked = new Set(roomCells);
+    owned.forEach((set, j) => { if (j !== i) for (const k of set) blocked.add(k); });
+    const edgeId = `${g.sourceId}->${g.toId}`;
+    const otherWalls = [...stubWalls];
+    geo.forEach((o, j) => {
+      otherWalls.push(o.result.doorWall, o.result.revealDoorWall);
+      if (j !== i) otherWalls.push(...o.result.plainWalls);
+      for (const tc of o.result.transitCells) otherWalls.push(...(tc.plainWalls ?? []));
+    });
+    const sideOk = hallwaySideChecker({ cellIdOf: hallwayCellId, roomCells, plainWalls: g.result.plainWalls, otherWalls: otherWalls.filter(Boolean), cuttableWalls: marginWalls });
+    const plan = planHallway({
+      seed: state.seed, edgeId, segments: g.result.corridorSegments, transitCells: g.result.transitCells, blockedCells: blocked, enabled: true, sideOk,
+    });
+    plans.set(edgeId, { segmentsKey: JSON.stringify(g.result.corridorSegments), segments: g.result.corridorSegments, plan });
+  });
+  hallwayPlanCache.set(state, plans);
+  return plans;
+}
+
 /**
  * #93 — manual/live-verification checklist (no Foundry test harness exists
  * for this file, same existing boundary the old linear-slot room builder
@@ -703,6 +797,8 @@ export async function buildRoomAtGraphNode(
     routingFor,
     // #1043: run-state `terrainVersion` (absent = a run created before generated terrain: none is built).
     terrainVersion = 0,
+    // #4351: the swelling-hallway plans of the whole layout (hallwayPlansForState); empty with widening off.
+    hallwayPlans = new Map(),
   },
 ) {
   // #750: themed door art for every door this room's own walls carry.
@@ -845,7 +941,11 @@ export async function buildRoomAtGraphNode(
       openingsBySide[face].push({ offset, width });
     }
   }
-  const marginWalls = cellMarginWalls(rect, rank, col, openingsBySide);
+  let marginWalls = cellMarginWalls(rect, rank, col, openingsBySide);
+  // #4351: a swelling hallway out of this room replaces the passage caps that ran along its flank; the strip's own walls come with the corridor.
+  for (const [edgeKey, entry] of hallwayPlans) {
+    if (edgeKey.startsWith(`${roomId}->`) && entry.plan.extraCells.length) marginWalls = hallwayCutWalls(marginWalls, entry.segments, entry.plan);
+  }
   walls.push(
     ...marginWalls.map((side) =>
       wallDoc(side, {
@@ -2105,6 +2205,7 @@ export async function buildPopulateAndUnlockGraphNode(
         walledEdges,
         hiddenRooms: state.hiddenRooms ?? [],
         routingFor,
+        hallwayPlans: hallwayPlansForState(state), // #4351
       },
     );
 
@@ -2161,9 +2262,15 @@ export async function buildPopulateAndUnlockGraphNode(
       // #174 Task 4/5: sourcePos/{rank, col} let buildEdgeCorridor pathfind
       // (findCorridorPath) a route around any other room's own occupied
       // cell instead of assuming a direct/single-corner connection.
-      const { doorWall, revealDoorWall, plainWalls, corridorSegments, transitCells } =
+      const { doorWall, revealDoorWall, plainWalls: plainWallsBase, corridorSegments, transitCells } =
         buildEdgeCorridor(state.seed, sourceId, room.id, sourceRect, rect, sourcePos, { rank, col }, exitFaceFromSource, toSlot, occupiedCells, incomingFace, plannedExit,
           layoutVersion >= 3 ? { ...routingFor?.(`${sourceId}->${room.id}`), coverDoorCell: true } : undefined);
+      const edgeId = `${sourceId}->${room.id}`;
+      // #4351: a swelling hallway (flag off: no plan, nothing below changes). The plan was made from the whole layout; it is used only when the scene's own geometry is the planned one.
+      // Its strip walls replace the run's one-cell flank in `plainWalls`.
+      const planned = hallwayPlansForState(state).get(edgeId);
+      const hallwayPlan = planned && planned.segmentsKey === JSON.stringify(corridorSegments) && planned.plan.extraCells.length ? planned.plan : null;
+      const plainWalls = hallwayPlan ? hallwayWalls(plainWallsBase, corridorSegments, hallwayPlan) : plainWallsBase;
       if (hidden) {
         // #156: sealed until Task 9's reveal step explicitly promotes it
         // (both doorWall and revealDoorWall share the SAME
@@ -2218,14 +2325,13 @@ export async function buildPopulateAndUnlockGraphNode(
       }
       // #823: one openings-based tile plan for the whole corridor (main legs + transit crossings); `mainCells`
       // stays the unfiltered main-leg cell list the #779 trap placement below reads.
-      const edgeId = `${sourceId}->${room.id}`;
       // #3955: corridor rubble, one Region per edge at most, same gate as the room call (terrainVersion + world setting); never throws.
       await createCorridorTerrain(scene, {
         enabled: (state.terrainVersion ?? 0) >= 1 && globalThis.game?.settings?.get?.(MODULE_ID, "generateTerrainRegions") !== false,
         seed: state.seed, edgeId, gridSize: GRID_SIZE,
         ...corridorRubbleInputs({ corridorSegments, transitCells, doorWall, revealDoorWall }),
       });
-      const edgePlan = corridorEdgeTiles({ corridorSegments, transitCells }, { fullWidth: layoutVersion >= 3, dropRects: [sourceRect, rect] }); // #859
+      const edgePlan = corridorEdgeTiles({ corridorSegments, transitCells }, { fullWidth: layoutVersion >= 3, dropRects: [sourceRect, rect], ...(hallwayPlan ? { extraCells: hallwayPlan.extraCells, widePieces: true } : {}) }); // #859
       const edgeCells = edgePlan.mainCells;
       // #785: real corridor length for this edge, persisted onto the room it
       // leads into -- read back by handleDungeonDoorOpened to advance the
@@ -2246,7 +2352,7 @@ export async function buildPopulateAndUnlockGraphNode(
       // The edge id stands in for a room id: populateSlotTrap's ensureTrapState / trapCustomization
       // mirror find no state.rooms[edgeId] and no-op (pinned by tests/trap-edge-id-state.test.mjs;
       // #820 tracks real customization parity). Forced 1x1 so it can't spill out of the corridor.
-      const trapCandidates = corridorTrapCandidateCells(edgeCells, [sourceRect, rect]);
+      const trapCandidates = corridorTrapCandidateCells(hallwayPlan ? [...edgeCells, ...hallwayPlan.extraCells] : edgeCells, [sourceRect, rect]); // #4351: a strip cell is a floor cell too, main cells first
       if (
         !hidden &&
         scene.tokens &&

@@ -1,0 +1,245 @@
+/**
+ * #4351: hallway width. A hallway may swell to 2 or 3 cells in the middle of a long straight run and stays one cell at both ends of the run, at every bend and crossing, and at
+ * every door. Pure and Foundry-free (imports only the prng); scene and layout code feeds it geometry and uses the CELLS it returns (never wide segments: corridorTilesForSegments
+ * reads `gh >= gw` as vertical, so a 3x2 block would be misread as horizontal).
+ *
+ *  - `hallwayWideningEnabled()`: the one gate, a constant. Off, every output elsewhere is byte-identical to before.
+ *  - `targetWidth(seed, edgeId)`: the seeded ceiling 1..3 for an edge (a stream keyed on the edge id, so no existing seed's layout moves).
+ *  - `widenableRows(segments, { transitCells })`: per straight segment of >= 4 cells, the interior cells (not the first or last), minus any cell another segment of the edge shares
+ *    (a bend) and any transit crossing cell, trimmed so a one-cell neck stays beside every excluded cell.
+ *  - `hallwaySideChecker({ cellIdOf, roomCells, plainWalls, otherWalls })`: whether a run may take a strip on one side: the flank wall is whole in the edge's own plainWalls (the strip's
+ *    walls replace it), the strip and the cell beyond it lie in ONE layout cell and in no room, and NO other wall touches a strip cell: another corridor's or a stub's wall (`otherWalls`) never may,
+ *    and a room's margin wall (`cuttableWalls`, the passage caps that run along the flank) only on the flank line itself, where the room build cuts it (hallwayCutWalls).
+ *  - `planHallway({...})`: the extra cells. The target falls back one width at a time (3 -> 2 -> 1) per run; width 2 tries the seeded side first, then the other.
+ */
+import { splitmix32, seedFromString } from './prng.mjs';
+
+const HALLWAY_WIDENING_ENABLED = false; // flipped only when the two new floor pieces are accepted and the routed sweep is green (#4351)
+export const hallwayWideningEnabled = () => HALLWAY_WIDENING_ENABLED;
+
+export const MIN_WIDENABLE_RUN = 4;
+const key = (c) => `${c.gx},${c.gy}`;
+
+function drawFor(seed, edgeId) {
+  const rand = splitmix32(seedFromString(`${seed}-hallway-width-${edgeId}`));
+  const width = 1 + Math.floor(rand() * 3);
+  const side = rand() < 0.5 ? -1 : 1;
+  return { width, side };
+}
+
+/** The seeded width ceiling (1, 2 or 3) for an edge. */
+export const targetWidth = (seed, edgeId) => drawFor(seed, edgeId).width;
+
+/** The cells of one 1-wide straight segment, floored once like corridorTilesForSegments; null for a wider (#555) bridge. */
+function segmentCells(segment) {
+  const vertical = segment.gh >= segment.gw;
+  const length = Math.ceil(vertical ? segment.gh : segment.gw);
+  const cross = Math.max(1, Math.round(vertical ? segment.gw : segment.gh));
+  if (cross > 1) return { vertical, cells: [], wide: true };
+  const baseGx = Math.floor(segment.gx);
+  const baseGy = Math.floor(segment.gy);
+  const cells = [];
+  for (let i = 0; i < length; i += 1) cells.push({ gx: baseGx + (vertical ? 0 : i), gy: baseGy + (vertical ? i : 0) });
+  return { vertical, cells, wide: false };
+}
+
+const transitKeys = (transitCells) => {
+  const out = new Set();
+  for (const t of transitCells ?? []) {
+    if (Array.isArray(t?.corridorSegments)) for (const s of t.corridorSegments) for (const c of segmentCells(s).cells) out.add(key(c));
+    else if (Number.isFinite(t?.gx) && Number.isFinite(t?.gy)) out.add(key({ gx: Math.floor(t.gx), gy: Math.floor(t.gy) }));
+  }
+  return out;
+};
+
+/** `[{ segmentIndex, cells, axis: 'h' | 'v' }]`: the interior cells of each straight run of >= 4 cells that may swell. */
+export function widenableRows(segments, { transitCells = [] } = {}) {
+  const parsed = (segments ?? []).map(segmentCells);
+  const count = new Map();
+  for (const p of parsed) for (const c of p.cells) count.set(key(c), (count.get(key(c)) ?? 0) + 1);
+  const transit = transitKeys(transitCells);
+  const out = [];
+  parsed.forEach((p, segmentIndex) => {
+    if (p.wide || p.cells.length < MIN_WIDENABLE_RUN) return;
+    const last = p.cells.length - 1;
+    const ineligible = (i) => i <= 0 || i >= last || count.get(key(p.cells[i])) > 1 || transit.has(key(p.cells[i]));
+    let group = [];
+    const flush = () => {
+      if (group.length) {
+        // a group end beside an excluded INTERIOR cell loses that end row so a one-cell neck remains
+        const lo = group[0], hi = group[group.length - 1];
+        let a = lo, b = hi;
+        if (lo - 1 > 0 && ineligible(lo - 1)) a += 1;
+        if (hi + 1 < last && ineligible(hi + 1)) b -= 1;
+        const cells = [];
+        for (let i = a; i <= b; i += 1) cells.push(p.cells[i]);
+        if (cells.length) out.push({ segmentIndex, cells, axis: p.vertical ? 'v' : 'h' });
+      }
+      group = [];
+    };
+    for (let i = 1; i < last; i += 1) {
+      if (ineligible(i)) flush();
+      else group.push(i);
+    }
+    flush();
+  });
+  return out;
+}
+
+const stripCell = (cell, axis, side, step = 1) => ({ gx: cell.gx + (axis === 'v' ? side * step : 0), gy: cell.gy + (axis === 'h' ? side * step : 0) });
+
+/**
+ * `ok(segment, side, cells)`: true when every cell of the run rows may take a strip on `side` (-1 west/north, +1 east/south). The flank line at the cell's side must be covered
+ * by one plain wall for every row, and the cell, its strip cell and the cell beyond must lie in one layout cell (`cellIdOf(gx, gy)`) and in no room (`roomCells`, "gx,gy" keys).
+ */
+export function hallwaySideChecker({ cellIdOf, roomCells = new Set(), plainWalls = [], otherWalls = [], cuttableWalls = [] }) {
+  const build = (walls) => {
+  const vLines = new Map();
+  const hLines = new Map();
+  const odd = [];
+  for (const w of walls) {
+    const v = w.x1 === w.x2;
+    const h = w.y1 === w.y2;
+    if (!v && !h) { odd.push(w); continue; }
+    const line = v ? w.x1 : w.y1;
+    if (!Number.isInteger(line)) { odd.push(w); continue; }
+    const map = v ? vLines : hLines;
+    if (!map.has(line)) map.set(line, []);
+    map.get(line).push(w);
+  }
+  /** Whether any wall of the set touches the closed cell square with a positive-length overlap (a bare corner touch does not count); `onlyOffLine` ignores walls lying ON that vertical/horizontal line. */
+  return (gx, gy, ignoreLine = null) => {
+    const overlap = (a, b, lo) => Math.min(Math.max(a, b), lo + 1) - Math.max(Math.min(a, b), lo) > 0;
+    for (const x of [gx, gx + 1]) if (!(ignoreLine?.v === x)) for (const w of vLines.get(x) ?? []) if (overlap(w.y1, w.y2, gy)) return true;
+    for (const y of [gy, gy + 1]) if (!(ignoreLine?.h === y)) for (const w of hLines.get(y) ?? []) if (overlap(w.x1, w.x2, gx)) return true;
+    return odd.some((w) => {
+      const xs = [Math.min(w.x1, w.x2), Math.max(w.x1, w.x2)];
+      const ys = [Math.min(w.y1, w.y2), Math.max(w.y1, w.y2)];
+      return xs[1] >= gx && xs[0] <= gx + 1 && ys[1] >= gy && ys[0] <= gy + 1 && (xs[1] - xs[0] > 0 || ys[1] - ys[0] > 0) && Math.min(xs[1], gx + 1) - Math.max(xs[0], gx) >= 0 && Math.min(ys[1], gy + 1) - Math.max(ys[0], gy) >= 0;
+    });
+  };
+  };
+  const touchedOther = build(otherWalls);
+  const touchedCuttable = build(cuttableWalls);
+  return (segment, side, cells) => {
+    if (!cells?.length) return false;
+    const vertical = segment.gh >= segment.gw;
+    const base = vertical ? Math.floor(segment.gx) : Math.floor(segment.gy);
+    const line = base + (side > 0 ? 1 : 0);
+    for (const c of cells) {
+      const lo = vertical ? c.gy : c.gx;
+      const hi = lo + 1;
+      const covered = plainWalls.some((w) => (vertical
+        ? w.x1 === line && w.x2 === line && Math.min(w.y1, w.y2) <= lo && Math.max(w.y1, w.y2) >= hi
+        : w.y1 === line && w.y2 === line && Math.min(w.x1, w.x2) <= lo && Math.max(w.x1, w.x2) >= hi));
+      if (!covered) return false;
+      const axis = vertical ? 'v' : 'h';
+      const strip = stripCell(c, axis, side);
+      const ring = stripCell(c, axis, side, 2);
+      if (roomCells.has(key(strip)) || roomCells.has(key(ring))) return false;
+      const id = cellIdOf(c.gx, c.gy);
+      if (cellIdOf(strip.gx, strip.gy) !== id || cellIdOf(ring.gx, ring.gy) !== id) return false;
+      if (touchedOther(strip.gx, strip.gy)) return false;
+      // a cuttable wall (a room's margin passage cap) may lie ON the flank line only: the room build cuts it there
+      if (touchedCuttable(strip.gx, strip.gy, vertical ? { v: line } : { h: line })) return false;
+    }
+    return true;
+  };
+}
+
+
+/**
+ * `{ width, extraCells, wideRows, runs }`: the strip cells to add to the edge's main cell set and the main cells they flank. `blockedCells` is a Set of "gx,gy" (every room cell and every
+ * other edge's main and transit cell). `forceWidth` replaces the seeded target (tests); `sideOk(segment, side, cells)` is an optional extra per-side check (hallwaySideChecker).
+ * Extra cells are listed in run order, the -1 side first. `enabled` false returns the plain plan.
+ */
+export function planHallway({ seed, edgeId, segments, transitCells = [], blockedCells = new Set(), enabled = hallwayWideningEnabled(), forceWidth, sideOk }) {
+  if (!enabled) return { width: 1, extraCells: [], wideRows: [], runs: [] };
+  const draw = drawFor(seed, edgeId);
+  const target = forceWidth ?? draw.width;
+  if (target < 2) return { width: 1, extraCells: [], wideRows: [], runs: [] };
+  const own = new Set(transitKeys(transitCells));
+  for (const s of segments ?? []) for (const c of segmentCells(s).cells) own.add(key(c));
+  const taken = new Set();
+  const extraCells = [];
+  const wideRows = [];
+  const runs = [];
+  let width = 1;
+  for (const run of widenableRows(segments, { transitCells })) {
+    const segment = segments[run.segmentIndex];
+    const free = (side) => run.cells.every((c) => {
+      const strip = stripCell(c, run.axis, side);
+      const k = key(strip);
+      if (blockedCells.has(k) || own.has(k) || taken.has(k)) return false;
+      // a strip cell beside another cell of THIS edge (the leg after a bend) would open a joint onto it: refused
+      const outer = stripCell(c, run.axis, side, 2);
+      const alongBack = run.axis === 'v' ? { gx: strip.gx, gy: strip.gy - 1 } : { gx: strip.gx - 1, gy: strip.gy };
+      const alongFwd = run.axis === 'v' ? { gx: strip.gx, gy: strip.gy + 1 } : { gx: strip.gx + 1, gy: strip.gy };
+      return ![outer, alongBack, alongFwd].some((n) => own.has(key(n)));
+    }) && (!sideOk || sideOk(segment, side, run.cells));
+    const sides = target >= 3 && free(-1) && free(1) ? [-1, 1] : (() => {
+      const order = draw.side < 0 ? [-1, 1] : [1, -1];
+      const one = order.find((s) => free(s));
+      return one === undefined ? [] : [one];
+    })();
+    if (!sides.length) continue;
+    width = Math.max(width, sides.length + 1);
+    runs.push({ segmentIndex: run.segmentIndex, axis: run.axis, cells: run.cells, sides });
+    for (const c of run.cells) {
+      wideRows.push(c);
+      for (const side of sides) {
+        const cell = stripCell(c, run.axis, side);
+        taken.add(key(cell));
+        extraCells.push(cell);
+      }
+    }
+  }
+  return width === 1 ? { width: 1, extraCells: [], wideRows: [], runs: [] } : { width, extraCells, wideRows, runs };
+}
+
+/**
+ * The edge's `plainWalls` with each swelling run's one-cell flank on a strip side replaced by the strip's own perimeter: the flank is cut out of the collinear wall over the run's rows,
+ * and the strip's outer line plus the two short cross lines at the swelling's ends are added (the necks keep their flank). Pure; `plan.runs` comes from planHallway. A plan with no
+ * runs returns `plainWalls` itself.
+ */
+export function hallwayWalls(plainWalls, segments, plan) {
+  return hallwayCut(plainWalls, segments, plan, true);
+}
+
+/** Only the cut half of hallwayWalls: `walls` with each swelling run's flank removed over the run's rows (a room's margin passage caps), nothing added. */
+export function hallwayCutWalls(walls, segments, plan) {
+  return hallwayCut(walls, segments, plan, false);
+}
+
+function hallwayCut(sourceWalls, segments, plan, addStrip) {
+  if (!plan?.runs?.length) return sourceWalls;
+  let walls = sourceWalls.map((w) => ({ ...w }));
+  const added = [];
+  for (const run of plan.runs) {
+    const segment = segments[run.segmentIndex];
+    const vertical = segment.gh >= segment.gw;
+    const base = vertical ? Math.floor(segment.gx) : Math.floor(segment.gy);
+    const lo = vertical ? run.cells[0].gy : run.cells[0].gx;
+    const hi = (vertical ? run.cells[run.cells.length - 1].gy : run.cells[run.cells.length - 1].gx) + 1;
+    for (const side of run.sides) {
+      const flank = base + (side > 0 ? 1 : 0);
+      const outer = flank + side;
+      const next = [];
+      for (const w of walls) {
+        const onLine = vertical ? w.x1 === flank && w.x2 === flank : w.y1 === flank && w.y2 === flank;
+        if (!onLine) { next.push(w); continue; }
+        const a = vertical ? Math.min(w.y1, w.y2) : Math.min(w.x1, w.x2);
+        const b = vertical ? Math.max(w.y1, w.y2) : Math.max(w.x1, w.x2);
+        if (b <= lo || a >= hi) { next.push(w); continue; }
+        const piece = (from, to) => (vertical ? { ...w, x1: flank, x2: flank, y1: from, y2: to } : { ...w, y1: flank, y2: flank, x1: from, x2: to });
+        if (a < lo) next.push(piece(a, lo));
+        if (b > hi) next.push(piece(hi, b));
+      }
+      walls = next;
+      const line = (from, to, at) => (vertical ? { x1: at, y1: from, x2: at, y2: to } : { x1: from, y1: at, x2: to, y2: at });
+      const cross = (at) => (vertical ? { x1: Math.min(flank, outer), y1: at, x2: Math.max(flank, outer), y2: at } : { x1: at, y1: Math.min(flank, outer), x2: at, y2: Math.max(flank, outer) });
+      if (addStrip) added.push(line(lo, hi, outer), cross(lo), cross(hi));
+    }
+  }
+  return [...walls, ...added];
+}

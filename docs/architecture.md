@@ -43,7 +43,7 @@ unit test that would mostly just be testing the mock.
 ## Subsystems
 
 **Dungeon generation / sequencing** (`dungeon-deck.mjs`,
-`dungeon-layout.mjs`, `dungeon-reseed.mjs`, `dungeon-stub-oracle.mjs`, `dungeon-retreat.mjs`, `dungeon-levels.mjs`, `corridor-pieces.mjs`, `prng.mjs`) — the abstract room sequence (kind,
+`dungeon-layout.mjs`, `dungeon-reseed.mjs`, `dungeon-stub-oracle.mjs`, `dungeon-retreat.mjs`, `dungeon-levels.mjs`, `corridor-pieces.mjs`, `hallway-width.mjs`, `prng.mjs`) — the abstract room sequence (kind,
 order, which setpiece each room draws) and the grid-unit room geometry,
 both fully deterministic from a seed, both Foundry-free. (`dungeon-reseed.mjs`, #490, is the exception: it builds
 each new run's layout and, if the goal is unreachable, retries seeds `<seed>~r1..r20` by checking a scratch scene
@@ -51,7 +51,12 @@ built with `dungeon-scene.mjs`; `dungeon-stub-oracle.mjs`, #427 Chunk 7, finds t
 rubble stubs that replace them. A run stamped `topologyRouting` (#427, new v3 runs) also has its corridors routed around
 each other by `routeEdgesTopologyAware`; the scene, the reseed and the stub/wall planner all read the one `routingForLayout`.
 `corridor-pieces.mjs`, #823, is a pure lookup the scene reads: it picks each corridor cell's art piece (single / end / mid / corner)
-from which of its sides continue to another cell of the same corridor, so joints and bends never draw a wall across an open corridor.)
+from which of its sides continue to another cell of the same corridor, so joints and bends never draw a wall across an open corridor.
+With the `widePieces` option (#4351) it also picks the fill (four open sides) and edge (three open, one wall) pieces of a swelling hallway.
+`hallway-width.mjs`, #4351, is the pure plan of that swelling: from an edge's corridor segments it picks, per edge and seed, a width of 1 to 3
+for each straight run of four or more cells, keeps a one-cell neck at both ends, refuses any strip that a room, another corridor, a stub or a wall
+it cannot cut would touch, and returns the extra cells and the rewritten flank walls. It imports only `prng.mjs`; `dungeon-scene.mjs` reads it
+behind the `HALLWAY_WIDENING_ENABLED` constant, which ships off until the art is accepted.)
 
 **Foundry scene building** (`dungeon-scene.mjs`, `foundry-api.mjs`,
 `placement.mjs`, `data-loader.mjs`, `dungeon-sound.mjs`/`audio.mjs`) —
