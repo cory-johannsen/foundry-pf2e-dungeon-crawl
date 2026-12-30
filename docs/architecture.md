@@ -5753,6 +5753,7 @@ graph LR
   scripts_scratch_force_trap_mjs --> scripts_trap_placement_mjs
   scripts_scratch_hazard_turn_mjs --> scripts_scratch_hold_ai_mjs
   scripts_scratch_hazard_turn_mjs --> scripts_scratch_rewards_mjs
+  scripts_scratch_hazard_turn_mjs --> scripts_scratch_dungeon_mjs
   scripts_scratch_hazard_turn_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_scratch_hazard_turn_mjs --> scripts_hazard_turn_mjs
   scripts_scratch_held_turn_mjs --> scripts_scratch_hazard_turn_mjs
