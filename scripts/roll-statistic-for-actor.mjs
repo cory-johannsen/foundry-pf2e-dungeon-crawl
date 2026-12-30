@@ -178,6 +178,13 @@ function naturalOf(roll) {
   return Number.isInteger(kept?.result) ? kept.result : null;
 }
 
+/** True when a Die term of the roll was fulfilled by the Manual method (the player typed the value). Live shape (probed 0.134.754):
+ * a Manual-entry roll has `term.method === "manual"` on its Die terms (OperatorTerm null); a digital roll has `method` null; the field
+ * survives `toJSON` / `Roll.fromData`. */
+export function wasRolledByHand(roll) {
+  return (roll?.terms ?? []).some((t) => t?.method === "manual" && Array.isArray(t?.results));
+}
+
 /** The #2863 "rolled by hand" mark on the card the player's client created: a flavor suffix and the module flag `handRolled`.
  * Never throws (a card that cannot be updated stays unmarked and the roll still counts). Returns true when the card was marked. */
 export async function markCardHandRolled(messageId, messages = globalThis.game?.messages, label = defaultHandRolledLabel()) {
@@ -229,7 +236,7 @@ export async function handleStatisticRequest(msg, deps = playerDeps()) {
         natural: naturalOf(roll),
         messageId: deps.cardIdFor(roll, actor),
       };
-      if (deps.markHandRolled) await deps.markHandRolled(result.messageId);
+      if (deps.markHandRolled && wasRolledByHand(roll)) await deps.markHandRolled(result.messageId); // only a value the player typed is "by hand"
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #2863: rolling ${msg.statistic} by hand failed or was closed:`, err?.message ?? err);

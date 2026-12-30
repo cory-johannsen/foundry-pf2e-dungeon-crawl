@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { withModuleRoll, isModuleRolling } from "../scripts/module-roll-marker.mjs";
 import { resetPhysicalDiceForTests, overridePendingRoll, pendingPhysicalRolls, handlePlayerRequest } from "../scripts/roll-for-actor.mjs";
 import {
-  rollStatisticForActor, markCardHandRolled, outcomeOfRoll, relayWaitMs, serialiseStatisticArgs, relayedRollFromReply, handleStatisticReply, handleStatisticRequest, registerStatisticRollSocket, statisticFor,
+  rollStatisticForActor, markCardHandRolled, wasRolledByHand, outcomeOfRoll, relayWaitMs, serialiseStatisticArgs, relayedRollFromReply, handleStatisticReply, handleStatisticRequest, registerStatisticRollSocket, statisticFor,
 } from "../scripts/roll-statistic-for-actor.mjs";
 
 // #2863 Task 5: the whole-system-roll relay with injected deps. Live shapes (checked by the ops-verifier, noted on the ticket): `actor.uuid` is a
@@ -250,7 +250,27 @@ describe("the player's client", () => {
     expect(stat.roll).toHaveBeenCalledWith({ createMessage: true, skipDialog: true, dc: { value: 20 }, extraRollOptions: ["area-effect"], modifiers: [{ built: { slug: "map" } }], origin: { id: "hazard" }, token: { id: "t-object" } });
     expect(out).toEqual([{ type: "statisticRollResponse", id: "s1", userId: PLAYER.id, result: { total: 21, degreeOfSuccess: 2, natural: 14, messageId: "m1" } }]);
   });
+  const MANUAL_TERMS = [{ constructor: { name: "Die" }, faces: 20, method: "manual", _id: "x", results: [{ result: 13, active: true }] }, { constructor: { name: "OperatorTerm" }, method: null, operator: "+" }, { constructor: { name: "Die" }, faces: 6, method: "manual", results: [{ result: 4, active: true }] }];
+  const DIGITAL_TERMS = [{ constructor: { name: "Die" }, faces: 20, method: null, results: [{ result: 14, active: true }] }, { constructor: { name: "OperatorTerm" }, method: null }];
+  it("wasRolledByHand: Die terms with method manual (live shape) yes; digital (method null), no terms, or a manual operator-only no", () => {
+    expect(wasRolledByHand({ terms: MANUAL_TERMS })).toBe(true);
+    expect(wasRolledByHand({ terms: DIGITAL_TERMS })).toBe(false);
+    expect(wasRolledByHand({ terms: [] })).toBe(false);
+    expect(wasRolledByHand({})).toBe(false);
+    expect(wasRolledByHand(null)).toBe(false);
+    expect(wasRolledByHand({ terms: [{ method: "manual" }] })).toBe(false);
+  });
+  it("an opted-in player's DIGITAL roll is not marked: no card update, reply unchanged (#2863 live check)", async () => {
+    rolled = { ...rolled, terms: DIGITAL_TERMS };
+    stat.roll = vi.fn(async () => rolled);
+    pdeps.markHandRolled = vi.fn();
+    await handleStatisticRequest(request(), pdeps);
+    expect(pdeps.markHandRolled).not.toHaveBeenCalled();
+    expect(out).toHaveLength(1);
+  });
   it("marks the player's own card as rolled by hand before replying (#2863 live check)", async () => {
+    rolled = { ...rolled, terms: MANUAL_TERMS };
+    stat.roll = vi.fn(async () => rolled);
     const calls = [];
     const card = { flavor: "<h4>Reflex Save</h4>", update: vi.fn(async (d) => { calls.push(d); }) };
     pdeps.markHandRolled = (id) => markCardHandRolled(id, { get: (i) => (i === "m1" ? card : null) }, "rolled by hand");
@@ -266,6 +286,8 @@ describe("the player's client", () => {
     expect(src).toContain("markHandRolled: (messageId) => markCardHandRolled(messageId),");
   });
   it("a card that cannot be marked or found does not stop the reply", async () => {
+    rolled = { ...rolled, terms: MANUAL_TERMS };
+    stat.roll = vi.fn(async () => rolled);
     vi.spyOn(console, "error").mockImplementation(() => {});
     const bad = { update: vi.fn(async () => { throw new Error("denied"); }) };
     expect(await markCardHandRolled("m1", { get: () => bad }, "x")).toBe(false);
