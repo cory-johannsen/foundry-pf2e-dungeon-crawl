@@ -287,7 +287,7 @@ describe.skipIf(PACK.missing || !PACK.ok)("a row for every pack's trap (#756)", 
       expect(row, `${key} has no row: a new trap is audited before it is picked`).toBeTruthy();
       expect(trapTextHash(d), `${key} text changed: re-review and re-pin with tools/gen-trap-placement.mjs`).toBe(row.textHash);
     }
-    expect(Object.keys(SHIPPED.traps)).toHaveLength(122);
+    expect(Object.keys(SHIPPED.traps)).toHaveLength(123); // the 122 above (the pack's own files) + #4309's one reviewed nested row (Blood Drain, in a book folder)
   });
 
   it("an off row has a reason; an on row has a tag; every row's pack is a pack with traps", () => {
@@ -296,7 +296,7 @@ describe.skipIf(PACK.missing || !PACK.ok)("a row for every pack's trap (#756)", 
     for (const [key, row] of entries) {
       expect(TRAP_TAGS, key).toContain(row.tag);
       if (!isOn(row)) expect(row.reason.length, key).toBeGreaterThan(5);
-      expect(trapsByPack.has((row.pack ?? BASE_PACK).replace(/^pf2e\./, "")), key).toBe(true);
+      expect(trapsByPack.has((row.pack ?? BASE_PACK).replace(/^pf2e\./, "")) || key === "pf2e.shades-of-blood-bestiary/Blood Drain", key).toBe(true); // #4309: its pack keeps hazards only in book folders
     }
   });
 

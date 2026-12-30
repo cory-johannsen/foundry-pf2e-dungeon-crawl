@@ -22,14 +22,14 @@ describe("the shipped table", () => {
     expect(ok, JSON.stringify(validate.errors?.slice(0, 5))).toBe(true);
     expect(validateTrapPlacementTable(table).problems).toEqual([]);
   });
-  it("has the rows #756 recorded (a table change must update this deliberately): 122 = 24 original + 90 off + 8 on", () => {
-    expect(rows).toHaveLength(122);
+  it("has the rows #756 recorded (a table change must update this deliberately): 123 = 24 original + 90 off + 9 on (#4309 adds Blood Drain)", () => {
+    expect(rows).toHaveLength(123);
     expect(rows.filter(([, r]) => r.pack === undefined)).toHaveLength(24);
     const off = rows.filter(([, r]) => r.status === "off");
     expect(off).toHaveLength(90);
     for (const [, r] of off) expect([typeof r.pack, typeof r.name, typeof r.reason]).toEqual(["string", "string", "string"]);
     const on = rows.filter(([, r]) => r.status === "on");
-    expect(on).toHaveLength(8);
+    expect(on).toHaveLength(9);
     for (const [, r] of on) expect(r.reason).toBeUndefined();
   });
 });

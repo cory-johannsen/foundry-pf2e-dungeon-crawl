@@ -951,6 +951,15 @@
       "textHash": "0c9a0ed58eb665",
       "reviewer": "#756 review by the row rules: automatable, standalone, not a duplicate"
     },
+    "pf2e.shades-of-blood-bestiary/Blood Drain": {
+      "pack": "pf2e.shades-of-blood-bestiary",
+      "name": "Blood Drain",
+      "tag": "room",
+      "status": "on",
+      "trigger": "walk",
+      "textHash": "1a4a01c9a5ecac",
+      "reviewer": "#756 review by the row rules: automatable, standalone, not a duplicate"
+    },
     "pf2e.shadows-at-sundown-bestiary/Life Draining Thunder": {
       "pack": "pf2e.shadows-at-sundown-bestiary",
       "name": "Life Draining Thunder",
