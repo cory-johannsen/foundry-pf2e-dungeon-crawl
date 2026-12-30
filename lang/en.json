@@ -832,6 +832,8 @@
   "PF2EDC.Settings.LavaImmersionDice.Hint": "Fire damage at the start of the turn of any other creature with half or more of its space in lava (GM Core: Massive, 16d6 to 24d6). One term such as 20d6; anything else uses 20d6.",
   "PF2EDC.Settings.DebugMoveOverlap.Name": "Debug: post a chat card when a move ends on another creature",
   "PF2EDC.Settings.DebugMoveOverlap.Hint": "Off by default. When on, the #554 diagnostic whispers the GM a card with the move's full payload each time a move ends overlapping a combatant. The same payload always goes to the browser console.",
+  "PF2EDC.Settings.TerrainArt.Name": "Terrain art",
+  "PF2EDC.Settings.TerrainArt.Hint": "Draw a picture over each terrain Region (rubble, water, chasm, difficult ground and so on) so players can tell what the terrain is. Off shows only the flat Region colours.",
   "PF2EDC.PhysicalDice.Waiting": "Waiting for {user}'s dice ({actor})",
   "PF2EDC.PhysicalDice.Override": "Override: roll digitally",
   "PF2EDC.PhysicalDice.RolledByHand": "rolled by hand",
