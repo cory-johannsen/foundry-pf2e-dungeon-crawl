@@ -1929,6 +1929,8 @@ export function buildNpcAbilityCandidates({ npcAbilityVocabulary = [], picks = n
     candidates.push({
       id, type: 'npcAbility', itemId: match.itemId, slug: match.slug, name: match.name, mode: match.mode,
       targetId: match.targetId, affectedIds: match.affectedIds, cost: match.cost,
+      ...(match.centerType ? { centerType: match.centerType, centerId: match.centerId ?? null } : {}), // #4306: the area's centre and #4242's placement note ride on the candidate (the area executor and the AI log read them)
+      ...(match.placementNote ? { placementNote: match.placementNote } : {}),
       summary: pick.rationale ? `${label} — ${pick.rationale}` : label,
     });
   }

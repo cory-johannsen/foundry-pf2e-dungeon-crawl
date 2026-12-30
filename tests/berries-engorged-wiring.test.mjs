@@ -8,6 +8,7 @@ import { validateBloodSprayTable, setBloodSprayTable, isEngorged } from "../scri
 import { registerDrainDecayHooks } from "../scripts/drain-decay.mjs";
 import { adjustmentsFor } from "../scripts/iwr-adjustments.mjs";
 import { installGlobals } from "./helpers/feat-execution-fixture.mjs";
+import { makeTroopUser } from "./helpers/make-troop-user.mjs"; // #4306
 import { actorOf, liveItem, packItem, worldOf, pack, MODULE, LOSS_PER_DRAINED } from "./helpers/drain-riders-world.mjs";
 
 // #2746 wiring: the REAL Drainberry Bush and Strangleroot items (pf2e 8.7.2) through the real offer (computeNpcSelfEntries /
@@ -155,6 +156,28 @@ describe.runIf(hasPack)("Strangleroot: engorged, bleed immunity, Blood Spray, ho
     expect(await sprayEntries(worldOf(actor, { victims: [foe("far", 6)], grabbed: [] }))).toEqual([]);
     globalThis.game.time.worldTime = 1000 + H; // expired
     expect(await sprayEntries(w)).toEqual([]);
+  });
+  // #4306 (added after the wiring; checked by a reverted-source mutant): the Blood Spray executor prints the #4190 troop geometry, GM-only.
+  const sprayRun = async ({ troop }) => {
+    const { actor } = root();
+    actor.addEffect({ name: "Blood Engorged", type: "effect", system: {}, flags: { [MODULE]: { bloodEngorged: { expiresAtWorldTime: 1000 + H } } } });
+    const w = worldOf(actor, { victims: [foe("e1", 2)], grabbed: [] });
+    if (troop) makeTroopUser(w.npc, [[0, 0], [0, 9]], { size: 1 });
+    const entries = await computeNpcSelfEntries(w.combat, w.npc, 3);
+    const vocabulary = buildNpcSelfVocabulary({ npcSelfEntries: entries, turnState: null });
+    const candidate = buildNpcSelfCandidates({ npcSelfVocabulary: vocabulary, picks: [{ type: "npcSelf", slug: "blood-spray" }] }).find((c) => c.family === "bloodSpray");
+    return executeNpcSelfCandidate(w.combat, w.npc, candidate);
+  };
+  it("Blood Spray by a troop user: the GM note carries the emanation heading and the segment; the result text does not", async () => {
+    const r = await sprayRun({ troop: true });
+    expect(r.performed).toBe(true);
+    expect(r.gmNote).toMatch(/emanation from/);
+    expect(r.gmNote).toMatch(/segment/);
+    expect(r.text).not.toMatch(/emanation from/);
+  });
+  it("Blood Spray with no troop on either side: no geometry line", async () => {
+    const r = await sprayRun({ troop: false });
+    expect(r.gmNote ?? "").not.toMatch(/emanation from/);
   });
   it("Blood Spray: 6d10 poison rolled once, each enemy saves on its own (a throwing save does not stop the others), the effect always ends", async () => {
     const { actor, spray } = root();

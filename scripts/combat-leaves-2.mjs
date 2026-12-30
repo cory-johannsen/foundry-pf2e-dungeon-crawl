@@ -2705,6 +2705,29 @@ export function areaGeometryNote(combat, area, caught) {
   return geometryLines(combat, area, caught, { measure: areaDistanceSquares, measuresOf, los: hasLineOfSight });
 }
 
+/**
+ * #4306: the note lines of a SELF emanation an executor resolved with its own target list (the caught set it was handed carries no recorded measurements): the emanation is measured again
+ * with `creaturesInEmanation` FOR THE NOTE ONLY, never to change who is affected. [] with no troop on either side and on any failure.
+ */
+export function emanationGeometryNote(combat, combatant, feet, name) {
+  try {
+    if (!(feet > 0)) return [];
+    return areaGeometryNote(combat, { kind: "emanation", feet, name, user: combatant }, creaturesInEmanation(combat, combatant, { area: { distanceFeet: feet } }));
+  } catch {
+    return [];
+  }
+}
+
+/** #4306: the same for a burst or point emanation centred on `centre` (a token-like `{ x, y, width, height }`), `exclude` the combatant/token ids the executor skips. */
+export function shapeGeometryNote(combat, combatant, centre, { kind, feet, name, exclude = [] }) {
+  try {
+    if (!(feet > 0) || !centre) return [];
+    return areaGeometryNote(combat, { kind, feet, name, user: combatant, centre, exclude }, creaturesInShapeAt(combat, centre, { feet, exclude, shape: kind === "emanation" ? "emanation" : null }));
+  } catch {
+    return [];
+  }
+}
+
 /** #4242: the GM-note lines of a candidate's `placementNote` (why its area centre was chosen: counts, the other centres, the rule, the measured tokens); [] without one. Never throws. */
 export function placementNoteLines(candidate) {
   const note = candidate?.placementNote;
