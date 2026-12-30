@@ -8,7 +8,11 @@
 
 **Tech Stack:** Foundry VTT 14 only (no Foundry 13 fallbacks), PF2e 8.7.2, vitest.
 
-**Spec:** `docs/superpowers/specs/2026-12-18-physical-dice-design.md`. Refs #2863.
+**Spec:** `docs/superpowers/specs/2026-12-18-physical-dice-design.md`, amended by `docs/superpowers/specs/2026-12-29-physical-dice-statistic-roll-relay-design.md` (owner option 2, 2026-12-29). Refs #2863.
+
+## Amendment (2026-12-29): saves, skill checks and flat checks relay the whole system roll
+
+Tasks 1 and 2 and slices 1-2 of Task 3 (flat checks, caster damage dice) are built and merged (see "Changes at execution"). They cover rolls the **module builds** and stay as they are. The original Task 3 also listed `rollSkillAgainstDc` and `rollSaveWithReactions`, but those do not call `.evaluate()`: they call `statistic.roll()`, where pf2e builds the roll inside `Check.roll` on whichever client calls it (8.7.2 `pf2e.mjs` ~19354, `allowInteractive = messageMode !== "blind"`), so a player's Manual configuration never prompts on the GM's client. The amendment adds ONE helper, `rollStatisticForActor(actor, statisticSlug, args, deps)` in a new leaf `scripts/roll-statistic-for-actor.mjs` (imports only `roll-for-actor.mjs`, nothing from the combat files), that relays the whole `statistic.roll()` to the owning player's client for **saves, skill checks (and perception) of player-owned actors**. **Attack and damage rolls stay digital** until the helper is proven on a second live client; a later slice adds them (not in this plan). Tasks 3 and 4 below keep only module-built rolls; Tasks 5-7 are new (old Task 5 became Task 7).
 
 ## Global Constraints
 
@@ -44,8 +48,8 @@ Type branches: AI versus player actor; owner online and opted in versus offline 
 
 ## Wiring-red and mutation requirement
 
-- **Wiring red:** Task 5's wiring test drives a real migrated entry point (`rollSkillAgainstDc` and `rollSaveWithReactions`) with a player-owned actor whose owner is online and opted in, and with an AI actor; it must **fail** while the helper, the setting or the socket handler is absent, asserting the socket message for the player and none for the AI.
-- **Mutations (each must turn the named test red, run once by hand and noted on the ticket):** routing an AI actor to the socket (Task 2); not falling back on timeout (Task 2); falling back twice (Task 2); dropping the `handRolled` mark (Task 2); migrating a site without the helper (Task 3, wiring test).
+- **Wiring red:** Task 7's wiring test drives a real migrated entry point (`rollSkillAgainstDc` and `rollSaveWithReactions`) with a player-owned actor whose owner is online and opted in, and with an AI actor; it must **fail** while the helper, the setting or the socket handler is absent, asserting the `statisticRollRequest` for the player and none for the AI.
+- **Mutations (each must turn the named test red, run once by hand and noted on the ticket):** routing an AI actor to the socket (Task 2); not falling back on timeout (Task 2); falling back twice (Task 2); dropping the `handRolled` mark (Task 2); migrating a site without the helper (Task 7, wiring test); relaying an AI actor (Task 5); not falling back on a non-serialisable argument (Task 5); reading the card as "the last message" instead of by `messageId` (Task 5); dropping an argument instead of falling back (Task 5).
 
 ---
 
@@ -80,49 +84,84 @@ Type branches: AI versus player actor; owner online and opted in versus offline 
 
 ---
 
-### Task 3: Migrate the central roll paths
+### Task 3: Migrate the central module-built roll paths (slices 1-2 merged)
+
+Slice 1 (the player flat checks) and slice 2 (caster damage dice) are merged. This task now covers only the remaining sites where the **module** builds the roll (`new Roll`, `DamageRoll`, then `.evaluate()`). `rollSkillAgainstDc` and `rollSaveWithReactions` are **not** in this task: they move to Tasks 5-6.
 
 **Files:**
-- Modify (replace the module's own `evaluate()` for the actor's roll with `rollForActor(actor, roll)`; each change is a one-line call-through): `scripts/combat-primitives.mjs` (`rollSkillAgainstDc` ~3033 and its 3 other `new Roll`/`evaluate` sites), `scripts/dungeon-combat.mjs` (`rollSaveWithReactions` ~6209 and the other save and check paths; **call-through lines only**, per #2388; the file has 44 `.evaluate(` sites, so the worker migrates only those that roll for an actor and lists the others as "no actor" in the PR), `scripts/combat-leaves.mjs`, `scripts/combat-leaves-2.mjs`, `scripts/combat-leaves-3.mjs`, `scripts/combat-leaves-4.mjs`
-- Test: each file's existing test file (run the named tests; `ls tests | grep -i "combat-primitives\|combat-leaves\|save-with-reactions"`), plus `tests/roll-for-actor-migration.test.mjs` (new): a table of the migrated sites asserting each calls `rollForActor` for a player actor and not for an AI actor
+- Modify (one-line `rollForActor(actor, roll)` call-throughs): `scripts/combat-primitives.mjs` (its own `new Roll`/`evaluate` sites other than `rollSkillAgainstDc`), `scripts/dungeon-combat.mjs` (**call-through lines only**, #2388; of its 44 `.evaluate(` sites migrate only those that roll for an actor and list the rest as "no actor" in the PR), `scripts/combat-leaves.mjs`, `scripts/combat-leaves-2.mjs`, `scripts/combat-leaves-3.mjs`, `scripts/combat-leaves-4.mjs`
+- Test: each file's existing test file (`ls tests | grep -i "combat-primitives\|combat-leaves"`), `tests/roll-for-actor-migration.test.mjs` and `tests/roll-for-actor-migration-damage.test.mjs` (extend them)
 
-- [ ] **Step 1 (live gate, worker, read-only):** list every `.evaluate(` and `new Roll(` site in the six files with the actor (if any) each rolls for; record the list on the ticket as the migration checklist (counts at planning time: `dungeon-combat.mjs` 44 evaluates and 4 `new Roll`; `combat-primitives.mjs` 4 and 4; `combat-leaves.mjs` 4 and 2; `combat-leaves-4.mjs` 4 and 4; `combat-leaves-2.mjs` 2 and 1; `combat-leaves-3.mjs` 0 and 1).
-- [ ] **Step 2: Write the failing migration test** for the checklist's sites. Run `npx vitest run tests/roll-for-actor-migration.test.mjs`: FAIL.
-- [ ] **Step 3: Migrate** the sites. **Step 4: Run to verify** the migration test and the touched files' existing tests pass (named files only, no full suite). PASS.
-- [ ] **Step 5: Commit** `feat(#2863): migrate the central roll paths`.
+- [ ] **Step 1 (read, worker):** list every remaining `.evaluate(` and `new Roll(` site in the six files with the actor (if any) it rolls for, minus the sites already on `rollForActor` (`grep -rn rollForActor scripts/`) and minus attack and damage rolls of **strikes and spells that pf2e evaluates itself**; record the list on the ticket as the checklist.
+- [ ] **Step 2: Write the failing migration tests** for the checklist's sites (a player actor emits `physicalDice-request`, an AI actor does not). Run `npx vitest run tests/roll-for-actor-migration.test.mjs tests/roll-for-actor-migration-damage.test.mjs`: FAIL.
+- [ ] **Step 3: Migrate** the sites, then run those tests and the touched files' existing tests (named files only). PASS.
+- [ ] **Step 4: Commit** `feat(#2863): migrate the remaining module-built roll paths`.
 
 ---
 
-### Task 4: Migrate the remaining files
+### Task 4: Migrate the remaining files with module-built rolls
 
-**Files:**
-- Modify: the rest of the 29 files with module-run rolls (`git grep -l "new Roll(\|DamageRoll(\|\.evaluate()" scripts`), most used first: `dungeon-critical-deck.mjs` (3 `new Roll`, 5 evaluates), `strike-equipment-riders.mjs`, `gunslinger-ally-reactions.mjs`, `corpselight-hooks.mjs`, `blindheim-light.mjs`, `unleash-psyche.mjs` (once #2845 lands), then the remainder. Each site is the one-line `rollForActor` call-through.
-- Test: each file's existing tests, plus the migration test extended with the new sites
+Unchanged in intent: the rest of the files with module-run rolls (`git grep -l "new Roll(\|DamageRoll(\|\.evaluate()" scripts`), most used first (`dungeon-critical-deck.mjs`, `strike-equipment-riders.mjs`, `gunslinger-ally-reactions.mjs`, `corpselight-hooks.mjs`, `blindheim-light.mjs`, `unleash-psyche.mjs`, then the remainder), each site a one-line `rollForActor` call-through; skip anything already migrated. Tests: each file's existing tests plus the migration tests extended.
 
-- [ ] **Step 1: Write the failing additions** to `tests/roll-for-actor-migration.test.mjs`. Run it: FAIL.
-- [ ] **Step 2: Migrate**, run the named tests for the touched files. PASS.
-- [ ] **Step 3: Commit** `feat(#2863): migrate the remaining roll sites`. A file may be split into its own PR if a worker's session runs long; the helper makes each file independent.
+- [ ] **Step 1: Write the failing additions** to `tests/roll-for-actor-migration.test.mjs`. FAIL.
+- [ ] **Step 2: Migrate**, run the named tests. PASS.
+- [ ] **Step 3: Commit** `feat(#2863): migrate the remaining module-built roll sites`. A file may go in its own PR.
 
 ---
 
-### Task 5: Wiring check and architecture
+### Task 5: The relay leaf `scripts/roll-statistic-for-actor.mjs` and the player-side handler
 
 **Files:**
-- Modify: `docs/architecture.md` (via `update-architecture-docs`: `roll-for-actor.mjs`, its importers and the socket channel)
+- Create: `scripts/roll-statistic-for-actor.mjs`, `tests/roll-statistic-for-actor.test.mjs`
+- Modify: `scripts/roll-for-actor.mjs` only to **export** what the leaf needs (`physicalRollUserFor`, the pending/cancel machinery, the socket constant); `scripts/module.mjs` (register the player-side handler beside `registerPhysicalDiceSocket()` via `safeRegister`, no `game` read at load); `lang/en.json` if a new string is needed.
+
+**Interfaces:**
+- Produces: `rollStatisticForActor(actor, statisticSlug, args, deps = defaultDeps): Promise<Roll>` where `statisticSlug` is `"skill:<slug>"`, `"save:<slug>"` or `"perception"` and `args` is the object the call site passes to `statistic.roll`. It returns what `statistic.roll(args)` returns on every path: the local digital roll (AI actor, offline or opted-out owner, no player owner, blind or secret roll, a non-serialisable argument, timeout, closed dialog, Override, malformed reply), or, for a relayed roll, an object the callers can read (Step 1 fixes its shape).
+- Request on the module socket, new type `statisticRollRequest`: `{ id, actorUuid, statistic, dc /* number */, targetUuid?, originUuid?, itemUuid?, extraRollOptions[], modifiers[] /* each modifier.toObject() */, rollMode, skipDialog: true }`. Only UUIDs and plain data. Reply: `{ id, degreeOfSuccess, total, natural, messageId }`.
+- The player's client resolves UUIDs with `fromUuid`, rebuilds modifiers (`new game.pf2e.Modifier(obj)`), calls the same `statistic.roll(...)` with `createMessage` true there, and replies once. The GM reads the card **by `messageId`**, never "the last message".
+- Reply handling, the timeout (default 60 s, minimum 10), the closed dialog, the GM Override and the tracker's "waiting for <player>'s dice" line **reuse** the `PENDING`/`CANCELLED` machinery of `roll-for-actor.mjs`; any failure falls back to ONE local digital `statistic.roll(args)` with the same arguments; a late reply is ignored (the existing "<player> did not answer; ..." line).
+- **Any argument that is not a UUID or plain data** (a live item, an actor with no UUID, a modifier without `toObject`) makes the call run digitally with one console note naming the site. Never drop an argument.
+
+- [ ] **Step 1 (read, worker):** (a) For each statistic-roll caller in Task 6's list, record which fields of the returned roll it reads (`.total`, `.degreeOfSuccess`, `.options.degreeOfSuccess`, `.dice`, `.terms`), then fix the relayed object's shape to satisfy every one of them (a plain object with those fields, plus `messageId`); (b) read `rollSaveWithReactions` (`combat-base-reactions.mjs`, ~944) and how it reads "the last message's `context.outcome`"; the plan's change is to read the card by id (`game.messages.get(messageId)`); (c) check each `createChatMessage` consumer (`isAiSource`, the save and damage handlers, `grep -rn createChatMessage scripts/`) tolerates a **player-authored** card (the card is created on the player's client, like a sheet roll; owner may overrule), and list any that does not; `createMessage:false` callers stay digital in this slice.
+- [ ] **Step 2: Write the failing tests** (pure, with `deps`, no Foundry): the request carries only UUIDs and plain data; reply read by id; timeout falls back once; Override falls back once; closed dialog (`roll: null`) falls back; a malformed reply is no answer; a late reply is ignored; a non-serialisable argument runs digitally with one console note; an AI actor never sends; a blind or secret roll never sends; poison-style numeric `dc` stays a number. Fixtures in the live shape: `actor.uuid` and `token.actor.uuid` strings, `modifier.toObject()` as the system emits it, `degreeOfSuccess` a number 0-3 (the ops-verifier confirms each with a read-only live query; record the shapes on the ticket). Add the compendium-shaped counterpart (an actor with no `uuid`) as the fallback case. Run `npx vitest run tests/roll-statistic-for-actor.test.mjs`: FAIL.
+- [ ] **Step 3: Implement** the leaf and the player-side handler (a handler on a client that is not the target user does nothing; on the target it rebuilds, rolls, replies once).
+- [ ] **Step 4:** Run the Step 2 command, `tests/roll-for-actor.test.mjs`, `tests/roll-for-actor-ui.test.mjs`, the module-load test (`grep -ln "module-load\|safeRegister" tests/*.test.mjs`) and the scan guards. PASS. **Commit** `feat(#2863): rollStatisticForActor relays system rolls`.
+
+---
+
+### Task 6: Migrate the statistic-roll sites for player-owned actors
+
+**Files:**
+- Modify (call-throughs; `dungeon-combat.mjs` stays call-through lines only): `scripts/combat-primitives.mjs` (`rollSkillAgainstDc` ~3092; the stealth and perception rolls ~104 and ~113), `scripts/combat-base-reactions.mjs` (`rollSaveWithReactions` ~944 and the roll at ~2034), plus every other `statistic.roll()` that rolls a **save or skill for a player-owned actor**: the Step 1 list (from `grep -n "\.roll(" scripts/*.mjs`; at planning time these included `combat-ability-reactions.mjs` ~527, `combat-leaves.mjs` ~2494 and ~4061, `combat-leaves-4.mjs` ~5218, `combat-spell-executors.mjs` ~287, `dungeon-strike-riders.mjs` ~257, `giant-ant-army.mjs` ~184, `hazard-reaction-runtime.mjs` ~235, ~498 and ~539, `puzzle.mjs`, `sacred-defense.mjs`, `skill-challenge.mjs`, `trap-combat.mjs` ~151, ~192 and ~308).
+- Test: each file's existing tests, `tests/roll-statistic-migration.test.mjs` (new)
+
+**Not migrated here (stay digital by design):** strike and spell attack `variant.roll()` calls, damage rolls pf2e evaluates (`.damage()`), AI and NPC actors, blind and secret rolls (`allowInteractive:false`), module-internal rolls (recharge, durations, ids, shuffles). They are a later slice after the second-client live gate.
+
+- [ ] **Step 1 (read, worker):** produce the site list with, for each, the actor it rolls for, whether it is a save/skill/perception (migrate) or an attack/damage (leave), and whether it passes `createMessage:false` (leave). Record it on the ticket as the checklist, with the `hazard-reaction-runtime.mjs` sites checked for the `svc.suppress` wrapper (the helper must run inside or around it unchanged).
+- [ ] **Step 2: Write the failing migration test** over the checklist: for each migrated site, a player-owned actor with an opted-in online owner emits one `statisticRollRequest` with the right `statistic` string and none for an AI actor; every site's existing tests stay unmodified. Run `npx vitest run tests/roll-statistic-migration.test.mjs`: FAIL.
+- [ ] **Step 3: Migrate** each site to `rollStatisticForActor(actor, slug, args)`. `rollSaveWithReactions` switches to reading its card by `messageId` on the relayed path (the local path is unchanged).
+- [ ] **Step 4:** Run Step 2's command and the touched files' existing tests (named files only), the source-pin tests of every edited script and the scan guards. PASS. **Commit** `feat(#2863): migrate save and skill rolls to rollStatisticForActor`.
+
+---
+
+### Task 7: Wiring check, architecture and the live gate
+
+**Files:**
+- Modify: `docs/architecture.md` and the `GROUPS` list in `tools/generate-architecture-graph.mjs` (via `update-architecture-docs`: `roll-for-actor.mjs`, `roll-statistic-for-actor.mjs`, their importers, the socket channel and the two message families); the generated graph block is left to CI
 - Test: `tests/roll-for-actor-wiring.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing wiring test** (the wiring-red requirement): `rollSkillAgainstDc` and `rollSaveWithReactions` with a player-owned, opted-in, online owner emit one `physicalDice-request` for that user and none for an AI actor. Run: FAIL before Tasks 1 to 3, PASS after.
-- [ ] **Step 2: Refresh the architecture docs**; run each mutation once by hand and note on the ticket.
-- [ ] **Step 3 (live gate, worker, owner-confirmed for any Foundry write; needs a second client):** with a player's client opted in and a manual dice method set, a module-run save for that player's character prompts their dialog, the entered value is used and marked "rolled by hand" in chat; after 60 seconds with no answer the roll falls back with the chat line; the tracker override resolves a pending roll. Record on the ticket.
+- [ ] **Step 1: Write the failing wiring test** (the wiring-red requirement): `rollSkillAgainstDc` and `rollSaveWithReactions` with a player-owned, opted-in, online owner emit one `statisticRollRequest` for that user and none for an AI actor. Run: FAIL before Tasks 5 and 6, PASS after.
+- [ ] **Step 2: Refresh the architecture docs;** run each mutation of the Mutations list once by hand and note it on the ticket.
+- [ ] **Step 3 (live gate, ops-verifier in the "zz scratch scope", needs a second client with a Manual d20 and owner-confirmed for any Foundry write):** (a) a save and a skill check for the player's character prompt the player, the entered value is used and marked "rolled by hand", and the card reaches the GM code by id; (b) after 60 seconds with no answer the roll falls back with the chat line; (c) the tracker Override resolves a pending roll; (d) an AI actor's save is unchanged; (e) the live shapes (`actor.uuid`, `modifier.toObject()`, `degreeOfSuccess`) match Task 5's fixtures. **No slice merges as done without this run on both a save and a skill check.** The worker never runs live checks. Record on the ticket.
 - [ ] **Step 4: Commit** `feat(#2863): wiring and architecture`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2863, stays open"). Do not hand-bump `module.json`.
 
 ---
 
 ## Gate
 
-- **Architecture impact:** one new `scripts/` file (`roll-for-actor.mjs`) imported by about 29 files and one new socket message family on the existing module channel; Task 5 refreshes `docs/architecture.md`.
+- **Architecture impact:** two new `scripts/` leaves (`roll-for-actor.mjs`, merged, and `roll-statistic-for-actor.mjs`) imported by about 29 files (module-built rolls) and the save/skill call sites, and two socket message families on the existing module channel (`physicalDice-*`, `statisticRollRequest`); Task 7 refreshes `docs/architecture.md` prose and `GROUPS`.
 - **Deployment impact:** `scripts/`, `lang/` changes: world reload after the update, no restart, no `ops` ticket. A second connected client is needed to verify.
-- **Verification (live, ticket to `verification`):** Task 5 Step 3.
+- **Verification (live, ticket to `verification`):** Task 7 Step 3, by the ops-verifier.
 - **Owner-review points:** (1) the 60-second default with a digital fallback (the spec's call); (2) the file-by-file migration, with the central paths first; (3) this plan's mechanism: the roll is evaluated on the player's own client with their own dice configuration and returned, instead of building a roll from entered values (the fallback if Task 1 Step 1 finds the built-in prompt unavailable).
 - **Ordering:** touches 29 files including the shared `dungeon-combat.mjs` and `combat-leaves*.mjs` seams, so it conflicts with nearly every other open plan: dispatch it alone on a quiet queue, or per file after the helper lands (Tasks 1 and 2 first). #2448 (rolled durations) picks up this seam if it lands first.
 
@@ -131,3 +170,9 @@ Type branches: AI versus player actor; owner online and opted in versus offline 
 - **Task 1 live gate, read-only parts (live GM client, Foundry 14.371):** `Roll#evaluate` accepts `allowInteractive` (default true); `CONFIG.Dice.fulfillment.methods` is `mersenne` and `manual` (manual is interactive); `core.diceConfiguration` is `{}` and `defaultMethod` is `""`; unevaluated `CheckRoll`, `DamageRoll` and `Roll` round-trip through `toJSON` and `Roll.fromData` with class and options intact (a `DamageRoll` serialises as `{2d6+3[slashing]}`). Still open and needing a second connected player client: that the roll prompts the player's own dialog under a manual method, and that the dialog refuses an out-of-range entry. Task 2's player-side handler waits for that.
 - **Task 1 as built (first PR):** `scripts/roll-for-actor.mjs` carries the helper, the pending list, the override, a reply validator (class, evaluated, finite total, every die result an integer in 1..faces) and the GM-side socket listener; `module.mjs` registers `physicalDice` (client, default false) and `physicalDiceTimeoutSeconds` (world, default 60, minimum 10) and the listener; `lang/en.json` has the strings. The `physicalDice-state` announcement and the player-side request handler stay in Task 2.
 - **Task 2 as built:** the player-side `handlePlayerRequest` (rebuild, evaluate with the player's own configuration, reply once; `roll: null` when closed or failed; a `physicalDice-cancel` for the id suppresses the reply), `announcePhysicalDiceState` (at connect, on setting change, and when the GM sends `physicalDice-state-request` at its own ready), the pending listener, and `scripts/ui/physical-dice-tracker.mjs` (the GM's "waiting for <player>'s dice" line and Override button, one `renderCombatTracker` hook registered from `module.mjs`). Both settings are now shown in the settings dialog. A cancelled request cannot close the player's open Foundry dialog (no API for it); its late answer is dropped on both sides. Open until the second-client live gate: whether a manual method prompts the player's own dialog from a rebuilt roll, and whether closing it reaches `roll: null`.
+
+## Changes at planning (2026-12-29 amendment)
+
+- Tasks 3-5 amended per the owner's option 2: Task 3 and 4 keep module-built rolls only (slices 1-2 of Task 3 merged); new Tasks 5 (the `rollStatisticForActor` leaf and the player-side handler), 6 (migrating the save, skill and perception sites) and 7 (the old Task 5: wiring, architecture, live gate). Attack and damage statistic rolls are out of scope until a later slice after the second-client gate.
+- The two assumptions flagged by the spec stay open for the owner: the card is player-authored (Task 5 Step 1c checks every consumer), and a non-serialisable argument falls back to a digital roll rather than being dropped.
+- Task 5 depends on nothing unmerged: it builds on the merged `roll-for-actor.mjs` (Tasks 1-2).
