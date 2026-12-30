@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { castAreaSpellAndApplySaves } from "../scripts/dungeon-combat.mjs";
-import { buildAreaSpellCandidates, affectedSegmentsOf } from "../scripts/agent-candidates.mjs";
+import { buildAreaSpellCandidates, buildTierScalingAreaSpellCandidates, buildAutoHitAreaSpellCandidates, buildBreathWeaponCandidates, affectedSegmentsOf } from "../scripts/agent-candidates.mjs";
 import { fanOutByTokenIds } from "../scripts/troop-area-fanout.mjs";
 import { segmentViews } from "../scripts/troop-segments.mjs";
 
@@ -99,6 +99,22 @@ describe("the candidate carries the caught segments (#4383)", () => {
     expect(withTroop.affectedSegments).toEqual({ troop: ["t1", "t2"] });
     const [plain] = buildAreaSpellCandidates({ readyAreaSpells: [spell([{ id: "a", name: "A" }])], actionsRemaining: 3 });
     expect("affectedSegments" in plain).toBe(false);
+  });
+  it("the tier-scaling, auto-hit-tier and breath candidates carry affectedSegments too, and none without a troop", () => {
+    const placements = (affected) => [{ centerType: "caster", centerId: null, affected, affectedAllies: [] }];
+    const troop = [{ id: "troop", name: "T", segmentTokenIds: ["t1", "t2"] }];
+    const plain = [{ id: "a", name: "A" }];
+    const tier = (affected) => ({ id: "sp", entryId: "en", slug: "burn", label: "Burn", cost: 2, save: "reflex", basic: true, placements: placements(affected) });
+    const breath = (affected) => ({ id: "b", itemId: "b", slug: "breath", label: "Breath", cost: 2, save: "reflex", dc: 20, damageFormula: "4d6", damageType: "fire", rechargeFormula: "1d4", placements: placements(affected) });
+    const kinds = [
+      (a) => buildTierScalingAreaSpellCandidates({ readyTierScalingAreaSpells: [tier(a)], actionsRemaining: 3 })[0],
+      (a) => buildAutoHitAreaSpellCandidates({ readyAutoHitAreaSpells: [tier(a)], actionsRemaining: 3 })[0],
+      (a) => buildBreathWeaponCandidates({ readyBreathWeapons: [breath(a)], actionsRemaining: 3 })[0],
+    ];
+    for (const build of kinds) {
+      expect(build(troop).affectedSegments).toEqual({ troop: ["t1", "t2"] });
+      expect("affectedSegments" in build(plain)).toBe(false);
+    }
   });
   it("the four AI area routes (castArea, castAreaTier, castAutoHitAreaTier, breathWeapon) fan their targets out from the candidate's record (source pin)", () => {
     const src = readFileSync(new URL("../scripts/combat-agent-loop.mjs", import.meta.url), "utf8");

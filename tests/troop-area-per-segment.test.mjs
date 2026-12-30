@@ -168,6 +168,20 @@ describe("an area ability against a troop saves once per caught segment (#4383)"
     await executeNpcAbilityCandidate(s.combat, s.npc, { type: "npcAbility", itemId: "ab1", slug: "frightful-burst", affectedIds: ["pc1", "pc2"], centerType: "opponent", centerId: "pc2" });
     expect(callsOf(s.pcs[0])).toEqual([1, 1]);
   });
+  it("a creature before the troop keeps its own line: only the troop's segments carry a segment name (added late: mutant N5)", async () => {
+    const s = setup({ item: abilityItem({ name: "Frightful Chorus", description: CHORUS }), outcomes: { pc1: "failure", pc2: "failure" } });
+    makeTroop(s.pcs[1], [[1, 1], [1, 3]]);
+    const r = await emanation(s, ["pc1", "pc2"]);
+    expect(r.results.map((x) => [x.targetId, x.segment ?? null])).toEqual([["pc1", null], ["pc2", "segment 1 of 2"], ["pc2", "segment 2 of 2"]]);
+  });
+  it("the temporary-immunity window is written once for the troop, not once per segment (added late: mutant N3)", async () => {
+    const s = setup({ item: abilityItem({ name: "Frightful Chorus", description: CHORUS }), outcomes: { pc1: "failure", pc2: "failure" } });
+    makeTroop(s.pcs[0], [[1, 0], [1, 3]]);
+    const spy = vi.spyOn(s.combat, "setFlag");
+    await emanation(s, ["pc1", "pc2"]);
+    const writes = spy.mock.calls.filter(([, key]) => key === "npcAbilityImmunity");
+    expect(writes).toHaveLength(2); // pc1 (both segments, once) and pc2
+  });
   it("a non-troop target still rolls exactly one save (unchanged)", async () => {
     const s = setup({ item: abilityItem({ name: "Frightful Chorus", description: CHORUS }), outcomes: { pc1: "failure", pc2: "failure" } });
     await emanation(s, ["pc1", "pc2"]);

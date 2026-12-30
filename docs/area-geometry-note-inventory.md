@@ -24,6 +24,7 @@ ally-only area, a re-export), OWNED (another ticket owns the wiring), DEFINITION
 | combat-leaves-3.mjs | EXEMPT | `resolvePuppeteerSubjects` and `burstCounts` only SCORE Necro Puppeteer destinations (enemies against allies); the wave itself is `executePointAreaSave` |
 | combat-leaves-4.mjs | EXEMPT | `computeNpcAbilityVocabulary` places area candidates; the executor prints the note and the candidate's own `placementNote` explains the centre (#4242) |
 | combat-agent-turn.mjs | EXEMPT | builds area candidates (their centres carry the #4242 `placementNote`); resolves no effect |
+| troop-area-caught.mjs | EXEMPT | `areaCaughtViews` only MEASURES which troop segments an `npcAbility` emanation or burst catches, for the per-segment fan-out (#4383); `executeNpcAbilityCandidate` prints the note |
 | npc-prose-allies.mjs | EXEMPT | `alliesInEmanation` lists ALLIES for a buff; an ally-only area has no foe to measure against and the note is about troop targets of an attack |
 | controlled-creature-turn.mjs | EXEMPT | the thrall filter asks whether an area would catch the thrall's own cell; it resolves no effect |
 | npc-ability-gates.mjs | EXEMPT | the read-only gate printout swaps in plain geometry placers and reads the `placements` record; it resolves no effect |

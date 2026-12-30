@@ -168,6 +168,17 @@ describe("describeAgentAction", () => {
       .toMatchObject({ result: { text: "hunts Goblin as prey", tone: "success" }, gmNote: "d20 = 14" });
   });
 
+  it("#4383: a troop's caught segments are listed one per line, each named by its segment, and a text line that already leads with the name is not named twice", () => {
+    const d = describe2(
+      { type: "npcAbility", name: "Frightful Presence", affectedIds: ["t1"] },
+      { performed: true, results: [
+        { targetId: "t1", outcome: "failure", applied: "frightened 1", segment: "segment 1 of 2" },
+        { targetId: "t1", outcome: "success", segment: "segment 2 of 2" },
+        { targetId: "t2", text: "Orc: unaffected", segment: "segment 1 of 3" },
+      ] },
+    );
+    expect(d.result.text).toBe("Goblin (segment 1 of 2): failed save -- frightened 1; Goblin (segment 2 of 2): saved; Orc: unaffected");
+  });
   it("describes an NPC ability per target from its executor's results, keeping the GM note", () => {
     const d = describe2(
       { type: "npcAbility", name: "Frightful Presence", affectedIds: ["t1", "t2"] },

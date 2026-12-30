@@ -46,5 +46,10 @@ describe("Thrash against a troop saves once per caught segment (#4383)", () => {
     expect(s.who("e1").actor.saves.reflex.roll).toHaveBeenCalledTimes(1);
     expect(second.saves.reflex.roll).toHaveBeenCalledTimes(1);
     expect(s.who("e2").actor.saves.reflex.roll).toHaveBeenCalledTimes(1);
+    // the turn card lists each caught segment with its own save and its own result (the second segment failed: its own Clumsy line)
+    const text = s.combat.getFlag("pf2e-dungeon-crawl", "agentLog")[0].result.text;
+    expect(text).toMatch(/segment 1 of 2: e1 [a-z ]+ the reflex save/);
+    expect(text).toMatch(/segment 2 of 2: e1 fails the reflex save \(.*clumsy 1\)/);
+    expect(text.match(/e2 /g)).toHaveLength(1);
   });
 });
