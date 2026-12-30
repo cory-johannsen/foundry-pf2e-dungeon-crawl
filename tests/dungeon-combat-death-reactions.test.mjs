@@ -9,7 +9,9 @@ import {
   hasPendingBlasts,
   detonateDuePendingBlasts,
   handleSelfDestructCancelCheck,
+  autoResolveIfDecided,
 } from "../scripts/dungeon-combat.mjs";
+import { resolvingCombatIds } from "../scripts/combat-primitives.mjs";
 
 const MODULE = "pf2e-dungeon-crawl";
 const GRID = 100;
@@ -464,5 +466,75 @@ describe("#4348 Juggernaut Self-Destruct arms from the actor's power source", ()
     await applyDefeatIfReducedToZero(jug);
     expect(hasPendingBlasts(combat)).toBe(false);
     vi.restoreAllMocks();
+  });
+});
+
+// #4370: a delayed blast that kills the LAST foe at turn start must finish hitting everything in its emanation before the combat can end. The live failure (v0.134.747, 2 of 2): the foe's
+// death re-checks the combat from the updateActor hook (autoResolveIfDecided); the blast's pending record is already gone, so the combat resolved and was deleted while the blast still
+// had creatures to save and take damage, and the turn-start chain kept writing to the deleted combat.
+describe("#4370 a blast that kills the last foe finishes before the combat can end", () => {
+  beforeEach(() => installFoundryStubs());
+  function setup() {
+    const dragonItem = reactionItem("Self-Destruct");
+    dragonItem.system.description = { value: SELF_DESTRUCT_HTML };
+    const dragon = dyingNpc({ id: "dragon", items: [dragonItem], x: 500, y: 500 });
+    const goblin = npc({ id: "goblin", x: 400, y: 500 }); // the LAST foe, in the blast, processed FIRST
+    const hero = pc({ x: 600, y: 500 }); // party-side, in the blast, processed AFTER the last foe dies
+    hero.actorId = "pc-actor";
+    const combat = makeCombat({ combatants: [goblin, dragon, hero] });
+    combat.turns = [goblin, dragon, hero];
+    combat.turn = 0;
+    dragon.parent = combat;
+    globalThis.CONFIG = { ...(globalThis.CONFIG ?? {}), Dice: { rolls: [class DamageRoll { constructor(f) { this.formula = f; this.total = 20; } async evaluate() { return this; } async alter() { return this; } }] } };
+    globalThis.game.messages ??= { contents: [] };
+    const concurrent = [];
+    for (const c of [goblin, hero]) c.actor.saves = { reflex: { roll: async () => ({ degreeOfSuccess: 1 }) } };
+    goblin.actor.system.attributes.hp.max = 30;
+    hero.actor.system.attributes.hp.max = 30;
+    // The goblin dies of the blast; like the live updateActor hook, its death re-checks the combat at once (not awaited by the blast).
+    const goblinDamage = goblin.actor.applyDamage;
+    goblin.actor.applyDamage = async (args) => {
+      await goblinDamage(args);
+      goblin.isDefeated = true;
+      concurrent.push(autoResolveIfDecided(combat, { anyGm: true }).catch((err) => `threw: ${err?.message}`));
+    };
+    return { dragon, goblin, hero, combat, concurrent };
+  }
+  it("the combat is not resolved while the blast runs: the party-side creature still takes the blast, and the combat is still in play", async () => {
+    const { dragon, hero, combat, concurrent } = setup();
+    await applyDefeatIfReducedToZero(dragon);
+    combat.turn = 1;
+    const stillThere = [];
+    const heroDamage = hero.actor.applyDamage;
+    hero.actor.applyDamage = async (args) => { stillThere.push(game.combats.has(combat.id)); return heroDamage(args); };
+    expect(await detonateDuePendingBlasts(combat)).toBe(true);
+    expect(hero.applyDamageCalls).toHaveLength(1);
+    expect(stillThere).toEqual([true]);
+    expect(await Promise.all(concurrent)).toEqual([null]); // the re-check during the blast resolved nothing
+    expect(game.combats.has(combat.id)).toBe(true);
+  });
+  it("the hold ends with the detonation: the combat is resolvable again afterwards", async () => {
+    const { dragon, combat } = setup();
+    await applyDefeatIfReducedToZero(dragon);
+    combat.turn = 1;
+    await detonateDuePendingBlasts(combat);
+    expect(resolvingCombatIds.has(combat.id)).toBe(false);
+  });
+  it("the hold ends even when the detonation throws", async () => {
+    const { dragon, combat } = setup();
+    await applyDefeatIfReducedToZero(dragon);
+    combat.turn = 1;
+    globalThis.ChatMessage = { create: async () => { throw new Error("boom"); } };
+    await expect(detonateDuePendingBlasts(combat)).rejects.toThrow("boom");
+    expect(resolvingCombatIds.has(combat.id)).toBe(false);
+  });
+  it("a resolution that already holds the combat keeps its hold: the detonation never releases it", async () => {
+    const { dragon, combat } = setup();
+    await applyDefeatIfReducedToZero(dragon);
+    combat.turn = 1;
+    resolvingCombatIds.add(combat.id); // another resolution is running
+    expect(await detonateDuePendingBlasts(combat)).toBe(true);
+    expect(resolvingCombatIds.has(combat.id)).toBe(true);
+    resolvingCombatIds.delete(combat.id);
   });
 });
