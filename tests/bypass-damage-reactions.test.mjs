@@ -64,6 +64,23 @@ describe("offerEnemyDamageReactions with iwrAdjustments (unit, injected deps)", 
     expect(deps.resolveAllyProtection).not.toHaveBeenCalled();
     expect(deps.applyDamageWithProtection).not.toHaveBeenCalled();
   });
+  it("wrapper down: onReactionsSkipped is called once with the reason; wrapper up: never; a throwing callback never escapes", async () => {
+    installed = false;
+    const skipped = vi.fn();
+    await offerEnemyDamageReactions(combat, attacker, target, { damage: { total: 9 } }, deps, { ...opts, onReactionsSkipped: skipped });
+    expect(skipped).toHaveBeenCalledTimes(1);
+    expect(skipped).toHaveBeenCalledWith("the applyDamage wrapper is not installed");
+    expect(plain).toHaveBeenCalledTimes(1);
+    await offerEnemyDamageReactions(combat, attacker, target, { damage: { total: 9 } }, deps, { ...opts, onReactionsSkipped: () => { throw new Error("cb"); } });
+    expect(plain).toHaveBeenCalledTimes(2);
+    installed = true;
+    const quiet = vi.fn();
+    await offerEnemyDamageReactions(combat, attacker, target, { damage: { total: 9 } }, deps, { ...opts, onReactionsSkipped: quiet });
+    expect(quiet).not.toHaveBeenCalled();
+    deps.resolveAllyProtection = vi.fn(async () => { throw new Error("boom"); });
+    await offerEnemyDamageReactions(combat, attacker, target, { damage: { total: 9 } }, deps, { ...opts, onReactionsSkipped: quiet });
+    expect(quiet, "a failed reaction step is not a wrapper-down skip").not.toHaveBeenCalled();
+  });
   it("no wrapper state handed in at all counts as wrapper down: the bypass, no reaction", async () => {
     delete deps.bypass;
     const args = { damage: { total: 9 }, token: target.token };
