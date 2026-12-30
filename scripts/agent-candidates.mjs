@@ -2199,6 +2199,8 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
         // #3877: a basic-save burst's alternative area (modeIndex) and its action count's damage (damageActions); the executor re-reads that mode.
         ...(Number.isInteger(entry.modeIndex) ? { modeIndex: entry.modeIndex } : {}),
         ...(Number.isInteger(entry.damageActions) ? { damageActions: entry.damageActions } : {}),
+        // #4305: why this burst's centre was chosen (a basic-save burst's placementNote, #4242); the action record prints it
+        ...(entry.placementNote ? { placementNote: entry.placementNote } : {}),
         // #1956: the effect/holder/fire the prose executors re-find their target by.
         ...pickTargetFields(entry),
       },
