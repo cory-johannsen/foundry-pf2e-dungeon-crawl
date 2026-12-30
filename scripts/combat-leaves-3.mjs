@@ -881,6 +881,11 @@ export async function executeCrumble(combat, reactor, item) {
   }
 }
 
+/** #4305: the distance in feet from `token` to the nearest of `subject`'s tokens (a troop's segments; any other creature's own token). */
+function nearestFeetToTroop(token, subject, gridSize, gridDistanceFt) {
+  return Math.min(...troopTokens(subject).map((t) => pf2eDistanceFeet(token, t, gridSize, gridDistanceFt))); // the caller has checked `subject.token`, so there is at least one
+}
+
 /**
  * #1030: the shared collector behind the champion reactions at the damage /
  * grab seams. `trigger` is `enemyDamagesAlly` (Retributive Strike, Flash of
@@ -914,8 +919,9 @@ export function collectChampionOptions(combat, attacker, target, { allowPlayers 
     if (!rows.length) continue;
     // Ally cases: the damaged/grabbed ally must be in the champion's aura.
     // Self case (Iron Command): the damaging ENEMY must be.
-    const feet = pf2eDistanceFeet(reactor.token, (self ? attacker : target).token, gridSize, gridDistanceFt);
-    const enemyFeet = pf2eDistanceFeet(reactor.token, attacker.token, gridSize, gridDistanceFt);
+    // #4305: a troop attacker occupies every segment's square (RAW: distance runs between the nearest squares of the two creatures), so its reach is measured from the nearest segment, not its main token.
+    const enemyFeet = nearestFeetToTroop(reactor.token, attacker, gridSize, gridDistanceFt);
+    const feet = self ? enemyFeet : pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt);
     const hostile = npcReactor ? combatantOpponents(combat, reactor).some((c) => c.id === attacker.id) : true;
     for (const { def, item } of rows) {
       if (def.bothWithinFeet) {
