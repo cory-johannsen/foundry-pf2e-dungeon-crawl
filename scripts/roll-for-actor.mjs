@@ -10,7 +10,7 @@
  * This file imports nothing, so any roll site may import it without a cycle.
  */
 const MODULE_ID = "pf2e-dungeon-crawl";
-const SOCKET = `module.${MODULE_ID}`;
+export const SOCKET = `module.${MODULE_ID}`;
 export const PHYSICAL_DICE_SETTING = "physicalDice";
 export const PHYSICAL_DICE_TIMEOUT_SETTING = "physicalDiceTimeoutSeconds";
 export const DEFAULT_TIMEOUT_SECONDS = 60;
@@ -42,6 +42,15 @@ export function setPhysicalDiceState(userId, on) {
   else STATE.delete(userId);
 }
 export const physicalDiceStateFor = (userId) => STATE.get(userId) === true;
+/** Whether the GM cancelled request `id` before this player client answered it; true once, then forgotten. */
+export const consumeCancelled = (id) => CANCELLED.delete(id);
+/** GM side: hands a player's reply for request `id` to the waiting roll (`payload` null = closed); only from the user it went to. */
+export function answerPending(id, userId, payload) {
+  const entry = PENDING.get(id);
+  if (!entry || (userId && userId !== entry.userId)) return false;
+  entry.settle(isObj(payload) ? { kind: "reply", json: payload } : { kind: "closed" });
+  return true;
+}
 export function resetPhysicalDiceForTests() {
   STATE.clear();
   PENDING.clear();
@@ -91,25 +100,59 @@ export function physicalRollUserFor(actor, deps = defaultDeps()) {
 /** Evaluates `roll` for `actor`; resolves to the evaluated roll (the one given, or a rebuilt one carrying the
  * player's entered results with `options.handRolled`). Never rejects for a helper failure: it falls back to digital. */
 export async function rollForActor(actor, roll, options = {}, deps = defaultDeps()) {
+  return relayToPlayer(
+    actor,
+    {
+      prepare: () => roll.toJSON(),
+      prepareError: "serialising the roll failed, rolling digitally",
+      request: (id, user, sent) => ({ type: "physicalDice-request", id, userId: user.id, roll: sent, flavor: options.flavor ?? null }),
+      digital: () => deps.evaluateDigital(roll),
+      digitalFailed: () => roll,
+      accept: (json, sent) => {
+        let rebuilt = null;
+        try {
+          if (validReplyJson(json, sent)) rebuilt = deps.rebuild(json);
+        } catch (err) {
+          console.error(`${MODULE_ID} | #2863: rebuilding the player's roll failed:`, err?.message ?? err);
+        }
+        if (!rebuilt) return null;
+        rebuilt.options = { ...(rebuilt.options ?? {}), handRolled: true };
+        if (options.flavor) rebuilt.options.flavor = options.flavor;
+        return rebuilt;
+      },
+    },
+    options,
+    deps,
+  );
+}
+
+/**
+ * The relay shared by every roll the module hands to a player's client (#2863): `rollForActor` (an unevaluated roll) and
+ * `rollStatisticForActor` (a whole `statistic.roll()`). `spec`: `prepare()` builds the plain data to send (a throw means digital),
+ * `request(id, user, prepared)` is the socket message, `digital()` the one local fallback, `digitalFailed()` what to resolve with when
+ * even that throws (omitted: the error rejects), `accept(payload, prepared)` the validated result of a reply or null for no answer.
+ * An ineligible actor, a timeout, a closed dialog, an Override, a malformed reply and a socket error all end in exactly one `digital()`.
+ */
+export async function relayToPlayer(actor, spec, options = {}, deps = defaultDeps()) {
   let user = null;
   try {
     user = physicalRollUserFor(actor, deps);
   } catch (err) {
     console.error(`${MODULE_ID} | #2863: reading who rolls for ${actor?.name} failed, rolling digitally:`, err?.message ?? err);
   }
-  if (!user) return deps.evaluateDigital(roll);
+  if (!user) return spec.digital();
 
   const seconds = Math.max(MIN_TIMEOUT_SECONDS, Number(options.timeoutSeconds ?? deps.timeoutSeconds?.() ?? DEFAULT_TIMEOUT_SECONDS) || DEFAULT_TIMEOUT_SECONDS);
   const id = deps.randomId();
   let sent;
   try {
-    sent = roll.toJSON();
+    sent = spec.prepare();
   } catch (err) {
-    console.error(`${MODULE_ID} | #2863: serialising the roll failed, rolling digitally:`, err?.message ?? err);
-    return deps.evaluateDigital(roll);
+    console.error(`${MODULE_ID} | #2863: ${spec.prepareError ?? "preparing the roll failed, rolling digitally"}:`, err?.message ?? err);
+    return spec.digital();
   }
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let done = false;
     let timer = null;
     const finish = async (result) => {
@@ -133,26 +176,20 @@ export async function rollForActor(actor, roll, options = {}, deps = defaultDeps
         console.error(`${MODULE_ID} | #2863: posting the fallback line failed:`, err?.message ?? err);
       }
       try {
-        resolve(await deps.evaluateDigital(roll));
+        resolve(await spec.digital());
       } catch (err) {
         console.error(`${MODULE_ID} | #2863: the digital fallback roll failed:`, err?.message ?? err);
-        resolve(roll);
+        if (spec.digitalFailed) resolve(spec.digitalFailed());
+        else reject(err);
       }
     };
     const settle = (answer) => {
       if (done) return;
       if (answer?.kind === "override") return void digital("override");
       if (answer?.kind === "reply") {
-        let rebuilt = null;
-        try {
-          if (validReplyJson(answer.json, sent)) rebuilt = deps.rebuild(answer.json);
-        } catch (err) {
-          console.error(`${MODULE_ID} | #2863: rebuilding the player's roll failed:`, err?.message ?? err);
-        }
-        if (!rebuilt) return void digital("noAnswer");
-        rebuilt.options = { ...(rebuilt.options ?? {}), handRolled: true };
-        if (options.flavor) rebuilt.options.flavor = options.flavor;
-        return void finish(rebuilt);
+        const accepted = spec.accept(answer.json, sent);
+        if (!accepted) return void digital("noAnswer");
+        return void finish(accepted);
       }
       return void digital("noAnswer");
     };
@@ -160,7 +197,7 @@ export async function rollForActor(actor, roll, options = {}, deps = defaultDeps
     pendingChanged();
     try {
       timer = deps.setTimeout(() => settle({ kind: "timeout" }), seconds * 1000);
-      deps.emit({ type: "physicalDice-request", id, userId: user.id, roll: sent, flavor: options.flavor ?? null });
+      deps.emit(spec.request(id, user, sent));
     } catch (err) {
       console.error(`${MODULE_ID} | #2863: sending the roll to ${user.name} failed, rolling digitally:`, err?.message ?? err);
       digital("error");
@@ -228,6 +265,7 @@ function listenOnSocket(handler) {
   return game.socket.on(SOCKET, handler);
 }
 
+export { defaultDeps as defaultRelayDeps };
 function defaultDeps() {
   return {
     users: () => Array.from(game.users ?? []),

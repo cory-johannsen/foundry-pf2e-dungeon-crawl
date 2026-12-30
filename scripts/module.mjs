@@ -2,6 +2,7 @@ import { loadSpellNeverOffered } from "./spell-never-offered.mjs"; // #3924
 import { loadBattleFormSpells } from "./battle-form-spells.mjs"; // #3958
 import { loadShieldCantripPin } from "./shield-cantrip.mjs"; // #4026
 import { loadSoundPackMaps } from "./sound-pack-maps.mjs"; // #4172
+import { registerStatisticRollSocket } from "./roll-statistic-for-actor.mjs"; // #2863
 import { PHYSICAL_DICE_SETTING, PHYSICAL_DICE_TIMEOUT_SETTING, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS, registerPhysicalDiceSocket, announcePhysicalDiceState } from "./roll-for-actor.mjs"; // #2863
 import { loadRoutineTable, routineFor } from "./hazard-turn.mjs"; // #2664; #3759
 import { renderHazardSheetHint } from "./hazard-sheet-hint.mjs"; // #3759
@@ -1121,6 +1122,7 @@ Hooks.once("init", installActionRestriction);
 Hooks.once("ready", registerRoomDescriptionSocket);
 // #2642: the Stunning Blows / Triangle Shot GM relays need game.socket, which only exists at ready.
 Hooks.once("ready", () => safeRegister("registerPhysicalDiceSocket", () => registerPhysicalDiceSocket())); // #2863
+Hooks.once("ready", () => safeRegister("registerStatisticRollSocket", () => registerStatisticRollSocket())); // #2863: the player-side statistic roll relay
 Hooks.once("ready", () => safeRegister("registerPhysicalDiceTracker", () => registerPhysicalDiceTracker())); // #2863: the GM's pending-roll line
 Hooks.once("ready", () => safeRegister("registerFlurryOfBlowsSocket", () => registerFlurryOfBlowsSocket()));
 Hooks.once("ready", () => safeRegister("registerTriangleShotSocket", () => registerTriangleShotSocket()));

@@ -80,6 +80,7 @@ const GROUPS = [
         "scripts/dungeon-permissions.mjs",
         "scripts/player-choice.mjs",
         "scripts/roll-for-actor.mjs",
+        "scripts/roll-statistic-for-actor.mjs", // #2863
         "scripts/flat-check-probe.mjs", // #2863
         "scripts/flag-write.mjs", // #2137
         "scripts/start-combat-entry.mjs", // #3040
