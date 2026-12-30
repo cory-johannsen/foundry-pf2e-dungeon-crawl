@@ -42,6 +42,7 @@ import { getRunState } from "./dungeon-runner.mjs";
 import { roomRect } from "./dungeon-layout.mjs";
 import { avoidingNoticeActorIds } from "./stealth-detection.mjs";
 import { joinHazard, moduleCombatOn, routineFor, routineTargets, getRoutineTable } from "./hazard-turn.mjs"; // #2664, #3452
+import { startHazardCombat } from "./hazard-start-combat.mjs"; // #4308
 import { runSaveStep } from "./hazard-routine-save.mjs"; // #3452
 import { IMMUNITY_TYPES, addHazardImmunity, hasHazardImmunity, isBelowMaxHp } from "./hazard-reset.mjs"; // #3452
 import { setHazardDamageHandler } from "./hazard-damage-seam.mjs"; // #3452
@@ -75,6 +76,7 @@ function services(deps) {
     announce: deps.announce ?? ((key, data) => announceTrap(key, Object.fromEntries(Object.entries(data).map(([k, v]) => [k, escapeText(v)])))),
     trigger: deps.triggerTrap ?? triggerTrap,
     join: deps.joinHazard ?? ((hazardToken, scene) => joinHazard(moduleCombatOn(scene), hazardToken)), // #2664
+    startCombat: deps.startCombat ?? ((scene, hazardToken, opts) => startHazardCombat(scene, hazardToken, opts)), // #4308
     suppress: deps.suppress ?? withDialogsSuppressed,
     onDrift: ({ hazard, reaction }) => whisper(`${KEY}DriftChat`, { trap: hazard, reaction }),
   };
@@ -96,7 +98,19 @@ async function joinOrNote(entry, { hazardToken, hazardActor, scene }, svc) {
   if (inFlight.has(mem) || (hazardActor.getFlag?.(MODULE_ID, LATCH_FLAG) ?? {})[key] === true) return;
   inFlight.add(mem);
   try {
-    const joined = await svc.join(hazardToken, scene);
+    let joined = await svc.join(hazardToken, scene);
+    if (joined?.reason === "noCombat") {
+      // #4308: no combat and a complex hazard: start the party-plus-hazard combat once (the leaf's guards decide), then join it. Any other answer keeps the by-hand note.
+      const startKey = `${entry.key}|start`;
+      const claim = async () => {
+        const latch = hazardActor.getFlag?.(MODULE_ID, LATCH_FLAG) ?? {};
+        if (latch[startKey] === true) return false;
+        await hazardActor.setFlag(MODULE_ID, LATCH_FLAG, { ...latch, [startKey]: true });
+        return true;
+      };
+      const started = await svc.startCombat(scene, hazardToken, { claim });
+      if (started?.started || started?.reason === "busy") joined = await svc.join(hazardToken, scene);
+    }
     if (joined?.joined || joined?.reason === "already") {
       await hazardActor.setFlag(MODULE_ID, LATCH_FLAG, { ...(hazardActor.getFlag?.(MODULE_ID, LATCH_FLAG) ?? {}), [key]: true });
     } else {

@@ -1541,6 +1541,8 @@ the same way it blocks movement.
 
 #2749: the Blood Drain trap (`areaSave`, an `entersRoom` reaction whose `resolve.save` is the routine save step's shape): `hazard-reactions.mjs` now imports `hazard-routine-save.mjs`'s `validateSaveStep` for it, and `hazard-reaction-runtime.mjs`'s `fireAreaSave` runs that step through `runSaveStep` over every creature token in the room (hidden or not), then `joinOrNote`; `hazard-routine-save.mjs` gains the `living` step field (it imports `npc-reactions-death.mjs`'s `isLivingActor`), so the routine row repeats the same save on the trap's initiative.
 
+#4308 adds `hazard-start-combat.mjs` (imports `hazard-turn.mjs`'s `isComplexHazard` and `dungeon-runner.mjs`'s `getRunState`; imported by `hazard-reaction-runtime.mjs`, its production `startCombat` set from `module.mjs`, never `dungeon-combat.mjs`, #2388): when `joinOrNote` finds no combat, `startHazardCombat` starts a party-plus-hazard combat flagged `encounterId = hazard:<token id>` (once per hazard, never beside another combat, dungeon or held scratch scenes only, one start per scene at a time) and the hazard then joins it.
+
 Clicking a puzzle or skill-challenge room-feature token (#822) reveals it
 and then offers the attempt through `room-feature-check.mjs`'s
 `promptRoomFeatureCheck` (Foundry-free, collaborators injected by

@@ -710,6 +710,7 @@ const GROUPS = [
         "scripts/technology-control-combat.mjs",
         "scripts/hazard-reactions.mjs",
         "scripts/hazard-reaction-runtime.mjs",
+        "scripts/hazard-start-combat.mjs", // #4308
         "scripts/trap-library.mjs",
         "scripts/trap-placement.mjs",
         "scripts/door-trap-triggers.mjs", // #4140
