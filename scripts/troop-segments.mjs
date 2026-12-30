@@ -657,7 +657,7 @@ export function handleTroopUpdate(actor, changes, options) {
 // "Troops are typically immune to non-damaging effects that target a single
 // creature, such as a Charm spell or the Demoralize action" (the Troop
 // Defenses glossary). The candidate kinds the AI builds that are exactly that:
-//   - `maneuver` with slug `demoralize` (one creature, no damage);
+//   - #4276: every `maneuver` (Demoralize, Disarm, Trip, Grapple, Shove: each targets one creature and deals no damage);
 //   - `castDebuff` (agent-candidates buildDebuffSpellCandidates: a spell whose
 //     target is "1 creature", with a save, NO damage, whose effect is a
 //     condition; dungeon-combat isDebuffSpellInScope);
@@ -666,7 +666,9 @@ export function handleTroopUpdate(actor, changes, options) {
 // Everything else is kept: Strikes and every damaging spell (damage is still
 // applied), area and multi-target candidates (an ability that can target 5 or
 // more creatures can target a segment), moves, Seek, and the kinds this rule
-// does not name (the other maneuvers, NPC abilities), which stay the GM's call.
+// does not name (unreviewed NPC abilities), which stay the GM's call. #4276: the other
+// maneuvers are no longer the GM's call (#2231): the glossary's own examples are one-creature,
+// no-damage effects, and Disarm/Trip/Grapple/Shove are exactly that; a troop as the maneuver's USER is unchanged.
 
 // #3488: the same rule for the NPC abilities and feats the AI is offered. Each is a reviewed, one-creature, non-damaging effect
 // (a saved condition or a mark, never damage, so there is no damage-then-rest part to keep):
@@ -686,7 +688,7 @@ export function troopEffectTargetId(candidate) {
 
 function singleCreatureNonDamaging(c) {
   if (c.type === "castDebuff") return true;
-  if (c.type === "maneuver") return c.slug === "demoralize";
+  if (c.type === "maneuver") return true; // #4276: Disarm, Trip, Grapple and Shove each target one creature for no damage, as Demoralize does
   if (c.type === "feat") return c.kind === "battleMedicine";
   // #3488 (live: Suspend Soul offered against a troop): an `npcAbility` is a save-based, NO-damage special ability (npc-ability-parse.mjs; damage
   // abilities are breath weapons and Strikes). One aimed at one creature (`targetId`, fewer than 5 affected) is a non-damaging single-creature effect;
