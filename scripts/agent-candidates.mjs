@@ -2303,6 +2303,8 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
         ...(match.formSlug ? { formSlug: match.formSlug } : {}),
         ...(Number.isInteger(match.modeIndex) ? { modeIndex: match.modeIndex } : {}), // #3877
         ...(Number.isInteger(match.damageActions) ? { damageActions: match.damageActions } : {}),
+        // #4305: why this burst's centre was chosen (#4242); the vocabulary entry carried it, but this candidate dropped it, so the action record printed no note
+        ...(match.placementNote ? { placementNote: match.placementNote } : {}),
         // #1956: the per-target fields the prose executors match on (Arcane Consumption's effect and holder, the light abilities' fire)
         ...pickTargetFields(match),
         ...(match.needsConfirm ? { needsConfirm: true } : {}),
