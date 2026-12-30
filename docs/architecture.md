@@ -3681,7 +3681,6 @@ graph LR
   scripts_combat_npc_abilities_mjs --> scripts_attach_rider_mjs
   scripts_combat_npc_abilities_mjs --> scripts_until_healed_mjs
   scripts_combat_npc_abilities_mjs --> scripts_drain_blood_riders_mjs
-  scripts_combat_npc_abilities_mjs --> scripts_iwr_bypass_damage_mjs
   scripts_combat_npc_abilities_mjs --> scripts_npc_fire_abilities_mjs
   scripts_combat_npc_abilities_mjs --> scripts_npc_move_trailing_mjs
   scripts_combat_npc_abilities_mjs --> scripts_npc_dying_abilities_mjs
@@ -3745,6 +3744,7 @@ graph LR
   scripts_combat_npc_abilities_mjs --> scripts_combat_death_and_movement_mjs
   scripts_combat_npc_abilities_mjs --> scripts_combat_strike_executors_mjs
   scripts_combat_npc_abilities_mjs --> scripts_damage_reactions_mjs
+  scripts_combat_npc_abilities_mjs --> scripts_iwr_bypass_damage_mjs
   scripts_combat_primitives_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_primitives_mjs --> scripts_roll_for_actor_mjs
   scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
@@ -5054,6 +5054,7 @@ graph LR
   scripts_module_mjs --> scripts_dungeon_scene_mjs
   scripts_module_mjs --> scripts_dungeon_combat_mjs
   scripts_module_mjs --> scripts_damage_reactions_mjs
+  scripts_module_mjs --> scripts_damage_wrapper_state_mjs
   scripts_module_mjs --> scripts_spells_in_play_turn_mjs
   scripts_module_mjs --> scripts_devoted_guardian_mjs
   scripts_module_mjs --> scripts_shield_wall_mjs
