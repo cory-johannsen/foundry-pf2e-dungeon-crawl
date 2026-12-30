@@ -155,6 +155,7 @@ import {
 import {
   registerDungeonActionSocket,
   requestDungeonAction,
+  refusalNotice,
 } from "./dungeon-remote.mjs";
 import {
   routeTargetTokenEvent,
@@ -1203,6 +1204,7 @@ async function triggerRoomFeatureToken(user, token, targeted) {
     await handleRoomFeatureClick(route, {
       isGM,
       relay: requestDungeonAction,
+      refuse: refusalNotice, // #4378
       runAction: (r) =>
         runRoomFeatureAction(r, {
           getRunState,
@@ -1266,6 +1268,7 @@ async function triggerTrapDisableClick(doc) {
   trapDisableInFlight.add(doc.id);
   try {
     const sceneId = doc.parent?.id;
+    if (!game.user.isGM && refusalNotice("attemptTrapDisable", { sceneId })) return; // #4378: say why, before any dialog
     // The whole party, like the tracker's other skill checks; the GM-side
     // handler re-checks that the requester may roll for the party.
     const characters = (game.actors?.party?.members ?? []).filter(
@@ -1313,6 +1316,7 @@ async function triggerStairsClick(doc) {
     }
     return;
   }
+  if (refusalNotice("useStairs", { sceneId })) return; // #4378
   await requestDungeonAction("useStairs", { sceneId, direction }, { timeoutMs: 60_000 });
 }
 

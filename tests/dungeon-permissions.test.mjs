@@ -13,6 +13,9 @@ import {
   attemptableCharacters,
   canUserSendWidenedAction,
   WIDENED_ACTIONS,
+  REFUSAL_REASONS,
+  REFUSAL_LANG_KEYS,
+  explainRequestRefusal,
 } from "../scripts/dungeon-permissions.mjs";
 
 const gm = { id: "gm-1", isGM: true };
@@ -526,5 +529,46 @@ describe("#1067 lootToStash relay authorization", () => {
     expect(send({ id: "x", isGM: false })).toBe(false);
     expect(send({ id: "p", isGM: false }, null)).toBe(false);
     expect(send({ id: "p", isGM: false }, { ...run, completed: true })).toBe(false);
+  });
+});
+
+describe("explainRequestRefusal (#4378)", () => {
+  const members = [{ id: "c1", type: "character", ownership: { p: 3 } }];
+  const actions = [...WIDENED_ACTIONS, "startRun", "abandonRun", "retreat", "recordPuzzleStageOutcome"];
+  const runs = [null, { hostUserId: "h", completed: true }, { hostUserId: "h" }, { hostUserId: "other" }, {}];
+  const users = [{ id: "p", isGM: false }, { id: "x", isGM: false }, { id: "h", isGM: false }, { id: undefined, isGM: false }];
+  it("returns null exactly when isAuthorizedRequest allows it (never disagrees with the rule), for every action, run and user", () => {
+    for (const a of actions) for (const run of runs) for (const u of users) {
+      const allowed = isAuthorizedRequest(a, u.id, run, { ownsPartyCharacter: WIDENED_ACTIONS.has(a) && canRelayRoomFeature({ ...u, active: true }, members) });
+      expect(explainRequestRefusal(a, u, run, members) === null, `${a} ${JSON.stringify(run)} ${u.id}`).toBe(allowed);
+    }
+  });
+  it("names the reason for a widened action", () => {
+    const p = { id: "p", isGM: false }, x = { id: "x", isGM: false };
+    expect(explainRequestRefusal("attemptTrapDisable", p, null, members)).toBe("noRun");
+    expect(explainRequestRefusal("attemptTrapDisable", p, { hostUserId: "h", completed: true }, members)).toBe("runComplete");
+    expect(explainRequestRefusal("attemptTrapDisable", x, { hostUserId: "h" }, members)).toBe("noPartyCharacter");
+    expect(explainRequestRefusal("attemptTrapDisable", p, { hostUserId: "h" }, members)).toBeNull();
+    expect(explainRequestRefusal("attemptTrapDisable", { id: "h", isGM: false }, { hostUserId: "h" }, members)).toBeNull();
+  });
+  it("names the reason for a host-only action and for startRun", () => {
+    const x = { id: "x", isGM: false };
+    expect(explainRequestRefusal("abandonRun", x, null, members)).toBe("noRun");
+    expect(explainRequestRefusal("abandonRun", x, {}, members)).toBe("noRun");
+    expect(explainRequestRefusal("abandonRun", x, { hostUserId: "h" }, members)).toBe("notHost");
+    expect(explainRequestRefusal("startRun", x, { hostUserId: "h" }, members)).toBe("notHost");
+    expect(explainRequestRefusal("startRun", x, null, members)).toBeNull();
+  });
+  it("a GM never gets a reason (a GM acts directly); a user with no id is notHost", () => {
+    for (const a of actions) expect(explainRequestRefusal(a, { id: "g", isGM: true }, null, members)).toBeNull();
+    expect(explainRequestRefusal("attemptTrapDisable", { isGM: false }, { hostUserId: "h" }, members)).toBe("notHost");
+    expect(explainRequestRefusal("attemptTrapDisable", null, null, members)).toBe("notHost");
+  });
+  it("a host who owns no party character is still allowed", () => {
+    expect(explainRequestRefusal("roomFeatureInteract", { id: "h", isGM: false }, { hostUserId: "h" }, [])).toBeNull();
+  });
+  it("exports the four codes and one lang key per code plus failed", () => {
+    expect(Object.values(REFUSAL_REASONS).sort()).toEqual(["noPartyCharacter", "noRun", "notHost", "runComplete"]);
+    expect(REFUSAL_LANG_KEYS).toEqual({ noRun: "PF2EDC.Dungeon.Refusal.NoRun", runComplete: "PF2EDC.Dungeon.Refusal.RunComplete", noPartyCharacter: "PF2EDC.Dungeon.Refusal.NoPartyCharacter", notHost: "PF2EDC.Dungeon.Refusal.NotHost", failed: "PF2EDC.Dungeon.Refusal.ActionFailed" });
   });
 });

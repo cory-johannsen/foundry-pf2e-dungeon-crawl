@@ -1,5 +1,5 @@
 import { getRunState, effectiveMarchingOrder, setMarchingOrder } from "../dungeon-runner.mjs";
-import { requestDungeonAction } from "../dungeon-remote.mjs";
+import { requestDungeonAction, refusalNotice } from "../dungeon-remote.mjs";
 import { canUserSendWidenedAction } from "../dungeon-permissions.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -123,6 +123,7 @@ export class MarchingOrderApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const sceneId = canvas?.scene?.id;
     const actorId = target?.dataset?.actorId;
     if (!sceneId || !actorId) return;
+    if (!game.user.isGM && refusalNotice("setMarchingOrder", { sceneId })) return; // #4378: say why (no run / run complete / not a party owner)
     const state = getRunState(sceneId);
     if (!state) return;
     // Defence in depth: the relay would refuse anyone else anyway.

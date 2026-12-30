@@ -237,7 +237,7 @@ describe("renderLootStashButton", () => {
     const relay = vi.fn(() => new Promise((r) => (release = r)));
     const actor = lootActor();
     actor.token.parent = { id: "sceneA" };
-    renderLootStashButton({ actor }, root, { lootNow, relay });
+    renderLootStashButton({ actor }, root, { lootNow, relay, refuse: async () => false });
     const p = click(made[0]);
     expect(made[0].disabled).toBe(true);
     await click(made[0]);
@@ -247,6 +247,38 @@ describe("renderLootStashButton", () => {
     expect(relay).toHaveBeenCalledWith("lootToStash", { sceneId: "sceneA", actorUuid: actor.uuid });
     expect(lootNow).not.toHaveBeenCalled();
     expect(made[0].disabled).toBe(false);
+  });
+});
+
+describe("renderLootStashButton refusal notice (#4378)", () => {
+  function btn() {
+    const made = [];
+    globalThis.document = { createElement: () => { const b = { dataset: {}, listeners: {}, disabled: false, addEventListener(t, f) { this.listeners[t] = f; } }; made.push(b); return b; } };
+    return { made, root: { querySelector: (sel) => (sel.includes("sheet-header") ? { append: vi.fn() } : null) } };
+  }
+  it("a refused player click relays nothing and the button re-enables; an allowed one relays", async () => {
+    const { made, root } = btn();
+    globalThis.game.user = { isGM: false };
+    const actor = lootActor();
+    actor.token.parent = { id: "sceneA" };
+    const relay = vi.fn(async () => true);
+    const refuse = vi.fn(async () => true);
+    renderLootStashButton({ actor }, root, { lootNow: vi.fn(), relay, refuse });
+    await made[0].listeners.click({ preventDefault: vi.fn() });
+    expect(refuse).toHaveBeenCalledWith("lootToStash", { sceneId: "sceneA", actorUuid: actor.uuid });
+    expect(relay).not.toHaveBeenCalled();
+    expect(made[0].disabled).toBe(false);
+    refuse.mockResolvedValue(false);
+    await made[0].listeners.click({ preventDefault: vi.fn() });
+    expect(relay).toHaveBeenCalledTimes(1);
+  });
+  it("a GM click never asks", async () => {
+    const { made, root } = btn();
+    globalThis.game.user = { isGM: true };
+    const refuse = vi.fn();
+    renderLootStashButton({ actor: lootActor() }, root, { lootNow: vi.fn(async () => {}), relay: vi.fn(), refuse });
+    await made[0].listeners.click({ preventDefault: vi.fn() });
+    expect(refuse).not.toHaveBeenCalled();
   });
 });
 

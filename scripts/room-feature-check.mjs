@@ -40,6 +40,8 @@ export async function promptRoomFeatureCheck(
     attemptSkillChallengeFor,
     isGM = true,
     relay,
+    // #4378: (actionName, args) => true when a refusal notice was shown (a player's click the GM client would refuse).
+    refuse = () => false,
     notify,
     localize,
     // #1267: optional (room) => player-visible description or null.
@@ -65,6 +67,7 @@ export async function promptRoomFeatureCheck(
         notify(localize("PF2EDC.Dungeon.Puzzle.DialogNothingToAttempt"));
         return;
       }
+      if (!isGM && refuse("attemptPuzzleStage", { sceneId })) return;
       const choice = await promptPuzzleStage(
         stages,
         characters,
@@ -104,6 +107,7 @@ export async function promptRoomFeatureCheck(
         notify(localize("PF2EDC.Dungeon.SkillChallenge.DialogNothingToAttempt"));
         return;
       }
+      if (!isGM && refuse("attemptSkillChallenge", { sceneId })) return;
       const choice = await promptSkillChallenge(
         skills,
         characters,
@@ -136,7 +140,7 @@ export async function promptRoomFeatureCheck(
  * the relay) never opens the dialog.
  */
 export async function handleRoomFeatureClick(route, deps) {
-  const { isGM, runAction, relay, onError = () => {} } = deps;
+  const { isGM, runAction, relay, refuse = () => false, onError = () => {} } = deps;
   if (isGM) {
     try {
       const result = await runAction(route);
@@ -146,6 +150,7 @@ export async function handleRoomFeatureClick(route, deps) {
       return;
     }
   } else {
+    if (refuse("roomFeatureInteract", route)) return; // #4378: tell the player why, send nothing
     const ok = await relay("roomFeatureInteract", route);
     if (!ok) return;
   }

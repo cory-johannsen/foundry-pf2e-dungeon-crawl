@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   state: null,
   setMarchingOrder: vi.fn(),
   requestDungeonAction: vi.fn(),
+  refusalNotice: vi.fn(() => false),
 }));
 
 vi.mock("../scripts/dungeon-runner.mjs", () => ({
@@ -15,6 +16,7 @@ vi.mock("../scripts/dungeon-runner.mjs", () => ({
 }));
 vi.mock("../scripts/dungeon-remote.mjs", () => ({
   requestDungeonAction: mocks.requestDungeonAction,
+  refusalNotice: mocks.refusalNotice,
 }));
 
 const priorFoundry = globalThis.foundry;
@@ -49,6 +51,8 @@ function setup({ user, state }) {
   mocks.state = state;
   mocks.setMarchingOrder.mockClear();
   mocks.requestDungeonAction.mockClear();
+  mocks.refusalNotice.mockClear();
+  mocks.refusalNotice.mockReturnValue(false);
 }
 
 const run = (over = {}) => ({ marchingOrder: ["a", "b", "c"], hostUserId: "host", ...over });
@@ -138,6 +142,27 @@ describe("move actions", () => {
       orderedActorIds: ["b", "a", "c"],
     });
     expect(mocks.setMarchingOrder).not.toHaveBeenCalled();
+  });
+
+  it("#4378: a refusal notice stops a non-GM move before the relay; a GM is never asked", async () => {
+    setup({ user: PLAYER, state: run() });
+    mocks.refusalNotice.mockReturnValue(true);
+    const app = mkApp();
+    await moveUp.call(app, {}, target("b"));
+    expect(mocks.refusalNotice).toHaveBeenCalledWith("setMarchingOrder", { sceneId: "scene1" });
+    expect(mocks.requestDungeonAction).not.toHaveBeenCalled();
+    expect(app.render).not.toHaveBeenCalled();
+    setup({ user: GM, state: run() });
+    await moveUp.call(mkApp(), {}, target("b"));
+    expect(mocks.refusalNotice).not.toHaveBeenCalled();
+    expect(mocks.setMarchingOrder).toHaveBeenCalled();
+  });
+
+  it("#4378: with no run at all a player is told why instead of nothing happening", async () => {
+    setup({ user: PLAYER, state: null });
+    mocks.refusalNotice.mockReturnValue(true);
+    await moveUp.call(mkApp(), {}, target("b"));
+    expect(mocks.refusalNotice).toHaveBeenCalledTimes(1);
   });
 
   it("a user owning no party character sends nothing (the relay would refuse it)", async () => {
