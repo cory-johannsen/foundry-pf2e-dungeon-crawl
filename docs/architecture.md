@@ -2897,6 +2897,7 @@ graph LR
   scripts_clear_as_air_feat_mjs --> scripts_clear_as_air_mjs
   scripts_clear_as_air_mjs --> scripts_npc_prose_table_mjs
   scripts_clear_as_air_mjs --> scripts_combat_scoped_effect_mjs
+  scripts_combat_ability_reactions_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_combat_ability_reactions_mjs --> scripts_trigger_timed_live_mjs
   scripts_combat_ability_reactions_mjs --> scripts_npc_coupled_conditions_mjs
   scripts_combat_ability_reactions_mjs --> scripts_foundry_api_mjs
@@ -3105,6 +3106,7 @@ graph LR
   scripts_combat_agent_turn_mjs --> scripts_combat_strike_executors_mjs
   scripts_combat_agent_turn_mjs --> scripts_combat_npc_abilities_mjs
   scripts_combat_agent_turn_mjs --> scripts_combat_self_and_casts_mjs
+  scripts_combat_base_reactions_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_combat_base_reactions_mjs --> scripts_trigger_timed_live_mjs
   scripts_combat_base_reactions_mjs --> scripts_technology_control_combat_mjs
   scripts_combat_base_reactions_mjs --> scripts_panic_the_dead_hooks_mjs
@@ -3438,6 +3440,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_forced_move_single_mjs
   scripts_combat_leaves_3_mjs --> scripts_scripted_move_mjs
+  scripts_combat_leaves_4_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_combat_leaves_4_mjs --> scripts_battle_form_mjs
   scripts_combat_leaves_4_mjs --> scripts_barrier_shield_mjs
   scripts_combat_leaves_4_mjs --> scripts_troop_segments_mjs
@@ -3592,6 +3595,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_troop_combatants_mjs
   scripts_combat_leaves_4_mjs --> scripts_scripted_move_mjs
   scripts_combat_leaves_4_mjs --> scripts_frequency_refill_mjs
+  scripts_combat_leaves_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_combat_leaves_mjs --> scripts_troop_segments_mjs
   scripts_combat_leaves_mjs --> scripts_npc_coupled_conditions_mjs
   scripts_combat_leaves_mjs --> scripts_dispelling_spellstrike_mjs
@@ -3792,6 +3796,7 @@ graph LR
   scripts_combat_npc_abilities_mjs --> scripts_iwr_bypass_damage_mjs
   scripts_combat_primitives_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_primitives_mjs --> scripts_roll_for_actor_mjs
+  scripts_combat_primitives_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
   scripts_combat_primitives_mjs --> scripts_heal_args_mjs
   scripts_combat_primitives_mjs --> scripts_force_hostility_mjs
@@ -3969,6 +3974,7 @@ graph LR
   scripts_combat_self_and_casts_mjs --> scripts_combat_death_and_movement_mjs
   scripts_combat_self_and_casts_mjs --> scripts_combat_strike_executors_mjs
   scripts_combat_self_and_casts_mjs --> scripts_combat_npc_abilities_mjs
+  scripts_combat_spell_executors_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_combat_spell_executors_mjs --> scripts_technology_control_combat_mjs
   scripts_combat_spell_executors_mjs --> scripts_offered_options_log_mjs
   scripts_combat_spell_executors_mjs --> scripts_icy_protection_mjs
@@ -4507,6 +4513,7 @@ graph LR
   scripts_dungeon_stairs_mjs --> scripts_dungeon_runner_mjs
   scripts_dungeon_stairs_mjs --> scripts_dungeon_scene_mjs
   scripts_dungeon_stairs_mjs --> scripts_ui_dungeon_app_mjs
+  scripts_dungeon_strike_riders_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_force_hostility_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_npc_carry_rider_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_npc_carry_mjs
@@ -4726,6 +4733,7 @@ graph LR
   scripts_generated_form_flags_mjs --> scripts_npc_prose_table_mjs
   scripts_generated_form_flags_mjs --> scripts_prng_mjs
   scripts_generated_form_flags_mjs --> scripts_combat_primitives_mjs
+  scripts_giant_ant_army_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_giant_ant_army_mjs --> scripts_npc_prose_table_mjs
   scripts_giant_ant_army_mjs --> scripts_npc_army_grab_table_mjs
   scripts_giant_ant_army_mjs --> scripts_troop_segments_mjs
@@ -4801,6 +4809,7 @@ graph LR
   scripts_hazard_part_state_mjs --> scripts_scripted_move_mjs
   scripts_hazard_parts_mjs --> scripts_hazard_area_mjs
   scripts_hazard_parts_mjs --> scripts_hazard_part_state_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_reactions_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_trap_combat_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_trap_mechanics_mjs
@@ -5698,6 +5707,7 @@ graph LR
   scripts_prose_zones_mjs --> scripts_blood_drinkers_mjs
   scripts_prose_zones_mjs --> scripts_troop_combatants_mjs
   scripts_puzzle_mechanics_mjs --> scripts_skill_challenge_mechanics_mjs
+  scripts_puzzle_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
   scripts_quickened_minute_mjs --> scripts_hear_and_understand_mjs
   scripts_rage_temp_lockout_mjs --> scripts_npc_rage_mjs
@@ -5765,6 +5775,7 @@ graph LR
   scripts_room_terrain_regions_mjs --> scripts_room_terrain_mjs
   scripts_room_terrain_regions_mjs --> scripts_encounter_maps_mjs
   scripts_room_terrain_mjs --> scripts_prng_mjs
+  scripts_sacred_defense_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_sacred_defense_mjs --> scripts_feat_effect_choices_mjs
   scripts_sacred_defense_mjs --> scripts_frequency_refill_mjs
   scripts_save_outcome_effects_mjs --> scripts_troop_segments_mjs
@@ -5847,6 +5858,7 @@ graph LR
   scripts_siphon_mind_mjs --> scripts_troop_segments_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_prng_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_dungeon_deck_mjs
+  scripts_skill_challenge_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_skill_challenge_mjs --> scripts_skill_critical_failure_flavor_mjs
   scripts_smoke_cone_execute_mjs --> scripts_combat_primitives_mjs
   scripts_smoke_cone_execute_mjs --> scripts_spell_region_mjs
@@ -5988,6 +6000,7 @@ graph LR
   scripts_tissue_siphon_mjs --> scripts_troop_segments_mjs
   scripts_tracker_scripted_moves_mjs --> scripts_scripted_move_mjs
   scripts_trait_picker_mjs --> scripts_agent_seat_mjs
+  scripts_trap_combat_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_trap_combat_mjs --> scripts_technology_control_combat_mjs
   scripts_trap_combat_mjs --> scripts_area_effect_option_mjs
   scripts_trap_combat_mjs --> scripts_trap_mechanics_mjs
