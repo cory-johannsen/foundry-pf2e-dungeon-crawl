@@ -420,3 +420,49 @@ describe("#4343 Self-Destruct arms from the real pf2e 8.7.2 texts", () => {
     warn.mockRestore();
   });
 });
+
+// #4348: the Juggernaut's damage type is read from the actor's power source flag before the blast is armed.
+describe("#4348 Juggernaut Self-Destruct arms from the actor's power source", () => {
+  beforeEach(() => installFoundryStubs());
+  const html = JSON.parse(readFileSync(join(requirePf2eDataDir().packsDir, "pathfinder-npc-core", "engineer", "juggernaut.json"), "utf8")).items.find((i) => i.name === "Self-Destruct").system.description.value;
+  function setup(flags) {
+    const item = reactionItem("Self-Destruct");
+    item.system.description = { value: html };
+    const jug = dyingNpc({ id: "jug", items: [item], x: 500, y: 500 });
+    jug.actor.flags = flags;
+    const hero = pc({ x: 600, y: 500 });
+    hero.actorId = "pc-actor";
+    const goblin = npc({ id: "goblin", x: 9000, y: 9000 });
+    const combat = makeCombat({ combatants: [hero, jug, goblin] });
+    combat.turns = [hero, jug, goblin];
+    combat.turn = 0;
+    jug.parent = combat;
+    return { jug, combat };
+  }
+  it.each(["cold", "fire", "Poison"])("power source %s: the pending blast holds the literal type, 30 ft, DC 33 and the reactor's next turn", async (v) => {
+    const { jug, combat } = setup({ system: { powerSource: v } });
+    await applyDefeatIfReducedToZero(jug);
+    expect(hasPendingBlasts(combat)).toBe(true);
+    expect(combat.flags.pendingBlasts[0]).toMatchObject({ reactorId: "jug", detonateAt: { round: 1, turn: 1 }, params: { damageType: v.toLowerCase(), distanceFeet: 30, dc: 33 } });
+    expect("damageTypeFrom" in combat.flags.pendingBlasts[0].params).toBe(false);
+  });
+  it("no power-source flag (only the item's rules exist): no blast, and one #4343 line naming the flag, still one after a second look", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { jug, combat } = setup({});
+    await applyDefeatIfReducedToZero(jug);
+    expect(hasPendingBlasts(combat)).toBe(false);
+    const lines = () => warn.mock.calls.map((c) => String(c[0])).filter((l) => l.includes("#4343"));
+    expect(lines()).toHaveLength(1);
+    expect(lines()[0]).toMatch(/powerSource/);
+    collectDeathReactionOptions(combat, combat.combatants.find((c) => c.id === "jug"), { allowDefeated: true });
+    expect(lines()).toHaveLength(1);
+    warn.mockRestore();
+  });
+  it("an invalid flag value does not arm", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { jug, combat } = setup({ system: { powerSource: "acid" } });
+    await applyDefeatIfReducedToZero(jug);
+    expect(hasPendingBlasts(combat)).toBe(false);
+    vi.restoreAllMocks();
+  });
+});

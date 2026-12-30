@@ -95,19 +95,37 @@ function parseCancelClause(html) {
  */
 export function parseDelayedBlast(item) {
   const html = (item?.system?.description?.value ?? "").replace(MUST_USE_PREAMBLE_RE, "");
-  const damage = /@Damage\[\(?(\d+d\d+(?:[+-]\d+)?)\)?\[([a-z]+)\]/i.exec(html);
-  const template = /@Template\[emanation\|distance:(\d+)\]/i.exec(html);
+  const damage = /@Damage\[\(?(\d+d\d+(?:[+-]\d+)?)\)?\[(?:([a-z]+)|@actor\.flags\.system\.powerSource)\]/i.exec(html);
+  const template = /@Template\[(?:type:)?emanation\|distance:(\d+)\]/i.exec(html);
   const save = /@Check\[(reflex|fortitude|will)\|dc:(\d+)\|basic/i.exec(html);
   const cancel = parseCancelClause(html);
   if (!damage || !template || !save || !cancel) return null;
   return {
     damageFormula: damage[1],
-    damageType: damage[2].toLowerCase(),
+    damageType: damage[2] ? damage[2].toLowerCase() : null,
+    ...(damage[2] ? {} : { damageTypeFrom: "powerSource" }), // #4348: the Juggernaut's type is the actor's, resolved before arming
     distanceFeet: Number(template[1]),
     save: save[1].toLowerCase(),
     dc: Number(save[2]),
     cancel,
   };
+}
+
+/** #4348: the damage types a Juggernaut's Power Source item offers (its four suboptions). */
+export const POWER_SOURCE_TYPES = ["cold", "electricity", "fire", "poison"];
+
+/**
+ * #4348: `params` with a literal damage type. Params without `damageTypeFrom` come back as the same object; the power-source form reads the actor's
+ * `flags.system.powerSource` (pf2e aliases `flags.system` to `flags.pf2e`; both are read), lower-cased and checked against the four allowed types.
+ * Null when the flag is missing or not one of them: the blast must not arm with a guessed type.
+ */
+export function resolveBlastDamageType(params, actor) {
+  if (!params?.damageTypeFrom) return params;
+  const raw = actor?.flags?.system?.powerSource ?? actor?.flags?.pf2e?.powerSource;
+  const type = typeof raw === "string" ? raw.toLowerCase() : null;
+  if (!POWER_SOURCE_TYPES.includes(type)) return null;
+  const { damageTypeFrom: _from, ...rest } = params;
+  return { ...rest, damageType: type };
 }
 
 /** A token's rectangle in grid squares: `{x, y, w, h}`. */
