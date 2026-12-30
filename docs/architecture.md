@@ -2624,6 +2624,7 @@ graph LR
     scripts_dungeon_reseed_mjs["dungeon-reseed.mjs"]
     scripts_dungeon_retreat_mjs["dungeon-retreat.mjs"]
     scripts_dungeon_stub_oracle_mjs["dungeon-stub-oracle.mjs"]
+    scripts_hallway_width_mjs["hallway-width.mjs"]
     scripts_prng_mjs["prng.mjs"]
   end
   subgraph "Foundry scene building"
@@ -4462,6 +4463,7 @@ graph LR
   scripts_dungeon_runner_mjs --> scripts_puzzle_mechanics_mjs
   scripts_dungeon_runner_mjs --> scripts_ai_history_journals_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_layout_mjs
+  scripts_dungeon_scene_mjs --> scripts_hallway_width_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_levels_mjs
   scripts_dungeon_scene_mjs --> scripts_placement_mjs
   scripts_dungeon_scene_mjs --> scripts_room_feature_tokens_mjs
@@ -4761,6 +4763,7 @@ graph LR
   scripts_gunslinger_shot_feats_mjs --> scripts_firearm_state_mjs
   scripts_gunslinger_shot_feats_mjs --> scripts_condition_uuid_mjs
   scripts_gunslinger_shot_feats_mjs --> scripts_reload_composition_feats_mjs
+  scripts_hallway_width_mjs --> scripts_prng_mjs
   scripts_hat_toss_mjs --> scripts_npc_prose_table_mjs
   scripts_hat_toss_mjs --> scripts_troop_segments_mjs
   scripts_hazard_action_trigger_mjs --> scripts_hazard_reactions_mjs
