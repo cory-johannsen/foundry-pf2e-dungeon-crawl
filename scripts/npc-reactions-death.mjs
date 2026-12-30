@@ -75,6 +75,19 @@ export function dyingStrikeIsRandom(name) {
 const MUST_USE_PREAMBLE_RE = /\ba clockwork [a-z]+ must use this reaction unless specifically programmed otherwise by its creator\.?\s*/i;
 
 /**
+ * #4343: the cancel clause, `{ statistic, dc }` or null. Two shapes exist in the pf2e packs: the older
+ * `@Check[thievery|dc:N|traits:action:disable-a-device]` (it names the statistic) and pf2e 8.7.2's
+ * `[[/act disable-device dc=N]]` (it does not; the enricher's slug is `disable-device`). Disable a Device is a Thievery action (Player Core), and the 8.7.2 texts
+ * say "a DC N Thievery check", so the /act form's statistic is `thievery`. A /act without `dc=` is not a cancel clause.
+ */
+function parseCancelClause(html) {
+  const check = /@Check\[([a-z]+)\|dc:(\d+)\|traits:action:disable-a-device\]/i.exec(html);
+  if (check) return { statistic: check[1].toLowerCase(), dc: Number(check[2]) };
+  const act = /\[\[\/act disable-device\b[^\]]*?\bdc=(\d+)[^\]]*\]\]/i.exec(html);
+  return act ? { statistic: "thievery", dc: Number(act[1]) } : null;
+}
+
+/**
  * Self-Destruct's parameters from the item's structured enrichers, or null
  * when any required piece is missing (not offered). The "must use this
  * reaction" preamble is the basis of the always-automatic policy and is
@@ -85,7 +98,7 @@ export function parseDelayedBlast(item) {
   const damage = /@Damage\[\(?(\d+d\d+(?:[+-]\d+)?)\)?\[([a-z]+)\]/i.exec(html);
   const template = /@Template\[emanation\|distance:(\d+)\]/i.exec(html);
   const save = /@Check\[(reflex|fortitude|will)\|dc:(\d+)\|basic/i.exec(html);
-  const cancel = /@Check\[([a-z]+)\|dc:(\d+)\|traits:action:disable-a-device\]/i.exec(html);
+  const cancel = parseCancelClause(html);
   if (!damage || !template || !save || !cancel) return null;
   return {
     damageFormula: damage[1],
@@ -93,7 +106,7 @@ export function parseDelayedBlast(item) {
     distanceFeet: Number(template[1]),
     save: save[1].toLowerCase(),
     dc: Number(save[2]),
-    cancel: { statistic: cancel[1].toLowerCase(), dc: Number(cancel[2]) },
+    cancel,
   };
 }
 
