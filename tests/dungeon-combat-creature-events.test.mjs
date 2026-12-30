@@ -235,6 +235,7 @@ describe("combat end clears the log (#1688)", () => {
   it("endProseTogglesAtCombatEnd drops every creature's log", async () => {
     const { combat } = setup({ opponents: [foeAt("foe", 5)] });
     await setCreatureLog(combat, "npc", appendEvent(emptyLog(), { round: 1, index: 0, worldTime: 0, kind: "ability", name: "A", targetIds: [], damagedIds: [] }));
+    game.combats = { ...game.combats, has: () => true }; // #4271: this combat is still listed (the flag memories are cleared only on a live combat; a deleted one is gone with them)
     await endProseTogglesAtCombatEnd(combat);
     expect(logOf(combat)).toEqual(emptyLog());
     expect(combat.getFlag(MODULE_ID, "creatureEvents")).toBeFalsy();

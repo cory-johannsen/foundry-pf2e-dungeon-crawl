@@ -249,6 +249,7 @@ describe('any other action clears the pending purge', () => {
   });
   it('combat end clears the pending entry', async () => {
     const w = world({ pending: 'breath-weapon' });
+    globalThis.game.combats = { ...globalThis.game.combats, has: () => true }; // #4271: this combat is still listed (the flag memories are cleared only on a live combat; a deleted one is gone with them)
     await endProseTogglesAtCombatEnd(w.combat);
     expect(getAbilityMemory(w.combat, 'c1', KEY)).toBeNull();
   });
