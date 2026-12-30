@@ -1301,7 +1301,7 @@ export async function withSaveCover(combat, area, target, roll) {
         height: 1,
       };
       const input = coverInputFor(combat, { token: originToken }, target);
-      const result = coverBetween({ ...input, forRoll: "save" });
+      const result = coverBetween({ ...input, attacker: { ...input.attacker, pointOrigin: true }, forRoll: "save" }); // #4333: the burst's origin is a point with no size
       const existingBonus = COVER_BONUS[input.targetEffectLevel ?? "none"] ?? 0;
       if (result.bonus > 0 && result.bonus > existingBonus) {
         const data = await coverEffectData(result.level, { selector: "reflex" });

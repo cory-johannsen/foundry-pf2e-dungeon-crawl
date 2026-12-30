@@ -52,7 +52,7 @@ const finiteCell = (c) => !!c && Number.isFinite(c.gx) && Number.isFinite(c.gy);
 /**
  * @param {{attacker, target, creatures?, coverCells?, targetEffectLevel?, lineBlocked?, forRoll?}} input
  *   forRoll: "ac" (default) | "save" | "stealth" (#1452: lesser -> none);
- *   for a save `attacker` is the area's origin, for Stealth the observer.
+ *   for a save `attacker` is the area's origin (`pointOrigin: true`, #4333: it has no size), for Stealth the observer.
  *   attacker/target: {id, gx, gy, size}; creatures: other tokens
  *   {id, gx, gy, size, cells?} (caller drops defeated/removed ones; allies
  *   count; `cells` = every {gx, gy} the creature occupies, #1869);
@@ -94,7 +94,9 @@ function coverBetweenForAc(input) {
     const path = lineCells(attacker, target);
     if (path.length > 2) {
       const between = new Map(path.slice(1, -1).map((c) => [`${c.gx},${c.gy}`, c]));
-      const endpointSizes = [sizeIndex(attacker.size), sizeIndex(target.size)];
+      // #4333: an area effect's point of origin is not a creature and has no size (Player Core p. 424 draws the line from the point of origin and is silent on "you"):
+      // the caller marks it `pointOrigin`, and then the blocker is compared against the target only. Any other attacker of unknown size stays conservative (lesser).
+      const endpointSizes = [...(attacker.pointOrigin === true ? [] : [sizeIndex(attacker.size)]), sizeIndex(target.size)];
       for (const c of Array.isArray(creatures) ? creatures : []) {
         if (!finiteCell(c) || c.id === attacker.id || c.id === target.id) continue;
         // #1869: a multi-cell creature is judged by its whole space, not its
