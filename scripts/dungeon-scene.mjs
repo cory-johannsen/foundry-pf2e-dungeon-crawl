@@ -203,10 +203,15 @@ export function corridorTrapCandidateCells(cells, rects) {
     const key = `${c.gx},${c.gy}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    if (rects.some((r) => c.gx >= r.gx && c.gx < r.gx + r.gw && c.gy >= r.gy && c.gy < r.gy + r.gh)) continue;
+    if (cellInRects(c, rects)) continue;
     out.push(c);
   }
   return out;
+}
+
+/** #859: whether grid cell `{gx, gy}` lies inside any of `rects` (`{gx, gy, gw, gh}` in cells, as `roomRect` returns them). */
+export function cellInRects(cell, rects) {
+  return (rects ?? []).some((r) => cell.gx >= r.gx && cell.gx < r.gx + r.gw && cell.gy >= r.gy && cell.gy < r.gy + r.gh);
 }
 
 /** One corridor tile (a single 1x1 cell at grid cell gx,gy) of the given art variant + rotation. Shared by
@@ -305,8 +310,12 @@ export function corridorTilesForSegments(segments, { fullWidth = false } = {}) {
  * corridor keeps today's pieces. `mainCells` stays the unfiltered list
  * #779's trap placement reads.
  */
-export function corridorEdgeTiles({ corridorSegments, transitCells = [] }, { fullWidth = false } = {}) {
+export function corridorEdgeTiles({ corridorSegments, transitCells = [] }, { fullWidth = false, dropRects = [] } = {}) {
   const main = corridorTilesForSegments(corridorSegments, { fullWidth });
+  // #859: a main-leg cell inside a room's own rect (cornerConnector's zero-length final leg) is neither claimed nor drawn, so the last real cell sees no neighbour there and becomes an end cap.
+  // `mainCells` below stays the unfiltered list (the #779 trap placement reads it); transit crossings are never filtered.
+  const drawn = dropRects?.length ? main.cells.map((c) => !cellInRects(c, dropRects)) : null;
+  const mainClaim = drawn ? main.cells.filter((_, i) => drawn[i]) : main.cells;
   const transits = transitCells.map((c) => corridorTilesForSegments(c.corridorSegments));
 
   const owner = new Map(); // cellKey -> 'main' | transit index
@@ -320,11 +329,11 @@ export function corridorEdgeTiles({ corridorSegments, transitCells = [] }, { ful
     }
   };
   transits.forEach((t, i) => claim(t.cells, i));
-  claim(main.cells, 'main');
+  claim(mainClaim, 'main');
 
   const cellSet = new Set(owner.keys());
   if (hasBlock2x2(cellSet)) {
-    return { main: main.tiles, transit: transits.map((t) => t.tiles), mainCells: main.cells, legacy: true };
+    return { main: drawn ? main.tiles.filter((_, i) => drawn[i]) : main.tiles, transit: transits.map((t) => t.tiles), mainCells: main.cells, legacy: true };
   }
 
   const result = {
@@ -2216,7 +2225,7 @@ export async function buildPopulateAndUnlockGraphNode(
         seed: state.seed, edgeId, gridSize: GRID_SIZE,
         ...corridorRubbleInputs({ corridorSegments, transitCells, doorWall, revealDoorWall }),
       });
-      const edgePlan = corridorEdgeTiles({ corridorSegments, transitCells }, { fullWidth: layoutVersion >= 3 });
+      const edgePlan = corridorEdgeTiles({ corridorSegments, transitCells }, { fullWidth: layoutVersion >= 3, dropRects: [sourceRect, rect] }); // #859
       const edgeCells = edgePlan.mainCells;
       // #785: real corridor length for this edge, persisted onto the room it
       // leads into -- read back by handleDungeonDoorOpened to advance the

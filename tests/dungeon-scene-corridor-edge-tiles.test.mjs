@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { corridorEdgeTiles, corridorTileAt, corridorCellKeyOfTile, skipClaimedCorridorTiles, buildTransitCellIfNeeded } from '../scripts/dungeon-scene.mjs';
+import { corridorEdgeTiles, cellInRects, corridorTileAt, corridorCellKeyOfTile, skipClaimedCorridorTiles, buildTransitCellIfNeeded } from '../scripts/dungeon-scene.mjs';
 
 const piece = (tile) => `${tile.texture.src.split('/').pop().replace('.webp', '')}@${tile.rotation}`;
 const at = (tiles, gx, gy) =>
@@ -172,5 +172,57 @@ describe('buildTransitCellIfNeeded claim ordering (#862)', () => {
     const claimed = new Set();
     await buildTransitCellIfNeeded(scene, cell, tilesFor(), claimed);
     expect(skipClaimedCorridorTiles(tilesFor(), claimed)).toHaveLength(2);
+  });
+});
+
+describe('corridorEdgeTiles dropRects (#859)', () => {
+  const room = { gx: 3, gy: 4, gw: 5, gh: 3 }; // the destination room: its west column is gx 3
+  const straight = (n, opts) => corridorEdgeTiles({ corridorSegments: [{ gx: 0, gy: 5, gw: n, gh: 1 }], transitCells: [] }, opts);
+
+  it('a corridor whose last cell is inside a room rect draws no tile there and the last real cell is the same end cap a shorter corridor ends with', () => {
+    const dropped = straight(4, { dropRects: [room] }); // cells 0..3, cell 3 is inside the room
+    const shorter = straight(3); // cells 0..2, no overshoot
+    expect(at(dropped.main, 3, 5)).toBeUndefined();
+    expect(dropped.main).toHaveLength(3);
+    expect(dropped.main.map(piece)).toEqual(shorter.main.map(piece)); // end, mid, END CAP (not a mid open toward the room)
+  });
+  it('mainCells stays the unfiltered list (the #779 trap placement reads it)', () => {
+    expect(straight(4, { dropRects: [room] }).mainCells).toHaveLength(4);
+    expect(straight(4).mainCells).toHaveLength(4);
+  });
+  it('the source rect is dropped too (the overshoot can be at either end)', () => {
+    const src = { gx: -3, gy: 4, gw: 4, gh: 3 }; // covers gx -3..0
+    const { main } = straight(4, { dropRects: [src, room] }); // cells 0..3: cell 0 in src, cell 3 in room
+    expect(main.map((t) => (t.x - 50) / 100)).toEqual([1, 2]);
+    expect(main.map(piece)).toEqual(straight(2).main.map(piece)); // a clean two-cell corridor: end, end
+  });
+  it('a corridor with every cell inside a rect yields no tiles and does not throw, mainCells intact', () => {
+    const r = straight(2, { dropRects: [{ gx: 0, gy: 4, gw: 4, gh: 3 }] });
+    expect(r.main).toEqual([]);
+    expect(r.mainCells).toHaveLength(2);
+  });
+  it('the wide (2x2) legacy path drops the same cells', () => {
+    const segs = [{ gx: 0, gy: 5, gw: 4, gh: 2 }]; // a 2-wide block: hasBlock2x2 -> legacy
+    const plain = corridorEdgeTiles({ corridorSegments: segs, transitCells: [] }, { fullWidth: true });
+    expect(plain.legacy).toBe(true);
+    const dropped = corridorEdgeTiles({ corridorSegments: segs, transitCells: [] }, { fullWidth: true, dropRects: [room] });
+    expect(dropped.legacy).toBe(true);
+    expect(dropped.main.length).toBeLessThan(plain.main.length);
+    expect(dropped.main.some((t) => t.x === 3 * 100 + 50)).toBe(false);
+    expect(dropped.mainCells).toEqual(plain.mainCells);
+  });
+  it('without dropRects, or with [], the output is exactly today\'s', () => {
+    const a = straight(4); const b = straight(4, { dropRects: [] }); const c = straight(4, { dropRects: undefined });
+    expect(b).toEqual(a); expect(c).toEqual(a);
+  });
+  it('a transit crossing cell inside a rect is NOT dropped', () => {
+    const { transit } = corridorEdgeTiles({ corridorSegments: [{ gx: 0, gy: 5, gw: 2, gh: 1 }], transitCells: [{ corridorSegments: [{ gx: 2, gy: 5, gw: 2, gh: 1 }] }] }, { dropRects: [room] });
+    expect(at(transit[0], 3, 5)).toBeDefined();
+  });
+  it('cellInRects is the shared rect test', () => {
+    expect(cellInRects({ gx: 3, gy: 4 }, [room])).toBe(true);
+    expect(cellInRects({ gx: 2, gy: 4 }, [room])).toBe(false);
+    expect(cellInRects({ gx: 3, gy: 7 }, [room])).toBe(false);
+    expect(cellInRects({ gx: 3, gy: 4 }, [])).toBe(false);
   });
 });

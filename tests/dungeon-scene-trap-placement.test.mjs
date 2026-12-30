@@ -373,6 +373,32 @@ describe("#779 corridor trap never lands inside a room (overshoot cell)", () => 
     expect(corridorTrapCandidateCells([{ gx: 378, gy: 41 }, { gx: 378, gy: 41 }], [dst])).toEqual([]);
   });
 
+  it("#859: with the overshoot mock, no corridor tile of the built edge lies inside either room's rect, and the edge keeps its tiles", async () => {
+    let checked = 0;
+    for (let k = 0; k < 20; k += 1) {
+      const st = cState({ seed: `overshoot-${k}` });
+      const [fr, tr] = rects(st);
+      roll.succeeds = false;
+      overshoot.on = true;
+      const scene = makeScene();
+      await cBuild(scene, st);
+      const edgeTiles = scene.tiles.filter((t) => t.flags?.["pf2e-dungeon-crawl"]?.dungeonCorridorEdge === EDGE);
+      expect(edgeTiles.length).toBeGreaterThan(0);
+      for (const t of edgeTiles) {
+        const cell = { gx: Math.round((t.x - 50) / 100), gy: Math.round((t.y - 50) / 100) };
+        expect(inRect(cell, fr) || inRect(cell, tr)).toBe(false);
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it("#859: the trap candidate list (mainCells) still contains the overshoot cell before #779's own rect filter", () => {
+    overshoot.on = true;
+    const st = cState();
+    expect(edgeCells(st).some((c) => inRect(c, rects(st)[1]))).toBe(true);
+  });
+
   it("corridor floor tiles still include the overshoot cell (art output unchanged)", () => {
     const { cells, tiles } = corridorTilesForSegments([{ gx: 5, gy: 5, gw: 1, gh: 2.5 }]);
     expect(cells).toHaveLength(3);
