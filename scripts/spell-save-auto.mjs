@@ -95,3 +95,18 @@ export function aiDamageTargets(castMessage, { alreadyApplied = [] } = {}) {
   const done = new Set(alreadyApplied);
   return Object.entries(outcomes).filter(([id, outcome]) => typeof outcome === "string" && !done.has(id)).map(([combatantId, outcome]) => ({ combatantId, outcome }));
 }
+
+/**
+ * #4298: which source gives a plain spell's conditions for a save `outcome`. `row` is the reviewed spell-degree row (or null), `parsed` the spell text's condition
+ * tags by degree (`parseConditionsByOutcome`). A row for this `save` that has the degree wins (the tags are then NOT applied as well); a row for this save without the
+ * degree is "empty" (the reviewed text gives that degree nothing); else the tags for the degree; else "empty" when the tags read some other degree, "unreadable" when
+ * neither source reads the spell at all.
+ */
+export function pickSpellConditions({ row = null, parsed = null, outcome, save } = {}) {
+  if (row && row.save === save && row.degrees && typeof row.degrees === "object") {
+    return row.degrees[outcome] ? { source: "row", degree: row.degrees[outcome] } : { source: "none", reason: "empty" };
+  }
+  const byDegree = parsed && typeof parsed === "object" ? parsed : {};
+  if (Array.isArray(byDegree[outcome]) && byDegree[outcome].length) return { source: "tags", conditions: byDegree[outcome] };
+  return { source: "none", reason: Object.values(byDegree).some((list) => Array.isArray(list) && list.length) ? "empty" : "unreadable" };
+}

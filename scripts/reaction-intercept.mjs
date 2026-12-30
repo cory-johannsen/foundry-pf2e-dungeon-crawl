@@ -73,8 +73,11 @@ import { damageAmountsOf } from "./triggering-damage-type.mjs"; // #3336
 import { findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3187
 import { isHitOutcome } from "./npc-reactions.mjs";
 import { markSpellReactionForPlayerCast } from "./spell-intercept.mjs";
-import { buildSpellSaveStamp, aiSaveTargets, areaFor, damageCardLink, aiDamageTargets, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG, AI_SAVE_OUTCOMES_FLAG, AI_DAMAGE_APPLIED_FLAG } from "./spell-save-auto.mjs"; // #4259, #4268
+import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, damageCardLink, aiDamageTargets, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG, AI_SAVE_OUTCOMES_FLAG, AI_DAMAGE_APPLIED_FLAG } from "./spell-save-auto.mjs"; // #4259, #4268
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #4268
+import { lookupSpellDegreeRow, getSpellDegreeTable, loadSpellDegreeTable, applyRowDegreeTo, degreeItemFor } from "./spell-degree-cast.mjs"; // #4298
+import { parseConditionsByOutcome } from "./agent-candidates.mjs"; // #4298
+import { troopImmune, troopImmuneNote } from "./troop-segments.mjs"; // #4298
 import {
   attackReactionContext,
   attackReactionsInFlight,
@@ -101,6 +104,8 @@ import {
   rollNpcSelfSave,
   rollSaveWithReactions,
   applyBasicSaveDamage,
+  applyConditionWithReactions,
+  SPELL_DEGREE_CORE,
 } from "./dungeon-combat.mjs";
 import { applyBrainLoss, brainLossDamage, brainLossProfile, brainLossTrigger, readBrainState, syncBrainStupefied, writeBrainState } from "./npc-brain-collect.mjs";
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
@@ -495,6 +500,7 @@ export async function rollAiSpellSaves(message) {
       try {
         const outcome = await rollSaveWithReactions(combat, caster, target, stamp.save, stamp.dc, { spell, area, intercepted: { cancelledCasting: false, cancelledFor: new Set() } });
         if (typeof outcome === "string") outcomes[target.id] = outcome; // #4268: the damage card scales per target from this
+        await applyAiSpellConditions(combat, caster, target, spell, stamp, outcome); // #4298: the spell's own conditions for this degree
         rolled.push(target.name ?? target.actor?.name ?? target.id);
       } catch (err) {
         console.error(`${MODULE_ID} | #4259: ${target?.name ?? target?.id}'s automatic ${stamp.save} save failed:`, err?.message ?? err);
@@ -509,6 +515,66 @@ export async function rollAiSpellSaves(message) {
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #4259: rolling an AI target's spell save failed:`, err?.message ?? err);
+  }
+}
+
+/** #4298: the production collaborators of `applyAiSpellConditions` (a test passes its own). */
+function conditionDeps() {
+  return {
+    lookupRow: async (spell) => {
+      await loadSpellDegreeTable();
+      return lookupSpellDegreeRow(getSpellDegreeTable(), spell).row;
+    },
+    parse: parseConditionsByOutcome,
+    applyRow: applyRowDegreeTo,
+    core: SPELL_DEGREE_CORE,
+    applyCondition: applyConditionWithReactions,
+    troopImmune,
+    troopImmuneNote,
+    whisperGm,
+    getImmunityUntil: SPELL_DEGREE_CORE.getImmunityUntil,
+    now: () => game.time?.worldTime ?? 0,
+  };
+}
+
+/**
+ * #4298: a player's plain spell applies ITS OWN conditions for the save `outcome` to an AI `target`: the reviewed spell-degree row first (through the shared
+ * `applyRowDegreeTo`, so a degree's note, Escape hold and turn-end save behave as for an NPC's cast), else the spell text's condition tags through
+ * `applyConditionWithReactions` (a negating reaction stops one: no note), else one GM whisper that the module cannot read the spell. A degree with nothing applies
+ * nothing and says nothing. A single-target, non-damaging spell is dropped against a troop (its single-creature immunity) with the troop note; an area stamp is not.
+ * The caster stays the source. Never throws: a failure logs `#4298` and the caller's next target still runs.
+ */
+export async function applyAiSpellConditions(combat, caster, target, spell, stamp, outcome, deps = conditionDeps()) {
+  try {
+    if (!outcome || !spell || !target?.actor) return;
+    const damaging = Object.keys(spell.system?.damage ?? {}).length > 0;
+    if (!stamp?.areaShape && !damaging && deps.troopImmune({ type: "castDebuff" }, target.actor)) {
+      await deps.whisperGm(deps.troopImmuneNote(target.name ?? target.actor?.name));
+      return;
+    }
+    const row = await deps.lookupRow(spell);
+    const parsed = deps.parse(String(spell.system?.description?.value ?? ""));
+    const pick = pickSpellConditions({ row, parsed, outcome, save: stamp?.save });
+    const label = target.name ?? target.actor?.name ?? target.id;
+    if (pick.source === "row") {
+      const item = degreeItemFor(caster, spell.name, spell);
+      const now = deps.now();
+      if (now < (deps.getImmunityUntil?.(combat, item.id, target.id) ?? 0)) return; // the row's temporary-immunity window
+      const results = [];
+      const lines = [];
+      const notes = [];
+      await deps.applyRow(deps.core, { hazard: caster, combat, target, row, outcome, degree: pick.degree, dc: stamp.dc, item, now, results, lines, notes });
+      const text = [...lines.map((l) => `${l}`), ...notes];
+      if (text.length) await deps.whisperGm(`<p><strong>${foundry.utils.escapeHTML(String(spell.name))}</strong>: ${text.map((t) => foundry.utils.escapeHTML(String(t))).join("</p><p>")}</p>`);
+    } else if (pick.source === "tags") {
+      for (const condition of pick.conditions) {
+        await deps.applyCondition(combat, target, condition, { source: caster });
+      }
+    } else if (pick.reason === "unreadable") {
+      await deps.whisperGm(`<p>${foundry.utils.escapeHTML(String(label))}: ${foundry.utils.escapeHTML(String(spell.name))} ${foundry.utils.escapeHTML(String(outcome))}: its conditions are not readable by the module; apply them by hand.</p>`);
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #4298: applying ${target?.name ?? target?.id}'s spell conditions failed:`, err?.message ?? err);
   }
 }
 

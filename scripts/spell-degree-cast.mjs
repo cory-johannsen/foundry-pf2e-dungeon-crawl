@@ -174,7 +174,7 @@ export function spellDegreeRowFor(table, spell, hashOf = descriptionHash) {
 }
 
 /** The ability item a hazard's cast degree is attributed to: a stand-in (a hazard has no item for its spell) whose id keys the immunity window by hazard AND spell. */
-function degreeItemFor(hazard, spellName, spell) {
+export function degreeItemFor(hazard, spellName, spell) {
   const base = routineItemFor(hazard, { traits: [...(spell?.system?.traits?.value ?? [])] });
   return { ...base, id: `${base.id}:${slugOf(spellName)}`, name: spellName };
 }
@@ -263,6 +263,23 @@ async function withDialogsOff(fn) {
 }
 
 /**
+ * #4298: applies one reviewed degree to one target: the degree's conditions through `core.applyDegree` (attributed to `hazard`, the real caster combatant), then its
+ * `gmNote`, its Escape `hold` and its `turnEndSave` record. The one body `castSpellDegreeRow` runs per target, shared with a player's plain spell on an AI target
+ * (reaction-intercept.mjs). Results, lines and notes accumulate in the arrays passed in; a throw reaches the caller.
+ */
+export async function applyRowDegreeTo(core, { hazard, combat, target, row, outcome, degree, dc, item, now, results, lines, notes }) {
+  const { gmNote, turnEndSave, hold, ...apply } = structuredClone(degree);
+  const applied = await core.applyDegree(combat, hazard, item, target, apply, { dc });
+  results.push({ targetId: target.id, name: target.name, outcome, applied });
+  lines.push(`${esc(target.name)}: ${outcome} (${applied})`);
+  if (gmNote) notes.push(`${target.name}: ${gmNote.replaceAll("{dc}", String(dc))}`);
+  if (hold) await recordHold(core, hazard, target, hold, dc, applied, row, notes); // #3988
+  if (turnEndSave && !(await writeTurnEndRecord(target, item, degree, { dc, now, applied, hazard, row })) && conditionTaken(degree, applied)) {
+    notes.push(`${target.name}: at the end of each of its turns it can attempt a new ${turnEndSave.stat[0].toUpperCase()}${turnEndSave.stat.slice(1)} DC ${dc} save to reduce the remaining duration by ${turnEndSave.reduceRounds} round${turnEndSave.reduceRounds === 1 ? "" : "s"}; a critical success ends it. The module could not record this; apply it by hand.`);
+  }
+}
+
+/**
  * Casts the proxy's spell (`handle = { entryId, spellId }`, the proxy caster's own entry and spell) and applies `row`'s degree to each of `targets`: a target
  * inside its temporary-immunity window is skipped; the rest roll their own save (DC from the entry) and get their own degree through `core.applyDegree`,
  * attributed to the real hazard combatant (`opts.hazard`, never the discarded proxy). One target's failure is a note and never stops the next.
@@ -299,15 +316,7 @@ export async function castSpellDegreeRow(core, caster, targets, handle, row, opt
           notes.push(`${target.name}: no save result; resolve ${row.name} by hand`);
           continue;
         }
-        const { gmNote, turnEndSave, hold, ...apply } = structuredClone(degree);
-        const applied = await core.applyDegree(combat, hazard, item, target, apply, { dc });
-        results.push({ targetId: target.id, name: target.name, outcome, applied });
-        lines.push(`${esc(target.name)}: ${outcome} (${applied})`);
-        if (gmNote) notes.push(`${target.name}: ${gmNote.replaceAll("{dc}", String(dc))}`);
-        if (hold) await recordHold(core, hazard, target, hold, dc, applied, row, notes); // #3988
-        if (turnEndSave && !(await writeTurnEndRecord(target, item, degree, { dc, now, applied, hazard, row })) && conditionTaken(degree, applied)) {
-          notes.push(`${target.name}: at the end of each of its turns it can attempt a new ${turnEndSave.stat[0].toUpperCase()}${turnEndSave.stat.slice(1)} DC ${dc} save to reduce the remaining duration by ${turnEndSave.reduceRounds} round${turnEndSave.reduceRounds === 1 ? "" : "s"}; a critical success ends it. The module could not record this; apply it by hand.`);
-        }
+        await applyRowDegreeTo(core, { hazard, combat, target, row, outcome, degree, dc, item, now, results, lines, notes });
       } catch (err) {
         console.warn(`${MODULE_ID} | #3685: ${row.name} against ${target?.name} failed:`, err?.message ?? err);
         notes.push(`${target?.name}: ${row.name} failed (${err?.message ?? err}); resolve it by hand`);
