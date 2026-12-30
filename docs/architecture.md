@@ -1940,6 +1940,7 @@ graph LR
     scripts_flat_check_probe_mjs["flat-check-probe.mjs"]
     scripts_player_choice_mjs["player-choice.mjs"]
     scripts_roll_for_actor_mjs["roll-for-actor.mjs"]
+    scripts_roll_statistic_for_actor_mjs["roll-statistic-for-actor.mjs"]
     scripts_start_combat_entry_mjs["start-combat-entry.mjs"]
   end
   subgraph "Party-follow"
@@ -4992,6 +4993,7 @@ graph LR
   scripts_module_mjs --> scripts_battle_form_spells_mjs
   scripts_module_mjs --> scripts_shield_cantrip_mjs
   scripts_module_mjs --> scripts_sound_pack_maps_mjs
+  scripts_module_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
   scripts_module_mjs --> scripts_hazard_sheet_hint_mjs
@@ -5747,6 +5749,8 @@ graph LR
   scripts_rock_earth_terrain_mjs --> scripts_terrain_mjs
   scripts_rocketing_strafe_pistol_mjs --> scripts_firearm_state_mjs
   scripts_rocketing_strafe_pistol_mjs --> scripts_stat_block_firearm_mjs
+  scripts_roll_statistic_for_actor_mjs --> scripts_module_roll_marker_mjs
+  scripts_roll_statistic_for_actor_mjs --> scripts_roll_for_actor_mjs
   scripts_room_description_mjs --> scripts_agent_seat_mjs
   scripts_room_description_mjs --> scripts_player_choice_mjs
   scripts_room_description_mjs --> scripts_dungeon_runner_mjs
