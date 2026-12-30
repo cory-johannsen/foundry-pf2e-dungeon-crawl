@@ -182,6 +182,15 @@ describe('hallwaySideChecker: the walls and the layout cell', () => {
     expect(mk([flank(6, 9, 12)])).toBe(true); // only touches the neck row (row 9 is the last cell, never widened)
     expect(mk([{ x1: 6, y1: 0, x2: 6, y2: 1 }])).toBe(true); // a bare end-point touch of the first widened row is not an overlap
   });
+  it('a margin (cuttable) wall may lie on the flank line, but not a perpendicular one whose number equals it, nor the outer line (added late: mutants L6 and L8)', () => {
+    const seg = vert(5, 0, 10);
+    const cells = widenableRows([seg])[0].cells;
+    const base = [flank(5, 0, 10), flank(6, 0, 10)];
+    const mk = (cuttableWalls) => hallwaySideChecker({ cellIdOf, roomCells: new Set(), plainWalls: base, cuttableWalls })(seg, 1, cells);
+    expect(mk([flank(6, 0, 10)])).toBe(true); // the passage cap on the flank: the room build cuts it
+    expect(mk([{ x1: 6, y1: 6, x2: 8, y2: 6 }])).toBe(false); // a horizontal wall at y = 6 crosses the strip
+    expect(mk([flank(7, 0, 10)])).toBe(false);
+  });
   it('a horizontal run reads the horizontal flank lines', () => {
     const seg = horiz(2, 7, 10);
     const h = (y, x1, x2) => ({ x1, y1: y, x2, y2: y });

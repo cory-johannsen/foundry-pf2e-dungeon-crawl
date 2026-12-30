@@ -142,6 +142,11 @@ describe('routed seeds through the real scene builder, widening on (#4351)', () 
         seed: L.seed, layoutPositionByRoomId: L.pos, incomingFaceByRoomId: L.incFace, hiddenRooms: L.hiddenRooms, edges: L.edges, layoutEdges: L.layoutEdges,
         hiddenIncomingByRoomId: L.hiddenIncomingByRoomId, hiddenEdges: L.hiddenEdges, layoutVersion: 3, stubEdges: L.stubEdges ?? {}, walledEdges: L.walledEdges ?? {}, topologyRouting: !!L.topologyRouting, maxRank: 20,
       };
+      if (i === 0) {
+        // the version gate (mutant S15): the same layout read as v2 plans nothing, as v3 plans something
+        expect(hallwayPlansForState({ ...state, layoutVersion: 2 }).size).toBe(0);
+        expect(hallwayPlansForState(state).size).toBeGreaterThan(0);
+      }
       t.doorBad += doorCorridorMismatches(L, scene).length;
       // a corridor tile in a room rect that is neither of the edge's two rooms (helper local to this file, #4345 is closed as not-a-bug)
       for (const tile of scene.tiles) {
@@ -228,6 +233,21 @@ describe('routed seeds through the real scene builder, widening on (#4351)', () 
     expect([t.tiles, t.strips, t.strippedEdges, t.wideRuns[2], t.wideRuns[3], t.doorBad, t.crossings]).toEqual([23985, 3270, 506, 358, 148, 0, 0]);
     expect(t.tiles - t.strips).toBe(20715);
   }, 900000);
+});
+
+describe('hallwayPlansForState gates and wiring (#4351)', () => {
+  it('a run below layoutVersion 3 gets no plans even with widening on (added late: mutant S15)', () => {
+    expect(hallwayPlansForState({ seed: 's', layoutVersion: 2, layoutPositionByRoomId: {} }).size).toBe(0);
+  });
+  it('source pins for the glue no routed seed exercises (named in the PR: S7, S8, S10, S11, S12)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../scripts/dungeon-scene.mjs', import.meta.url), 'utf8');
+    expect(src).toContain('hallwayPlan ? [...edgeCells, ...hallwayPlan.extraCells] : edgeCells'); // S7: trap candidates read the strip, main cells first
+    expect(src).toContain('owned.forEach((set, j) => { if (j !== i) for (const k of set) blocked.add(k); });'); // S8: other corridors' cells block a strip
+    expect(src).toContain('for (const f of g.floor) for (const k of cellsOfRect(f)) roomCells.add(k);'); // S10: stub floors block a strip
+    expect(src).toContain('stubWalls.push(...g.walls, g.doorWall);'); // S11
+    expect(src).toContain('if (j !== i) otherWalls.push(...o.result.plainWalls);'); // S12
+  });
 });
 
 describe('the clock length and the flag-off default (#4351)', () => {
