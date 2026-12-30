@@ -2667,6 +2667,7 @@ graph LR
   scripts_agent_candidates_mjs --> scripts_stride_refusal_mjs
   scripts_agent_candidates_mjs --> scripts_immobilized_candidates_mjs
   scripts_agent_candidates_mjs --> scripts_offer_trace_mjs
+  scripts_agent_candidates_mjs --> scripts_area_geometry_note_mjs
   scripts_agent_candidates_mjs --> scripts_cast_derived_choices_mjs
   scripts_agent_feature_state_mjs --> scripts_firearm_state_mjs
   scripts_agent_feature_state_mjs --> scripts_spellstrike_mjs
@@ -5264,6 +5265,7 @@ graph LR
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_aura_save_mjs --> scripts_area_damage_option_mjs
+  scripts_npc_basic_burst_execute_mjs --> scripts_agent_candidates_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_cloak_of_high_tide_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_npc_basic_burst_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_light_model_mjs
