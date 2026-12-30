@@ -2415,6 +2415,7 @@ graph LR
     scripts_spell_intercept_mjs["spell-intercept.mjs"]
     scripts_spell_never_offered_mjs["spell-never-offered.mjs"]
     scripts_spell_region_mjs["spell-region.mjs"]
+    scripts_spell_save_auto_mjs["spell-save-auto.mjs"]
     scripts_spell_uuid_mjs["spell-uuid.mjs"]
     scripts_spells_in_play_turn_mjs["spells-in-play-turn.mjs"]
     scripts_spells_in_play_mjs["spells-in-play.mjs"]
@@ -5647,6 +5648,7 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_save_speaker_combatant_mjs
   scripts_reaction_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_reaction_intercept_mjs --> scripts_spell_intercept_mjs
+  scripts_reaction_intercept_mjs --> scripts_spell_save_auto_mjs
   scripts_reaction_intercept_mjs --> scripts_dungeon_combat_mjs
   scripts_reaction_intercept_mjs --> scripts_npc_brain_collect_mjs
   scripts_reaction_intercept_mjs --> scripts_dungeon_critical_deck_mjs
