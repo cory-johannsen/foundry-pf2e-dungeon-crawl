@@ -4,7 +4,9 @@
  * - "If you fall into water or a soft substance, calculate damage as though the fall were 20 feet shorter,
  *   30 if you intentionally dove in (up to the depth of the substance)." Only water is modelled (it is the one
  *   Terrain kind that is a soft landing); a released creature does not dive, so the 20 ft figure applies, and
- *   with no water depth in the module every water Region counts as at least 20 ft deep.
+ *   with no water depth in the module every water Region counts as at least 20 ft deep. No module fall path lets a creature choose
+ *   to jump, so 20 ft applies everywhere (pinned by tests/water-landing-no-dive.test.mjs, #4238); an intentional dive would carry an
+ *   explicit `dove: true` for 30 ft and needs a spec.
  * - "Falling on a Creature": the creature must attempt a DC 15 Reflex save; critical success no damage, success
  *   bludgeoning damage equal to one-quarter the falling damage taken, failure half, critical failure the same.
  *   Rounded down (pf2e rounds down unless a rule says otherwise).

@@ -309,7 +309,7 @@ prepared Acrobatics rank and returns `{ reduction, landsOnFeet }`, the second ar
 sites pass it: `resolveForcedMoveHazards` through the `fallReduction` dep that `dungeon-combat.mjs`'s `forcedMoveHazardDeps` supplies, and
 `applyCarryFall` in `dungeon-strike-riders.mjs` by calling it directly. `area-move.mjs` stays pure and gains `fallPhrase` for the notes.
 
-#2220 adds `carry-landing.mjs` (imports `terrain.mjs`'s `terrainAt` and `placement.mjs`'s `footprint`/`overlaps`; imported by `dungeon-strike-riders.mjs` and
+#2220 adds `carry-landing.mjs` (imports `terrain.mjs`'s `terrainAt` and `placement.mjs`'s `footprint`/`overlaps`; imported by `dungeon-strike-riders.mjs` and #4238 records that the module has no intentional-dive path: `softLandingReduction` takes one argument and returns 20 or 0, a fall path that lets a creature jump on purpose would need a spec (30 ft when it dove, a named `dove: true` extension), and `tests/water-landing-no-dive.test.mjs` pins the one-argument form and the two callers.
 `dungeon-combat.mjs`): the landing rules for a released carried creature. `softLandingReduction`/`landingKinds` give the 20 ft water reduction that
 `applyCarryFall` adds to Cat Fall's in the `fallDamage` adjustment; `landingOccupant` finds the creature on the landing square and `landOnCreature`
 runs its DC 15 Reflex save and damage by degree through the deps it is handed. `dungeon-strike-riders.mjs` gains the `setCarryLandingApplier`
