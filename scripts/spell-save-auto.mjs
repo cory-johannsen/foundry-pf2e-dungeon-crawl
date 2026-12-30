@@ -4,6 +4,8 @@
 
 export const SPELL_SAVE_FLAG = "spellSave";
 export const AI_SAVES_ROLLED_FLAG = "aiSavesRolled";
+export const AI_SAVE_OUTCOMES_FLAG = "aiSaveOutcomes"; // #4268: { combatantId: degree } written on the cast card as each AI target's save is rolled
+export const AI_DAMAGE_APPLIED_FLAG = "aiDamageApplied"; // #4268: combatant ids the module already applied a damage card's roll to (written on the CAST card)
 
 const SAVE_SLUGS = new Set(["fortitude", "reflex", "will"]);
 
@@ -64,4 +66,32 @@ export function areaFor(combat, caster, shape) {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * #4268: the stamped cast card a spell damage card belongs to, as `{ cast, ambiguous }`. Live (pf2e 8.7.2, probed) the damage card carries NO key naming the cast card
+ * (`origin.messageId` is null), only `origin.uuid` (the spell item) and the speaker, so the link is by those plus state: a candidate is a stamped cast card of the same spell
+ * uuid and speaker actor, for the combat's live round (`liveRound(stamp)`), that still has a recorded AI save outcome whose damage was not applied (`aiDamageApplied` on the
+ * cast card). Exactly one candidate links; none links nothing; MORE THAN ONE (two casts of the same spell in flight) is `ambiguous`: the caller applies to neither.
+ */
+export function damageCardLink(damage, castMessages, { liveRound } = {}) {
+  const pf = damage?.flags?.pf2e;
+  const uuid = pf?.origin?.uuid;
+  const actor = damage?.speaker?.actor;
+  if (!uuid || !actor) return { cast: null, ambiguous: false };
+  const found = Array.from(castMessages ?? []).filter((m) => {
+    const stamp = m.flags?.["pf2e-dungeon-crawl"]?.[SPELL_SAVE_FLAG];
+    if (!stamp || m.flags?.pf2e?.origin?.uuid !== uuid || m.speaker?.actor !== actor) return false;
+    if (typeof liveRound === "function" && liveRound(stamp) !== stamp.round) return false;
+    return aiDamageTargets(m, { alreadyApplied: m.flags?.["pf2e-dungeon-crawl"]?.[AI_DAMAGE_APPLIED_FLAG] ?? [] }).length > 0;
+  });
+  return found.length === 1 ? { cast: found[0], ambiguous: false } : { cast: null, ambiguous: found.length > 1 };
+}
+
+/** #4268: `[{ combatantId, outcome }]` for the AI targets whose save outcome the cast card recorded and whose damage was not applied yet. */
+export function aiDamageTargets(castMessage, { alreadyApplied = [] } = {}) {
+  const outcomes = castMessage?.flags?.["pf2e-dungeon-crawl"]?.[AI_SAVE_OUTCOMES_FLAG];
+  if (!outcomes || typeof outcomes !== "object") return [];
+  const done = new Set(alreadyApplied);
+  return Object.entries(outcomes).filter(([id, outcome]) => typeof outcome === "string" && !done.has(id)).map(([combatantId, outcome]) => ({ combatantId, outcome }));
 }

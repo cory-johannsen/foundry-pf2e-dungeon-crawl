@@ -303,7 +303,7 @@ describe("interceptSaveMessage (#1392)", () => {
     const card = withUpdate(liveSaveCard());
     pre(card, {});
     expect(card.updateSource).toHaveBeenCalledTimes(1);
-    expect(on.mock.calls.filter(([name]) => name === "createChatMessage")).toHaveLength(6); // #4259: rollAiSpellSaves is the sixth createChatMessage handler (was 5)
+    expect(on.mock.calls.filter(([name]) => name === "createChatMessage")).toHaveLength(7); // #4259: rollAiSpellSaves, #4268: applyAiSpellDamage (was 5)
   });
 });
 
