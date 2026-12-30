@@ -86,10 +86,10 @@ function reflexStat(tgtActor, outcome = "failure", { throws = false } = {}) {
  * caster at (0,0); target at (tx,0); optional burst-center combatant "cc" at
  * (cx,0); cover items at the given cells.
  */
-function setup({ tx = 4, cx = null, covers = [], creatures = [], walls = [], targetItems = [], saveThrows = false } = {}) {
+function setup({ tx = 4, cx = null, covers = [], creatures = [], walls = [], targetItems = [], saveThrows = false, targetSize = "med" } = {}) {
   const caster = { id: "cas", isDefeated: false, token: tok("tcas", 0, 0, actor("npc")), actor: null, name: "Caster" };
   caster.actor = Object.assign(caster.token.actor, { name: "Caster" });
-  const target = { id: "tgt", isDefeated: false, token: tok("ttgt", tx, 0, actor("character", "med", targetItems)), actor: null, name: "Target" };
+  const target = { id: "tgt", isDefeated: false, token: tok("ttgt", tx, 0, actor("character", targetSize, targetItems)), actor: null, name: "Target" };
   target.actor = target.token.actor;
   const stat = reflexStat(target.actor, "failure", { throws: saveThrows });
   target.actor.saves = { reflex: stat, fortitude: reflexStat(target.actor) };
@@ -239,6 +239,32 @@ describe("withSaveCover", () => {
     expect(data.system.rules).toEqual([
       { key: "FlatModifier", selector: "reflex", type: "circumstance", value: 2, label: "Cover", predicate: ["area-effect"] },
     ]);
+  });
+});
+
+// #4333: a burst's origin is a point with no size, so the "two or more sizes larger than BOTH you and your target" test compares the blocker against the target only
+// (Player Core p. 424 is silent on "you" for a point origin: the specifier's call, accepted by the dispatcher). Live: an Ogre blocker gave a Small target no cover.
+describe("withSaveCover: a large creature between the burst's origin and the target (#4333)", () => {
+  const area = { origin: { gx: 0, gy: 0 }, shape: "burst" };
+  const covered = async ({ blocker, targetSize }) => {
+    const s = setup({ creatures: [["ogre", 2, 0, blocker]], targetSize });
+    let live = null;
+    await withSaveCover(s.combat, area, s.target, async () => { live = s.target.actor.created.filter((d) => !d.deleted).map((d) => d.flags.pf2e.rulesSelections.cover); });
+    return live;
+  };
+  it("an Ogre (Large) between the origin and a SMALL target is standard cover: +2 on the Reflex save", async () => {
+    expect(await covered({ blocker: "lg", targetSize: "sm" })).toEqual([{ bonus: 2, level: "standard" }]);
+  });
+  it("an Ogre between the origin and a LARGE target is only lesser cover: no Reflex bonus (the control)", async () => {
+    expect(await covered({ blocker: "lg", targetSize: "lg" })).toEqual([]);
+  });
+  it("two sizes larger is the line: a Large blocker vs a Medium target is one size (none), a Huge one is two (standard); a Tiny target needs only Medium", async () => {
+    expect(await covered({ blocker: "lg", targetSize: "med" })).toEqual([]);
+    expect(await covered({ blocker: "huge", targetSize: "med" })).toEqual([{ bonus: 2, level: "standard" }]);
+    expect(await covered({ blocker: "med", targetSize: "tiny" })).toEqual([{ bonus: 2, level: "standard" }]);
+  });
+  it("a blocker of unknown size is lesser (none for a save)", async () => {
+    expect(await covered({ blocker: undefined, targetSize: "sm" })).toEqual([]);
   });
 });
 

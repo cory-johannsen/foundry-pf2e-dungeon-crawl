@@ -208,3 +208,31 @@ describe("sharedWith (#3985: We Are One)", () => {
     expect(coverBetween({ ...base, sharedWith: "p", forRoll: "save" }).level).toBe("none");
   });
 });
+
+// #4333: a burst's origin is a point: it carries no size, so only the target's size is compared with the blocker's.
+describe("coverBetween with a point origin (#4333)", () => {
+  const cell = (id, gx, gy, size) => ({ id, gx, gy, size });
+  const burst = (blockerSize, targetSize, over = {}) => coverBetween({
+    attacker: { id: "__area-origin__", gx: 0, gy: 0, size: undefined, ...over },
+    target: cell("t", 4, 0, targetSize),
+    creatures: [cell("b", 2, 0, blockerSize)],
+    forRoll: "save",
+  });
+  it("a point origin does not stop a Large blocker giving a Small target standard cover", () => {
+    expect(burst("lg", "sm", { pointOrigin: true })).toMatchObject({ level: "standard", bonus: 2, source: "largeCreature" });
+  });
+  it("a Large blocker vs a Large target is lesser, none for a save", () => {
+    expect(burst("lg", "lg", { pointOrigin: true })).toMatchObject({ level: "none", bonus: 0 });
+    expect(coverBetween({ attacker: cell("o", 0, 0, undefined), target: cell("t", 4, 0, "lg"), creatures: [cell("b", 2, 0, "lg")] })).toMatchObject({ level: "lesser" });
+  });
+  it("an attacker whose size is unknown (NOT a point origin) stays conservative: lesser, never standard", () => {
+    expect(coverBetween({ attacker: cell("a", 0, 0, undefined), target: cell("t", 4, 0, "sm"), creatures: [cell("b", 2, 0, "lg")] })).toMatchObject({ level: "lesser" });
+  });
+  it("a real attacker's size still counts with a point-free origin (a Large attacker is not two sizes below a Large blocker)", () => {
+    expect(coverBetween({ attacker: cell("a", 0, 0, "lg"), target: cell("t", 4, 0, "sm"), creatures: [cell("b", 2, 0, "lg")] })).toMatchObject({ level: "lesser" });
+    expect(coverBetween({ attacker: cell("a", 0, 0, "sm"), target: cell("t", 4, 0, "sm"), creatures: [cell("b", 2, 0, "lg")] })).toMatchObject({ level: "standard" });
+  });
+  it("an unknown target size never gives standard cover, point origin or not", () => {
+    expect(burst("lg", undefined, { pointOrigin: true })).toMatchObject({ level: "none" });
+  });
+});
