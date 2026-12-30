@@ -168,8 +168,34 @@
       "E": 0.0
     }
   },
+  "corridor-edge.webp": {
+    "sha256": "9eca9daec610b51d8a75133145fa9689cd49d092afd449e28f56c2ec505f6a65",
+    "size": [
+      512,
+      512
+    ],
+    "nearWhiteOuterBandPct": {
+      "N": 0.0,
+      "S": 0.0,
+      "W": 0.0,
+      "E": 0.0
+    }
+  },
   "corridor-end.webp": {
     "sha256": "0a5f598def6b58c2422ef3dbc32fb9914822a031b15f933c85e5eeca2168e3b6",
+    "size": [
+      512,
+      512
+    ],
+    "nearWhiteOuterBandPct": {
+      "N": 0.0,
+      "S": 0.0,
+      "W": 0.0,
+      "E": 0.0
+    }
+  },
+  "corridor-fill.webp": {
+    "sha256": "89af613a976ea31417aea88655ffa0b33b12ec8fd5fde6497c7507e7cdd53cd5",
     "size": [
       512,
       512
