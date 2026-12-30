@@ -83,13 +83,14 @@ const cast = (outcomes = { rc: "failure" }, extra = {}, st = stamp()) => ({
   item: spell,
   speaker: { actor: "a-c" },
   flags: { pf2e: { origin: { type: "spell", uuid: "Actor.a-c.Item.sp" } }, [FLAG]: { spellSave: st, aiSaveOutcomes: outcomes, ...extra } },
+  setFlag: vi.fn(async () => {}),
 });
 const roll = () => ({ total: 21, alter: vi.fn() });
-const damage = (castCard, over = {}) => ({
+const damage = (_castCard, over = {}) => ({
   id: `dmg${++seq}`,
   speaker: { actor: "a-c" },
   rolls: [roll()],
-  flags: { pf2e: { context: { type: "damage-roll" }, origin: { type: "spell", uuid: "Actor.a-c.Item.sp", messageId: castCard.id } } },
+  flags: { pf2e: { context: { type: "damage-roll" }, origin: { type: "spell", uuid: "Actor.a-c.Item.sp", messageId: null } } }, // live: the damage card names no cast card
   setFlag: vi.fn(async () => {}),
   ...over,
 });
@@ -126,44 +127,57 @@ describe("applyAiSpellDamage (#4268)", () => {
     await mod.applyAiSpellDamage(damage(c));
     expect(spell.rollDamage).not.toHaveBeenCalled();
   });
-  it("persists aiDamageApplied before applying", async () => {
+  it("persists aiDamageApplied on the CAST card before applying", async () => {
     const c = withCast(cast());
-    const d = damage(c);
-    await mod.applyAiSpellDamage(d);
-    expect(d.setFlag).toHaveBeenCalledWith(FLAG, "aiDamageApplied", ["rc"]);
-    expect(d.setFlag.mock.invocationCallOrder[0]).toBeLessThan(mocks.applyDamage.mock.invocationCallOrder[0]);
+    await mod.applyAiSpellDamage(damage(c));
+    expect(c.setFlag).toHaveBeenCalledWith(FLAG, "aiDamageApplied", ["rc"]);
+    expect(c.setFlag.mock.invocationCallOrder[0]).toBeLessThan(mocks.applyDamage.mock.invocationCallOrder[0]);
   });
-  it("the same damage card handled twice applies once; a card whose aiDamageApplied lists the target applies nothing", async () => {
+  it("the same damage card handled twice applies once; a cast card whose aiDamageApplied lists the target applies nothing", async () => {
     const c = withCast(cast());
     const d = damage(c);
     await mod.applyAiSpellDamage(d);
     await mod.applyAiSpellDamage(d);
     expect(mocks.applyDamage).toHaveBeenCalledTimes(1);
-    const c2 = withCast(cast());
-    const d2 = damage(c2);
-    d2.flags[FLAG] = { aiDamageApplied: ["rc"] };
-    await mod.applyAiSpellDamage(d2);
+    const c2 = withCast(cast({ rc: "failure" }, { aiDamageApplied: ["rc"] }));
+    await mod.applyAiSpellDamage(damage(c2));
     expect(mocks.applyDamage).toHaveBeenCalledTimes(1);
-    expect(d2.setFlag).not.toHaveBeenCalled();
+    expect(c2.setFlag).not.toHaveBeenCalled();
   });
-  it("a damage card from another spell's cast (messageId names no stamped card) is ignored", async () => {
+  it("a cast card with one target already applied gets only the others, and the flag keeps both", async () => {
+    combat.combatants.push({ id: "r2", name: "Cleric", actor: { id: "a-2" }, isDefeated: false });
+    const c = withCast(cast({ rc: "failure", r2: "success" }, { aiDamageApplied: ["rc"] }));
+    await mod.applyAiSpellDamage(damage(c));
+    expect(mocks.applyDamage.mock.calls.map((x) => x[2].id)).toEqual(["r2"]);
+    expect(c.setFlag).toHaveBeenCalledWith(FLAG, "aiDamageApplied", ["rc", "r2"]);
+  });
+  it("a second damage card for the same cast (after the first was applied) applies nothing more", async () => {
+    const c = withCast(cast());
+    await mod.applyAiSpellDamage(damage(c));
+    c.flags[FLAG].aiDamageApplied = ["rc"]; // what the persisted write recorded
+    await mod.applyAiSpellDamage(damage(c));
+    expect(mocks.applyDamage).toHaveBeenCalledTimes(1);
+  });
+  it("a damage card of another spell or another caster links nothing", async () => {
     withCast(cast());
-    const d = damage({ id: "someone-elses-card" });
-    await mod.applyAiSpellDamage(d);
+    const other = damage({}); other.flags.pf2e.origin.uuid = "Actor.a-c.Item.other";
+    await mod.applyAiSpellDamage(other);
+    const stranger = damage({}); stranger.speaker = { actor: "someone-else" };
+    await mod.applyAiSpellDamage(stranger);
     expect(mocks.applyDamage).not.toHaveBeenCalled();
   });
-  it("with no origin.messageId the same caster+spell+round stamped card is used; another caster or uuid is not", async () => {
-    const c = withCast(cast());
-    const d = damage(c);
-    delete d.flags.pf2e.origin.messageId;
+  it("two casts of the same spell awaiting damage: applies to neither and whispers the GM once", async () => {
+    globalThis.ChatMessage = { create: vi.fn(async () => {}), getWhisperRecipients: () => [{ id: "gm" }] };
+    const a = cast(), b = cast();
+    globalThis.game.messages = { contents: [a, b] };
+    const d = damage(a); d.item = { name: "Frostbite" };
     await mod.applyAiSpellDamage(d);
-    expect(mocks.applyDamage).toHaveBeenCalledTimes(1);
-    const other = withCast(cast());
-    const d2 = damage(other);
-    delete d2.flags.pf2e.origin.messageId;
-    d2.speaker = { actor: "someone-else" };
-    await mod.applyAiSpellDamage(d2);
-    expect(mocks.applyDamage).toHaveBeenCalledTimes(1);
+    await mod.applyAiSpellDamage(d);
+    expect(mocks.applyDamage).not.toHaveBeenCalled();
+    expect(a.setFlag).not.toHaveBeenCalled();
+    expect(b.setFlag).not.toHaveBeenCalled();
+    expect(globalThis.ChatMessage.create).toHaveBeenCalledTimes(1);
+    expect(globalThis.ChatMessage.create.mock.calls[0][0].content).toContain("Frostbite");
   });
   it("a target with no recorded outcome, a player-controlled, a defeated and the caster are untouched", async () => {
     const c = withCast(cast({ rc: "failure", pc: "failure", dead: "failure", cc: "failure" }));
@@ -193,8 +207,7 @@ describe("applyAiSpellDamage (#4268)", () => {
     const notDamage = damage(c); notDamage.flags.pf2e.context.type = "spell-cast";
     await mod.applyAiSpellDamage(notDamage);
     const stale = withCast(cast({ rc: "failure" }, {}, stamp({ round: 1 })));
-    const d = damage(stale); delete d.flags.pf2e.origin.messageId;
-    await mod.applyAiSpellDamage(d);
+    await mod.applyAiSpellDamage(damage(stale));
     expect(mocks.applyDamage).not.toHaveBeenCalled();
   });
   it("two targets apply one after another; a throw for one logs #4268 and the next still gets its damage", async () => {

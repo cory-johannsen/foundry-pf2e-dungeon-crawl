@@ -516,10 +516,10 @@ export async function rollAiSpellSaves(message) {
 const aiDamageCards = new Set();
 
 /**
- * createChatMessage, acting client only (#4268): a player's spell DAMAGE card tied to a cast card stamped by #4259 has the player's own roll (`message.rolls[0]`, never a
+ * createChatMessage, acting client only (#4268): a player's spell DAMAGE card tied (by spell uuid, speaker and state: the live card names no cast card) to a cast card stamped by #4259 has the player's own roll (`message.rolls[0]`, never a
  * second roll) applied to each AI target whose save outcome the cast card recorded, scaled by that outcome through `applyBasicSaveDamage` (failure full, success half,
  * critical success none, critical failure double) with the same `rollOptions` the AI-caster path passes. Once per damage card (an in-memory set plus the persisted
- * `aiDamageApplied` flag, written BEFORE the damage); targets one after another; a player-controlled, defeated, unrecorded or already-applied target is untouched.
+ * `aiDamageApplied` flag on the CAST card, written BEFORE the damage); targets one after another; a player-controlled, defeated, unrecorded or already-applied target is untouched.
  * Never throws; failures log `#4268`.
  */
 export async function applyAiSpellDamage(message) {
@@ -528,8 +528,12 @@ export async function applyAiSpellDamage(message) {
     const pf = message?.flags?.pf2e;
     if (pf?.context?.type !== "damage-roll" || pf?.origin?.type !== "spell" || !message.id || aiDamageCards.has(message.id)) return;
     const stamped = Array.from(game.messages?.contents ?? []).slice(-60).filter((m) => m.flags?.[MODULE_ID]?.[SPELL_SAVE_FLAG]);
-    const cast = damageCardLink(message, stamped, { liveRound: (st) => game.combats?.get?.(st.combatId)?.round });
-    if (!cast) return;
+    const { cast, ambiguous } = damageCardLink(message, stamped, { liveRound: (st) => game.combats?.get?.(st.combatId)?.round });
+    if (ambiguous) {
+      aiDamageCards.add(message.id);
+      await whisperGm(`<p>Two casts of ${foundry.utils.escapeHTML(String(message.item?.name ?? "the same spell"))} are waiting for damage: it was not applied automatically to either. Click Apply on the damage card.</p>`);
+    }
+    if (!cast) return; // none, or ambiguous (handled above)
     aiDamageCards.add(message.id);
     const stamp = cast.flags[MODULE_ID][SPELL_SAVE_FLAG];
     const combat = game.combats?.get?.(stamp.combatId);
@@ -538,13 +542,13 @@ export async function applyAiSpellDamage(message) {
     const members = Array.from(combat.combatants?.contents ?? combat.combatants ?? []);
     const caster = members.find((c) => c.id === stamp.casterId);
     if (!caster) return;
-    const already = Array.isArray(message.flags?.[MODULE_ID]?.[AI_DAMAGE_APPLIED_FLAG]) ? message.flags[MODULE_ID][AI_DAMAGE_APPLIED_FLAG] : [];
+    const already = Array.isArray(cast.flags?.[MODULE_ID]?.[AI_DAMAGE_APPLIED_FLAG]) ? cast.flags[MODULE_ID][AI_DAMAGE_APPLIED_FLAG] : [];
     const partyIds = partyActorIds();
     const todo = aiDamageTargets(cast, { alreadyApplied: already })
       .map((t) => ({ ...t, target: members.find((c) => c.id === t.combatantId) }))
       .filter((t) => t.target && !t.target.isDefeated && t.target.id !== caster.id && !isExcludedFromAutoPlay(t.target, partyIds));
     if (!todo.length) return;
-    await message.setFlag(MODULE_ID, AI_DAMAGE_APPLIED_FLAG, [...already, ...todo.map((t) => t.combatantId)]);
+    await cast.setFlag(MODULE_ID, AI_DAMAGE_APPLIED_FLAG, [...already, ...todo.map((t) => t.combatantId)]);
     for (const { target, outcome } of todo) {
       try {
         await applyBasicSaveDamage(roll, outcome, target, caster, { rollOptions: areaDamageOptionsFor({ item: cast.item }) }); // #3385: the spell rule
