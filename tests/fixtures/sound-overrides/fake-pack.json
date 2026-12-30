@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "slots": {
+    "strikeMiss": ["swing/miss-a.wav", "swing/more"],
+    "strikeHitSlashing": ["hit/slash.wav"],
+    "doorOpen": ["door/open.ogg"]
+  },
+  "unmapped": {
+    "doorLock": "the pack has no lock sound",
+    "reactionUsed": "no fitting sound"
+  }
+}
