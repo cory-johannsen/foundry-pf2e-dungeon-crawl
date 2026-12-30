@@ -3290,17 +3290,12 @@ export function isOpponentTarget(combat, combatant, target) {
  * #1064: at the soul eater's defeat, every creature it drained (`soulDrained.by`
  * is its combatant id) that died no more than a minute ago and lies within 100
  * ft of it comes back to life, announced publicly. Once per soul eater (a guard
- * flag); a removed or unrestorable token is skipped without stopping the rest.
+ * flag, written only once something is drained, #4319); a removed or unrestorable token is skipped without stopping the rest.
  * Resolves to the restored names.
  */
 export async function returnDrainedSouls(combat, soulEater) {
   const actor = soulEater?.actor;
   if (!actor || !combat || actor.getFlag?.(MODULE_ID, SOUL_RETURN_DONE_FLAG)) return [];
-  try {
-    await actor.setFlag?.(MODULE_ID, SOUL_RETURN_DONE_FLAG, true);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | #1064: writing the soul-return guard failed:`, err?.message);
-  }
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const records = [];
@@ -3309,7 +3304,18 @@ export async function returnDrainedSouls(combat, soulEater) {
     const soulDrained = token.getFlag?.(MODULE_ID, SOUL_DRAINED_FLAG) ?? token.actor?.getFlag?.(MODULE_ID, SOUL_DRAINED_FLAG);
     if (soulDrained) records.push({ token, soulDrained, position: { x: token.x, y: token.y, width: token.width, height: token.height } });
   }
-  if (!records.length || !soulEater.token) return [];
+  if (!records.length || !soulEater.token) return []; // #4319: nothing drained, nothing to guard: no write (this runs for EVERY defeated NPC)
+  // #4319: an unlinked token the combat-end cleanup already removed has nowhere to hold the flag (its write failed on every normal combat end).
+  const scene = combat.scene;
+  if (typeof scene?.tokens?.get === "function" && !scene.tokens.get(soulEater.token.id)) {
+    console.warn(`${MODULE_ID} | #1064: ${soulEater.name ?? "the soul eater"}'s token is already gone; its drained souls are not returned`);
+    return [];
+  }
+  try {
+    await actor.setFlag?.(MODULE_ID, SOUL_RETURN_DONE_FLAG, true);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1064: writing the soul-return guard failed:`, err?.message);
+  }
   const restored = [];
   // Each record carries the window the Drain Soul text stated when it was used.
   const candidates = records.filter((r) =>
