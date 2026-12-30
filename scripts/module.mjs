@@ -1760,9 +1760,12 @@ Hooks.on("updateCombat", async (combat, changes) => {
   // been its creature's next turn; the fight may be decided by it.
   if (await detonateDuePendingBlasts(combat).catch((err) => {
     console.error("pf2e-dungeon-crawl | #959: Self-Destruct detonation failed:", err.message);
-    return false;
+    return true; // #4370: the combat was held during the detonation; the re-check below must still run
   })) {
-    onCombatAutoResolved(await maybeResolveCombat(combat));
+    const resolved = await maybeResolveCombat(combat);
+    onCombatAutoResolved(resolved);
+    // #4370: the blast decided the fight: the combat is over (deleted), so none of the turn-start steps below may write to it.
+    if (resolved || !game.combats?.has?.(combat.id)) return;
   }
   // #1019: a creature Reawaken! returned to life gets its Dying 1 now.
   await applyDuePendingReawakens(combat).catch((err) =>

@@ -39,7 +39,7 @@ import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; // #2145
 import { spendReactionFor } from "./extra-reaction.mjs"; // #3609: Create Opening's extra reaction and the effect stamps
 import { grantStrikeBuffExtraAction } from "./restricted-quickened-merge.mjs"; // #3972
-import { MODULE_ID, REACH_EPSILON, actionItemSlug, INVOKING_REACTION_KINDS, hpBeforeUpdate, actorKey, proximityEndTurnOffered, lastTurnCombatantId, reactionDecisionNote, postReactionChat, itemHasRollOptionModifier, noRangePenaltyOffset, escapeCardsHandled, actorHasCondition, plural, placedAt, strikeUsable, spendFirearmRound, finisherRollOption, reloadsWithOneInteract, tokenCell, postMoveDisruptedNote, circumstanceModifier, itemModifier, strikeTone, SAVE_OUTCOME_TEXT, explicitModifier, actorHpPool, nameOfCombatantId, TARGETED_ATTACK_TEXT, hitPointsOf, spendTargetedFeatUse, removeMythicExtraDiceEffect, spendBlackPowder, damagePartsFromFormula, HIT_TONES, endOfTargetsNextTurn, whisperGmContent } from "./combat-primitives.mjs"; // #2388
+import { MODULE_ID, resolvingCombatIds, REACH_EPSILON, actionItemSlug, INVOKING_REACTION_KINDS, hpBeforeUpdate, actorKey, proximityEndTurnOffered, lastTurnCombatantId, reactionDecisionNote, postReactionChat, itemHasRollOptionModifier, noRangePenaltyOffset, escapeCardsHandled, actorHasCondition, plural, placedAt, strikeUsable, spendFirearmRound, finisherRollOption, reloadsWithOneInteract, tokenCell, postMoveDisruptedNote, circumstanceModifier, itemModifier, strikeTone, SAVE_OUTCOME_TEXT, explicitModifier, actorHpPool, nameOfCombatantId, TARGETED_ATTACK_TEXT, hitPointsOf, spendTargetedFeatUse, removeMythicExtraDiceEffect, spendBlackPowder, damagePartsFromFormula, HIT_TONES, endOfTargetsNextTurn, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, lightFlatCheckMisses, coverItemTokensForCombat, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, setAbilityRecharge, markReactionUsed, damagedAlreadyEmitted, applyRevealingLight, getDemoralizeImmunityUntil, immuneToDemoralize, featGatingTraits, clearInfusion, hasLineOfSight, executeSelfDestructSetup, pendingBlastsOf, strikeResultText, runManeuverCheck, recordNpcAbilityExpiry, createMythicExtraDiceEffect, reloadOneInteract, applyMisfire, finalShotAftermathSource, applyTimedPenalty } from "./combat-leaves.mjs"; // #2388
 import { strikeInReach, collectEscapeMoveOptions, locateCombatantForActor, takeDamagerOf, chooseEnemyOutcome, readInfusedCorpse, targetedStrikeActionFor, twinFeintStrikePair, lungeStrikeFor, getAgentTurnState, setAgentTurnState, collectConditionReactionOptions, removePendingBlast, npcMoveStrikeActions, npcMoveStrikeFrom, computeManeuverMapModifier, applyNpcAbilityCondition } from "./combat-leaves-2.mjs"; // #2388
 import { collectStrikeReactionOptions, collectProximityReactionOptions, collectDamagedOptions, resolveReactions, collectActionInReachSkillOptions, collectEscapeCritFailOptions, resolvePuppeteerSubjects, walkStepsOnTerrain, executeFerocity, executeConditionReaction, npcStrikeActions, forcedMoveDepsFor } from "./combat-leaves-3.mjs"; // #2388
@@ -638,9 +638,18 @@ export async function detonateDuePendingBlasts(combat) {
   const due = pendingBlastsOf(combat).filter(
     (b) => round > b.detonateAt.round || (round === b.detonateAt.round && turn >= b.detonateAt.turn),
   );
-  for (const blast of due) {
-    await removePendingBlast(combat, blast.id);
-    await detonateBlast(combat, blast);
+  // #4370: the blast's pending record is gone before it detonates, so the usual hold (autoResolveIfDecided waits for pending blasts) no longer applies; a foe it kills would let
+  // the combat end while creatures in the emanation still have to save and take damage. The combat is held (as a resolution in progress is) until every blast has finished; the caller's
+  // own re-check (maybeResolveCombat) ends it afterwards. A hold another resolution already owns is left alone.
+  const holding = due.length > 0 && !resolvingCombatIds.has(combat.id);
+  if (holding) resolvingCombatIds.add(combat.id);
+  try {
+    for (const blast of due) {
+      await removePendingBlast(combat, blast.id);
+      await detonateBlast(combat, blast);
+    }
+  } finally {
+    if (holding) resolvingCombatIds.delete(combat.id);
   }
   return due.length > 0;
 }
