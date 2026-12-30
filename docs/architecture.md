@@ -1942,6 +1942,7 @@ graph LR
     scripts_area_damage_option_mjs["area-damage-option.mjs"]
     scripts_area_effect_option_mjs["area-effect-option.mjs"]
     scripts_area_geometry_note_mjs["area-geometry-note.mjs"]
+    scripts_area_inclusion_mjs["area-inclusion.mjs"]
     scripts_area_move_mjs["area-move.mjs"]
     scripts_attach_record_mjs["attach-record.mjs"]
     scripts_attach_rider_mjs["attach-rider.mjs"]
@@ -3548,6 +3549,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_troop_segments_mjs
   scripts_combat_leaves_mjs --> scripts_npc_coupled_conditions_mjs
   scripts_combat_leaves_mjs --> scripts_dispelling_spellstrike_mjs
+  scripts_combat_leaves_mjs --> scripts_area_inclusion_mjs
   scripts_combat_leaves_mjs --> scripts_guardian_defenses_mjs
   scripts_combat_leaves_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_leaves_mjs --> scripts_hazard_turn_mjs
@@ -4694,6 +4696,7 @@ graph LR
   scripts_go_dark_reveal_mjs --> scripts_clear_flag_mjs
   scripts_go_dark_reveal_mjs --> scripts_troop_segments_mjs
   scripts_grab_limb_holds_mjs --> scripts_dungeon_strike_riders_mjs
+  scripts_guardian_defenses_mjs --> scripts_area_inclusion_mjs
   scripts_guardian_defenses_mjs --> scripts_bond_mjs
   scripts_guardian_pairing_mjs --> scripts_bond_mjs
   scripts_guardian_pairing_mjs --> scripts_bond_lifecycle_mjs
@@ -5204,6 +5207,7 @@ graph LR
   scripts_no_cause_for_alarm_mjs --> scripts_combat_primitives_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_force_hostility_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_troop_combatants_mjs
+  scripts_npc_ability_gates_mjs --> scripts_area_inclusion_mjs
   scripts_npc_ability_gates_mjs --> scripts_combat_leaves_4_mjs
   scripts_npc_ability_gates_mjs --> scripts_combat_leaves_3_mjs
   scripts_npc_ability_gates_mjs --> scripts_agent_candidates_mjs
@@ -5825,6 +5829,7 @@ graph LR
   scripts_spellshape_state_mjs --> scripts_npc_prose_table_mjs
   scripts_spellshape_state_mjs --> scripts_spellshape_pending_mjs
   scripts_spellshape_state_mjs --> scripts_spellshape_pending_mjs
+  scripts_spellstrike_recharge_feats_mjs --> scripts_area_inclusion_mjs
   scripts_spellstrike_recharge_feats_mjs --> scripts_prose_zones_mjs
   scripts_spellstrike_recharge_feats_mjs --> scripts_combat_primitives_mjs
   scripts_spellstrike_recharge_feats_mjs --> scripts_spellstrike_mjs
