@@ -74,6 +74,7 @@ import { commandOfferFor } from "./command-companion.mjs"; // #4113
 import { wallOfFireEntries, executeWallOfFire } from "./wall-of-fire-execute.mjs"; // #1991
 import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
 import { loadOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
+import { linePlacements } from "./npc-ongoing-execute.mjs"; // #4353
 import { loadSoundMimicryTable } from "./sound-mimicry.mjs"; // #2765
 import { loadEndedByTable } from "./npc-ended-by.mjs"; // #2382
 import { loadBlindheimTable } from "./blindheim-light.mjs"; // #2271
@@ -1012,10 +1013,14 @@ async function buildPendingAgentTurn(combat, timer) {
     if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
     const effect = parseBreathWeaponEffect(
       item.system.description?.value ?? "",
+      { actor: item.actor }, // #4353
     );
-    const placements = await timer.time("conePlacements", () =>
-      computeConePlacements(combat, combatant.token, rawOpponents, effect.distanceFeet),
-    );
+    // #4353: a power-source line (the Juggernaut's electricity Energy Projector) is placed as a 5 ft wide line, every other breath as a cone
+    const placements = effect.areaType === "line"
+      ? linePlacements(combatant, rawOpponents, rawAllies, effect.distanceFeet, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5)
+      : await timer.time("conePlacements", () =>
+          computeConePlacements(combat, combatant.token, rawOpponents, effect.distanceFeet),
+        );
     readyBreathWeapons.push({
       itemId: item.id,
       slug,
@@ -1024,6 +1029,7 @@ async function buildPendingAgentTurn(combat, timer) {
       damageFormula: effect.damageFormula,
       damageType: effect.damageType,
       damage: effect.damage,
+      areaType: effect.areaType, // #4353
       save: effect.save,
       dc: effect.dc + inlineDcBonus(combatant.actor, slug), // #2270: an effect's inline-DC modifier (Commanding Shout, Fire Crossbows!)
       rechargeFormula: effect.rechargeFormula,

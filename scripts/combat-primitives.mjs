@@ -753,7 +753,7 @@ export function isBreathWeaponInScope(item) {
   if (item.type !== "action") return false;
   if (item.system.category !== "offensive") return false;
   if (typeof item.system.actions?.value !== "number") return false;
-  return parseBreathWeaponEffect(item.system.description?.value ?? "") != null;
+  return parseBreathWeaponEffect(item.system.description?.value ?? "", { actor: item.actor }) != null; // #4353: a power-source text reads its actor
 }
 
 /** A readable, stable identifier for a non-spell action item — confirmed

@@ -1151,6 +1151,7 @@ export async function castBreathWeaponAndApplyDamage(
   rechargeFormula,
   areaCtx,
   damage = null,
+  areaType = "cone", // #4353: "line" for a power-source line (the Juggernaut's electricity Energy Projector)
 ) {
   const item = combatant.actor?.items?.get(itemId);
   if (!item) return null;
@@ -1165,7 +1166,7 @@ export async function castBreathWeaponAndApplyDamage(
     );
     const outcomes = [];
     // #1452: a breath weapon is a cone (or line) from the breather's own cell.
-    const area = saveAreaFor(combat, combatant, "cone", areaCtx);
+    const area = saveAreaFor(combat, combatant, areaType === "line" ? "line" : "cone", areaCtx); // #4353
     for (const target of targets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;

@@ -7,6 +7,7 @@
  */
 
 import { itemLink } from "./pack-links.mjs";
+import { POWER_SOURCES, readPowerSource } from "./power-source.mjs"; // #4353
 
 /** The only riders a Ferocity variant may carry (all-or-nothing: a variant
  * with any sentence this grammar cannot consume is not offered). */
@@ -112,7 +113,7 @@ export function parseDelayedBlast(item) {
 }
 
 /** #4348: the damage types a Juggernaut's Power Source item offers (its four suboptions). */
-export const POWER_SOURCE_TYPES = ["cold", "electricity", "fire", "poison"];
+export const POWER_SOURCE_TYPES = POWER_SOURCES;
 
 /**
  * #4348: `params` with a literal damage type. Params without `damageTypeFrom` come back as the same object; the power-source form reads the actor's
@@ -121,9 +122,8 @@ export const POWER_SOURCE_TYPES = ["cold", "electricity", "fire", "poison"];
  */
 export function resolveBlastDamageType(params, actor) {
   if (!params?.damageTypeFrom) return params;
-  const raw = actor?.flags?.system?.powerSource ?? actor?.flags?.pf2e?.powerSource;
-  const type = typeof raw === "string" ? raw.toLowerCase() : null;
-  if (!POWER_SOURCE_TYPES.includes(type)) return null;
+  const type = readPowerSource(actor); // #4353: the shared reader (flags.system, then flags.pf2e; lower-cased; the four types)
+  if (!type) return null;
   const { damageTypeFrom: _from, ...rest } = params;
   return { ...rest, damageType: type };
 }
