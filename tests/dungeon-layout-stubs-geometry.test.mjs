@@ -62,12 +62,15 @@ describe('layoutEdgeGeometry agrees with the scene (stub obstacles must be the f
       // `!t.flags` selected main-leg tiles because only transit crossings and stubs were flagged). So: compare CELL SETS.
       // (1) every cell the connections' own segments cover holds a corridor tile (a cell a main leg shares with a
       // transit crossing is owned by the crossing's tile); (2) the main-leg tiles sit only on those cells.
+      // #859: a cell a connection's segments cover INSIDE a room's own rect (the zero-length final leg's overshoot) is no longer laid, so it need not be built (the first check below skips it; the second stays unfiltered); stubs never use a room-rect cell as an obstacle anyway.
+      const roomRects = Object.entries(L.pos).map(([id, p]) => roomRect(L.seed, id, p.rank, p.col));
+      const inRoom = (c) => { const [x, y] = c.split(',').map(Number); return roomRects.some((r) => x >= r.gx && x < r.gx + r.gw && y >= r.gy && y < r.gy + r.gh); };
       const expected = [...new Set(geo.flatMap(({ result }) => tilesOf(result.corridorSegments)))].sort();
       const cellOfTile = (t) => `${Math.round(t.x / 100 - 0.5)},${Math.round(t.y / 100 - 0.5)}`;
       const corridorTiles = scene.tiles.filter((t) => t.flags?.[MODULE_ID]?.dungeonCorridorEdge);
       const builtAll = new Set(corridorTiles.map(cellOfTile));
       const builtMain = [...new Set(corridorTiles.filter((t) => !t.flags[MODULE_ID].dungeonTransitCellCrossing).map(cellOfTile))].sort();
-      expect(expected.filter((c) => !builtAll.has(c)), L.seed).toEqual([]);
+      expect(expected.filter((c) => !builtAll.has(c) && !inRoom(c)), L.seed).toEqual([]);
       expect(builtMain.filter((c) => !expected.includes(c)), L.seed).toEqual([]);
       edges += geo.length;
     }
