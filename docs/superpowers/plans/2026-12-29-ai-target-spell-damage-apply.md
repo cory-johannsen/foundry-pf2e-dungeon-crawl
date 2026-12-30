@@ -19,7 +19,7 @@
 - Link (confirmed live, v0.134.722): the spell damage card has NO `origin.messageId` (null) and no top-level `flags.pf2e.messageId`; only `origin.uuid` and the speaker link it. `damageCardLink` therefore picks the stamped cast card with the same `origin.uuid` and speaker actor, for the combat's live round, that still has a recorded AI outcome whose damage is not applied (`aiDamageApplied` on the CAST card). Exactly one candidate links; none applies nothing; two (two casts of the spell in flight) apply to neither and send one GM whisper. `origin.messageId` is never read.
 - Conditions: at save time, through the helpers the AI-caster path uses (Task 1 names them from `castAreaSpellAndApplySavesMarked`, `combat-npc-abilities.mjs` ~397, and `applySaveSpellOutcome`); no damage roll needed. A spell whose conditions cannot be applied that way goes to a GM-only note naming the target and degree (a named limit).
 - The card's button is not removed. After the module applies damage, #4259's GM-only note changes to "damage applied automatically; do not click Apply on the card" (edit the existing whisper text; do not post a second line per target).
-- Burst cover (NAMED LIMIT, follow-up ticket; not implemented in #4268): the placed area is a REGION (`flags.pf2e.messageId` = the cast card id, `areaShape`), created only after the player places it, i.e. after the save has rolled; the handler never waits, and cover at damage time is too late for the Reflex save bonus. The specifier decides between delaying the save until the Region exists (with a timeout) and keeping the limit. Meanwhile a player-cast burst has no cover origin.
+- Burst cover (NAMED LIMIT, follow-up #4297; not implemented in #4268): the placed area is a REGION (`flags.pf2e.messageId` = the cast card id, `areaShape`), created only after the player places it, i.e. after the save has rolled; the handler never waits, and cover at damage time is too late for the Reflex save bonus. The specifier decides between delaying the save until the Region exists (with a timeout) and keeping the limit. Meanwhile a player-cast burst has no cover origin.
 - Scope: spells with a save from a human-driven caster, as #4259. Not here: saves from other cards, spells with no save. `scripts/dungeon-combat.mjs` is not edited (#2388); source-pin tests that read `reaction-intercept.mjs` or `combat-spell-executors.mjs` run after edits. Foundry 14 only; agents never bump `module.json`. Live shapes only in fixtures.
 
 ## Live data shape
@@ -70,7 +70,7 @@ Fixtures use these live shapes (unlinked tokens, `DamageRoll`-like object with `
 
 ### Task 3: Conditions at save time and burst cover (NOT BUILT: both halves are named limits)
 
-> **Outcome (#4268 PR #4291):** Task 1 showed no helper applies a plain spell's own text conditions (only `applySpellshapeEffects`, spellshape casts) and that the burst Region exists only after the save rolled. Neither half was written; each is a named limit with a follow-up ticket filed through the reporter (numbers on #4268). The steps below are kept as the original intent.
+> **Outcome (#4268 PR #4291):** Task 1 showed no helper applies a plain spell's own text conditions (only `applySpellshapeEffects`, spellshape casts) and that the burst Region exists only after the save rolled. Neither half was written; each is a named limit with a follow-up ticket: burst cover #4297, conditions from a plain spell's save outcome #4298. The steps below are kept as the original intent.
 
 **Files:**
 - Modify: `scripts/reaction-intercept.mjs`, `scripts/spell-save-auto.mjs`
