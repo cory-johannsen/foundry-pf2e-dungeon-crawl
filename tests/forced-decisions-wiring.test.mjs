@@ -77,7 +77,7 @@ describe("module.mjs wiring (source pins)", () => {
     expect(i).toBeGreaterThan(-1);
     const body = src.slice(i, i + 1400);
     expect(body).toMatch(/afterDelete: chainCleanups\(clearForcedDecisionsOnScene, removeFixtureItemsOnScene\),/); // #4191 chains the fixture cleanup after #4188's
-    expect(body).toMatch(/extraApi: \{ \.\.\.createForcedDecisionApi\(\), \.\.\.createFixtureItemApi\(\) \},/);
+    expect(body).toMatch(/extraApi: \{ \.\.\.createForcedDecisionApi\(\), \.\.\.createFixtureItemApi\(\), \.\.\.createHeuristicTurnApi\(\{ play: playHeuristicTurn \}\) \},/); // #4284: the heuristic-turn API joins the spread
   });
   it("the deleteCombat cleanup is registered through safeRegister at ready and guards its own throw", () => {
     expect(src).toMatch(/Hooks\.once\("ready", \(\) => safeRegister\("forcedDecisionsCleanup", \(\) => Hooks\.on\("deleteCombat", \(combat\) => \{ try \{ clearForcedDecisions\(combat\?\.id\); \} catch/);

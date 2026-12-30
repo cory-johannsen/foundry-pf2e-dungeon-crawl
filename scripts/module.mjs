@@ -104,6 +104,7 @@ import { retreatCardActionFor } from "./dungeon-retreat.mjs";
 import { useStairs, defaultStairsDeps } from "./dungeon-stairs.mjs";
 import { createScratchDungeonApi } from "./scratch-dungeon.mjs"; // #4177
 import { createForcedDecisionApi, clearForcedDecisions, clearForcedDecisionsOnScene } from "./forced-decisions.mjs"; // #4188
+import { createHeuristicTurnApi } from "./scratch-heuristic-turn.mjs"; // #4284
 import { createFixtureItemApi, removeFixtureItems, removeFixtureItemsOnScene, chainCleanups } from "./fixture-items.mjs"; // #4191
 import { warnStaleRunEntriesLive } from "./stale-run-entries.mjs"; // #4214
 import { withGoalResolved, levelChain, chainWithOrphans } from "./dungeon-levels.mjs"; // #4177
@@ -203,6 +204,7 @@ import {
   clearSustainingForCombat,
   settleNpcAbilityConditionsAtCombatEnd,
   getPendingAgentTurn,
+  playHeuristicTurn, // #4284: the fallback turn, handed to the scratch heuristic-turn hook
   measureAgentSetup,
   applyAgentDecision,
   toggleAgentControlled,
@@ -860,7 +862,7 @@ Hooks.once("ready", async () => {
       withGoalResolved, levelChain, chainWithOrphans, loadTrapPlacementTable, placementFor, triggerOf, forcedReportOf, startCombat: startCombatFor4184,
       afterDelete: chainCleanups(clearForcedDecisionsOnScene, removeFixtureItemsOnScene), // #4188: a deleted scratch scene drops its forced reaction decisions; #4191: and its fixture item copies
       // #4188: { forceReactionDecision, clearForcedDecisions, forcedDecisions } force a decision-row reaction (Icy Protection) on a scratch combat, no agent service; #4191: { grantFixtureItem } copies a pack feat, action or spell onto a scratch actor
-      extraApi: { ...createForcedDecisionApi(), ...createFixtureItemApi() },
+      extraApi: { ...createForcedDecisionApi(), ...createFixtureItemApi(), ...createHeuristicTurnApi({ play: playHeuristicTurn }) }, // #4284: { playHeuristicTurn } plays the no-AI-service fallback turn on a held scratch combat
     }),
     // #3458: TEST/VERIFICATION entry point: runs the production hazard turn once on a scratch combat held by holdAi (throws elsewhere).
     runHazardTurn: (combatId, opts) => runHazardTurn(combatId, opts),
