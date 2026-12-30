@@ -178,6 +178,32 @@ function naturalOf(roll) {
   return Number.isInteger(kept?.result) ? kept.result : null;
 }
 
+/** True when a Die term of the roll was fulfilled by the Manual method (the player typed the value). Live shape (probed 0.134.754):
+ * a Manual-entry roll has `term.method === "manual"` on its Die terms (OperatorTerm null); a digital roll has `method` null; the field
+ * survives `toJSON` / `Roll.fromData`. */
+export function wasRolledByHand(roll) {
+  return (roll?.terms ?? []).some((t) => t?.method === "manual" && Array.isArray(t?.results));
+}
+
+/** The #2863 "rolled by hand" mark on the card the player's client created: a flavor suffix and the module flag `handRolled`.
+ * Never throws (a card that cannot be updated stays unmarked and the roll still counts). Returns true when the card was marked. */
+export async function markCardHandRolled(messageId, messages = globalThis.game?.messages, label = defaultHandRolledLabel()) {
+  try {
+    const card = messageId ? messages?.get?.(messageId) : null;
+    if (!card?.update) return false;
+    const flavor = `${card.flavor ?? ""} <span class="pf2edc-hand-rolled">(${label})</span>`.trim();
+    await card.update({ flavor, [`flags.${MODULE_ID}.handRolled`]: true });
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2863: marking the hand-rolled card failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+function defaultHandRolledLabel() {
+  return globalThis.game?.i18n?.localize?.("PF2EDC.PhysicalDice.RolledByHand") ?? "rolled by hand";
+}
+
 /**
  * The player's client: runs a `statisticRollRequest` addressed to this user. It resolves the UUIDs, rebuilds the modifiers and rolls the
  * same statistic with `createMessage: true` (so the card is theirs, like a roll from their sheet), then replies once with the plain result,
@@ -210,6 +236,7 @@ export async function handleStatisticRequest(msg, deps = playerDeps()) {
         natural: naturalOf(roll),
         messageId: deps.cardIdFor(roll, actor),
       };
+      if (deps.markHandRolled && wasRolledByHand(roll)) await deps.markHandRolled(result.messageId); // only a value the player typed is "by hand"
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #2863: rolling ${msg.statistic} by hand failed or was closed:`, err?.message ?? err);
@@ -238,6 +265,7 @@ function playerDeps() {
     onMessage: (handler) => listenOnSocket(handler),
     fromUuid: (uuid) => fromUuid(uuid),
     buildModifier: (obj) => new game.pf2e.Modifier(obj),
+    markHandRolled: (messageId) => markCardHandRolled(messageId),
     /** The player's own card for this roll: their latest message whose first roll has the same total, or null. */
     cardIdFor: (roll, actor) => {
       const mine = (game.messages?.contents ?? []).filter((m) => m.author?.id === game.user?.id || m.user?.id === game.user?.id);
