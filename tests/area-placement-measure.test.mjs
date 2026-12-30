@@ -48,7 +48,7 @@ describe("computeAreaPlacements: the measure", () => {
     const combat = sceneOf([centre, near, out, ally]);
     const [p] = await computeAreaPlacements(combat, [at(centre)], [centre, near, out], [ally], 20);
     expect(p.measure.radiusFeet).toBe(20);
-    expect(p.measure.test).toBe("centre"); // the inclusion test the placer uses (the plan patch for #4256)
+    expect(p.measure.test).toBe("any square"); // the inclusion test the placer uses (#4256; a Medium token is its one square)
     expect(p.measure.centre).toMatchObject({ x: 5.5 * G, y: 5.5 * G, gx: 5, gy: 5 });
     expect(p.measure.rows).toEqual([
       { id: "c0", name: "Centre", side: "foe", inTemplate: true, centreFeet: 0 },
