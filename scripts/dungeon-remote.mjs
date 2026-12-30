@@ -23,6 +23,9 @@ import {
   isAuthorizedRequest,
   canRelayRoomFeature,
   WIDENED_ACTIONS,
+  ackReasonFor,
+  ackWarningKey,
+  refusalNoticeKey,
 } from "./dungeon-permissions.mjs";
 import { runRoomFeatureAction } from "./room-feature-tokens.mjs";
 import { presentRoomDescription } from "./room-description.mjs";
@@ -163,6 +166,32 @@ export const DUNGEON_ACTIONS = {
 };
 
 /**
+ * #4378: before a player's click opens a dialog or relays, tell them why the GM client would refuse it (no hosted run, run complete,
+ * no party character, not the host). Returns true when it posted that warning: the caller returns without a dialog or a relay.
+ * A GM never gets one and the run is not read for them. `deps` for tests.
+ */
+export function refusalNotice(
+  actionName,
+  args,
+  {
+    user = game.user,
+    getRun = (sceneId) => getRunState(sceneId),
+    members = game.actors?.party?.members ?? [],
+    notify = (m) => ui.notifications.warn(m),
+    localize = (k) => game.i18n.localize(k),
+  } = {},
+) {
+  const key = refusalNoticeKey(actionName, args, {
+    user: { id: user?.id, isGM: !!user?.isGM },
+    getRun,
+    members,
+  });
+  if (!key) return false;
+  notify(localize(key));
+  return true;
+}
+
+/**
  * Non-GM side: ask whichever client is GM to run `actionName` with `args`,
  * and wait for its ack (or time out). Resolves `true`/`false` — the caller
  * (dungeon-app.mjs's handlers) doesn't otherwise branch on the result, it
@@ -176,17 +205,16 @@ export function requestDungeonAction(
 ) {
   const id = foundry.utils.randomID();
   return new Promise((resolve) => {
-    const done = (ok) => {
+    // #4378: `ack` is the GM client's ack message, or null when the wait timed out.
+    const done = (ack) => {
       if (!pending.has(id)) return;
       clearTimeout(pending.get(id).timer);
       pending.delete(id);
-      if (!ok)
-        ui.notifications.warn(
-          game.i18n.localize("PF2EDC.Dungeon.RequestFailedWarning"),
-        );
-      resolve(ok);
+      const key = ackWarningKey(ack);
+      if (key) ui.notifications.warn(game.i18n.localize(key));
+      resolve(!!ack?.ok);
     };
-    const timer = setTimeout(() => done(false), timeoutMs);
+    const timer = setTimeout(() => done(null), timeoutMs);
     pending.set(id, { done, timer });
 
     game.socket.emit(SOCKET, {
@@ -233,7 +261,7 @@ export function registerDungeonActionSocket() {
       return;
     }
     if (msg?.type === "dungeon-action-ack") {
-      pending.get(msg.id)?.done(!!msg.ok);
+      pending.get(msg.id)?.done(msg);
       return;
     }
     if (msg?.type !== "dungeon-action-request") return;
@@ -273,10 +301,20 @@ export function registerDungeonActionSocket() {
         );
       }
     }
+    // #4378: a refused or failed request says why; an older player client ignores the extra field.
+    const reason = ackReasonFor({
+      ok,
+      hasHandler: !!handler,
+      actionName: msg.actionName,
+      user: game.users.get(msg.requestingUserId),
+      run,
+      partyMembers: game.actors?.party?.members ?? [],
+    });
     game.socket.emit(SOCKET, {
       type: "dungeon-action-ack",
       id: msg.id,
       ok,
+      ...(reason ? { reason } : {}),
     });
   });
 }

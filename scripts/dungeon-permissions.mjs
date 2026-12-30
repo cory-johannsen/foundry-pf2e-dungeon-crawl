@@ -209,6 +209,32 @@ export function explainRequestRefusal(actionName, user, run, partyMembers) {
   return REFUSAL_REASONS.notHost;
 }
 
+/** #4378, GM client: the `reason` of a dungeon-action ack. Null on success; the refusal code when authorization refused the request;
+ * `"failed"` for a handler that threw (authorised but not ok) and for an unknown action. Pure. */
+export function ackReasonFor({ ok, hasHandler, actionName, user, run, partyMembers }) {
+  if (ok) return null;
+  if (!hasHandler) return "failed";
+  return explainRequestRefusal(actionName, user, run, partyMembers) ?? "failed";
+}
+
+/** #4378, requesting client: the lang key of the warning for an ack (`null` ack = the wait timed out). Null when nothing to say. An ack
+ * without a known reason (an older GM client, or a handler failure) is "could not complete", never the timeout line. Pure. */
+export function ackWarningKey(ack) {
+  if (!ack) return "PF2EDC.Dungeon.RequestFailedWarning";
+  if (ack.ok) return null;
+  return REFUSAL_LANG_KEYS[ack.reason] ?? REFUSAL_LANG_KEYS.failed;
+}
+
+/** #4378, requesting client, before a dialog or relay: the lang key of the refusal this click would meet, or null to go ahead. A GM
+ * acts directly: null without reading the run. A click with no scene reads no run (`noRun`). `deps`: `user` ({ id, isGM }),
+ * `getRun(sceneId)`, `members` (party members). Pure given its deps. */
+export function refusalNoticeKey(actionName, args, { user, getRun, members }) {
+  if (user?.isGM) return null;
+  const run = args?.sceneId ? getRun(args.sceneId) : null;
+  const reason = explainRequestRefusal(actionName, user, run, members);
+  return reason ? REFUSAL_LANG_KEYS[reason] : null;
+}
+
 /** #754: whether `userId` may roll a trap-disable attempt as `actor`. Like
  * the tracker's other skill checks, any party member may be chosen: the
  * actor must be in `partyMembers`, and the requester must be the GM, the
