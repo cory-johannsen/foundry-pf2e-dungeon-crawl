@@ -74,7 +74,7 @@ export function areaFor(combat, caster, shape) {
  * uuid and speaker actor, for the combat's live round (`liveRound(stamp)`), that still has a recorded AI save outcome whose damage was not applied (`aiDamageApplied` on the
  * cast card). Exactly one candidate links; none links nothing; MORE THAN ONE (two casts of the same spell in flight) is `ambiguous`: the caller applies to neither.
  */
-export function damageCardLink(damage, castMessages, { liveRound } = {}) {
+export function damageCardLink(damage, castMessages, { liveRound, isPending } = {}) {
   const pf = damage?.flags?.pf2e;
   const uuid = pf?.origin?.uuid;
   const actor = damage?.speaker?.actor;
@@ -83,6 +83,7 @@ export function damageCardLink(damage, castMessages, { liveRound } = {}) {
     const stamp = m.flags?.["pf2e-dungeon-crawl"]?.[SPELL_SAVE_FLAG];
     if (!stamp || m.flags?.pf2e?.origin?.uuid !== uuid || m.speaker?.actor !== actor) return false;
     if (typeof liveRound === "function" && liveRound(stamp) !== stamp.round) return false;
+    if (typeof isPending === "function" && isPending(m)) return true; // #4297: its saves are still running (waiting for the burst's Region): the outcomes arrive soon
     return aiDamageTargets(m, { alreadyApplied: m.flags?.["pf2e-dungeon-crawl"]?.[AI_DAMAGE_APPLIED_FLAG] ?? [] }).length > 0;
   });
   return found.length === 1 ? { cast: found[0], ambiguous: false } : { cast: null, ambiguous: found.length > 1 };
@@ -109,4 +110,58 @@ export function pickSpellConditions({ row = null, parsed = null, outcome, save }
   const byDegree = parsed && typeof parsed === "object" ? parsed : {};
   if (Array.isArray(byDegree[outcome]) && byDegree[outcome].length) return { source: "tags", conditions: byDegree[outcome] };
   return { source: "none", reason: Object.values(byDegree).some((list) => Array.isArray(list) && list.length) ? "empty" : "unreadable" };
+}
+
+// --- #4297: a burst's save waits for the Region the player places ---------------------------------------------------------------------------------
+
+/** How long an AI target's save waits for a burst's placed Region before it rolls without cover (the specifier's call). The ONE wait bound. */
+export const AI_SAVE_REGION_WAIT_MS = 30000;
+
+/**
+ * How a burst's centre point becomes a grid cell: "round" (the centre sits on a grid intersection, as `areaFor` and `tokenCell` read a token) or "floor" (the centre
+ * sits inside a cell). The ONE place the reading is chosen; the live probe (#4297) decides it.
+ */
+export const BURST_CENTRE_READING = "round";
+
+/** The first Region whose `flags.pf2e.messageId` is `messageId` (pf2e ties a placed spell area to its cast card by that key), or null. */
+export function regionForCard(regions, messageId) {
+  if (!messageId) return null;
+  return Array.from(regions?.contents ?? regions ?? []).find((g) => g?.flags?.pf2e?.messageId === messageId) ?? null;
+}
+
+/** `{ gx, gy }` for a point in scene pixels under `reading` ("round" or "floor"); null for a non-finite point or grid. */
+export function cellOf(x, y, gridSize, reading = BURST_CENTRE_READING) {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !(gridSize > 0)) return null;
+  const fn = reading === "floor" ? Math.floor : Math.round;
+  return { gx: fn(x / gridSize), gy: fn(y / gridSize) };
+}
+
+/** The burst's origin cell from a Region's first shape, which must be a circle with a centre; null otherwise. */
+export function burstOriginCell(region, gridSize, reading = BURST_CENTRE_READING) {
+  const shape = region?.shapes?.[0];
+  if (!shape || shape.type !== "circle") return null;
+  return cellOf(shape.x, shape.y, gridSize, reading);
+}
+
+/**
+ * Resolves with the card's Region: at once when `find()` already has one; else when `subscribe`'s callback is told of a Region and `find()` then has it; else null
+ * after `timeoutMs`. Always unsubscribes and clears its timer. `subscribe(cb) -> unsubscribe`, `setTimer`/`clearTimer` default to the platform's.
+ */
+export function waitForRegion({ find, subscribe, timeoutMs = AI_SAVE_REGION_WAIT_MS, setTimer = setTimeout, clearTimer = clearTimeout }) {
+  const now = find();
+  if (now) return Promise.resolve(now);
+  return new Promise((resolve) => {
+    let done = false;
+    let timer = null;
+    let unsubscribe = null;
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      clearTimer(timer);
+      try { unsubscribe?.(); } catch { /* a listener that is already gone */ }
+      resolve(value);
+    };
+    unsubscribe = subscribe(() => { const found = find(); if (found) finish(found); });
+    timer = setTimer(() => finish(null), timeoutMs);
+  });
 }

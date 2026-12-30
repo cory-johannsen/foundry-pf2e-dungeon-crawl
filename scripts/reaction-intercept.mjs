@@ -73,7 +73,7 @@ import { damageAmountsOf } from "./triggering-damage-type.mjs"; // #3336
 import { findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3187
 import { isHitOutcome } from "./npc-reactions.mjs";
 import { markSpellReactionForPlayerCast } from "./spell-intercept.mjs";
-import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, damageCardLink, aiDamageTargets, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG, AI_SAVE_OUTCOMES_FLAG, AI_DAMAGE_APPLIED_FLAG } from "./spell-save-auto.mjs"; // #4259, #4268
+import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, damageCardLink, aiDamageTargets, regionForCard, burstOriginCell, waitForRegion, AI_SAVE_REGION_WAIT_MS, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG, AI_SAVE_OUTCOMES_FLAG, AI_DAMAGE_APPLIED_FLAG } from "./spell-save-auto.mjs"; // #4259, #4268
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #4268
 import { lookupSpellDegreeRow, getSpellDegreeTable, loadSpellDegreeTable, applyRowDegreeTo, degreeItemFor } from "./spell-degree-cast.mjs"; // #4298
 import { parseConditionsByOutcome } from "./agent-candidates.mjs"; // #4298
@@ -493,7 +493,54 @@ export async function rollAiSpellSaves(message) {
     if (!targets.length) return;
     await message.setFlag(MODULE_ID, AI_SAVES_ROLLED_FLAG, [...already, ...targets.map((t) => t.id)]);
     const spell = message.item;
-    const area = areaFor(combat, caster, stamp.areaShape);
+    const run = rollTargetSaves(message, combat, caster, targets, stamp, spell);
+    aiSaveRuns.set(message.id, run);
+    try {
+      await run;
+    } finally {
+      aiSaveRuns.delete(message.id);
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #4259: rolling an AI target's spell save failed:`, err?.message ?? err);
+  }
+}
+
+/** #4297: the in-flight save runs by cast card id (a burst's run waits for its Region), so the damage handler can wait for a card's saves. */
+const aiSaveRuns = new Map();
+
+/** The promise of `messageId`'s running AI saves, or null when none is running. */
+export function pendingAiSaves(messageId) {
+  return aiSaveRuns.get(messageId) ?? null;
+}
+
+/**
+ * #4297: the `area` argument of a save: a burst waits (up to `AI_SAVE_REGION_WAIT_MS`) for the Region pf2e creates when the player places the area and takes its centre cell
+ * as the cover origin; on a timeout (or an unreadable Region) it is undefined (no cover) with ONE GM whisper. A cone, line or emanation starts at the caster's cell and a spell
+ * with no area shape has none; neither waits.
+ */
+async function areaForSave(message, combat, caster, stamp, spell) {
+  if (stamp.areaShape !== "burst") return areaFor(combat, caster, stamp.areaShape);
+  const scene = game.scenes?.get?.(combat.scene?.id) ?? combat.scene;
+  const handlerRef = { fn: null };
+  const region = await waitForRegion({
+    find: () => regionForCard(scene?.regions, message.id),
+    subscribe: (cb) => {
+      handlerRef.fn = () => cb();
+      Hooks.on("createRegion", handlerRef.fn);
+      return () => Hooks.off("createRegion", handlerRef.fn);
+    },
+    timeoutMs: AI_SAVE_REGION_WAIT_MS,
+  });
+  const origin = region ? burstOriginCell(region, combat.scene?.grid?.size ?? 100) : null;
+  if (origin) return { origin, shape: "burst" };
+  await whisperGm(`<p>${foundry.utils.escapeHTML(String(spell?.name ?? "The spell"))}: no area was placed${region ? " that the module could read" : ""}; the save was rolled without cover.</p>`);
+  return undefined;
+}
+
+/** The rolls of one card's AI saves (after its once-per-card flag was written). Never throws. */
+async function rollTargetSaves(message, combat, caster, targets, stamp, spell) {
+  try {
+    const area = await areaForSave(message, combat, caster, stamp, spell);
     const rolled = [];
     const outcomes = { ...(message.flags?.[MODULE_ID]?.[AI_SAVE_OUTCOMES_FLAG] ?? {}) };
     for (const target of targets) {
@@ -514,7 +561,7 @@ export async function rollAiSpellSaves(message) {
       await whisperGm(`<p>${rolled.map(esc).join(", ")}: the ${esc(stamp.save)} save against ${esc(spell?.name ?? "the spell")} was rolled automatically; do not click the card's save button (a click rolls a second save).${damageNote}</p>`);
     }
   } catch (err) {
-    console.error(`${MODULE_ID} | #4259: rolling an AI target's spell save failed:`, err?.message ?? err);
+    console.error(`${MODULE_ID} | #4297: rolling an AI target's spell saves failed:`, err?.message ?? err);
   }
 }
 
@@ -578,6 +625,18 @@ export async function applyAiSpellConditions(combat, caster, target, spell, stam
   }
 }
 
+/** #4297: waits for a cast card's running saves, never longer than the Region wait plus a margin (a stuck run releases the damage handler). */
+async function awaitPendingSaves(castId) {
+  const run = pendingAiSaves(castId);
+  if (!run) return;
+  let timer = null;
+  try {
+    await Promise.race([run, new Promise((resolve) => { timer = setTimeout(resolve, AI_SAVE_REGION_WAIT_MS + 5000); })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Damage-card ids this client has already handled (the persisted `aiDamageApplied` flag backs it across a reload). */
 const aiDamageCards = new Set();
 
@@ -594,13 +653,14 @@ export async function applyAiSpellDamage(message) {
     const pf = message?.flags?.pf2e;
     if (pf?.context?.type !== "damage-roll" || pf?.origin?.type !== "spell" || !message.id || aiDamageCards.has(message.id)) return;
     const stamped = Array.from(game.messages?.contents ?? []).slice(-60).filter((m) => m.flags?.[MODULE_ID]?.[SPELL_SAVE_FLAG]);
-    const { cast, ambiguous } = damageCardLink(message, stamped, { liveRound: (st) => game.combats?.get?.(st.combatId)?.round });
+    const { cast, ambiguous } = damageCardLink(message, stamped, { liveRound: (st) => game.combats?.get?.(st.combatId)?.round, isPending: (m) => aiSaveRuns.has(m.id) });
     if (ambiguous) {
       aiDamageCards.add(message.id);
       await whisperGm(`<p>Two casts of ${foundry.utils.escapeHTML(String(message.item?.name ?? "the same spell"))} are waiting for damage: it was not applied automatically to either. Click Apply on the damage card.</p>`);
     }
     if (!cast) return; // none, or ambiguous (handled above)
     aiDamageCards.add(message.id);
+    await awaitPendingSaves(cast.id); // #4297: the player's damage can arrive while the burst's saves still wait for its Region
     const stamp = cast.flags[MODULE_ID][SPELL_SAVE_FLAG];
     const combat = game.combats?.get?.(stamp.combatId);
     const roll = message.rolls?.[0];
