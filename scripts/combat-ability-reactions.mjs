@@ -1165,7 +1165,9 @@ async function applyNpcAreaHeal(combat, combatant, item, descriptor, candidate) 
   const radius = auraRadiusFeet(combatant.actor, descriptor.params.aura);
   if (radius === null) return { performed: false };
   const { allies, enemies } = resolveAreaHealRecipients(combat, combatant, radius);
-  const recipients = [...allies.map((c) => ({ c, side: "ally" })), ...enemies.map((c) => ({ c, side: "enemy" }))];
+  // #4431: Repulsion's save and push are per troop SEGMENT (fully within the aura); the heal goes to the troop's one HP pool, so it keeps the combatant list
+  const { allies: segAllies, enemies: segEnemies } = effect.kind === "pushOut" ? resolveAreaSegmentRecipients(combat, combatant, radius) : { allies, enemies };
+  const recipients = [...segAllies.map((c) => ({ c, side: "ally" })), ...segEnemies.map((c) => ({ c, side: "enemy" }))];
   if (!recipients.length) return { performed: false };
   const nameOf = (c) => c.name ?? c.actor?.name ?? c.id;
   if (effect.kind === "pushOut") return applyNpcAreaPush(combat, combatant, item, effect, radius, recipients);
