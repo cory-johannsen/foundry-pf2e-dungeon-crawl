@@ -17,7 +17,7 @@ describe('targetWidth', () => {
     for (let i = 0; i < 300; i += 1) n[targetWidth('seed-x', `r${i}->r${i + 1}`)] += 1;
     for (const w of [1, 2, 3]) expect(n[w]).toBeGreaterThanOrEqual(60);
   });
-  it('the constant is off', () => { expect(hallwayWideningEnabled()).toBe(false); });
+  it('the shipped constant is on (art accepted 2026-12-31)', () => { expect(hallwayWideningEnabled()).toBe(true); });
 });
 
 describe('widenableRows', () => {

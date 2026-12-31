@@ -1,4 +1,4 @@
-// #4351: swelling hallways, with widening ON (the flag is mocked on here; the constant itself stays false until the art is accepted). Part 1: corridorEdgeTiles with strip cells.
+// #4351: swelling hallways, with widening ON (the flag is mocked on here; the shipped constant is true since the art was accepted). Part 1: corridorEdgeTiles with strip cells.
 // Part 2: the real scene builder on routed seeds (the live default: computeRunLayout({topologyRouting:true}) -> planRunLayoutStubs -> buildSceneForLayout), judged from the scene's own
 // tiles and walls. Numbers are exact and deterministic; if the generator moves they move, re-measure.
 import { describe, it, expect, vi } from 'vitest';
@@ -250,15 +250,15 @@ describe('hallwayPlansForState gates and wiring (#4351)', () => {
   });
 });
 
-describe('the clock length and the flag-off default (#4351)', () => {
+describe('the clock length and the shipped flag (#4351)', () => {
   it('the corridor length for the game clock still reads the run segments, never the strip', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(new URL('../scripts/dungeon-scene.mjs', import.meta.url), 'utf8');
     expect(src).toContain('corridorLengthFeetFromSegments(corridorSegments, transitCells)');
   });
-  it('the shipped constant is off until the art is accepted', async () => {
+  it('the shipped constant is on (the owner accepted the two floor pieces, 2026-12-31)', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(new URL('../scripts/hallway-width.mjs', import.meta.url), 'utf8');
-    expect(src).toMatch(/const HALLWAY_WIDENING_ENABLED = false;/);
+    expect(src).toMatch(/const HALLWAY_WIDENING_ENABLED = true;/);
   });
 });
