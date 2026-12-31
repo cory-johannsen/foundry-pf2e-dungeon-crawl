@@ -3,7 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
-import { nearestSquares } from "./troop-reach.mjs"; // #4441
+import { nearestSquares, nearestSegmentToken } from "./troop-reach.mjs"; // #4441
 import { rageRoundsRemaining } from "./rage-rounds.mjs"; // #3318
 import { shieldBlockStateOf, afterShieldBlock } from "./shield-cantrip.mjs"; // #4026
 import { isSelfSequence, selfSequenceOffer } from "./sacred-defense.mjs"; // #3338
@@ -340,7 +340,7 @@ export function findReactiveStrikeOpportunities(
     const matched = strikeReactionAt(
       reactor,
       parseReactiveStrikeWeaponRestriction(item.name),
-      mover.token,
+      nearestTokenOf(reactor, mover, gridSize), // #4441
       gridSize,
       gridDistanceFt,
     );
@@ -409,6 +409,11 @@ export function collectStrikeReactionOptions(combat, mover, event, gridSize, gri
   return options;
 }
 
+/** #4441: the token of `target` (a troop's nearest segment to `reactor`, else its own token) a reactor's Strike reach is measured to; falls back to `target.token`. */
+function nearestTokenOf(reactor, target, gridSize) {
+  return nearestSegmentToken(reactor?.token, target, { gridSize, measure: chebyshevSquares, seesFrom: () => true }) ?? target?.token;
+}
+
 /**
  * #1344: the actor-derived counter-Strikes (`proximityApproach`,
  * `proximityEndTurn`, `proximityStartTurn`) that `subject`'s movement or turn
@@ -463,7 +468,10 @@ export function collectProximityReactionOptions(combat, subject, event, gridSize
         } else {
           continue;
         }
-        if (!hasLineOfSight(combat, reactor.token, subject.token)) continue;
+        // #4441: the gate above measured the nearest segment, so the Strike reach test and the line of sight below must use that segment's token too (a
+        // troop with only a later segment in reach was never offered, e.g. the Long-horned Bison's Toss); the subject's own token when it has no segments
+        point = nearestTokenOf(reactor, subject, gridSize);
+        if (!hasLineOfSight(combat, reactor.token, point)) continue;
       }
       // #1646: a saveCondition reaction (Petrifying Glance) needs no Strike; a
       // target it cannot affect (blind vs a visual item, already Slowed) costs
@@ -559,7 +567,7 @@ export function collectDamagedOptions(combat, reactor, damager) {
         if (!target) continue;
       }
       if (!strike) {
-        strike = strikeReactionAt(reactor, def.limb, target.token, gridSize, gridDistanceFt);
+        strike = strikeReactionAt(reactor, def.limb, nearestTokenOf(reactor, target, gridSize), gridSize, gridDistanceFt); // #4441
         if (!strike) continue;
       }
       options.push({
@@ -775,7 +783,7 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
       // attacker is already in contact (a critical MELEE hit), so no Strike of the reactor's is needed.
       // #1888: nor is a save-effect-with-damage reaction (Trip Up).
       // #1898: nor is a stride-and-Strike reaction (Opportune Dodge): it needs only a ready melee Strike, the reach is checked on its route.
-      const matched = def.shape === "saveDamage" || def.shape === "saveEffectWithDamage" ? { slug: null } : def.shape === "strideStrike" ? (readyMeleeStrikeActions(reactor.actor).length ? { slug: null } : null) : strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
+      const matched = def.shape === "saveDamage" || def.shape === "saveEffectWithDamage" ? { slug: null } : def.shape === "strideStrike" ? (readyMeleeStrikeActions(reactor.actor).length ? { slug: null } : null) : strikeReactionAt(reactor, def.limb, nearestTokenOf(reactor, attacker, gridSize), gridSize, gridDistanceFt);
       if (!matched) continue;
       options.push({
         reactor,
@@ -825,7 +833,7 @@ export function collectActionInReachSkillOptions(combat, roller, rollContext) {
       } catch {
         continue;
       }
-      const matched = strikeReactionAt(reactor, def.limb, roller.token, gridSize, gridDistanceFt);
+      const matched = strikeReactionAt(reactor, def.limb, nearestTokenOf(reactor, roller, gridSize), gridSize, gridDistanceFt);
       if (!matched) continue;
       options.push({ reactor, def, ctx: { item, actionSlug: matched.slug, attackTotal: null, dcValue: null, natural: null, outcome: null } });
     }
@@ -856,7 +864,7 @@ export function collectEscapeCritFailOptions(combat, roller, { outcome = null, r
     for (const { def, item } of reactionItemsFor(reactor.actor)) {
       if (!def.derived || def.triggers[0] !== "escapeCritFail") continue;
       if (!actorHasAnyConditionOf(roller.actor, def.triggerParams?.conditions ?? [])) continue;
-      const matched = strikeReactionAt(reactor, def.limb, roller.token, gridSize, gridDistanceFt);
+      const matched = strikeReactionAt(reactor, def.limb, nearestTokenOf(reactor, roller, gridSize), gridSize, gridDistanceFt);
       if (!matched) continue;
       options.push({ reactor, def, ctx: { item, actionSlug: matched.slug, attackTotal: null, dcValue: null, natural: null, outcome: null } });
     }
@@ -957,7 +965,7 @@ export function collectChampionOptions(combat, attacker, target, { allowPlayers 
       if (def.glimpseFromText && !(ctx.glimpse = readGlimpseNumbers(item))) continue; // #1887: the Shabti's own numbers
       if (def.ironCommandFromText && !(ctx.ironCommand = readIronCommandNumbers(item))) continue; // #4189: the NPC's own dice and extra damage
       if (def.counterStrike && hasLineOfSight(combat, reactor.token, attacker.token)) {
-        const matched = strikeReactionAt(reactor, null, attacker.token, gridSize, gridDistanceFt);
+        const matched = strikeReactionAt(reactor, null, nearestTokenOf(reactor, attacker, gridSize), gridSize, gridDistanceFt);
         if (matched) ctx.actionSlug = matched.slug;
       }
       options.push({ reactor, def, ctx });
@@ -995,7 +1003,7 @@ export function collectGrabReactorOptions(combat, grabber, target, limb) {
         .map((a) => ({ slug: a.item?.slug ?? a.slug ?? a.label, label: a.label }));
       matched = def.limb ? matchMultiStrikeActionSlug(def.limb, ready) : ready[0] ?? null;
     } else {
-      matched = strikeReactionAt(grabber, def.limb, target.token, gridSize, gridDistanceFt);
+      matched = strikeReactionAt(grabber, def.limb, nearestTokenOf(grabber, target, gridSize), gridSize, gridDistanceFt);
     }
     if (!matched) continue;
     options.push({ reactor: grabber, def, ctx: { item, actionSlug: matched.slug, attackTotal: null, dcValue: null, natural: null, outcome: null } });
@@ -1885,7 +1893,7 @@ export function pickDyingStrike(combat, reactor, item) {
   for (const opponent of combatantOpponents(combat, reactor)) {
     if (isDownedCharacter(opponent) || !opponent.token) continue;
     if (!hasLineOfSight(combat, reactor.token, opponent.token)) continue;
-    const matched = strikeReactionAt(reactor, limb, opponent.token, gridSize, gridDistanceFt);
+    const matched = strikeReactionAt(reactor, limb, nearestTokenOf(reactor, opponent, gridSize), gridSize, gridDistanceFt);
     if (matched) choices.push({ target: opponent, actionSlug: matched.slug });
   }
   if (!choices.length) return null;

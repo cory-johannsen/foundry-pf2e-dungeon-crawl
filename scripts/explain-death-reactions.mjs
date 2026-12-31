@@ -49,6 +49,7 @@ export async function explainDeathReactions(opts = {}, deps) {
         if (deps.isHandled(key)) executor.push(`executor: already handled this round (key ${key}); a second run is skipped`);
         for (const v of verdicts.filter((x) => x.offered)) {
           const entry = TABLE_KINDS.includes(v.option?.def?.kind) ? v.option.ctx.entry : null;
+          if (v.option?.def?.kind === "killAura" && !deps.emanationFeet?.(v.option.ctx.item)) executor.push(`executor: ${v.ability} emanation size unreadable (no @Template emanation in the item text); the live run performs nothing and whispers the GM why`); // #4512
           if (entry && deps.frequencySpent(v.option.ctx.item, entry)) executor.push(`executor: ${v.ability} frequency spent (item frequency value 0); the live run performs nothing, with no card`);
         }
       }

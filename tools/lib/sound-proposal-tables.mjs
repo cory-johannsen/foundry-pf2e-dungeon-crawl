@@ -74,4 +74,29 @@ const gAudioBundle1 = {
   trapTrigger: ["src/Alarms"],
 };
 
-export const PACK_TABLES = { psfx, "gAudioBundle-1": gAudioBundle1 };
+// gAudioBundle-2 (#4405 Step 1 of 5): a general sound-effects collection (308 libraries: vehicles, ambiences, guns, foley, UI), so only libraries whose NAME matches the slot are mapped, each a
+// folder `SHORTLIST` already offers for that slot and each present in the verifier's names-only listing of the installed pack (#4405). Left out on purpose, as too generic to be clearly right for a
+// slot: "Impacts" (thrown, bludgeoning, force, sonic), "Elemental" and "Energy" (acid, force, generic spell hit), "Dark Materials" for piercing, "Ethereal Breaths" for mental. The proposer's name
+// patterns still decide per file and the owner reviews every mark.
+const gAudioBundle2 = {
+  strikeHitBludgeoning: ["src/Hand To Hand Combat Body Hits and Vocal Excursions"],
+  strikeCriticalHit: ["src/Gore"],
+  strikeBlocked: ["src/Heavy Metal Impact Sound Effects"],
+  doorOpen: ["src/Doors", "src/Creepy Door"],
+  doorLock: ["src/Doors"],
+  doorUnlock: ["src/Doors"],
+  creatureDeath: ["src/Creatures Zone"],
+  trapTrigger: ["src/Electro Mechanics Toolkit", "src/Elements Gears"],
+  spellHitFire: ["src/Fire", "src/Explosion Sound Pack"],
+  spellMissFire: ["src/Fire", "src/Explosion Sound Pack"],
+  spellHitCold: ["src/Ice", "src/Elements Ice", "src/Elements Glacier Ice", "src/Elements Ice And Snow"],
+  spellMissCold: ["src/Ice", "src/Elements Ice", "src/Elements Glacier Ice", "src/Elements Ice And Snow"],
+  spellHitElectricity: ["src/Electricity High Voltage", "src/Electric Magnetic"],
+  spellMissElectricity: ["src/Electricity High Voltage", "src/Electric Magnetic"],
+  spellHitAcid: ["src/Hydrology Bubbles And Splashes"],
+  spellMissAcid: ["src/Hydrology Bubbles And Splashes"],
+  spellHitVoid: ["src/Ghosts", "src/Dark Materials"],
+  spellMissVoid: ["src/Ghosts", "src/Dark Materials"],
+};
+
+export const PACK_TABLES = { psfx, "gAudioBundle-1": gAudioBundle1, "gAudioBundle-2": gAudioBundle2 };

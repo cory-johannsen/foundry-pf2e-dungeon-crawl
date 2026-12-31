@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { explainDeathReactions } from "../scripts/explain-death-reactions.mjs";
 import { evaluateOtherDeathReactors } from "../scripts/combat-leaves-2.mjs";
 import { otherDeathHandled } from "../scripts/combat-primitives.mjs";
-import { setTriggerTable, validateTriggerTable, noteDamageSource, takeDamageSource, clearDamageSources, matchTriggerEntry, getTriggerTable, frequencySpent } from "../scripts/npc-trigger-abilities.mjs";
+import { setTriggerTable, validateTriggerTable, noteDamageSource, takeDamageSource, clearDamageSources, matchTriggerEntry, getTriggerTable, frequencySpent, emanationFeet } from "../scripts/npc-trigger-abilities.mjs";
 
 // #4514: the read-only hook behind module.api.explainDeathReactions.
 const GRID = 100;
@@ -72,7 +72,7 @@ beforeEach(() => { installStubs(); setTriggerTable(tableEntries); clearDamageSou
 afterEach(() => { setTriggerTable(null); clearDamageSources(); otherDeathHandled.clear(); });
 
 const liveGame = () => ({ get combat() { return globalThis.game.combat; }, combats: { get: (id) => globalThis.game.combats.contents.find((c) => c.id === id) ?? null } });
-const deps = () => ({ game: liveGame(), evaluate: evaluateOtherDeathReactors, isHandled: (k) => otherDeathHandled.has(k), frequencySpent, matchTriggerEntry, getTriggerTable });
+const deps = () => ({ game: liveGame(), evaluate: evaluateOtherDeathReactors, isHandled: (k) => otherDeathHandled.has(k), frequencySpent, emanationFeet, matchTriggerEntry, getTriggerTable });
 const sentinel = (extra = {}) => mk({ id: "sent", items: [freeItem("Thus Always to Tyrants")], level: 10, x: 100, ...extra });
 const victim = (extra = {}) => mk({ id: "vic", level: 10, hp: 0, disposition: 1, ...extra });
 const text = (res, trigger = "died") => res.triggers[trigger].rows.join("\n");
@@ -98,6 +98,14 @@ describe("explainDeathReactions names the failing gate and the executor stage (#
     const ex = res.triggers.died.executor.join("\n");
     expect(ex).toMatch(/executor: already handled this round \(key /);
     expect(ex).toMatch(/executor: Thus Always to Tyrants frequency spent/);
+  });
+  it("an offered aura whose emanation size cannot be read says so (the live run would perform nothing)", async () => {
+    const s = sentinel(), v = victim();
+    const combat = makeCombat([hero(), s, v]);
+    const res = await explainDeathReactions({ combatId: combat.id, subjectId: "vic", killerId: "sent", trigger: "died" }, { ...deps(), emanationFeet: () => null });
+    expect(res.triggers.died.executor.join("\n")).toMatch(/executor: Thus Always to Tyrants emanation size unreadable/);
+    const ok = await explainDeathReactions({ combatId: combat.id, subjectId: "vic", killerId: "sent", trigger: "died" }, deps());
+    expect(ok.triggers.died.executor.join("\n")).not.toMatch(/emanation size/);
   });
   it("omitted killerId prints killer: unknown; a killerId with reducedToZero is ignored; both triggers by default", async () => {
     const s = sentinel(), v = victim({ hp: 5 });

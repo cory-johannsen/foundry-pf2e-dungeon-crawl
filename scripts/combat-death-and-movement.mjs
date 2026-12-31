@@ -18,6 +18,8 @@ import { getRunState } from "./dungeon-runner.mjs";
 import { MANEUVER_DEFS, buildNpcSelfVocabulary } from "./agent-candidates.mjs";
 import { raiseDyingCapped } from "./npc-regeneration.mjs"; // #1671, #1931
 import { loadTriggerTable, splitFreeOptions } from "./npc-trigger-abilities.mjs"; // #1699, #1759
+import { logOtherDeathNotOffered } from "./death-not-offered-log.mjs"; // #4512
+import { appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs"; // #4512
 import { endAttachesOnDefeat } from "./attach-rider.mjs"; // #2738
 import { applyNpcRecallCheck } from "./npc-check-recall.mjs"; // #3266
 import { applyMarkOutcomes, recordUse as recordDayUse } from "./npc-check-marks.mjs"; // #3268
@@ -54,7 +56,7 @@ import { loadGlideTable } from "./npc-glide.mjs"; // #2316
 import { createOnEachSegmentDetailed, deleteOnEachSegment, snapshotSegmentCopies, mirrorOfTimedSelfState } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { MODULE_ID, partyActorIds, findSneakers, ambushEscape, unpauseIfGmLessRun, postPublicChat, isDownedCharacter, combatantAllies, actionItemSlug, lastTurnCombatantId, reactionDecisionNote, postReactionChat, postSelfReactionChat, actorHasAnyConditionOf, IMMOBILIZING_CONDITION_SLUGS, attackReactionsInFlight, isGmLessCombat, expandMovementPath, findActiveStanceEffectId, actorHasCondition, INFUSED_FLAG, strikeUsable, sequenceStrikeDescriptor, MELEE_REACH_SQUARES, tokenCell, rawPosition, postMoveDisruptedNote, deathReactionsInFlight, nextTurnStartOf, otherDeathHandled, announceScuttle, ensureCarryTable, resolveCombatantName, statusModifier, timedEntryByKey, systemFlagScope, timedEffectSource, timedLockedOut, applyNpcSelfHeal, postNpcSelfUsage, CHECK_DEGREE_WORDS, HIT_TONES, DEGREE_OUTCOMES, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isExcludedFromAutoPlay, ambushChatDeps, isModuleCombat, isBurrowedCombatant, chebyshevSquares, pf2eDistanceFeet, getReactionUsed, markReactionUsed, clearProximityEndTurnOffered, selfEffectFrequencyLabel, featGatingTraits, actorIsSilenced, clearInfusion, readyMeleeStrikeActions, snapTokenToGrid, hasLineOfSight, reportMoveOverlap, deathHandledRounds, carryPlanFor, moverSpeedsOf, runManeuverCheck, getNpcAbilityImmunityUntil, agentSelfEffectSource, timedStateOf, cannotActNow, reduceTimedConditions, applyTimedDrawback, rollSkillTotal } from "./combat-leaves.mjs"; // #2388
-import { createCombat, locateChariotCombat, strikeInReach, isAbilityRecharged, standingOpponents, getAgentTurnState, reportPreMoveOverlap, strideEndsCloser, persistDeathHandled, collectOtherDeathReactionOptions, runFreeDeathCancels, beginCarryOrRelease, trimStepsToFoeFreeEnd, setMoverElevation, npcMoveStrikeActions, npcMoveStrikeFrom, inStrikeReach, setNpcAbilityImmunityUntil, timedEffectsOf, escalateTimedSelfState, returnDrainedSouls, coordinatedChargeTriggered, applyNpcAbilityCondition } from "./combat-leaves-2.mjs"; // #2388
+import { createCombat, locateChariotCombat, strikeInReach, isAbilityRecharged, standingOpponents, getAgentTurnState, reportPreMoveOverlap, strideEndsCloser, persistDeathHandled, collectOtherDeathReactionOptions, collectOtherDeathReactionVerdicts, runFreeDeathCancels, beginCarryOrRelease, trimStepsToFoeFreeEnd, setMoverElevation, npcMoveStrikeActions, npcMoveStrikeFrom, inStrikeReach, setNpcAbilityImmunityUntil, timedEffectsOf, escalateTimedSelfState, returnDrainedSouls, coordinatedChargeTriggered, applyNpcAbilityCondition } from "./combat-leaves-2.mjs"; // #2388
 import { detectableOpponents, collectProximityReactionOptions, resolveReactions, collectOtherTriggeredOptions, resolveHearCommandTargets, walkStepsOnTerrain, npcStrikeActions, vanishOnDefeat, endTimedSelfStatesOnDefeat } from "./combat-leaves-3.mjs"; // #2388
 import { surfaceBurrowed, planStrideToward, collectDeathReactionOptions, planScuttleMove, finishCarry, planPostureWalk, endRageOnDefeat, collectCoordinatedChargeOptions } from "./combat-leaves-4.mjs"; // #2388
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
@@ -639,7 +641,8 @@ export async function runOtherDeathReactions(combat, subject, trigger) {
     const key = `${combat.id}:${subject.id}:${combat.round}:${trigger}`;
     if (otherDeathHandled.has(key)) return [];
     if (trigger === "died") await loadTriggerTable(); // #1699: the hash-pinned table the died rows check
-    const options = collectOtherDeathReactionOptions(combat, subject, trigger);
+    const { options, verdicts, killerId } = collectOtherDeathReactionVerdicts(combat, subject, trigger);
+    await logOtherDeathNotOffered(combat, subject, trigger, verdicts, killerId, { append: appendAgentActionRecord, render: renderAgentTurnCard }); // #4512: a row the creature has that did not pass its gates is said so in the AI log
     if (!options.length) return [];
     otherDeathHandled.add(key);
     const execute = (chosen, decision) => executeOtherDeathReaction(combat, chosen, decision);

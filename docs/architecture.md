@@ -262,6 +262,8 @@ for the self-subject Scuttle Away row.
 
 #4514 adds `explain-death-reactions.mjs` (a leaf: it imports nothing; `module.mjs` hands it the production functions through `deps`, so it never imports `dungeon-combat.mjs`): `module.api.explainDeathReactions({ combatId?, subjectId, killerId?, trigger? })` prints, read-only, why each other creature's `died` / `reducedToZero` reaction was or was not offered. It runs the SAME evaluator the offer uses: `combat-leaves-2.mjs` gains `evaluateOtherDeathReactors` (the loop body of `collectOtherDeathReactionOptions`, now one verdict per row with its first failing gate and the facts; the collector offers exactly its offered verdicts), and `npc-reactions-death.mjs` gains `firstFailingSubjectClause` (`subjectMatches` is now `firstFailingSubjectClause === null`). The killer is a parameter and the in-memory killer note is never read. `npc-trigger-abilities.mjs` exports `frequencySpent` and `combat-primitives.mjs` adds the read-only `isOtherDeathHandled` for the after-offer rows.
 
+#4512 (kill-aura diagnostics) adds `death-not-offered-log.mjs` (imports only `offered-options-log.mjs`; imported by `combat-death-and-movement.mjs`, which also now imports `appendAgentActionRecord` / `renderAgentTurnCard` from `combat-leaves.mjs` for its writers): `runOtherDeathReactions` reads `collectOtherDeathReactionVerdicts` (`combat-leaves-2.mjs`, the evaluator's verdicts plus the killer the death saw; `collectOtherDeathReactionOptions` is its `options`) and writes one GM-only agent-log line per reactor row that passed the relation gate but failed another (the first failing gate and the killer). `npc-trigger-abilities.mjs` `emanationFeet` reads both `@Template` forms and the kill aura whispers the GM through the injected `deps.whisperGm` when its size is unreadable or its frequency spent.
+
 #4435 adds `troop-reach.mjs` (a leaf: imports `troop-segments.mjs` only; the distance and sight tests are injected): `segmentTokensOf` (moved here from `troop-strike-origin.mjs`), `nearestSquares`, `anySegmentSees` and `segmentsInReach` measure a troop's reach, range and line of sight from the nearest segment on each end, one pair for a non-troop. `combat-agent-turn.mjs` builds its opponent, ally, maneuver and spell-range distances and sight through them, `combat-leaves-2.mjs`'s `inStrikeReach` and `strikeInReach` validate a Strike with them, and `strikeReachingTokens` (also `combat-leaves-2.mjs`) feeds `strikeOrigin`'s new `reachingTokens` dep, so a troop's Strike is rolled only from a segment that reaches the target.
 #4441 (part 1) adds import edges from `combat-leaves-4.mjs`, `combat-npc-abilities.mjs`, `npc-ability-gates.mjs` and `combat-strike-executors.mjs` to `troop-reach.mjs` (none to `dungeon-combat.mjs`): the hidden-target and Spellstrike foe facts, the burst-origin gate, the split/whirlwind reach gate, the gunslinger feat target, the ability-gate printout and the unarmed-twin Strike measure distance, feet and sight from the nearest segment on each end through `nearestSquares` / `anySegmentSees`. #4450 adds `nearestSegmentToken` (`troop-reach.mjs`) and `strikeTargetToken` (`combat-leaves-2.mjs`); `strikeOrigin` returns the `targetToken` both strike executors roll against.
 #4441 (part 2) adds `rollTargetToken` to `troop-reach.mjs` and an import edge to it from `flurry-of-blows.mjs`, `triangle-shot.mjs` and `defensive-advance.mjs` (none to `dungeon-combat.mjs`): the player-driven Flurry of Blows, Triangle Shot and Defensive Advance pick their Strike's reach from, and roll against, the nearest segment of a troop target.
@@ -2145,6 +2147,7 @@ graph LR
     scripts_damage_types_taken_mjs["damage-types-taken.mjs"]
     scripts_damage_wrapper_state_mjs["damage-wrapper-state.mjs"]
     scripts_death_curse_mjs["death-curse.mjs"]
+    scripts_death_not_offered_log_mjs["death-not-offered-log.mjs"]
     scripts_defend_our_union_mjs["defend-our-union.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
@@ -3284,6 +3287,8 @@ graph LR
   scripts_combat_death_and_movement_mjs --> scripts_agent_candidates_mjs
   scripts_combat_death_and_movement_mjs --> scripts_npc_regeneration_mjs
   scripts_combat_death_and_movement_mjs --> scripts_npc_trigger_abilities_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_death_not_offered_log_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_combat_leaves_mjs
   scripts_combat_death_and_movement_mjs --> scripts_attach_rider_mjs
   scripts_combat_death_and_movement_mjs --> scripts_npc_check_recall_mjs
   scripts_combat_death_and_movement_mjs --> scripts_npc_check_marks_mjs
@@ -4359,6 +4364,7 @@ graph LR
   scripts_data_loader_mjs --> scripts_encounter_maps_mjs
   scripts_data_loader_mjs --> scripts_time_of_day_mjs
   scripts_death_curse_mjs --> scripts_curse_common_mjs
+  scripts_death_not_offered_log_mjs --> scripts_offered_options_log_mjs
   scripts_default_generator_mjs --> scripts_dungeon_deck_mjs
   scripts_default_generator_mjs --> scripts_encounter_roster_mjs
   scripts_defend_our_union_mjs --> scripts_troop_reach_mjs

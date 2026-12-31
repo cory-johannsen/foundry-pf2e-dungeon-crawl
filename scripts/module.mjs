@@ -477,7 +477,7 @@ import { explainNpcAbilityGates } from "./npc-ability-gates.mjs"; // #2970
 import { explainDeathReactions } from "./explain-death-reactions.mjs"; // #4514
 import { evaluateOtherDeathReactors } from "./combat-leaves-2.mjs"; // #4514
 import { isOtherDeathHandled } from "./combat-primitives.mjs"; // #4514
-import { getTriggerTable, matchTriggerEntry, frequencySpent } from "./npc-trigger-abilities.mjs"; // #4514
+import { getTriggerTable, matchTriggerEntry, frequencySpent, emanationFeet } from "./npc-trigger-abilities.mjs"; // #4514, #4512
 import { probeLightFlatCheck } from "./flat-check-probe.mjs"; // #2863
 import { startCombatEntry } from "./start-combat-entry.mjs"; // #3040
 import { handleGrabberUnconscious, handleGrabberLeftCombat, handleGrabberDefeated } from "./dungeon-strike-riders.mjs"; // #2805
@@ -921,7 +921,7 @@ Hooks.once("ready", async () => {
     // #2970: read-only: why each NPC ability of a combatant is or is not offered ({combatId?, combatantId?, actorName?}).
     explainNpcAbilityGates: (opts) => explainNpcAbilityGates(opts),
     // #4514: read-only: why each other creature's died / reducedToZero reaction to `subjectId` was or was not offered, from the offer's own evaluator ({combatId?, subjectId, killerId?, trigger?}); the killer is a parameter, the killer note is never read.
-    explainDeathReactions: (opts) => explainDeathReactions(opts, { game, evaluate: evaluateOtherDeathReactors, isHandled: isOtherDeathHandled, frequencySpent, matchTriggerEntry, getTriggerTable }),
+    explainDeathReactions: (opts) => explainDeathReactions(opts, { game, evaluate: evaluateOtherDeathReactors, isHandled: isOtherDeathHandled, frequencySpent, emanationFeet, matchTriggerEntry, getTriggerTable }),
     // #2863: why the pre-Strike light flat check is or is not due for an attacker/target; run: true runs the real check (the owner is prompted).
     probeLightFlatCheck: (opts) => probeLightFlatCheck(opts),
     // #3040: TEST/VERIFICATION entry point: starts a REAL combat on a scratch scene (scene or scene id); returns the Combat id.

@@ -1,5 +1,5 @@
 /**
- * #4459: TEST/VERIFICATION hooks `module.api.testing.forceRoute(combatId, combatantId, cells)` and `clearForcedRoute(combatId, combatantId)` (GM only, scratch only).
+ * #4459: TEST/VERIFICATION hooks `module.api.testing.forceRoute(combatId, combatantId, cells)`, `clearForcedRoute(combatId, combatantId)` and the read-only `getForcedRoute(combatId, combatantId)` -> `cells` or null (GM only, scratch only).
  * `forceRoute` stores a route (1 to 12 `{ col, row }` cells, the canvas-origin squares of the footprint's top-left, as #4417's) that the mover's next planned move walks
  * through the real planner seam (scratch-forced-route.mjs) and the real executor. Every guard runs before anything is stored and a refusal throws "holdAi: ... refusing ...,
  * nothing run": the active GM, the combat exists, a held `zz` scene (`assertHeld`), the combatant belongs to the combat and is not a character, Party member or player-owned
@@ -7,7 +7,7 @@
  *
  * The guards are INJECTED (`deps`), so this file imports only the store and module.mjs, which owns the scratch imports, builds it. Imported by module.mjs only, never `dungeon-combat.mjs` (#2388).
  */
-import { setRoute, clearRoute } from "./scratch-forced-route.mjs";
+import { setRoute, clearRoute, routeFor } from "./scratch-forced-route.mjs";
 
 export const MAX_ROUTE_CELLS = 12;
 
@@ -34,6 +34,12 @@ export function createForcedRouteApi(deps = {}) {
       if (!ok) throw refuse("force a route", `cells must be 1 to ${MAX_ROUTE_CELLS} entries of { col, row } with whole numbers of at least 0 (got ${JSON.stringify(cells ?? null)})`);
       setRoute(combatId, combatantId, cells.map((c) => ({ gx: c.col, gy: c.row })));
       return { ok: true, combatantId, cells: cells.map((c) => ({ col: c.col, row: c.row })) };
+    },
+    /** A read-only view of the store (the mover's turn change and the combat's deletion drop a route): `{ ok, combatantId, cells: [{ col, row }, ...] | null }`, a copy. Guarded like the others; writes nothing. */
+    getForcedRoute(combatId, combatantId) {
+      guard(combatId, combatantId, "read a forced route");
+      const cells = routeFor(combatId, combatantId);
+      return { ok: true, combatantId, cells: cells ? cells.map((c) => ({ col: c.gx, row: c.gy })) : null };
     },
     clearForcedRoute(combatId, combatantId) {
       guard(combatId, combatantId, "clear a forced route");
