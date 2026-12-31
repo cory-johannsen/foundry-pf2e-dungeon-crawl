@@ -2477,6 +2477,7 @@ graph LR
     scripts_scratch_disable_hazard_mjs["scratch-disable-hazard.mjs"]
     scripts_scratch_dungeon_mjs["scratch-dungeon.mjs"]
     scripts_scratch_force_trap_mjs["scratch-force-trap.mjs"]
+    scripts_scratch_gunslinger_mjs["scratch-gunslinger.mjs"]
     scripts_scratch_hazard_turn_mjs["scratch-hazard-turn.mjs"]
     scripts_scratch_held_turn_mjs["scratch-held-turn.mjs"]
     scripts_scratch_heuristic_turn_mjs["scratch-heuristic-turn.mjs"]
@@ -5231,6 +5232,7 @@ graph LR
   scripts_module_mjs --> scripts_fixture_items_mjs
   scripts_module_mjs --> scripts_scratch_kineticist_mjs
   scripts_module_mjs --> scripts_scratch_magus_mjs
+  scripts_module_mjs --> scripts_scratch_gunslinger_mjs
   scripts_module_mjs --> scripts_scratch_class_builder_mjs
   scripts_module_mjs --> scripts_stale_run_entries_mjs
   scripts_module_mjs --> scripts_dungeon_levels_mjs
@@ -5968,6 +5970,9 @@ graph LR
   scripts_scratch_class_builder_mjs --> scripts_choice_resolvers_mjs
   scripts_scratch_disable_hazard_mjs --> scripts_scratch_hazard_turn_mjs
   scripts_scratch_force_trap_mjs --> scripts_trap_placement_mjs
+  scripts_scratch_gunslinger_mjs --> scripts_scratch_class_builder_mjs
+  scripts_scratch_gunslinger_mjs --> scripts_choice_resolvers_mjs
+  scripts_scratch_gunslinger_mjs --> scripts_firearm_state_mjs
   scripts_scratch_hazard_turn_mjs --> scripts_scratch_hold_ai_mjs
   scripts_scratch_hazard_turn_mjs --> scripts_scratch_rewards_mjs
   scripts_scratch_hazard_turn_mjs --> scripts_scratch_dungeon_mjs
