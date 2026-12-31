@@ -2499,6 +2499,8 @@ graph LR
     scripts_take_cover_watch_mjs["take-cover-watch.mjs"]
     scripts_take_cover_mjs["take-cover.mjs"]
     scripts_targeted_feat_actions_mjs["targeted-feat-actions.mjs"]
+    scripts_terrain_art_hooks_mjs["terrain-art-hooks.mjs"]
+    scripts_terrain_art_mjs["terrain-art.mjs"]
     scripts_terrain_balance_mjs["terrain-balance.mjs"]
     scripts_terrain_modes_mjs["terrain-modes.mjs"]
     scripts_terrain_region_behavior_mjs["terrain-region-behavior.mjs"]
@@ -5030,6 +5032,8 @@ graph LR
   scripts_module_mjs --> scripts_shield_cantrip_mjs
   scripts_module_mjs --> scripts_sound_pack_maps_mjs
   scripts_module_mjs --> scripts_roll_statistic_for_actor_mjs
+  scripts_module_mjs --> scripts_terrain_art_hooks_mjs
+  scripts_module_mjs --> scripts_terrain_art_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
   scripts_module_mjs --> scripts_hazard_sheet_hint_mjs
@@ -6014,6 +6018,7 @@ graph LR
   scripts_technology_control_mjs --> scripts_placement_mjs
   scripts_technology_control_mjs --> scripts_controlled_creature_mjs
   scripts_technology_control_mjs --> scripts_trap_mechanics_mjs
+  scripts_terrain_art_hooks_mjs --> scripts_terrain_art_mjs
   scripts_terrain_modes_mjs --> scripts_water_walking_mjs
   scripts_terrain_region_behavior_mjs --> scripts_terrain_mjs
   scripts_time_of_day_chip_mjs --> scripts_time_of_day_mjs
