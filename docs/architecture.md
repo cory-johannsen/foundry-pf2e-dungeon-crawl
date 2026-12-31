@@ -3859,6 +3859,7 @@ graph LR
   scripts_combat_npc_abilities_mjs --> scripts_npc_dying_abilities_mjs
   scripts_combat_npc_abilities_mjs --> scripts_pc_corpses_mjs
   scripts_combat_npc_abilities_mjs --> scripts_corpses_mjs
+  scripts_combat_npc_abilities_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_combat_npc_abilities_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_combat_npc_abilities_mjs --> scripts_save_outcome_effects_mjs
   scripts_combat_npc_abilities_mjs --> scripts_save_outcome_hooks_mjs
