@@ -107,6 +107,31 @@ function footprintValid(position, isBlocked, footprint) {
 }
 
 /**
+ * #4459: the test `findPath` applies to ONE step from `current` to an adjacent `neighbor` (in bounds, a valid footprint there, the diagonal
+ * corner rules at the source and the target, and the footprint's own edges), pulled out so a forced route reuses the planner's legality instead
+ * of a copy. A `neighbor` that is not one of the eight adjacent cells is not a legal step.
+ */
+export function stepLegal(current, neighbor, isBlocked, bounds, footprint = { gw: 1, gh: 1 }) {
+  const dx = neighbor.gx - current.gx;
+  const dy = neighbor.gy - current.gy;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1) return false;
+  if (!inBounds(neighbor, bounds)) return false;
+  if (!footprintValid(neighbor, isBlocked, footprint)) return false;
+  if (dx !== 0 && dy !== 0) {
+    const blockedNearSource =
+      footprintBlocked(current, dx, 0, isBlocked, footprint) ||
+      footprintBlocked(current, 0, dy, isBlocked, footprint);
+    const flankA = { gx: current.gx + dx, gy: current.gy };
+    const flankB = { gx: current.gx, gy: current.gy + dy };
+    const blockedNearTarget =
+      footprintBlocked(flankA, 0, dy, isBlocked, footprint) ||
+      footprintBlocked(flankB, dx, 0, isBlocked, footprint);
+    if (blockedNearSource || blockedNearTarget) return false;
+  }
+  return !footprintBlocked(current, dx, dy, isBlocked, footprint);
+}
+
+/**
  * A* over an 8-directional grid of unit squares. `start`/`goal` are
  * `{gx, gy}` integer grid-square coordinates. `isBlocked(a, b)` takes two
  * adjacent cells (`b` one step from `a`, any of the 8 directions) and
@@ -186,22 +211,7 @@ export function findPath(
     const currentG = gScore.get(currentKey);
     for (const { dx, dy } of DIRECTIONS) {
       const neighbor = { gx: current.gx + dx, gy: current.gy + dy };
-      if (!inBounds(neighbor, bounds)) continue;
-      if (!footprintValid(neighbor, isBlocked, footprint)) continue;
-
-      const diagonal = dx !== 0 && dy !== 0;
-      if (diagonal) {
-        const blockedNearSource =
-          footprintBlocked(current, dx, 0, isBlocked, footprint) ||
-          footprintBlocked(current, 0, dy, isBlocked, footprint);
-        const flankA = { gx: current.gx + dx, gy: current.gy };
-        const flankB = { gx: current.gx, gy: current.gy + dy };
-        const blockedNearTarget =
-          footprintBlocked(flankA, 0, dy, isBlocked, footprint) ||
-          footprintBlocked(flankB, dx, 0, isBlocked, footprint);
-        if (blockedNearSource || blockedNearTarget) continue;
-      }
-      if (footprintBlocked(current, dx, dy, isBlocked, footprint)) continue;
+      if (!stepLegal(current, neighbor, isBlocked, bounds, footprint)) continue;
 
       let stepCost = 1;
       if (cellCost) {
