@@ -398,7 +398,8 @@ export async function executeKillAura(args, deps) {
   const notes = [];
   let buffed = 0;
   let debuffed = 0;
-  for (const ally of allies) if (await giveEffect(args, deps, allySpec, ally)) buffed += 1;
+  const buffedIds = new Set(); // #4431: the emanation lists a troop once per segment; the effect goes to the troop once
+  for (const ally of allies) if (!buffedIds.has(ally.id) && buffedIds.add(ally.id) && await giveEffect(args, deps, allySpec, ally)) buffed += 1;
   const descriptor = { save: entry.save.stat, dc: entry.save.dc, traits: item.system?.traits?.value ?? [], rollOptions: [] };
   for (const enemy of enemies) {
     const degree = await deps.rollSave(reactor, enemy, item, descriptor);
