@@ -4,9 +4,11 @@
  * option (scratch-burst-centers.mjs, through module.mjs) only; it calls the same helpers the builder does (`areaSpellCenters`, `computeAreaPlacements`) and leaves `combat-agent-turn.mjs` as it was.
  * Imported by module.mjs only, never dungeon-combat.mjs (#2388).
  */
-import { combatantAllies } from "./combat-primitives.mjs";
+import { combatantAllies, isAirborne } from "./combat-primitives.mjs";
 import { resolveAreaSpellTiers, computeAreaPlacements } from "./combat-leaves.mjs";
-import { areaSpellCenters, combatantTargets } from "./combat-leaves-4.mjs";
+import { areaSpellCenters, combatantTargets, npcBurstCenters } from "./combat-leaves-4.mjs";
+import { computeReadyNpcAbilities } from "./combat-leaves-3.mjs";
+import { npcAbilityRangeSquares } from "./agent-candidates.mjs";
 import { filterDuelOpponents } from "./fated-duel-guards.mjs";
 
 /** The centres an area spell is cast at: the caster for an emanation, else one per foe in range. */
@@ -33,4 +35,28 @@ export async function areaSpellPlacementsForCandidate(combat, combatant, candida
     return (await computeAreaPlacements(combat, centers, rawOpponents, rawAllies, radiusFeet)) ?? [];
   }
   return null;
+}
+
+/**
+ * #4521: the placements of the BURST entry of a "choice of" ability (Zoaem's Behold!), rebuilt now from the live board: the ready entry for `candidate.itemId` with `shapeKey: "alternate"` (so the
+ * same item, recharge, frequency and immunity gates as the offer), one centre per foe in its stated range (`npcBurstCenters`, as the vocabulary's own burst branch), and `computeAreaPlacements` for its
+ * radius. A creature the entry's immunity list names is dropped from `affected`/`affectedAllies`, as `buildNpcAbilityVocabulary` does. Null when the item or its alternate entry is no longer ready.
+ */
+export async function npcAbilityBurstPlacements(combat, combatant, candidate) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const rawOpponents = filterDuelOpponents(combat, combatant, combatantTargets(combat, combatant));
+  const rawAllies = combatantAllies(combat, combatant);
+  const ready = computeReadyNpcAbilities(combat, combatant, [...rawOpponents, ...rawAllies]).readyAreaAbilities
+    .find((a) => a.itemId === candidate?.itemId && a.shapeKey === "alternate" && a.areaType === "burst" && a.rangeFeet);
+  if (!ready) return null;
+  const opponents = ready.groundOnly ? rawOpponents.filter((o) => !isAirborne(o.token)) : rawOpponents;
+  const allies = ready.groundOnly ? rawAllies.filter((o) => !isAirborne(o.token)) : rawAllies;
+  const centers = npcBurstCenters(combat, combatant, opponents, npcAbilityRangeSquares(ready.rangeFeet), gridSize);
+  const placements = (await computeAreaPlacements(combat, centers, opponents, allies, ready.distanceFeet)) ?? [];
+  const immune = new Set(ready.immuneIds ?? []);
+  return placements.map((p) => ({
+    ...p,
+    affected: p.affected.filter((o) => !immune.has(o.id)),
+    affectedAllies: ready.affectsAllies ? (p.affectedAllies ?? []).filter((o) => !immune.has(o.id)) : [],
+  }));
 }

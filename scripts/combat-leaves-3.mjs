@@ -16,7 +16,7 @@ import { parseReactiveStrikeWeaponRestriction, MAX_ACTIONS_PER_TURN } from "./ag
 import { isRegenerationActive } from "./npc-regeneration.mjs";
 import { bondedWithHost, bondedOrAdjacentToWard, bondTargetToken } from "./bond.mjs";
 import { oncePerTurnGuard, roundGuard } from "./aura-linked-save.mjs";
-import { parseSaveAbility, describeNpcAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
+import { parseSaveAbility, describeNpcAbility, npcAbilityExcludesTarget, descriptorForShape } from "./npc-ability-parse.mjs";
 import { blindheimEntryFor, getBlindheimTable } from "./blindheim-light.mjs"; // #2271
 import { pleromaEntryFor } from "./pleroma-spheres.mjs"; // #2981
 import { ongoingOffered, getOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
@@ -281,6 +281,21 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
         distanceFeet: descriptor.shape.distanceFeet,
         rangeFeet: descriptor.shape.rangeFeet ?? null,
       });
+      // #4521: "the zoaem's choice of a @Template[A] or a @Template[B]": a second entry for the other shape. It rides the SAME `base` (so the one immunity, recharge, frequency and
+      // cost gate above applies once per item: one use serves either), with its own slug so a model pick and `runCandidate` name exactly one.
+      if (descriptor.alternateShape) {
+        const alt = descriptorForShape(descriptor, "alternate");
+        readyAreaAbilities.push({
+          ...base,
+          slug: `${slug}--alternate`,
+          name: `${item.name} (${alt.shape.areaType})`,
+          summary: describeNpcAbility(alt),
+          areaType: alt.shape.areaType,
+          distanceFeet: alt.shape.distanceFeet,
+          rangeFeet: alt.shape.rangeFeet ?? null,
+          shapeKey: "alternate",
+        });
+      }
     } else {
       readySingleTargetAbilities.push({ ...base, rangeFeet: descriptor.shape.rangeFeet });
     }

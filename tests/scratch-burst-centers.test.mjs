@@ -72,6 +72,37 @@ describe("castArea / castAreaTier", () => {
   });
 });
 
+describe("the alternate burst of a 'choice of' npcAbility (#4521)", () => {
+  const alt = { type: "npcAbility", itemId: "ab1", slug: "behold--alternate", shapeKey: "alternate", centerType: "opponent", centerId: "f1", affectedIds: ["f1"], targetId: null };
+  const p2 = (placements = [P1, P2, P4]) => createBurstCenterProvider({ npcBurstPlacements: async () => placements });
+  it("lists one entry per living foe centre with the area patch and the allies caught", async () => {
+    const out = await p2().burstCenters(combat, {}, alt);
+    expect(out.legal.map((l) => l.id)).toEqual(["f1", "f2"]);
+    const f2 = out.legal.find((l) => l.id === "f2");
+    expect(f2.patch).toMatchObject({ centerType: "opponent", centerId: "f2", affectedIds: ["f2", "f3"], affectedAllyIds: ["k1"] });
+    expect(f2.patch.targetId).toBeUndefined(); // an area ability's candidate keeps its null target
+    expect(f2.alliesCaught).toEqual([{ id: "k1", name: "Caster" }]);
+  });
+  it("an npcAbility with no shapeKey (a one-shape burst, or the primary entry) is not this provider's: null even when it names an opponent centre", async () => {
+    const plain = { ...alt, shapeKey: undefined, slug: "behold" };
+    expect(await p2().burstCenters(combat, {}, plain)).toBeNull();
+  });
+  it("the patch clears the old centre's token and #4242 placement note (keys present, undefined), so a spread over the candidate drops them", async () => {
+    const out = await p2().burstCenters(combat, {}, alt);
+    for (const l of out.legal) {
+      expect("centerTokenId" in l.patch && l.patch.centerTokenId === undefined).toBe(true);
+      expect("placementNote" in l.patch && l.patch.placementNote === undefined).toBe(true);
+    }
+    expect({ ...{ placementNote: { stale: 1 } }, ...out.legal[0].patch }.placementNote).toBeUndefined();
+  });
+  it("the primary (emanation) entry of the same item has no centre to choose; neither has a self-centred or reader-less alternate", async () => {
+    expect(await p2().burstCenters(combat, {}, { ...alt, shapeKey: undefined, slug: "behold", centerType: "self" })).toBeNull();
+    expect(await p2().burstCenters(combat, {}, { ...alt, centerType: "self" })).toBeNull();
+    expect(await createBurstCenterProvider({}).burstCenters(combat, {}, alt)).toBeNull();
+    expect(await createBurstCenterProvider({ npcBurstPlacements: async () => null }).burstCenters(combat, {}, alt)).toBeNull();
+  });
+});
+
 describe("unsupported", () => {
   it("any other candidate returns null", async () => {
     for (const c of [{ type: "strike" }, { type: "endTurn" }, { family: "ongoing", type: "npcSelf" }, null, undefined]) {

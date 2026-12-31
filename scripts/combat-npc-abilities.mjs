@@ -15,7 +15,7 @@ import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
 import { initAgentTurnState, MANEUVER_DEFS } from "./agent-candidates.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, roundGuard, resolveImmuneUntil, runCounteractStep } from "./aura-linked-save.mjs";
-import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
+import { parseSaveAbility, npcAbilityExcludesTarget, descriptorForShape } from "./npc-ability-parse.mjs";
 import { entrySlug, recordLockout as recordHealLockout, spendCounter } from "./npc-heal-records.mjs"; // #1935
 import { applyOwnState } from "./npc-own-state-apply.mjs"; // #1686
 import { applyDrain, grantDrainEffect } from "./npc-drain-apply.mjs"; // #1684
@@ -1534,7 +1534,7 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
  * target is gone. */
 async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
-  const descriptor = item ? parseSaveAbility(item) : null;
+  const descriptor = item ? descriptorForShape(parseSaveAbility(item), candidate.shapeKey) : null; // #4521: the shape the chosen entry names
   if (!descriptor || descriptor.family === "areaMove") return { performed: false }; // #1104: own executors
   // #1795: the requirement is checked again here (the aura can be switched off between offer and use).
   if (!abilityRequiresHold(combatant.actor, descriptor.requires)) {

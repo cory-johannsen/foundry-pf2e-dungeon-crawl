@@ -10,10 +10,10 @@ describe("module.mjs", () => {
     expect(src).toMatch(/import \{ setBurstCenter, clearBurstCenter \} from "\.\/scratch-burst-center\.mjs";/);
     expect(src).toMatch(/import \{ createBurstCenterProvider \} from "\.\/scratch-burst-centers\.mjs";/);
     expect(src).toMatch(/import \{ burstPlacementsFor \} from "\.\/npc-basic-burst-execute\.mjs";/);
-    expect(src).toMatch(/import \{ areaSpellPlacementsForCandidate \} from "\.\/scratch-area-placements\.mjs";/);
+    expect(src).toMatch(/import \{ areaSpellPlacementsForCandidate, npcAbilityBurstPlacements \} from "\.\/scratch-area-placements\.mjs";/); // #4521: the import gained the alternate-burst reader
   });
   it("builds the provider over burstPlacementsFor and areaSpellPlacementsForCandidate", () => {
-    expect(src).toMatch(/const BURST_CENTERS = createBurstCenterProvider\(\{[\s\S]*?burstPlacementsFor\(combat, combatant, item, picked, BASIC_BURST_CORE\)[\s\S]*?areaSpellPlacementsForCandidate\(combat, combatant, picked\)/);
+    expect(src).toMatch(/const BURST_CENTERS = createBurstCenterProvider\(\{[\s\S]*?burstPlacementsFor\(combat, combatant, item, picked, BASIC_BURST_CORE\)[\s\S]*?areaSpellPlacementsForCandidate\(combat, combatant, picked\)[\s\S]*?npcBurstPlacements: \(combat, combatant, picked\) => npcAbilityBurstPlacements\(combat, combatant, picked\)/);
   });
   it("registers the combat-delete cleanup once, through safeRegister at ready, AFTER the main updateCombat handler", () => {
     expect(src.match(/safeRegister\("burstCenterCleanup"/g)).toHaveLength(1);

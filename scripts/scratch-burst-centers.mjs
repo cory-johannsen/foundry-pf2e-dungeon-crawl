@@ -22,7 +22,7 @@ function bestPerCenter(placements) {
   return [...best.values()];
 }
 
-/** `deps` = { basicBurstPlacements(combat, combatant, picked) -> placements | null, areaPlacements(combat, combatant, picked) -> placements | null }. */
+/** `deps` = { basicBurstPlacements, areaPlacements, npcBurstPlacements (#4521) }, each (combat, combatant, picked) -> placements | null. */
 export function createBurstCenterProvider(deps = {}) {
   return {
     async burstCenters(combat, combatant, picked) {
@@ -36,6 +36,11 @@ export function createBurstCenterProvider(deps = {}) {
         if (!deps.areaPlacements) return null;
         placements = await deps.areaPlacements(combat, combatant, picked);
         patchOf = (p) => ({ centerTokenId: undefined, ...areaPatchOf(p) }); // a stale token id of the old centre never survives
+      } else if (picked?.type === "npcAbility" && picked.shapeKey === "alternate" && picked.centerType === "opponent") {
+        // #4521: the burst entry of a "choice of" ability (Behold!): the same area patch; the candidate keeps its null target, and the old centre's #4242 note never survives
+        if (!deps.npcBurstPlacements) return null;
+        placements = await deps.npcBurstPlacements(combat, combatant, picked);
+        patchOf = (p) => ({ centerTokenId: undefined, placementNote: undefined, ...areaPatchOf(p) });
       } else {
         return null;
       }
