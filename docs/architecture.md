@@ -4297,6 +4297,7 @@ graph LR
   scripts_default_generator_mjs --> scripts_encounter_roster_mjs
   scripts_defend_our_union_mjs --> scripts_npc_prose_table_mjs
   scripts_defend_our_union_mjs --> scripts_united_companions_mjs
+  scripts_defensive_advance_mjs --> scripts_troop_reach_mjs
   scripts_defensive_advance_mjs --> scripts_dungeon_combat_mjs
   scripts_defensive_advance_mjs --> scripts_force_hostility_mjs
   scripts_defensive_advance_mjs --> scripts_defensive_advance_logic_mjs
@@ -4736,6 +4737,7 @@ graph LR
   scripts_flat_check_probe_mjs --> scripts_roll_for_actor_mjs
   scripts_flurry_of_blows_logic_mjs --> scripts_defensive_advance_logic_mjs
   scripts_flurry_of_blows_logic_mjs --> scripts_troop_combatants_mjs
+  scripts_flurry_of_blows_mjs --> scripts_troop_reach_mjs
   scripts_flurry_of_blows_mjs --> scripts_force_hostility_mjs
   scripts_flurry_of_blows_mjs --> scripts_defensive_advance_logic_mjs
   scripts_flurry_of_blows_mjs --> scripts_defensive_advance_mjs
@@ -6146,6 +6148,7 @@ graph LR
   scripts_triangle_shot_logic_mjs --> scripts_roll_for_actor_mjs
   scripts_triangle_shot_logic_mjs --> scripts_defensive_advance_logic_mjs
   scripts_triangle_shot_logic_mjs --> scripts_flurry_of_blows_logic_mjs
+  scripts_triangle_shot_mjs --> scripts_troop_reach_mjs
   scripts_triangle_shot_mjs --> scripts_force_hostility_mjs
   scripts_triangle_shot_mjs --> scripts_defensive_advance_logic_mjs
   scripts_triangle_shot_mjs --> scripts_defensive_advance_mjs
