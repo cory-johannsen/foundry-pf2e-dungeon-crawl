@@ -2992,6 +2992,7 @@ graph LR
   scripts_combat_ability_reactions_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_combat_ability_reactions_mjs --> scripts_ended_by_gm_card_mjs
   scripts_combat_ability_reactions_mjs --> scripts_condition_timers_mjs
+  scripts_combat_ability_reactions_mjs --> scripts_troop_area_fanout_mjs
   scripts_combat_ability_reactions_mjs --> scripts_troop_segments_mjs
   scripts_combat_ability_reactions_mjs --> scripts_combat_condition_reads_mjs
   scripts_combat_ability_reactions_mjs --> scripts_stealth_detection_mjs
@@ -3650,6 +3651,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_scripted_move_mjs
   scripts_combat_leaves_4_mjs --> scripts_frequency_refill_mjs
   scripts_combat_leaves_mjs --> scripts_roll_statistic_for_actor_mjs
+  scripts_combat_leaves_mjs --> scripts_troop_area_fanout_mjs
   scripts_combat_leaves_mjs --> scripts_troop_segments_mjs
   scripts_combat_leaves_mjs --> scripts_npc_coupled_conditions_mjs
   scripts_combat_leaves_mjs --> scripts_dispelling_spellstrike_mjs
@@ -3881,6 +3883,7 @@ graph LR
   scripts_combat_primitives_mjs --> scripts_sustained_effects_mjs
   scripts_combat_primitives_mjs --> scripts_spell_never_offered_mjs
   scripts_combat_primitives_mjs --> scripts_npc_prose_table_mjs
+  scripts_combat_primitives_mjs --> scripts_troop_area_fanout_mjs
   scripts_combat_primitives_mjs --> scripts_troop_segments_mjs
   scripts_combat_primitives_mjs --> scripts_form_state_mjs
   scripts_combat_primitives_mjs --> scripts_npc_prose_toggle_mjs
@@ -4214,6 +4217,7 @@ graph LR
   scripts_command_companion_mjs --> scripts_unified_stance_mjs
   scripts_condition_sounds_mjs --> scripts_sound_slots_mjs
   scripts_condition_sounds_mjs --> scripts_dungeon_sound_mjs
+  scripts_condition_timers_mjs --> scripts_troop_area_fanout_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_troop_segments_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_feat_action_shapes_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_area_damage_option_mjs
@@ -5492,6 +5496,7 @@ graph LR
   scripts_npc_counteract_targets_mjs --> scripts_counteract_mjs
   scripts_npc_counteract_targets_mjs --> scripts_curse_mjs
   scripts_npc_degree_effect_item_mjs --> scripts_combat_leaves_mjs
+  scripts_npc_degree_effect_item_mjs --> scripts_troop_area_fanout_mjs
   scripts_npc_dispel_mjs --> scripts_counteract_mjs
   scripts_npc_drain_apply_mjs --> scripts_combat_scoped_effect_mjs
   scripts_npc_drain_apply_mjs --> scripts_npc_drain_mjs
@@ -5513,6 +5518,7 @@ graph LR
   scripts_npc_ended_by_execute_mjs --> scripts_troop_segments_mjs
   scripts_npc_ended_by_execute_mjs --> scripts_troop_area_fanout_mjs
   scripts_npc_ended_by_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_event_history_apply_mjs --> scripts_troop_area_fanout_mjs
   scripts_npc_event_history_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_event_history_mjs --> scripts_creature_events_mjs
   scripts_npc_fire_abilities_mjs --> scripts_npc_prose_table_mjs
@@ -5764,6 +5770,7 @@ graph LR
   scripts_panic_the_dead_hooks_mjs --> scripts_panic_the_dead_mjs
   scripts_panic_the_dead_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_panic_the_dead_hooks_mjs --> scripts_combat_leaves_mjs
+  scripts_panic_the_dead_mjs --> scripts_troop_area_fanout_mjs
   scripts_panic_the_dead_mjs --> scripts_save_speaker_combatant_mjs
   scripts_panic_the_dead_mjs --> scripts_npc_prose_table_mjs
   scripts_panic_the_dead_mjs --> scripts_troop_segments_mjs
