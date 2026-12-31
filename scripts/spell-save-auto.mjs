@@ -13,7 +13,7 @@ const SAVE_SLUGS = new Set(["fortitude", "reflex", "will"]);
  * The stamp `{ combatId, casterId, round, targetIds: [combatant ids], dc, save, basic, areaShape }`, or null when the spell has no `system.defense.save`, the DC is not a number
  * or there are no targets. `targets` are combatants; `spell` has the live shape `system.defense.save = { statistic, basic }` and `system.area?.type`.
  */
-export function buildSpellSaveStamp({ combat, caster, targets, spell, dc } = {}) {
+export function buildSpellSaveStamp({ combat, caster, targets, spell, dc, segments = null } = {}) {
   const save = spell?.system?.defense?.save;
   const slug = typeof save === "string" ? save : save?.statistic;
   if (!SAVE_SLUGS.has(slug) || !Number.isFinite(Number(dc))) return null;
@@ -28,8 +28,12 @@ export function buildSpellSaveStamp({ combat, caster, targets, spell, dc } = {})
     save: slug,
     basic: typeof save === "object" ? save.basic === true : false,
     areaShape: typeof spell.system?.area?.type === "string" ? spell.system.area.type : null,
+    ...(segments && Object.keys(segments).length ? { segments } : {}), // #4393: { troopCombatantId: [targeted segment token ids] }, only for a troop target
   };
 }
+
+/** #4393: the key an AI target's save outcome and applied damage are recorded under: the combatant id, or `combatantId:segmentTokenId` for one segment of a troop. */
+export const saveKeyOf = (combatantId, segmentTokenId = null) => (segmentTokenId == null ? combatantId : `${combatantId}:${segmentTokenId}`);
 
 /**
  * The combatants the acting client rolls a save for: named by the stamp, alive, not the caster, AI-controlled (`isAi(combatant)`), holding `actor.saves[stamp.save]`, and not in
@@ -94,7 +98,10 @@ export function aiDamageTargets(castMessage, { alreadyApplied = [] } = {}) {
   const outcomes = castMessage?.flags?.["pf2e-dungeon-crawl"]?.[AI_SAVE_OUTCOMES_FLAG];
   if (!outcomes || typeof outcomes !== "object") return [];
   const done = new Set(alreadyApplied);
-  return Object.entries(outcomes).filter(([id, outcome]) => typeof outcome === "string" && !done.has(id)).map(([combatantId, outcome]) => ({ combatantId, outcome }));
+  return Object.entries(outcomes).filter(([key, outcome]) => typeof outcome === "string" && !done.has(key)).map(([key, outcome]) => {
+    const at = key.indexOf(":"); // #4393: a troop segment's key is `combatantId:segmentTokenId`
+    return at < 0 ? { combatantId: key, outcome } : { combatantId: key.slice(0, at), segmentTokenId: key.slice(at + 1), key, outcome };
+  });
 }
 
 /**
