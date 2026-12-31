@@ -348,6 +348,29 @@ describe("castInitiativeSpell: the live wiring through the real pipeline (#1903)
     expect(calmMarkersOf(b.actor)).toHaveLength(1);
   });
 
+  // #4492: live, every segment actor reaches the others through `actor.otherSegments` (an Array, own excluded), and the effect create fans out to ALL segments, so one create per segment VIEW left N copies on each segment.
+  it("each troop segment actor holds exactly ONE Calm marker when two segments both fail (otherSegments, the live shape) (#4492)", async () => {
+    const s = scene();
+    const mk = (tid, gx) => {
+      const c = creature("troop", { type: "npc", degree: 1, gx });
+      c.actor.system = { traits: { value: ["troop"] } };
+      c.actor.uuid = `Scene.s1.Token.${tid}.Actor.troop`; // live: every segment's synthetic actor shares the base id but has its own uuid
+      return { ...c.token, id: tid, actor: c.actor };
+    };
+    const segs = [mk("tok-a", 3), mk("tok-b", 4), mk("tok-c", 5)];
+    for (const x of segs) x.actor.otherSegments = segs.filter((y) => y !== x).map((y) => y.actor);
+    const troop = { id: "cb-troop", name: "troop", isDefeated: false, actor: segs[0].actor, token: segs[0] };
+    Object.defineProperty(troop, "tokens", { get: () => [segs[0], segs[0], segs[1], segs[2]], configurable: true });
+    s.combat.combatants.set(troop.id, troop);
+    const result = await castInitiativeSpell(s.combat, s.dragon, new Set());
+    for (const x of segs) {
+      expect(x.actor.saves.will.roll, x.id).toHaveBeenCalledTimes(1); // the saves stay separate per segment
+      expect(calmMarkersOf(x.actor), x.id).toHaveLength(1);
+    }
+    expect(result.targets.filter((t) => t.id === "cb-troop")).toHaveLength(3);
+    expect(result.targets.filter((t) => t.id === "cb-troop").every((t) => t.applied)).toBe(true);
+  });
+
   it("an actor without the item, or whose text drifted, casts nothing and never loads the table", async () => {
     const s = scene();
     expect(await castInitiativeSpell(s.combat, s.near, new Set())).toMatchObject({ cast: false });
