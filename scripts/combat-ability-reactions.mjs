@@ -1511,6 +1511,7 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
       item.id,
       target.id,
       (globalThis.game?.time?.worldTime ?? 0) + degree.immuneSeconds,
+      target.segmentTokenId != null ? { actors: [target.actor] } : {}, // #4393: a troop segment made its OWN save, so the window lands on ITS actor, not the combatant's first segment
     );
     applied.push("temporarily immune");
   }
