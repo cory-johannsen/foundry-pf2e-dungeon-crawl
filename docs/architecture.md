@@ -4169,6 +4169,7 @@ graph LR
   scripts_command_companion_mjs --> scripts_unified_stance_mjs
   scripts_condition_sounds_mjs --> scripts_sound_slots_mjs
   scripts_condition_sounds_mjs --> scripts_dungeon_sound_mjs
+  scripts_conflagration_walk_feat_mjs --> scripts_troop_segments_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_feat_action_shapes_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_area_damage_option_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_combat_primitives_mjs
@@ -4892,6 +4893,7 @@ graph LR
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_routine_cast_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_combat_primitives_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_hp_mjs
+  scripts_hazard_turn_mjs --> scripts_troop_segments_mjs
   scripts_hazard_turn_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_area_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_routine_save_mjs
@@ -5369,6 +5371,7 @@ graph LR
   scripts_npc_aura_enter_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_npc_aura_enter_mjs --> scripts_troop_combatants_mjs
   scripts_npc_aura_enter_mjs --> scripts_token_destination_mjs
+  scripts_npc_aura_enter_mjs --> scripts_troop_segments_mjs
   scripts_npc_aura_linked_abilities_mjs --> scripts_damage_link_options_mjs
   scripts_npc_aura_save_mjs --> scripts_troop_segments_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
@@ -6086,6 +6089,7 @@ graph LR
   scripts_triggering_damage_type_mjs --> scripts_npc_prose_table_mjs
   scripts_triggering_damage_type_mjs --> scripts_linked_effect_mjs
   scripts_troop_area_caught_mjs --> scripts_combat_leaves_2_mjs
+  scripts_troop_area_caught_mjs --> scripts_troop_segments_mjs
   scripts_troop_cover_mjs --> scripts_troop_segments_mjs
   scripts_troop_defence_hooks_mjs --> scripts_troop_defence_mjs
   scripts_troop_defence_hooks_mjs --> scripts_combat_primitives_mjs
