@@ -5491,6 +5491,7 @@ graph LR
   scripts_npc_ability_gates_mjs --> scripts_npc_fire_abilities_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_move_save_mjs
   scripts_npc_ability_gates_mjs --> scripts_troop_segments_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_trample_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_timed_self_state_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_own_offer_families_mjs
   scripts_npc_ability_overrides_mjs --> scripts_npc_save_overrides_table_mjs
