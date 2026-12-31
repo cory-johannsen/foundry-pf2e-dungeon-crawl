@@ -17,6 +17,7 @@
 import { bestUnarmedStrike } from "./unarmed-escape.mjs"; // #2968
 import { escapeMapModifiers } from "./escape-map.mjs"; // #3161
 import { isHiddenBondedGuardian } from "./bond.mjs"; // #2857
+import { segmentViews } from "./troop-segments.mjs"; // #4431
 
 const SIZE_ORDER = Object.freeze(["tiny", "small", "medium", "large", "huge", "gargantuan"]);
 const SIZE_ALIASES = Object.freeze({
@@ -63,29 +64,33 @@ export function affectedSetInAura(combat, source, opts = {}) {
   const notes = [];
   const center = centerOf ? centerOf(source) : source?.token;
   const limit = maxSize ? sizeRank(maxSize) : -1;
-  for (const other of Array.from(combat?.combatants ?? [])) {
-    if (!other || other.id === source?.id || other.isDefeated || !other.token) continue;
-    if (isHiddenBondedGuardian(other)) continue; // #2857: "moves with its host": the blast's save only decides the move, and a hidden guardian is never moved on its own
-    if (distanceFeet(center, other.token) > radiusFeet) continue;
-    if (!includeAllies && isAlly(source, other)) continue;
-    const label = other.name ?? other.id;
-    if (excludeTraits.length) {
-      const traits = actorTraitsOf(other.actor);
-      if (!traits) {
-        notes.push(`${label} skipped: its creature traits could not be read`);
-        continue;
+  for (const combatant of Array.from(combat?.combatants ?? [])) {
+    if (!combatant || combatant.id === source?.id || combatant.isDefeated || !combatant.token) continue;
+    if (isHiddenBondedGuardian(combatant)) continue; // #2857: "moves with its host": the blast's save only decides the move, and a hidden guardian is never moved on its own
+    // #4431: a troop is judged (and saves, and is moved) SEGMENT by SEGMENT, each by its own token ("make any checks or saves separately for each segment", NPC Core p. 231)
+    for (const other of segmentViews(combatant)) {
+      if (!other.token) continue;
+      if (distanceFeet(center, other.token) > radiusFeet) continue;
+      if (!includeAllies && isAlly(source, other)) continue;
+      const label = other.name ?? other.id;
+      if (excludeTraits.length) {
+        const traits = actorTraitsOf(other.actor);
+        if (!traits) {
+          notes.push(`${label} skipped: its creature traits could not be read`);
+          continue;
+        }
+        if (excludeTraits.some((t) => traits.has(t))) continue;
       }
-      if (excludeTraits.some((t) => traits.has(t))) continue;
-    }
-    if (maxSize) {
-      const size = actorSizeOf(other.actor);
-      if (!size) {
-        notes.push(`${label} skipped: its size could not be read`);
-        continue;
+      if (maxSize) {
+        const size = actorSizeOf(other.actor);
+        if (!size) {
+          notes.push(`${label} skipped: its size could not be read`);
+          continue;
+        }
+        if (sizeRank(size) > limit) continue;
       }
-      if (sizeRank(size) > limit) continue;
+      members.push(other);
     }
-    members.push(other);
   }
   return { members, notes };
 }
@@ -546,6 +551,9 @@ function moveEffectFor(option, feet) {
   return { kind: "forcedMove", op: "orbit", direction: option === "orbit-ccw" ? "counterclockwise" : "clockwise", feet };
 }
 
+/** #4431: a troop segment result carries its segment token id. */
+const segIdOf = (t) => (t?.segmentTokenId != null ? { segmentTokenId: t.segmentTokenId } : {});
+
 /**
  * Executes one Hurricane Blast with the direction the candidate carries:
  * refuses (action unspent) when the once-per-round use is gone, the option is
@@ -596,7 +604,7 @@ export async function executeAreaMove(combat, combatant, candidate, deps) {
       }
       const degree = descriptor.degrees[outcome];
       if (!degree || degree.none) {
-        results.push({ targetId: target.id, outcome, applied: "avoids being moved" });
+        results.push({ targetId: target.id, ...segIdOf(target), outcome, applied: "avoids being moved" });
         continue;
       }
       const effects = (degree.effects ?? []).map((e) => (e.kind === "forcedMove" && e.op === "areaChoice" ? { ...move, feet: e.feet ?? move.feet } : e));
@@ -604,7 +612,7 @@ export async function executeAreaMove(combat, combatant, candidate, deps) {
       if (degree.conditions?.length) {
         parts.push(await deps.applyDegree(combat, combatant, item, target, { ...degree, effects: [], penalties: [] }, { dc: descriptor.dc }));
       }
-      results.push({ targetId: target.id, outcome, applied: parts.filter(Boolean).join(", ") });
+      results.push({ targetId: target.id, ...segIdOf(target), outcome, applied: parts.filter(Boolean).join(", ") });
     } catch (err) {
       console.error(`${MODULE_ID} | #1104: ${item.name} on ${target?.name ?? target?.id} failed:`, err?.message ?? err);
       results.push({ targetId: target.id, text: "could not be resolved -- resolve by hand" });
