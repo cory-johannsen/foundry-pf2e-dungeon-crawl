@@ -34,7 +34,7 @@
 import { ongoingEntryFor, ongoingOf, stackStep, extendStep, OFFERED_GROUPS } from "./npc-ongoing-effects.mjs";
 import { buildCurseRecord } from "./curse.mjs";
 import { inlineDcBonus } from "./inline-dc-bonus.mjs";
-import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #3479
+import { createCopiesOnEachSegment, troopTokens } from "./troop-segments.mjs"; // #3479; #4393
 import { fascinatedCardLine, grantsFascinatedEntry } from "./fascinated-ends.mjs"; // #3297
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -177,13 +177,23 @@ export function linePlacements(source, foes, allies, lengthFeet, gridSize = 100,
     const len = Math.hypot(a.x - o.x, a.y - o.y) || 1;
     const ux = (a.x - o.x) / len;
     const uy = (a.y - o.y) / len;
-    const caught = (pool) => list(pool).filter((c) => {
-      const p = centre(c.token);
+    const onLine = (tok) => {
+      const p = centre(tok);
       const dx = p.x - o.x;
       const dy = p.y - o.y;
       const along = dx * ux + dy * uy;
       return along >= 0 && along <= lengthPx && Math.abs(dx * uy - dy * ux) <= halfWidthPx + 1e-6;
-    }).map((c) => ({ id: c.id, name: c.name }));
+    };
+    // #4393: a troop is caught SEGMENT by SEGMENT (each segment token tested on its own) and the entry names the caught segment tokens, so the breath rolls one save per segment
+    // ("make any checks or saves separately for each segment", Troop Defenses); any other creature is tested by its one token and stays the bare { id, name }.
+    const caught = (pool) => list(pool).flatMap((c) => {
+      const segments = troopTokens(c);
+      if (segments.length > 1) {
+        const hit = segments.filter(onLine);
+        return hit.length ? [{ id: c.id, name: c.name, segmentTokenIds: hit.map((t) => t.id) }] : [];
+      }
+      return onLine(c.token) ? [{ id: c.id, name: c.name }] : [];
+    });
     return { centerType: "opponent", centerId: aim.id, affected: caught(foes), affectedAllies: caught(allies) };
   });
 }
