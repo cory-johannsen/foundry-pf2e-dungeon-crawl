@@ -16,6 +16,8 @@ export const GUNSLINGER_MAX_PER_SCENE = 3;
 export const MIN_LEVEL = 1;
 export const MAX_LEVEL = 20;
 export const MAX_FIREARMS = 2;
+/** #4474: the most rounds one spareAmmo stack may hold. */
+export const MAX_SPARE_AMMO = 100;
 export const WAYS = Object.freeze(["drifter", "pistolero", "sniper", "triggerbrand", "vanguard"]);
 export const DEFAULT_WAY = "pistolero";
 /** The flag name of Gunslinger's Way's ChoiceSet (`flags.pf2e.rulesSelections.way`, the probe). */
@@ -60,7 +62,7 @@ function ammoSubitem(ammoSource, quantity, id) {
 
 /**
  * `deps` = the core's plus `gunslingerFeatSlugs()`, `randomId()`, `getActor(id)` (default `game.actors.get`) and `isGm()`.
- * `buildScratchGunslinger(sceneId, { name, level?, cell?, way?, firearms, ammo?, feats? })` returns `{ actorId, tokenId, weaponIds }`;
+ * `buildScratchGunslinger(sceneId, { name, level?, cell?, way?, firearms, ammo?, spareAmmo?, feats? })`; `spareAmmo: { slug, quantity }` adds ONE inventory ammo stack (what Reload reads; the attached ammo is a separate subitem), none by default returns `{ actorId, tokenId, weaponIds }`;
  * `setScratchFirearmLoaded(actorId, weaponId, loaded)` returns `{ ok, actorId, weaponId, loaded, was }`.
  */
 export function createScratchGunslingerApi(deps = {}) {
@@ -85,6 +87,9 @@ export function createScratchGunslingerApi(deps = {}) {
       if (!Array.isArray(feats) || feats.some((f) => typeof f !== "string" || !f)) throw refuse(`feats must be an array of gunslinger class feat slugs (got ${JSON.stringify(feats)})`);
       if (ammo !== undefined && (typeof ammo?.slug !== "string" || !ammo.slug || !Number.isInteger(ammo.quantity) || ammo.quantity < 1)) throw refuse(`ammo must be { slug, quantity } with a whole quantity of at least 1 (got ${JSON.stringify(ammo)})`);
       if (ammo === undefined && firearms.some((f) => f.loaded)) throw refuse("a loaded firearm needs ammo: { slug, quantity }");
+      const spare = opts?.spareAmmo;
+      if (spare !== undefined && (typeof spare?.slug !== "string" || !spare.slug || !Number.isInteger(spare.quantity) || spare.quantity < 1)) throw refuse(`spareAmmo must be { slug, quantity } with a whole quantity of at least 1 (got ${JSON.stringify(spare)})`);
+      if (spare !== undefined && spare.quantity > MAX_SPARE_AMMO) throw refuse(`spareAmmo holds at most ${MAX_SPARE_AMMO} rounds (asked ${spare.quantity})`);
       const way = opts?.way ?? DEFAULT_WAY;
       if (!WAYS.includes(way)) throw refuse(`unknown Way "${String(way)}"${allowed(WAYS)}`);
       if (opts?.level !== undefined && (!Number.isInteger(opts.level) || opts.level < MIN_LEVEL || opts.level > MAX_LEVEL)) throw refuse(`level must be a whole number from ${MIN_LEVEL} to ${MAX_LEVEL} (got ${String(opts.level)})`);
@@ -106,6 +111,12 @@ export function createScratchGunslingerApi(deps = {}) {
         ammoHit = await core.lookup("equipment", ammo.slug);
         if (!ammoHit || ammoHit.source?.type !== "ammo") throw refuse(`"${ammo.slug}" is not an ammunition item in the equipment pack (use its slug, for example "rounds-flintlock-pistol")`);
       }
+      // #4474: an inventory stack of ammunition (Reload finds ammunition in `actor.itemTypes.ammo`, never in a firearm's attached subitems).
+      let spareHit = null;
+      if (spare !== undefined) {
+        spareHit = await core.lookup("equipment", spare.slug);
+        if (!spareHit || spareHit.source?.type !== "ammo") throw refuse(`"${spare.slug}" is not an ammunition item in the equipment pack (use its slug, for example "rounds-flintlock-pistol")`);
+      }
       const weaponHits = [];
       for (const { slug, loaded } of firearms) {
         const hit = await core.lookup("equipment", slug);
@@ -117,6 +128,7 @@ export function createScratchGunslingerApi(deps = {}) {
         }
         weaponHits.push({ slug, loaded, ...hit, hands: hit.source?.system?.usage?.value === "held-in-two-hands" ? 2 : 1 });
       }
+      if (spareHit && !weaponHits.some((w) => (spareHit.source?.system?.baseItem ?? null) === (w.source?.system?.ammo?.baseType ?? null))) throw refuse(`"${spare.slug}" is not ammunition for any of the built firearms`);
       if (weaponHits.reduce((sum, w) => sum + w.hands, 0) > 2) throw refuse("the firearms need more than two hands");
 
       const classHit = await core.lookup("classes", CLASS);
@@ -133,6 +145,11 @@ export function createScratchGunslingerApi(deps = {}) {
         items.push(core.copyItem({ source, uuid, sceneId: sid, selections: slug === "gunslingers-way" ? { [WAY_FLAG]: wayHit.uuid } : null }));
       }
       for (const f of featHits) items.push(core.copyItem({ source: f.source, uuid: f.uuid, sceneId: sid }));
+      if (spareHit) {
+        const stack = core.copyItem({ source: spareHit.source, uuid: spareHit.uuid, sceneId: sid });
+        stack.system = { ...(stack.system ?? {}), quantity: spare.quantity, containerId: null, equipped: { ...(stack.system?.equipped ?? {}), carryType: "worn", handsHeld: 0 } };
+        items.push(stack);
+      }
       const planned = [];
       for (const w of weaponHits) {
         const copy = core.copyItem({ source: w.source, uuid: w.uuid, sceneId: sid });
