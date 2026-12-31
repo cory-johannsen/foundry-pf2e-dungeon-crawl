@@ -1,4 +1,5 @@
 import { recordNpcAbilityExpiry } from "./combat-leaves.mjs";
+import { segmentStamp } from "./troop-area-fanout.mjs"; // #4431
 
 // #2449: a reviewed save-override degree can name a pack effect item (`effectItem`, a compendium UUID). The item is created on the
 // target as the pack has it (its own rule element carries any predicate and number; the module writes none), flagged module-owned and
@@ -25,7 +26,7 @@ export async function grantDegreeEffectItem({ combat, item, target, degree, deps
     const [created] = await actor.createEmbeddedDocuments("Item", [source]);
     const slug = degree.conditions?.[0]?.slug;
     if (created?.id && slug) {
-      await recordExpiry(combat, { targetId: target.id, effectItemId: created.id, conditionSlug: null, expiry: { whileCondition: slug }, expiresAtWorldTime: null, source: item?.name ?? null });
+      await recordExpiry(combat, { targetId: target.id, ...segmentStamp(target), effectItemId: created.id, conditionSlug: null, expiry: { whileCondition: slug }, expiresAtWorldTime: null, source: item?.name ?? null });
     }
     return name;
   } catch (err) {

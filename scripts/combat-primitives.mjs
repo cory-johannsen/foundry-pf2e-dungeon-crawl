@@ -32,6 +32,7 @@ import { timedEffectDuration } from "./save-outcome-effects.mjs";
 import { escalate, extendMarkEffect } from "./sustained-effects.mjs";
 import { isNeverOffered } from "./spell-never-offered.mjs"; // #3924
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { entryActorOf } from "./troop-area-fanout.mjs"; // #4431
 import { troopHasCondition, troopConditionValue } from "./troop-segments.mjs"; // #3480
 import { formRestrictsStrike } from "./form-state.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
@@ -2941,7 +2942,7 @@ export function tokenIdFromUuid(uuid) {
 export function whileConditionEnded(combat, entry) {
   const target = Array.from(combat.combatants ?? []).find((c) => c.id === entry?.targetId);
   if (!target?.actor) return true;
-  return !troopHasCondition(target.actor, entry.expiry.whileCondition);
+  return !troopHasCondition(entryActorOf(target, entry), entry.expiry.whileCondition); // #4431: a segment's own actor
 }
 
 export function remainingTimeLabel(seconds) {

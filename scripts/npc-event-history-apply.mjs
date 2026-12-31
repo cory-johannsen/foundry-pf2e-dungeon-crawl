@@ -23,6 +23,7 @@ const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
  *  minimumStrikeDamage(target, limb) -> { performed, total? } (#1587: the Strike's damage at its minimum).
  * Returns `{ performed, healed?, text, tone, target?, gmNote? }`; `performed: false` means nothing was spent.
  */
+import { segmentStamp } from "./troop-area-fanout.mjs"; // #4431
 export async function applyEventHistory(ctx, deps) {
   const { combatant, item, entry, target, damagedIds = [], victims = null } = ctx; // #2799: `victims` are the combatants a `targets: "damaged"` rider reaches (the damaged ones still standing)
   const parts = [];
@@ -177,6 +178,7 @@ async function applySaveOutcome({ ctx, deps, saved, notes }) {
     const now = deps.now();
     await deps.recordExpiry(combat, {
       targetId: target.id,
+      ...segmentStamp(target), // #4431
       conditionSlug: slugToExpire,
       expiry: { untilRoundTurn: { round: (combat.round ?? 0) + Math.ceil(seconds / 6), turn: combat.turn ?? 0 } },
       expiresAtWorldTime: now + seconds,

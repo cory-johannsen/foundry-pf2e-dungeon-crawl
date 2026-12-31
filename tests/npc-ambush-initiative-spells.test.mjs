@@ -309,6 +309,45 @@ describe("castInitiativeSpell: the live wiring through the real pipeline (#1903)
     expect(s.near.actor.saves.will.roll).not.toHaveBeenCalled();
   });
 
+  // #4431: a troop is one combatant with several segment tokens (live: `tokens` = [lead, lead, other], every segment's synthetic actor shares the base actor's id).
+  it("a troop segment in range is Calmed on its own actor and saves by itself; the far lead is not rolled for (#4431)", async () => {
+    const s = scene();
+    const mk = (tid, gx) => {
+      const c = creature("troop", { type: "npc", degree: 1, gx }); // actor id "troop" for BOTH segments (shared base id)
+      c.actor.system = { traits: { value: ["troop"] } };
+      return { ...c.token, id: tid, actor: c.actor };
+    };
+    const lead = mk("tok-lead", 30);
+    const other = mk("tok-other", 4);
+    const troop = { id: "cb-troop", name: "troop", isDefeated: false, actor: lead.actor, token: lead };
+    Object.defineProperty(troop, "tokens", { get: () => [lead, lead, other], configurable: true });
+    s.combat.combatants.set(troop.id, troop);
+    const result = await castInitiativeSpell(s.combat, s.dragon, new Set());
+    expect(other.actor.saves.will.roll).toHaveBeenCalledTimes(1);
+    expect(lead.actor.saves.will.roll).not.toHaveBeenCalled();
+    expect(calmMarkersOf(other.actor)).toHaveLength(1);
+    expect(calmMarkersOf(lead.actor)).toHaveLength(0);
+    expect(result.targets.filter((t) => t.id === "cb-troop")).toHaveLength(1);
+  });
+  it("both troop segments in range: two saves, one Calm marker on each segment's own actor (#4431)", async () => {
+    const s = scene();
+    const mk = (tid, gx) => {
+      const c = creature("troop", { type: "npc", degree: 1, gx });
+      c.actor.system = { traits: { value: ["troop"] } };
+      return { ...c.token, id: tid, actor: c.actor };
+    };
+    const a = mk("tok-a", 3);
+    const b = mk("tok-b", 4);
+    const troop = { id: "cb-troop", name: "troop", isDefeated: false, actor: a.actor, token: a };
+    Object.defineProperty(troop, "tokens", { get: () => [a, a, b], configurable: true });
+    s.combat.combatants.set(troop.id, troop);
+    await castInitiativeSpell(s.combat, s.dragon, new Set());
+    expect(a.actor.saves.will.roll).toHaveBeenCalledTimes(1);
+    expect(b.actor.saves.will.roll).toHaveBeenCalledTimes(1);
+    expect(calmMarkersOf(a.actor)).toHaveLength(1);
+    expect(calmMarkersOf(b.actor)).toHaveLength(1);
+  });
+
   it("an actor without the item, or whose text drifted, casts nothing and never loads the table", async () => {
     const s = scene();
     expect(await castInitiativeSpell(s.combat, s.near, new Set())).toMatchObject({ cast: false });

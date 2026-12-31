@@ -4,6 +4,7 @@
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
 import { rollStatisticForActor } from "./roll-statistic-for-actor.mjs"; // #2863
+import { entryActorOf } from "./troop-area-fanout.mjs"; // #4431
 import { actorIsDeafened, createCopiesOnEachSegment, deleteOnEachSegmentOf, troopConditions, troopHasCondition, troopSegmentActors, troopTokens } from "./troop-segments.mjs"; // #3445, #3479
 import { applyRiderConditions } from "./npc-coupled-conditions.mjs"; // #2390
 import { sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
@@ -3581,7 +3582,7 @@ export async function removeTrackedCondition(combat, entry) {
     // #2449: a pack effect item a degree granted (it lived while its condition did)
     try {
       const target = Array.from(combat.combatants ?? []).find((c) => c.id === entry.targetId);
-      await target?.actor?.items?.get?.(entry.effectItemId)?.delete?.();
+      await entryActorOf(target, entry)?.items?.get?.(entry.effectItemId)?.delete?.(); // #4431: the segment's own actor
     } catch (err) {
       console.error(`${MODULE_ID} | #2449: removing the effect item failed:`, err.message);
     }
@@ -3591,7 +3592,7 @@ export async function removeTrackedCondition(combat, entry) {
   try {
     const target = Array.from(combat.combatants ?? []).find((c) => c.id === entry.targetId);
     // #4431: an entry written for one troop SEGMENT (`segmentTokenId`) lifts the condition from that segment's own actor, where it was applied
-    const actor = (entry.segmentTokenId != null ? troopTokens(target).find((t) => t.id === entry.segmentTokenId)?.actor : null) ?? target?.actor;
+    const actor = entryActorOf(target, entry);
     await actor?.decreaseCondition?.(entry.conditionSlug, { forceRemove: true });
     await applyRiderConditions(actor, entry.then); // #2390: the rider that waits for this condition to end
   } catch (err) {
