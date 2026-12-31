@@ -5,7 +5,7 @@
 // and the window never has more than a few loads in flight.
 
 /** #4195: no sound a slot's pool offers is longer than this (strictly greater is "long"); the one source for the window, the CI check and the audit tool. */
-export const MAX_POOL_SOUND_SECONDS = 3;
+export const MAX_POOL_SOUND_SECONDS = 4;
 
 const TIMEOUT_MS = 5000;
 const LIMIT = 6;

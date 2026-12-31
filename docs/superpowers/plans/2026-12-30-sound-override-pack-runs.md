@@ -16,7 +16,7 @@
 
 ## Global Constraints
 
-- Everything in #4403's plan Global Constraints applies unchanged: the exporter gate (3 s, hit/miss, slot keys, no unknown tag), the output shape, `unmapped` for slots left to the shortlist, no auto-accept, `local/` never committed, file names of these packs may appear in `data/sound-overrides/<id>.json` but never in tests, agents never bump `module.json`.
+- Everything in #4403's plan Global Constraints applies unchanged: the exporter gate (4 s, hit/miss, slot keys, no unknown tag), the output shape, `unmapped` for slots left to the shortlist, no auto-accept, `local/` never committed, file names of these packs may appear in `data/sound-overrides/<id>.json` but never in tests, agents never bump `module.json`.
 - These four packs are name-gated by the module (`shortlistFileMatches` only passes a `modules/gAudioBundle-*` file whose name matches the slot's `SHORTLIST_NAME_PATTERNS`): a proposal is a folder keyword AND a name match, so a slot with no pattern is never proposed for a bundle file.
 - One pack per ticket and one PR per ticket. They all edit `tools/lib/sound-proposal-tables.mjs` and `data/sound-overrides/index.json`, so run them one at a time, not in parallel (or rebase the later ones; the index stays sorted).
 - Deployment impact: `data/` and `tools/` change, so a world reload after the update; no restart. Architecture impact: none.
@@ -24,7 +24,7 @@
 ## Review Focus
 
 1. A proposal the owner rejects is never exported: only tags in `sound-tags.json` reach the file (the gate reads tags, not proposals).
-2. A pack's file the gate refuses (over 3 s, unreadable, overlap) is fixed by re-tagging, never by loosening the gate.
+2. A pack's file the gate refuses (over 4 s, unreadable, overlap) is fixed by re-tagging, never by loosening the gate.
 3. The exported file for a pack lists only paths inside that pack's folder (the id in the file name is the pack's own).
 
 ## File Structure
@@ -76,7 +76,7 @@
 
 ## Gate
 
-- The CI static gate (`tests/sound-override-files.test.mjs`) and the loader tests pass for each file; the exporter's gate passed locally (the 3 s cap cannot run in CI).
+- The CI static gate (`tests/sound-override-files.test.mjs`) and the loader tests pass for each file; the exporter's gate passed locally (the 4 s cap cannot run in CI).
 - Live: the owner's review of each file in the sound preview, asked by the ops-verifier.
 - Deployment impact: a world reload after the update; no restart. Architecture impact: none.
 

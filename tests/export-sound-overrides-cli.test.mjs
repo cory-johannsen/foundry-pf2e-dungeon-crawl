@@ -77,10 +77,10 @@ describe("runExport", () => {
     expect(r.output.join("\n")).toMatch(/unknown tag "strikeMis" on s\/hit\.wav/);
     expect([readdirSync(overridesDir).sort(), index()]).toEqual(before);
   });
-  it("a file over 3 s, a non-audio file and a missing file each refuse", async () => {
-    put("s/long.wav", wav(4));
+  it("a file over 4 s, a non-audio file and a missing file each refuse", async () => {
+    put("s/long.wav", wav(5));
     put("s/junk.wav", Buffer.from("not audio"));
-    for (const [rel, re] of [["s/long.wav", /4\.00 s/], ["s/junk.wav", /unreadable length/], ["s/absent.wav", /unreadable length/]]) {
+    for (const [rel, re] of [["s/long.wav", /5\.00 s/], ["s/junk.wav", /unreadable length/], ["s/absent.wav", /unreadable length/]]) {
       setTags({ [rel]: ["strikeMiss"] });
       const r = await exp();
       expect(r.written, rel).toBe(false);

@@ -9,13 +9,13 @@ import { auditPools } from "../tools/lib/sound-duration-audit.mjs";
 import { fillDurations, clearDurationCache } from "../scripts/sound-duration.mjs";
 
 const M = "modules/fake-pack";
-const lengths = { [`${M}/long.ogg`]: 3.5, [`${M}/edge.ogg`]: 3, [`${M}/short.ogg`]: 1, [`${M}/shared.ogg`]: 1 };
+const lengths = { [`${M}/long.ogg`]: 4.5, [`${M}/edge.ogg`]: 4, [`${M}/mid.ogg`]: 3.5, [`${M}/short.ogg`]: 1, [`${M}/shared.ogg`]: 1 };
 const durationOf = (p) => (p in lengths ? lengths[p] : null);
 
 describe("auditPools", () => {
-  it("a 3.5 s file is long, exactly 3 s is not, a null length is unknown", () => {
+  it("a 4.5 s file is long, exactly 4 s is not, a null length is unknown", () => {
     const r = auditPools({ slots: { strikeHitSlashing: [`${M}/long.ogg`, `${M}/edge.ogg`, `${M}/short.ogg`, `${M}/gone.ogg`] }, durationOf });
-    expect(r.long).toEqual([{ slot: "strikeHitSlashing", path: `${M}/long.ogg`, seconds: 3.5, onlyChoice: false }]);
+    expect(r.long).toEqual([{ slot: "strikeHitSlashing", path: `${M}/long.ogg`, seconds: 4.5, onlyChoice: false }]);
     expect(r.unknown).toEqual([{ slot: "strikeHitSlashing", path: `${M}/gone.ogg` }]);
     expect(r.overlaps).toEqual([]);
   });
@@ -29,9 +29,11 @@ describe("auditPools", () => {
     const enc = auditPools({ slots: { strikeHitPiercing: [`${M}/a b.ogg`], strikeMiss: [`${M}/a%20b.ogg`] }, durationOf });
     expect(enc.overlaps).toHaveLength(1);
   });
-  it("the limit is a parameter that defaults to 3 s", () => {
+  it("the limit is a parameter that defaults to 4 s", () => {
     expect(auditPools({ slots: { strikeMiss: [`${M}/short.ogg`] }, durationOf, limit: 0.5 }).long).toHaveLength(1);
     expect(auditPools({ slots: { strikeMiss: [`${M}/edge.ogg`] }, durationOf }).long).toEqual([]);
+    expect(auditPools({ slots: { strikeMiss: [`${M}/mid.ogg`] }, durationOf }).long).toEqual([]);
+    expect(auditPools({ slots: { strikeMiss: [`${M}/mid.ogg`] }, durationOf, limit: 3 }).long).toHaveLength(1);
   });
 });
 
@@ -49,7 +51,7 @@ describe("the CLI", () => {
     pack({ "a.wav": 1, "b.wav": 1 }, { version: 1, slots: { strikeMiss: ["s/a.wav"], strikeHitSlashing: ["s/b.wav"] } });
     expect(run().status).toBe(0);
     rmSync(join(dir, "fake-pack"), { recursive: true });
-    pack({ "a.wav": 1, "b.wav": 4 }, { version: 1, slots: { strikeMiss: ["s/a.wav"], strikeHitSlashing: ["s/b.wav"] } });
+    pack({ "a.wav": 1, "b.wav": 5 }, { version: 1, slots: { strikeMiss: ["s/a.wav"], strikeHitSlashing: ["s/b.wav"] } });
     const r = run();
     expect(r.status).toBe(1);
     expect(r.stdout).toMatch(/strikeHitSlashing/);
@@ -83,11 +85,12 @@ describe("the long marker in fillDurations", () => {
     await fillDurations({ querySelectorAll: () => [e] }, { deps: { Audio: loaded(secs) } });
     return e;
   };
-  it("marks a length over 3 s, not 3 s, not 1 s, and keeps the text in every case", async () => {
-    const long = await fill(3.5);
+  it("marks a length over 4 s, not 4 s, not 1 s, and keeps the text in every case", async () => {
+    const long = await fill(4.5);
     expect(long.classList.has("pf2edc-sound-preview__long")).toBe(true);
-    expect(long.textContent).toBe("0:04");
-    expect((await fill(3)).classList.has("pf2edc-sound-preview__long")).toBe(false);
+    expect(long.textContent).toBe("0:05");
+    expect((await fill(4)).classList.has("pf2edc-sound-preview__long")).toBe(false);
+    expect((await fill(3.5)).classList.has("pf2edc-sound-preview__long")).toBe(false);
     expect((await fill(1)).classList.has("pf2edc-sound-preview__long")).toBe(false);
   });
   it("an unknown length gets no marker and no text", async () => {
@@ -102,7 +105,7 @@ describe("the long marker in fillDurations", () => {
     expect(e.textContent).toBe("0:05");
   });
   it("the lang key exists and the CSS class has a rule", () => {
-    expect(JSON.parse(readFileSync("lang/en.json", "utf8"))["PF2EDC.SoundPreview.Long"]).toMatch(/3/);
+    expect(JSON.parse(readFileSync("lang/en.json", "utf8"))["PF2EDC.SoundPreview.Long"]).toMatch(/4/);
     expect(readFileSync("styles/dungeon.css", "utf8")).toContain(".pf2edc-sound-preview__long");
   });
 });

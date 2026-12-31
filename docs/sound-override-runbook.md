@@ -38,7 +38,7 @@ nothing else (tests, tools, docs and tickets use made-up names).
    byte-identical file. Options: `--packs <modules dir>` (else `SOUND_PACKS_DIR`, else `<FOUNDRY_DATA_DIR>/modules`).
 7. `npm run sounds:coverage` lists every project file's coverage and the slot keys with neither a mapping nor a reason.
 8. Commit `data/sound-overrides/<id>.json` and `index.json` in a PR. CI checks the file's shape
-   (`tests/sound-override-files.test.mjs`); the 3 s cap needs the installed pack, which is why the exporter checks it.
+   (`tests/sound-override-files.test.mjs`); the 4 s cap needs the installed pack, which is why the exporter checks it.
 
 A slot with no tag stays on the shortlist and is listed in `unmapped` as "left to the shortlist"; the tools never pad a slot with a weak guess.
 Precedence is unchanged: the shortlist, the pack's own map, the project file, then your saved overrides.
@@ -48,7 +48,7 @@ Precedence is unchanged: the shortlist, the pack's own map, the project file, th
 It writes nothing unless every check passes. Each refusal line names the slot and the file:
 
 - `unknown tag "<tag>" on <file>`: the tag is neither a slot key nor a free tag (`hit`, `miss`, `impact`, `ambient`); usually a typo. Fix it in the index or the tags json.
-- `over 3 s: <slot>: <file> (N s)`: a sound longer than the 3 s cap. Remove the tag from that file.
+- `over 4 s: <slot>: <file> (N s)`: a sound longer than the 4 s cap. Remove the tag from that file.
 - `unreadable length: <slot>: <file>`: the header could not be read (missing, truncated, not Ogg or WAV, or the pack is not installed under the modules dir). A file name with a literal `%20` is also read as a space and so is reported here (a named limit).
 - `<file> is on hit slot <slot> and miss slot <slot>`: one file under both a hit and a miss slot (#4195). Keep it on one.
 - `slot <slot> has N files, more than 40`: a pool over the pool-size limit.
