@@ -244,7 +244,7 @@ async function applyDegree(combat, bearer, creature, item, entry, degree, deps) 
 
 /** The held record with this pair added once. */
 function withHeld(list, record) {
-  const kept = asArray(list).filter((h) => !(h?.creatureId === record.creatureId && h?.bearerId === record.bearerId));
+  const kept = asArray(list).filter((h) => !(h?.creatureId === record.creatureId && h?.bearerId === record.bearerId && (h?.segmentTokenId ?? null) === (record.segmentTokenId ?? null))); // #4431: a troop is held segment by segment
   return [...kept, record];
 }
 
@@ -262,7 +262,7 @@ async function rollEntry(combat, bearer, creature, item, entry, deps) {
   } else if (outcome === "failure" || outcome === "criticalFailure") {
     const degree = entry.degrees[outcome];
     applied = await applyDegree(combat, bearer, creature, item, entry, outcome, deps);
-    if (outcome === "criticalFailure") await writeFlag(combat, HELD_FLAG, withHeld(combat.getFlag?.(MODULE_ID, HELD_FLAG), { creatureId: creature.id, bearerId: bearer.id, entryKey: entry.key }));
+    if (outcome === "criticalFailure") await writeFlag(combat, HELD_FLAG, withHeld(combat.getFlag?.(MODULE_ID, HELD_FLAG), { creatureId: creature.id, bearerId: bearer.id, entryKey: entry.key, ...(creature.segmentTokenId != null ? { segmentTokenId: creature.segmentTokenId } : {}) }));
     pull = await postPull(combat, bearer, creature, PULL_KINDS[degree.pull]);
   }
   const card = { bearer: bearer.name, aura: item.name, creature: cardName(creature), outcome, save: entry.save.stat, dc: entry.save.dc, applied, pull, terrain: entry.difficultTerrainNote ? TERRAIN_NOTE : null };
@@ -324,7 +324,7 @@ export async function runAuraEntry(combat, movedToken, before, deps) {
           const after = within(centerNow, arrived(creature.token));
           if (!after) {
             if (inside.delete(key)) await persist();
-            await releaseHeld(combat, { creatureId: creature.id, bearerId: bearer.id }, deps);
+            await releaseHeld(combat, { creatureId: creature.id, bearerId: bearer.id, ...(creature.segmentTokenId != null ? { segmentTokenId: creature.segmentTokenId } : {}) }, deps);
             continue;
           }
           if (inside.has(key)) continue;
@@ -348,12 +348,14 @@ export async function runAuraEntry(combat, movedToken, before, deps) {
 // ---- turn start, end-of-turn re-save and the hold (Task 4) ---------------------------------------------------------------
 
 const combatantById = (combat, id) => Array.from(combat?.combatants ?? []).find((c) => c.id === id) ?? null;
+/** #4431: the creature a hold is about: the held SEGMENT of a troop (its own token and actor), else the combatant. */
+const heldView = (combatant, h) => (h?.segmentTokenId != null ? segmentViews(combatant).find((v) => v.segmentTokenId === h.segmentTokenId) ?? null : combatant);
 const heldOf = (combat) => asArray(combat?.getFlag?.(MODULE_ID, HELD_FLAG)).filter((h) => h && typeof h === "object" && h.creatureId && h.bearerId);
 const rowFor = (table, key) => table.find((e) => e.key === key) ?? null;
 const actionFor = (bearer, entry, table) => actionItemsOf(bearer.actor).find((i) => matchAuraEnterEntry(table, i) === entry) ?? null;
 
 /** Whether a hold record matches `filter` (`{ creatureId?, bearerId? }` both must match when both are given, or `{ all: true }`; empty matches nothing). */
-const matchesFilter = (h, f) => !!f && (f.all === true || ((f.creatureId !== undefined || f.bearerId !== undefined) && (f.creatureId === undefined || h.creatureId === f.creatureId) && (f.bearerId === undefined || h.bearerId === f.bearerId)));
+const matchesFilter = (h, f) => !!f && (f.all === true || ((f.creatureId !== undefined || f.bearerId !== undefined) && (f.creatureId === undefined || h.creatureId === f.creatureId) && (f.bearerId === undefined || h.bearerId === f.bearerId) && (f.segmentTokenId === undefined || (h.segmentTokenId ?? null) === f.segmentTokenId)));
 
 /** Removes pull markers: by creature, by bearer or all. Never throws. */
 export async function clearPullMarkers(combat, filter) {
@@ -382,7 +384,7 @@ export async function releaseHeld(combat, filter, deps) {
     const table = deps.table ?? getAuraEnterTable();
     for (const h of gone) {
       try {
-        const creature = combatantById(combat, h.creatureId);
+        const creature = heldView(combatantById(combat, h.creatureId), h); // #4431: the held segment
         const bearer = combatantById(combat, h.bearerId);
         const family = rowFor(table, h.entryKey)?.degrees?.criticalFailure?.conditions?.find((c) => c.whileInAura)?.sourceFamily ?? IMMUNITY_SLUG;
         if (creature) await deps.removeCondition(creature, "dazzled", { sourceFamily: family, sourceActorId: bearer?.actor?.id });
@@ -394,7 +396,8 @@ export async function releaseHeld(combat, filter, deps) {
       await writeFlag(combat, HELD_FLAG, all.filter((h) => !gone.includes(h)));
       for (const h of gone) {
         const m = combat.getFlag?.(MODULE_ID, PULL_FLAG)?.[h.creatureId];
-        if (m?.kind === "eachTurn" && m.bearerId === h.bearerId) await clearPullMarkers(combat, { creatureId: h.creatureId });
+        const stillHeld = all.some((o) => !gone.includes(o) && o.creatureId === h.creatureId && o.bearerId === h.bearerId); // #4431: another segment of the troop is still held
+        if (m?.kind === "eachTurn" && m.bearerId === h.bearerId && !stillHeld) await clearPullMarkers(combat, { creatureId: h.creatureId });
       }
     } catch (err) {
       console.error(`${MODULE_ID} | #2545: clearing the hold records failed:`, err?.message ?? err);
@@ -432,14 +435,15 @@ export async function runAuraTurnStart(combat, combatant, deps) {
     if (!table.length) return;
     for (const h of heldOf(combat).filter((x) => x.creatureId === combatant.id)) {
       try {
+        const seg = heldView(combatant, h); // #4431: the held segment, judged by its own token
         const ctx = holdContext(combat, h, table);
-        if (!ctx || !stillInside(ctx.bearer, ctx.entry, combatant, deps)) {
-          await releaseHeld(combat, { creatureId: h.creatureId, bearerId: h.bearerId }, deps);
+        if (!seg || !ctx || !stillInside(ctx.bearer, ctx.entry, seg, deps)) {
+          await releaseHeld(combat, { creatureId: h.creatureId, bearerId: h.bearerId, ...(h.segmentTokenId != null ? { segmentTokenId: h.segmentTokenId } : {}) }, deps);
           continue;
         }
-        if (isImmune(combatant, ctx.bearer, deps)) continue;
-        const pull = await postPull(combat, ctx.bearer, combatant, "eachTurn");
-        const card = { bearer: ctx.bearer.name, aura: ctx.item.name, creature: combatant.name, outcome: null, pull, terrain: null };
+        if (isImmune(seg, ctx.bearer, deps)) continue;
+        const pull = await postPull(combat, ctx.bearer, seg, "eachTurn");
+        const card = { bearer: ctx.bearer.name, aura: ctx.item.name, creature: cardName(seg), outcome: null, pull, terrain: null };
         await deps.chatLine({ ...card, html: `<p><strong>${esc(ctx.bearer.name)}</strong>: ${esc(ctx.item.name)}: ${esc(pull)}.</p>` });
       } catch (err) {
         console.error(`${MODULE_ID} | #2545: the turn-start pull for ${combatant.name} failed:`, err?.message ?? err);
@@ -465,23 +469,25 @@ export async function runAuraTurnEnd(combat, combatant, deps, ended = combat?.pr
     if (marker?.kind === "next" && !(marker.round === ended?.round && marker.turn === ended?.turn)) await clearPullMarkers(combat, { creatureId: combatant.id });
     for (const h of heldOf(combat).filter((x) => x.creatureId === combatant.id)) {
       try {
+        const seg = heldView(combatant, h); // #4431: the held segment, judged and saved by its own token
         const ctx = holdContext(combat, h, table);
-        if (!ctx || !stillInside(ctx.bearer, ctx.entry, combatant, deps) || isImmune(combatant, ctx.bearer, deps)) {
-          await releaseHeld(combat, { creatureId: h.creatureId, bearerId: h.bearerId }, deps);
+        const mine = { creatureId: h.creatureId, bearerId: h.bearerId, ...(h.segmentTokenId != null ? { segmentTokenId: h.segmentTokenId } : {}) };
+        if (!seg || !ctx || !stillInside(ctx.bearer, ctx.entry, seg, deps) || isImmune(seg, ctx.bearer, deps)) {
+          await releaseHeld(combat, mine, deps);
           continue;
         }
         const { bearer, entry, item } = ctx;
-        const outcome = await deps.rollNpcAbilitySave(bearer, combatant, item, { save: entry.save.stat, dc: entry.save.dc, traits: [...(item.system?.traits?.value ?? [])], rollOptions: [] });
+        const outcome = await deps.rollNpcAbilitySave(bearer, seg, item, { save: entry.save.stat, dc: entry.save.dc, traits: [...(item.system?.traits?.value ?? [])], rollOptions: [] });
         if (!outcome) {
-          await deps.whisperGm(`<p>${esc(combatant.name)}: ${esc(item.name)} ${entry.save.stat} DC ${entry.save.dc}: no save result -- end the effect by hand if it succeeds.</p>`);
+          await deps.whisperGm(`<p>${esc(cardName(seg))}: ${esc(item.name)} ${entry.save.stat} DC ${entry.save.dc}: no save result -- end the effect by hand if it succeeds.</p>`);
           continue;
         }
         const ends = outcome === "success" || outcome === "criticalSuccess";
         if (ends) {
-          await releaseHeld(combat, { creatureId: h.creatureId, bearerId: h.bearerId }, deps);
-          await deps.writeImmunity(combatant, bearer, entry.immunitySeconds, item);
+          await releaseHeld(combat, mine, deps);
+          await deps.writeImmunity(seg, bearer, entry.immunitySeconds, item);
         }
-        const card = { bearer: bearer.name, aura: item.name, creature: combatant.name, outcome, save: entry.save.stat, dc: entry.save.dc, applied: ends ? "the effect ends" : "still held", pull: null, terrain: null };
+        const card = { bearer: bearer.name, aura: item.name, creature: cardName(seg), outcome, save: entry.save.stat, dc: entry.save.dc, applied: ends ? "the effect ends" : "still held", pull: null, terrain: null };
         await deps.chatLine({ ...card, html: renderEntryCard(card) });
       } catch (err) {
         console.error(`${MODULE_ID} | #2545: the end-of-turn save for ${combatant.name} failed:`, err?.message ?? err);
