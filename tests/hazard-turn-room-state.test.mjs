@@ -662,3 +662,32 @@ describe("roomStepsProblems (#3678) and the GM card's flag hint", () => {
     expect(deps.endTurn).toHaveBeenCalledTimes(1);
   });
 });
+
+// #4552: a Tiny (0.5 x 0.5) creature fills its whole square when the channel burst measures its distance (live shape: token x/y on the 100-px grid, width/height 0.5).
+describe("a Tiny creature in the Lava Flume Tube's channel burst (#4552)", () => {
+  const NAME = "Lava Flume Tube";
+  const channelCell = [5, 5]; // channel 0 at the centre of cell (5,5); the other three far away (cell 9,9)
+  const lavaWith = () => mkHazard(NAME, { flags: { channels: [{ x: 550, y: 550 }, { x: 950, y: 950 }, { x: 950, y: 950 }, { x: 950, y: 950 }], disabledParts: 3 } });
+  const tiny = (id, col, row) => { const c = mkCreature(id, col * 100, row * 100); c.token.width = 0.5; c.token.height = 0.5; return c; };
+  const hit = async (creature) => {
+    const lava = lavaWith(); const core = saveCore();
+    await hazardTurn(mkCombat([lava, creature]), lava, mkDeps(NAME, { saveCore: core }));
+    return core.rollSave.mock.calls.length === 1;
+  };
+  it.each([
+    ["left", 3, 5], ["right", 7, 5], ["above", 5, 3], ["below", 5, 7], ["up-left, 2 across and 1 down", 3, 4], ["up-left, 1 across and 2 down", 4, 3], ["down-right, 2 across and 1 down", 7, 6],
+  ])("a 0.5 creature %s of the channel (10 ft, in) is caught", async (_, col, row) => {
+    expect(await hit(tiny("t", col, row))).toBe(true);
+  });
+  it.each([["left", 2, 5], ["right", 8, 5], ["above", 5, 2], ["below", 5, 8]])("and 3 squares %s (15 ft, out) is not", async (_, col, row) => {
+    expect(await hit(tiny("t", col, row))).toBe(false);
+  });
+  it("a 2-square diagonal (15 ft) is out for a 0.5 creature, as for a whole-square one", async () => {
+    expect(await hit(tiny("t", 7, 7))).toBe(false);
+    expect(await hit(mkCreature("w", 700, 700))).toBe(false);
+  });
+  it("whole-square baseline unchanged: 2 squares in every direction is in, 3 is out", async () => {
+    for (const [c, r] of [[3, 5], [7, 5], [5, 3], [5, 7]]) expect(await hit(mkCreature("w", c * 100, r * 100))).toBe(true);
+    for (const [c, r] of [[2, 5], [8, 5], [5, 2], [5, 8]]) expect(await hit(mkCreature("w", c * 100, r * 100))).toBe(false);
+  });
+});
