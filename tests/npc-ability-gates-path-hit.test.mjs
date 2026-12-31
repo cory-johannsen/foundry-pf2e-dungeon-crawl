@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { explainCombatantAbilityGates, nearestEnemyGap } from "../scripts/npc-ability-gates.mjs";
+import { explainCombatantAbilityGates, nearestEnemyGap, trampleGateReasons } from "../scripts/npc-ability-gates.mjs";
 import { computeNpcMoveEntries } from "../scripts/dungeon-combat.mjs";
 import { validateMoveSaveTable, setMoveSaveTable } from "../scripts/npc-move-save.mjs";
 import { validateDiveTable, setDiveTable } from "../scripts/npc-powerful-dive.mjs";
@@ -189,5 +189,36 @@ describe("nearestEnemyGap", () => {
   it("is null with no enemy (or no token)", () => {
     expect(nearestEnemyGap([{ gx: 0, gy: 0 }], [], G, 0, mover)).toBeNull();
     expect(nearestEnemyGap([{ gx: 0, gy: 0 }], [{ name: "x" }], G, 0, mover)).toBeNull();
+  });
+});
+
+describe("the Trample gate lines (#4459: a blank 'no usable Speed for ' and no size reason)", () => {
+  const trample = () => packItem("pathfinder-monster-core/triceratops.json", "Trample");
+  const trampleRow = async (b) => (await explain(b)).find((x) => x.ability === "Trample" && x.vocabulary === "npcMove");
+  it.skipIf(data.missing)("a Gargantuan troop is the only foe: not offered, and the reason is the size limit (the troop named), never a blank Speed", async () => {
+    requirePf2eDataDir();
+    const b = board({ items: [trample()], speeds: { land: { value: 40 } }, foes: [{ id: "sq", gx: 6, gy: 0 }], size: "huge" });
+    const foe = b.others[0];
+    foe.actor.system.traits.size.value = "grg";
+    foe.actor.type = "npc"; // the live troop is an NPC actor
+    foe.actor.system.traits.value = ["troop"];
+    const r = await trampleRow(b);
+    expect(r?.offered).toBe(false);
+    expect(r.reasons.filter((x) => x.startsWith("speed:"))).toEqual([]);
+    expect(r.reasons.some((x) => /^trample: .* is larger than Trample's limit \(lg or smaller; it is grg, a troop\)/.test(x)), JSON.stringify(r.reasons)).toBe(true);
+  });
+  it("trampleGateReasons names only the foes over the limit, and nothing for a creature with a Speed (no pack data needed)", () => {
+    const plan = { kind: "trample", mode: "land", maxSize: "lg", speedFactor: 2 };
+    const me = { actor: { system: { movement: { speeds: { land: { value: 40 } } } } } };
+    const foe = (name, size) => ({ name, actor: { type: "npc", system: { traits: { size: { value: size }, value: [] } } } });
+    expect(trampleGateReasons({ plan, combatant: me, rawOpponents: [foe("Goblin", "sm"), foe("Ogre", "lg"), foe("Dragon", "grg")], gridDistanceFt: 5 }).map((l) => l.replace(/ \(.*$/, ""))).toEqual(["trample: Dragon is larger than Trample's limit"]);
+    expect(trampleGateReasons({ plan, combatant: me, rawOpponents: [], gridDistanceFt: 5 })).toEqual([]);
+  });
+  it.skipIf(data.missing)("no usable Speed names the mode, not a blank", async () => {
+    requirePf2eDataDir();
+    const b = board({ items: [trample()], speeds: { land: { value: 0 } }, foes: [{ id: "pc1", gx: 6, gy: 0 }], size: "huge" });
+    const r = await trampleRow(b);
+    expect(r.reasons).toContain("speed: the creature has no usable land Speed for Trample");
+    expect(r.reasons.some((x) => /for \s*$/.test(x))).toBe(false);
   });
 });

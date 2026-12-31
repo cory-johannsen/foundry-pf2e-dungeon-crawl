@@ -41,7 +41,8 @@ import { fireSideOf } from "./npc-counteract-targets.mjs";
 import { fireGateRecord, fireFailure } from "./npc-flames-gates.mjs";
 import { loadFireTable } from "./npc-fire-abilities.mjs";
 import { loadMoveSaveTable, setFor as moveSaveSetFor } from "./npc-move-save.mjs"; // #3676
-import { troopTokens } from "./troop-segments.mjs"; // #4459
+import { troopTokens, isTroop } from "./troop-segments.mjs"; // #4459
+import { trampleBudget, sizeAtMost } from "./npc-trample.mjs"; // #4459
 import { loadTimedTable } from "./npc-timed-self-state.mjs";
 import { ownOfferFamilyOf, ownOfferReason, loadOwnOfferTables } from "./npc-own-offer-families.mjs"; // #4520
 
@@ -244,6 +245,22 @@ export function pathHitReasons({ combat, combatant, descriptor, plan, ctx }) {
   return out;
 }
 
+/**
+ * #4459: the gate lines of a Trample row. `npcMoveBudget` reads `plan.modes` and only a "move" plan, so a trample plan (`mode`, `maxSize`) printed "no usable Speed for " with a blank
+ * mode. This reads the trample budget on its own `mode`, and names each foe over the size limit ("Large or smaller": a Gargantuan troop is never run over, #4460). Reads only.
+ */
+export function trampleGateReasons({ plan, combatant, rawOpponents, gridDistanceFt }) {
+  const out = [];
+  const mode = plan.mode ?? "land";
+  if (!trampleBudget(plan, moverSpeedsOf(combatant.actor), gridDistanceFt)) out.push(`speed: the creature has no usable ${mode} Speed for Trample`);
+  for (const o of rawOpponents ?? []) {
+    const size = o.actor?.system?.traits?.size?.value;
+    if (sizeAtMost(size, plan.maxSize)) continue;
+    out.push(`trample: ${nameOf(o)} is larger than Trample's limit (${plan.maxSize} or smaller; it is ${size}${isTroop(o.actor) ? ", a troop" : ""}), so it is never run over and blocks the Stride`);
+  }
+  return out;
+}
+
 function moveRow({ item, descriptor, ctx, moveVocabulary, moveEntries }) {
   const { combat, combatant, actions, rawOpponents, opponents, gridDistanceFt } = ctx;
   const row = { ability: item.name, itemId: item.id, vocabulary: "npcMove", offered: moveVocabulary.some((e) => e.itemId === item.id), reasons: [] };
@@ -255,7 +272,8 @@ function moveRow({ item, descriptor, ctx, moveVocabulary, moveEntries }) {
   const uses = descriptor.frequency?.value;
   if (descriptor.frequency && !(typeof uses === "number" && uses > 0)) reasons.push(`frequency: frequency.value is ${uses === undefined ? "absent" : uses}, so no uses are left`);
   if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) reasons.push(`recharge: ${actionItemSlug(item)} is still recharging`);
-  if (!npcMoveBudget(plan, moverSpeedsOf(combatant.actor), gridDistanceFt)) reasons.push(`speed: the creature has no usable Speed for ${list(plan.modes ?? [])}`);
+  if (plan.kind === "trample") reasons.push(...trampleGateReasons({ plan, combatant, rawOpponents, gridDistanceFt })); // #4459: a trample plan has `mode`, not `modes`, and a size limit
+  else if (!npcMoveBudget(plan, moverSpeedsOf(combatant.actor), gridDistanceFt)) reasons.push(`speed: the creature has no usable Speed for ${list(plan.modes ?? [])}`);
   if (plan.dive) {
     for (const o of rawOpponents) {
       const from = Number(combatant.token?.elevation ?? 0);
