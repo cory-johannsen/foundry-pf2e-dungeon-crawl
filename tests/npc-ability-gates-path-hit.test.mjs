@@ -170,6 +170,22 @@ describe("nearestEnemyGap", () => {
     expect(nearestEnemyGap(path, [enemy("big", 5, 0, 2), enemy("small", 6, 0)], G, 0, mover)).toEqual({ name: "big", squares: 5 });
     expect(nearestEnemyGap([{ gx: 8, gy: 0 }], [enemy("big", 5, 0, 2)], G, 0, mover)).toEqual({ name: "big", squares: 2 });
   });
+  it("#4459: a troop is measured to its NEAREST segment, not the lead token alone (live shape: tokens = [lead, lead, other], the segments share the base actor id)", () => {
+    const seg = (id, gx) => ({ id, x: gx * G, y: 0, width: 2, height: 2 });
+    const lead = seg("t-lead", 10);
+    const near = seg("t-near", 12);
+    const troop = { id: "cb-troop", name: "Squad", actor: { type: "npc", system: { traits: { value: ["troop"] } } }, token: lead, tokens: [lead, lead, near] };
+    const augur = { x: 0, y: 0, width: 0.5, height: 0.5 };
+    // the route ends at col 13, inside the near segment (cols 12-13): the gap is 0, not the 2 squares to the lead (cols 10-11)
+    expect(nearestEnemyGap([{ gx: 13, gy: 0 }], [troop], G, 0, augur)).toEqual({ name: "Squad", squares: 0 });
+    // the nearest may be the lead itself: [lead (near), other (far)] reads the lead's gap
+    const far = seg("t-far", 20);
+    const troop2 = { ...troop, token: near, tokens: [near, near, far] };
+    expect(nearestEnemyGap([{ gx: 13, gy: 0 }], [troop2], G, 0, augur)).toEqual({ name: "Squad", squares: 0 });
+    // a non-troop with a stray `tokens` array is still its own token only
+    const notTroop = { name: "Lone", actor: { type: "npc", system: { traits: { value: [] } } }, token: lead, tokens: [lead, lead, near] };
+    expect(nearestEnemyGap([{ gx: 13, gy: 0 }], [notTroop], G, 0, augur)).toEqual({ name: "Lone", squares: 2 });
+  });
   it("is null with no enemy (or no token)", () => {
     expect(nearestEnemyGap([{ gx: 0, gy: 0 }], [], G, 0, mover)).toBeNull();
     expect(nearestEnemyGap([{ gx: 0, gy: 0 }], [{ name: "x" }], G, 0, mover)).toBeNull();
