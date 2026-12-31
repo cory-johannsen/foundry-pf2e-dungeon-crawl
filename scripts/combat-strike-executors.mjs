@@ -26,7 +26,7 @@ import { resolveStrikeExposureRider } from "./strike-exposure-rider.mjs"; // #36
 import { applyDemoralizeOnHit } from "./demoralize-on-hit.mjs"; // #2691
 import { getCarryTable } from "./npc-carry.mjs";
 import { doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyMoveBonusDamage, applyStrikeDamageBonus, applyPostHitSave, splitStrides, runStrideStrikes, runMoveStrikes, withMoveBonusDamage } from "./npc-move-trailing.mjs";
-import { trampleSetAlong, trampleMultiplier, describeTrampleResult, TRAMPLE_OUTCOME_TEXT } from "./npc-trample.mjs";
+import { trampleSetAlong, trampleSegmentsAlong, trampleMultiplier, describeTrampleResult, TRAMPLE_OUTCOME_TEXT } from "./npc-trample.mjs";
 import { hasOrgansAndMuscle, woundEffects, markRendDamage, REND_ROLL_OPTION } from "./surgical-wound.mjs";
 import { applyEquipmentDamage } from "./strike-equipment-riders.mjs";
 import { bestMoveMode } from "./hear-and-understand.mjs";
@@ -58,7 +58,8 @@ import { pistolStrafe } from "./rocketing-strafe-pistol.mjs"; // #2317
 import { applyAllyAssistReactions, preAttackAssist } from "./gunslinger-ally-reactions.mjs"; // #2288
 import { applyLevelGate, chooseTinkerDamageType, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
 import { strikeOrigin } from "./troop-strike-origin.mjs"; // #4384
-import { segmentLabel, createCopiesOnEachSegment } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
+import { segmentLabel, createCopiesOnEachSegment, segmentViews } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
+import { fanOutByTokenIds } from "./troop-area-fanout.mjs"; // #4432
 import { MODULE_ID, combatantAllies, REACH_EPSILON, resolveAutoHitAreaTiers, actionItemSlug, actorActionItems, findAttackMessageForDamage, actorHasCondition, localizeKey, strikeUsable, spendFirearmRound, isMeleeStrikeAction, tokenCell, sameSideAs, beginDamageBy, strikeSoundContext, ensureImpaleTable, computeChargeDistance, strikeDamageType, resolveChargeRider, resolveCombatantName, NPC_STRIKE_HIT_TEXT, strikeTone, SAVE_OUTCOME_TEXT, actorHpPool, isActiveGmClient, applyNpcSelfHeal, writeLargerTempHp, rollSkillAgainstDc, spendTargetedFeatUse, HIT_TONES, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, combatantOpponents, lightFlatCheckMisses, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, resolveAreaSpellTiers, setAbilityRecharge, computeConePlacements, computeAreaPlacements, featGatingTraits, hasLineOfSight, deathHandledRounds, freeDeathCancelOffer, drawCriticalCardForStrike, applyBestiaryEffect, strikeResultText, getNpcAbilityImmunityUntil, agentSelfEffectSource, tinkerFallbackEffectSource, applyStakePickRepair, sequenceApproximateDeps } from "./combat-leaves.mjs"; // #2388
 import { strikeInReach, isAbilityRecharged, unarmedStrikeActionFor, sequenceWeaponMatches, twinFeintStrikePair, getAgentTurnState, saveAreaFor, beginCarryOrRelease, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, inStrikeReach, creaturesInEmanation, areaGeometryNote, shapeGeometryNote, creaturesInShapeAt, strikeReachingTokens } from "./combat-leaves-2.mjs"; // #2388
@@ -355,6 +356,8 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
   const { eligible } = trampleParties(combat, combatant, plan.maxSize, gridSize);
   const ids = trampleSetAlong(walked, footprint(combatant.token, gridSize), eligible);
   const trampled = ids.map((id) => combat.combatants?.get?.(id)).filter((c) => c && !c.isDefeated && c.token);
+  // #4432: a troop run over on several segments saves and takes the damage once per segment (its own view), on the one HP pool
+  const victims = fanOutByTokenIds(trampled, trampleSegmentsAlong(walked, footprint(combatant.token, gridSize), eligible), segmentViews);
   if (!trampled.length) {
     result.riders = ["trampled no one"];
     return result;
@@ -385,7 +388,7 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
   await game.user.update({ "flags.pf2e.settings.showCheckDialogs": false });
   const lines = [];
   try {
-    for (const victim of trampled) {
+    for (const victim of victims) {
       try {
         const saveStat = victim.actor?.saves?.[plan.save];
         if (!saveStat) {

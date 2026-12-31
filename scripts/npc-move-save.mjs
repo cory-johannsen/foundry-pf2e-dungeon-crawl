@@ -256,8 +256,9 @@ export function pathSet(combat, mover, path, opts = {}) {
   // The start cell is not "entered": a creature sharing it is never in the set.
   for (const cell of cells.slice(1)) {
     for (const c of affectedCreaturesAlongPath(combat, mover, [cell], { feet: 0, gridSize })) {
-      if (seen.has(c.id)) continue;
-      seen.add(c.id);
+      const key = c.segmentTokenId != null ? `${c.id}|${c.segmentTokenId}` : c.id; // #4432: each entered troop segment is its own entry
+      if (seen.has(key)) continue;
+      seen.add(key);
       ordered.push(c);
     }
   }

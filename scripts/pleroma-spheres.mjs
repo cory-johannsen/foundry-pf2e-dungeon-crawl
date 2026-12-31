@@ -28,6 +28,7 @@
  * whisperGm(html), postChat(html).
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { troopTokens, segmentViewOf } from "./troop-segments.mjs"; // #4432
 import { actionItemSlug, FEAT_TURN_GATING_TRAITS, footprintGapSquares } from "./combat-primitives.mjs";
 import { footprint, freeSpot, isPositionChange } from "./placement.mjs";
 import { listOf } from "./spell-region.mjs";
@@ -405,11 +406,19 @@ export function flightPath(scene, start, index, moveFeet = 10) {
 /** The living creatures (combatants) whose footprint covers any of `cells`, each once, in the order the path first reaches them. */
 function creaturesEntered(combat, cells) {
   const out = [];
+  const seen = new Set();
   const grid = gridOf(combat?.scene);
   for (const cell of cells) {
     for (const c of Array.from(combat?.combatants ?? [])) {
-      if (!c?.token || c.isDefeated || out.includes(c)) continue;
-      if (overlapsAny(cell, [footprint(c.token, grid)])) out.push(c);
+      if (!c?.token || c.isDefeated) continue;
+      // #4432: a troop is tested on every segment token (not the lead alone) and each entered segment is its own entry, so it saves separately
+      const tokens = troopTokens(c);
+      const parts = tokens.length > 1 ? tokens.map((t) => ({ key: `${c.id}|${t.id}`, token: t, creature: segmentViewOf(c, t) })) : [{ key: c.id, token: c.token, creature: c }];
+      for (const part of parts) {
+        if (seen.has(part.key) || !overlapsAny(cell, [footprint(part.token, grid)])) continue;
+        seen.add(part.key);
+        out.push(part.creature);
+      }
     }
   }
   return out;
