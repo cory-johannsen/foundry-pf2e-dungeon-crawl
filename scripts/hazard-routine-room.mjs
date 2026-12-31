@@ -99,7 +99,7 @@ export const roomStepsUnwired = (row, actor, deps = {}) => roomStepsProblems(row
 /** Whether `token` is within `feet` of the point `at` (pixels), counted in squares the PF2e way (5 / 10 / 5 on diagonals) from the token's nearest square. */
 function withinFeet(token, at, feet, grid) {
   const cell = (v) => Math.floor(v / grid);
-  const gap = (t0, size, p) => Math.max(0, t0 - p, p - (t0 + size - 1));
+  const gap = (t0, size, p) => Math.max(0, t0 - p, p - (t0 + Math.max(Math.ceil(size), 1) - 1)); // #4552: a Tiny token fills its square (a span rounds up to whole squares)
   const gx = gap(cell(token.x), token.width ?? 1, cell(at.x));
   const gy = gap(cell(token.y), token.height ?? 1, cell(at.y));
   return (Math.max(gx, gy) + Math.floor(Math.min(gx, gy) / 2)) * FEET_PER_SQUARE <= feet;
