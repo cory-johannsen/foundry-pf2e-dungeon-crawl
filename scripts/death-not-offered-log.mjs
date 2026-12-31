@@ -7,11 +7,11 @@ import { logNotOffered } from "./offered-options-log.mjs";
 
 const SKIP = new Set(["self relation", "subject:relation"]);
 
-export async function logOtherDeathNotOffered(combat, subject, trigger, verdicts, killerId, writers) {
+export async function logOtherDeathNotOffered(combat, subject, trigger, verdicts, killerId, writers, lookup = null) {
   try {
     for (const v of verdicts ?? []) {
       if (v.offered || !v.ability || !v.firstFailingGate || SKIP.has(v.firstFailingGate) || String(v.firstFailingGate).startsWith("error:")) continue;
-      const killer = trigger === "died" ? `; killer ${killerId ?? "unknown"}` : "";
+      const killer = trigger === "died" ? `; killer ${killerId ?? "unknown"}${lookup ? `, looked up actor ${lookup.actorId} (token actor ${lookup.tokenActorId}), notes held for [${(lookup.noteKeys ?? []).join(", ")}]` : ""}` : "";
       await logNotOffered({ combat, reactor: v.reactor, trigger, labels: [`${v.ability} (${subject.name} ${trigger}${killer}; failed at ${v.firstFailingGate})`] }, writers);
     }
   } catch (err) {

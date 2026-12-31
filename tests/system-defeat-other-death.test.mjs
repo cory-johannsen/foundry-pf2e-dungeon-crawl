@@ -153,6 +153,77 @@ describe("the system defeats the victim inside the damage call (#4512)", () => {
     expect(v.isDefeated).toBe(false);
     expect(killedBy()).toBe(0);
   });
+  // Foundry's Hooks.callAll does not await an async handler: the updateActor hook's work CONTINUES after the damage call returned, i.e. after applyBasicSaveDamage settled the
+  // tracked damage and dropped the killer note. The killer must still be known to that late run.
+  it("the hook's work runs AFTER the damage call returned (not awaited, as Hooks.callAll): the bearer is still the killer, offered once", async () => {
+    const c = caster(), v = systemVictim();
+    let late;
+    v.actor.applyDamage = async ({ damage }) => {
+      v.actor.system.attributes.hp.value = Math.max(0, v.actor.system.attributes.hp.value - damage.total);
+      v.isDefeated = true;
+      late = new Promise((resolve) => setTimeout(resolve, 0)).then(() => autoDefeatZeroHpNpcs(v.actor, { system: { attributes: { hp: { value: 0 } } } })); // not awaited by the damage call
+    };
+    makeCombat([hero(), c, v]);
+    await applyBasicSaveDamage(roll(5), "failure", v, c);
+    await late;
+    expect(killedBy()).toBe(1);
+  });
+  it("the late hook for a creature that SURVIVED (HP above 0) leaves no note behind to credit a later untracked death", async () => {
+    const c = caster(), v = systemVictim({ hp: 30 });
+    const combat = makeCombat([hero(), c, v]);
+    await applyBasicSaveDamage(roll(5), "failure", v, c);
+    expect(v.actor.system.attributes.hp.value).toBe(25);
+    v.actor.system.attributes.hp.value = 0; v.isDefeated = true; // a later death with no tracked damage (persistent damage, a hazard)
+    await autoDefeatZeroHpNpcs(v.actor, { system: { attributes: { hp: { value: 0 } } } });
+    expect(killedBy()).toBe(0);
+    expect(combat).toBeTruthy();
+  });
+  // The kept note is bounded (#4512): overwritten by the next tracked damage, dropped when the target is healed, ignored in a later round, cleared on read and at combat end.
+  it("a kept note does not credit a LATER death in a later round (no tracked damage the second time)", async () => {
+    const c = caster(), v = systemVictim();
+    v.actor.applyDamage = async ({ damage }) => { v.actor.system.attributes.hp.value = Math.max(0, v.actor.system.attributes.hp.value - damage.total); }; // no hook: the note stays kept
+    const combat = makeCombat([hero(), c, v]);
+    combat.round = 1;
+    v.actor.system.attributes.hp.value = 1;
+    await applyBasicSaveDamage(roll(5), "failure", v, c); // the module's own seam reads (and clears) it: re-note as a kept one
+    seen.length = 0;
+    v.isDefeated = false; v.actor.system.attributes.hp.value = 1;
+    v.actor.applyDamage = async ({ damage }) => { v.actor.system.attributes.hp.value = 0; v.isDefeated = true; };
+    // damage that leaves a kept note but whose death read never happens this round
+    await applyBasicSaveDamage(roll(5), "failure", v, c);
+    seen.length = 0; v.isDefeated = false; v.actor.system.attributes.hp.value = 0; // revived at 1 below, then dies untracked in round 2
+    combat.round = 2;
+    await autoDefeatZeroHpNpcs(v.actor, { system: { attributes: { hp: { value: 0 } } } });
+    expect(killedBy()).toBe(0);
+  });
+  it("the next tracked damage by a DIFFERENT attacker replaces a kept note: the first killer is not credited for the second death", async () => {
+    const c = caster(), v = systemVictim(), other = mk({ id: "other", level: 4, hp: 50, x: 200 });
+    v.actor.applyDamage = async ({ damage }) => { v.actor.system.attributes.hp.value = Math.max(0, v.actor.system.attributes.hp.value - damage.total); }; // no defeat, no hook
+    makeCombat([hero(), c, v, other]);
+    await applyBasicSaveDamage(roll(5), "failure", v, c); // v at 0 HP, defeated by the module's own seam; its note read
+    noteSource(v, c); // a kept note for c (as a late hook would have left)
+    v.isDefeated = false; v.actor.system.attributes.hp.value = 1;
+    seen.length = 0;
+    await applyBasicSaveDamage(roll(5), "failure", v, other); // a different killer
+    expect(killedBy()).toBe(0);
+  });
+  it("healing the target (an update with HP above 0) drops a kept note", async () => {
+    const c = caster(), v = systemVictim();
+    makeCombat([hero(), c, v]);
+    const { noteDamageSource: note, takeDamageSource: take } = await import("../scripts/npc-trigger-abilities.mjs");
+    note(v.actor.id, { attackerCombatantId: c.id, damageTypes: [], kind: "save", keptRound: 1 });
+    v.actor.system.attributes.hp.value = 5;
+    await autoDefeatZeroHpNpcs(v.actor, { system: { attributes: { hp: { value: 5 } } } });
+    expect(take(v.actor.id)).toBeNull();
+  });
+  it("an in-flight note (no keptRound) survives an update that leaves the target standing: only a KEPT note is dropped on a heal", async () => {
+    const c = caster(), v = systemVictim({ hp: 30 });
+    makeCombat([hero(), c, v]);
+    const { takeDamageSource: take } = await import("../scripts/npc-trigger-abilities.mjs");
+    noteSource(v, c);
+    await autoDefeatZeroHpNpcs(v.actor, { system: { attributes: { hp: { value: 29 } } } });
+    expect(take(v.actor.id)).toMatchObject({ attackerCombatantId: "ka" });
+  });
   it("a hook with no HP change in its diff (not a damage hit) runs nothing", async () => {
     const c = caster(), v = systemVictim();
     makeCombat([hero(), c, v]);

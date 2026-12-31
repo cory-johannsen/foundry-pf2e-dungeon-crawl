@@ -35,6 +35,7 @@ import { immuneToCriticalHits } from "./npc-move-trailing.mjs";
 import { readTrapSoulGems, useTrapSoulGem } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords } from "./pc-corpses.mjs";
 import { writeCorpseRecord, readCorpseRecord } from "./corpses.mjs";
+import { dropKeptDamageSource } from "./npc-trigger-abilities.mjs"; // #4512
 import { immunitySourceKey, withImmunityEntry } from "./npc-ability-immunity-record.mjs";
 import { createTimedEffectFromRules, startSuffocating } from "./save-outcome-effects.mjs";
 import { resolveSuffocationRoll } from "./save-outcome-hooks.mjs";
@@ -108,7 +109,7 @@ import { applyDamageWithResistanceBypass, reactionsSkippedNotice } from "./iwr-b
 export async function autoDefeatZeroHpNpcs(actor, changes = null) {
   if (!game.users?.activeGM?.isSelf) return;
   if (!actor) return;
-  if ((actor.system?.attributes?.hp?.value ?? 1) > 0) return;
+  if ((actor.system?.attributes?.hp?.value ?? 1) > 0) { dropKeptDamageSource(actor.id); return; } // #4512: a healed target keeps no killer note for a later death
   if (hazardHasNoHp(actor)) return; // #4228: a hazard with 0 maximum HP (Blood Drain) is never "reduced to 0": defeating it would skip its routine turn
   // #1065: a dead party character is let through to its corpse record only.
   if (actor.type === "character") {

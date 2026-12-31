@@ -66,8 +66,13 @@ export async function markNeverFall(actor, worldTime) {
 const SOURCES = new Map();
 
 /** Notes who is about to damage `targetActorId`, so the death seam can tell who killed it. */
-export function noteDamageSource(targetActorId, { attackerCombatantId, damageTypes, kind }) {
-  SOURCES.set(targetActorId, { attackerCombatantId, damageTypes, kind });
+export function noteDamageSource(targetActorId, { attackerCombatantId, damageTypes, kind, keptRound }) {
+  SOURCES.set(targetActorId, { attackerCombatantId, damageTypes, kind, ...(keptRound !== undefined ? { keptRound } : {}) });
+}
+
+/** #4512: drops a note kept for a late death read (`keptRound` set) once the target is healed; a plain in-flight note is left alone. */
+export function dropKeptDamageSource(targetActorId) {
+  if (SOURCES.get(targetActorId)?.keptRound !== undefined) SOURCES.delete(targetActorId);
 }
 
 /** The last noted source of damage to `targetActorId`, cleared on read; null with none. */
@@ -75,6 +80,11 @@ export function takeDamageSource(targetActorId) {
   const note = SOURCES.get(targetActorId) ?? null;
   SOURCES.delete(targetActorId);
   return note;
+}
+
+/** #4512: the actor ids that hold a killer note right now (diagnostics only; reads nothing out). */
+export function damageSourceKeys() {
+  return [...SOURCES.keys()];
 }
 
 export function clearDamageSources() {
