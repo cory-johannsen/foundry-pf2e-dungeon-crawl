@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { describe, it, expect, afterEach, beforeEach } from "vitest";
+import { wav } from "./helpers/wav.mjs";
 import { auditPools } from "../tools/lib/sound-duration-audit.mjs";
 import { fillDurations, clearDurationCache } from "../scripts/sound-duration.mjs";
 
@@ -38,14 +39,6 @@ describe("the CLI", () => {
   let dir;
   beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "audit4195-")); });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
-  const wav = (seconds) => {
-    const dataBytes = Math.round(88200 * seconds);
-    const b = Buffer.alloc(44 + dataBytes);
-    b.write("RIFF", 0, "latin1"); b.writeUInt32LE(36 + dataBytes, 4); b.write("WAVE", 8, "latin1"); b.write("fmt ", 12, "latin1");
-    b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(44100, 24); b.writeUInt32LE(88200, 28);
-    b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36, "latin1"); b.writeUInt32LE(dataBytes, 40);
-    return b;
-  };
   const pack = (files, map) => {
     mkdirSync(join(dir, "fake-pack", "s"), { recursive: true });
     for (const [n, sec] of Object.entries(files)) writeFileSync(join(dir, "fake-pack", "s", n), wav(sec));

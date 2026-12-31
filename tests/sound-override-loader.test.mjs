@@ -11,7 +11,8 @@ import {
   effectivePool,
   setSoundPackMapsForTests,
 } from "../scripts/sound-pack-maps.mjs";
-import { ALLOWED_PREFIXES, isAllowedSoundPath } from "../scripts/sound-slots.mjs";
+import { buildOverrideFile } from "../tools/lib/sound-override-export.mjs";
+import { ALLOWED_PREFIXES, SLOT_DEFAULTS, isAllowedSoundPath } from "../scripts/sound-slots.mjs";
 
 const INDEX_URL = "modules/pf2e-dungeon-crawl/data/sound-overrides/index.json";
 const fileUrl = (id) => `modules/pf2e-dungeon-crawl/data/sound-overrides/${id}.json`;
@@ -196,5 +197,15 @@ describe("loadSoundPackMaps: project override files", () => {
   });
   it("a module list whose iteration throws never rejects", async () => {
     await expect(loadSoundPackMaps({ modules: { values() { throw new Error("boom"); } }, log: vi.fn() })).resolves.toBeUndefined();
+  });
+});
+
+describe("loadSoundPackMaps: a file the exporter built (#4403)", () => {
+  it("loads with no problems and every mapped path becomes a pool entry", async () => {
+    const { file: built } = buildOverrideFile({ id: "fake-pack", tags: { "d/open one.wav": ["doorOpen"], "s/miss.wav": ["strikeMiss"] }, slotKeys: Object.keys(SLOT_DEFAULTS), durationOf: () => 1 });
+    const { log } = await run([mod("fake-pack")], { [INDEX_URL]: { version: 1, modules: ["fake-pack"] }, [fileUrl("fake-pack")]: built });
+    expect(log).not.toHaveBeenCalled();
+    expect(mappedPool("doorOpen")).toEqual([`${FP}d/open one.wav`]);
+    expect(mappedPool("strikeMiss")).toEqual([`${FP}s/miss.wav`]);
   });
 });

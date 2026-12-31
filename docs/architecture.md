@@ -340,6 +340,8 @@ decoded paths) and gains the GM-only "Import tags" (a picked `sound-tags.json`, 
 `tools/lib/sound-index.mjs` (Node only, no module import edge beyond reading `sound-slots.mjs`'s constants); it writes only to the
 gitignored `local/sound-index/`.
 
+#4403 adds two more Node-only tools beside it, neither imported by any module code: `tools/propose-sound-tags.mjs` (over the pure `tools/lib/sound-proposals.mjs` and the data-only `tools/lib/sound-proposal-tables.mjs`) proposes slot tags from folder names into `local/sound-index/` and, under `--accept`, adds them to the owner's tags; `tools/export-sound-overrides.mjs` (over the pure `tools/lib/sound-override-export.mjs`, with `tools/lib/sound-duration-audit.mjs` and `durationReader` from `tools/audit-sound-durations.mjs`) turns one pack's tags into `data/sound-overrides/<id>.json` behind the 3 s / hit-miss / slot-key gate. They import only `scripts/sound-slots.mjs`, `scripts/sound-duration.mjs` (the 3 s constant) and the `tools/` helpers (the export tool reaches `scripts/sound-pack-maps.mjs` only through `audit-sound-durations.mjs`); `tools/lib/sound-index.mjs` gains the derived `proposed:` mark. The runbook is `docs/sound-override-runbook.md`.
+
 #4172 adds the leaf `sound-pack-maps.mjs` (imports only `sound-slots.mjs`; never `dungeon-combat.mjs` or a combat core, #2388): a
 sound module that declares `flags["pf2e-dungeon-crawl"].soundMap` and ships that JSON file has its mapped sounds added to the
 default pool of the slots it names. `validateSoundMap` (pure) checks the map, `expandSoundMap` browses its folders with

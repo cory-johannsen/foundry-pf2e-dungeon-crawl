@@ -72,7 +72,7 @@ function overrideMarks(overrides) {
 /** The derived-mark sources, in the order they are written after the owner's tags (#2774). */
 const SOURCES = ["default", "shortlist", "pattern"];
 
-function bullet(name, fileTags, slots, derived) {
+function bullet(name, fileTags, slots, derived, proposed) {
   // #2784: the tags slot is always written, empty when the file has no tags, so the owner sees where to type.
   let line = `- ${name}${SEP}tags: ${(fileTags ?? []).join(", ")}`;
   // #3922: a layered use reads `slot (layer N)` inside the override mark.
@@ -82,6 +82,8 @@ function bullet(name, fileTags, slots, derived) {
     const list = derived?.[source] ?? [];
     if (list.length) line += ` · ${source}: ${list.map((slot) => (derived.replaced?.includes(slot) ? `${slot} (replaced)` : slot)).join(", ")}`;
   }
+  // #4403: the proposer's slots for this file, a derived mark like the rest (never read back as tags; `--accept` is the only way they become tags).
+  if (proposed?.length) line += ` · proposed: ${proposed.join(", ")}`;
   return line;
 }
 
@@ -99,11 +101,12 @@ const HEAD_TOP = [
 ];
 
 const HEAD_MARKS = [
-  "The marks after a file (`· override:`, `· default:`, `· shortlist:`, `· pattern:`) show what is already configured. They are derived on every run and never read back, so edit only the tags:",
+  "The marks after a file (`· override:`, `· default:`, `· shortlist:`, `· pattern:`, `· proposed:`) show what is already configured. They are derived on every run and never read back, so edit only the tags:",
   "`override`: the file is in your saved sound pool for that slot. To include your saved overrides, use the preview window's \"Export overrides\" and save the file as `local/sound-index/sound-overrides.json`, then run the tool again.",
   "`default`: the file is in the slot's default pool.",
   "`shortlist`: the sound preview window offers the file for that slot (it is in one of the slot's shortlisted folders: files directly in the folder, or, while it holds none, in its sub-folders). In game only a slot's saved override pool, then its default pool, is played; the shortlist is only what you can audition.",
   "`pattern`: as `shortlist`, for a bundle folder whose file name fits the slot's name pattern.",
+  "`proposed`: the proposer (`npm run sounds:propose`) suggests the slot for the file by its folder. It becomes a tag only when you type it, or accept it with `--accept`.",
   "`(replaced)`: you saved an override for that slot, so its pool is yours; the mark shows what the module would otherwise offer.",
   "",
 ];
@@ -171,7 +174,7 @@ export function renderHeader(slotKeys = Object.keys(SLOT_DEFAULTS)) {
  * { id: { "<relative path>": [tags] } }; `overrides` { slot: [game paths] };
  * `unparsed` raw lines kept from a previous parse.
  */
-export function renderIndex({ packs = {}, tags = {}, overrides = {}, missing = {}, unparsed = [], derive = null, slotKeys = Object.keys(SLOT_DEFAULTS) }) {
+export function renderIndex({ packs = {}, tags = {}, overrides = {}, missing = {}, unparsed = [], derive = null, proposals = {}, slotKeys = Object.keys(SLOT_DEFAULTS) }) {
   const marks = overrideMarks(overrides);
   const out = [...renderHeader(slotKeys)];
   for (const [id, folders] of Object.entries(packs)) {
@@ -180,7 +183,7 @@ export function renderIndex({ packs = {}, tags = {}, overrides = {}, missing = {
       out.push(`### ${folder}`, "");
       for (const file of [...folders[folder]].sort(cmp)) {
         const rel = folder === "." ? file : `${folder}/${file}`;
-        out.push(bullet(file, tags[id]?.[rel], marks.get(`modules/${id}/${rel}`), derive?.(`modules/${id}/${rel}`)));
+        out.push(bullet(file, tags[id]?.[rel], marks.get(`modules/${id}/${rel}`), derive?.(`modules/${id}/${rel}`), proposals?.[id]?.[rel]));
       }
       out.push("");
     }
@@ -218,14 +221,14 @@ const TYPOS = [
 /** A one-line hint when a bullet's captured file name is really a mis-typed tags field (or has a mark before the tags), else null. */
 function diagnoseName(name) {
   for (const [re, hint] of TYPOS) if (re.test(name)) return hint;
-  if (SOURCES.some((source) => name.includes(` · ${source}:`)) || name.includes(" · override:")) return "put your tags before the `·` marks: `- <file> — tags: a, b · mark: ...`";
+  if (SOURCES.some((source) => name.includes(` · ${source}:`)) || name.includes(" · override:") || name.includes(" · proposed:")) return "put your tags before the `·` marks: `- <file> — tags: a, b · mark: ...`";
   if (name.includes(SEP)) return "a file name here contains ` — `; the line should be `- <file> — tags: a, b`";
   return null;
 }
 
 /** One bullet line -> { name, tags } or { hint } when it does not parse. */
 function parseBullet(line) {
-  const m = /^- (.+?)(?: — tags: ?(?!· (?:override|default|shortlist|pattern): )(.*?))?(?: · (?:override|default|shortlist|pattern): .*)?$/.exec(line);
+  const m = /^- (.+?)(?: — tags: ?(?!· (?:override|default|shortlist|pattern|proposed): )(.*?))?(?: · (?:override|default|shortlist|pattern|proposed): .*)?$/.exec(line);
   if (!m) return { hint: GENERIC_HINT };
   const typo = diagnoseName(m[1]);
   if (typo) return { hint: typo };

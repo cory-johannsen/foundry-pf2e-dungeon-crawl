@@ -127,3 +127,52 @@ describe("defaultModules", () => {
     expect(ids.length).toBeGreaterThan(1);
   });
 });
+
+// #4403 Task 2: the derived `proposed:` mark (made-up pack; proposals come from local/sound-index/sound-tag-proposals.json).
+describe("the proposed mark (#4403)", () => {
+  const writeProposals = (packs) => writeFileSync(join(outDir, "sound-tag-proposals.json"), JSON.stringify({ version: 1, packs }));
+  beforeEach(() => mkdirSync(outDir, { recursive: true }));
+  it("a file with proposals shows them after its tags, in the shape of the other marks", async () => {
+    writeProposals({ "fake-pack": { "Folder A/alpha one.ogg": ["doorOpen", "heal"] } });
+    await run();
+    expect(md()).toContain("- alpha one.ogg — tags:  · proposed: doorOpen, heal");
+    expect(md()).not.toMatch(/beta two\.mp3.*proposed/);
+  });
+  it("owner tags come first, the mark after them, and the tags json never gains the proposal", async () => {
+    writeProposals({ "fake-pack": { "Folder A/alpha one.ogg": ["heal"] } });
+    await run();
+    writeFileSync(join(outDir, "sound-index.md"), md().replace("- alpha one.ogg — tags: ", "- alpha one.ogg — tags: doorOpen"));
+    await run();
+    expect(md()).toContain("- alpha one.ogg — tags: doorOpen · proposed: heal");
+    expect(json().packs["fake-pack"]["Folder A/alpha one.ogg"]).toEqual(["doorOpen"]);
+  });
+  it("the mark is never read back: a hand edit pasting it into the tags is a hinted problem, and a typed mark is stripped", async () => {
+    writeProposals({ "fake-pack": { "Folder A/alpha one.ogg": ["heal"] } });
+    await run();
+    writeFileSync(join(outDir, "sound-index.md"), md().replace("· proposed: heal", "· proposed: doorOpen"));
+    const r = await run();
+    expect(json().packs).toEqual({});
+    expect(r.problems).toEqual([]);
+    writeFileSync(join(outDir, "sound-index.md"), md().replace("- alpha one.ogg — tags: ", "- alpha one.ogg — tags: proposed: heal,"));
+    const r2 = await run();
+    expect(r2.problems.length).toBe(1);
+    expect(r2.problems[0].hint).toMatch(/derived/);
+  });
+  it("two runs with the same proposals give the same markdown; deleting the file removes the marks; the run never writes it", async () => {
+    writeProposals({ "fake-pack": { "Folder A/alpha one.ogg": ["heal"] } });
+    await run();
+    const first = md();
+    await run();
+    expect(md()).toBe(first);
+    const proposalText = readFileSync(join(outDir, "sound-tag-proposals.json"), "utf8");
+    expect(proposalText).toBe(JSON.stringify({ version: 1, packs: { "fake-pack": { "Folder A/alpha one.ogg": ["heal"] } } }));
+    rmSync(join(outDir, "sound-tag-proposals.json"));
+    await run();
+    expect(md()).not.toMatch(/^- .* — tags:.*proposed:/m);
+    expect(existsSync(join(outDir, "sound-tag-proposals.json"))).toBe(false);
+  });
+  it("an invalid proposals file throws the fix-or-delete message and writes nothing new", async () => {
+    writeFileSync(join(outDir, "sound-tag-proposals.json"), "{ nope");
+    await expect(run()).rejects.toThrow(/sound-tag-proposals\.json is not valid JSON; fix or delete it/);
+  });
+});
