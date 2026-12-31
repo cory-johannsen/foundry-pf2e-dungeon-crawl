@@ -4193,6 +4193,8 @@ graph LR
   scripts_combat_strike_reactions_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_strike_reactions_mjs --> scripts_combat_leaves_3_mjs
   scripts_combat_strike_reactions_mjs --> scripts_combat_leaves_4_mjs
+  scripts_combat_strike_reactions_mjs --> scripts_troop_segments_mjs
+  scripts_combat_strike_reactions_mjs --> scripts_troop_area_fanout_mjs
   scripts_combat_strike_reactions_mjs --> scripts_area_damage_option_mjs
   scripts_combat_strike_reactions_mjs --> scripts_combat_seams_mjs
   scripts_combat_strike_reactions_mjs --> scripts_combat_state_mjs
@@ -5835,6 +5837,8 @@ graph LR
   scripts_reload_composition_feats_mjs --> scripts_firearm_state_mjs
   scripts_reload_composition_feats_mjs --> scripts_combat_primitives_mjs
   scripts_reload_composition_feats_mjs --> scripts_area_damage_option_mjs
+  scripts_reload_composition_feats_mjs --> scripts_troop_segments_mjs
+  scripts_reload_composition_feats_mjs --> scripts_troop_area_fanout_mjs
   scripts_remorseless_lash_hooks_mjs --> scripts_remorseless_lash_mjs
   scripts_remorseless_lash_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_remorseless_lash_hooks_mjs --> scripts_force_hostility_mjs
@@ -6138,6 +6142,8 @@ graph LR
   scripts_trick_shot_mjs --> scripts_scene_marker_mjs
   scripts_trick_shot_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_trick_shot_mjs --> scripts_area_damage_option_mjs
+  scripts_trick_shot_mjs --> scripts_troop_segments_mjs
+  scripts_trick_shot_mjs --> scripts_troop_area_fanout_mjs
   scripts_trigger_region_behavior_mjs --> scripts_trigger_rune_mjs
   scripts_trigger_timed_live_mjs --> scripts_combat_leaves_mjs
   scripts_trigger_timed_live_mjs --> scripts_npc_initiative_actions_mjs
