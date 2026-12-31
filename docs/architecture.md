@@ -2467,6 +2467,7 @@ graph LR
     scripts_save_speaker_combatant_mjs["save-speaker-combatant.mjs"]
     scripts_scene_marker_region_behavior_mjs["scene-marker-region-behavior.mjs"]
     scripts_scene_marker_mjs["scene-marker.mjs"]
+    scripts_scratch_class_builder_mjs["scratch-class-builder.mjs"]
     scripts_scratch_disable_hazard_mjs["scratch-disable-hazard.mjs"]
     scripts_scratch_dungeon_mjs["scratch-dungeon.mjs"]
     scripts_scratch_force_trap_mjs["scratch-force-trap.mjs"]
@@ -2475,6 +2476,7 @@ graph LR
     scripts_scratch_heuristic_turn_mjs["scratch-heuristic-turn.mjs"]
     scripts_scratch_hold_ai_mjs["scratch-hold-ai.mjs"]
     scripts_scratch_kineticist_mjs["scratch-kineticist.mjs"]
+    scripts_scratch_magus_mjs["scratch-magus.mjs"]
     scripts_scratch_rewards_mjs["scratch-rewards.mjs"]
     scripts_scratch_run_candidate_mjs["scratch-run-candidate.mjs"]
     scripts_scratch_turn_handlers_mjs["scratch-turn-handlers.mjs"]
@@ -5204,6 +5206,8 @@ graph LR
   scripts_module_mjs --> scripts_scratch_disable_hazard_mjs
   scripts_module_mjs --> scripts_fixture_items_mjs
   scripts_module_mjs --> scripts_scratch_kineticist_mjs
+  scripts_module_mjs --> scripts_scratch_magus_mjs
+  scripts_module_mjs --> scripts_scratch_class_builder_mjs
   scripts_module_mjs --> scripts_stale_run_entries_mjs
   scripts_module_mjs --> scripts_dungeon_levels_mjs
   scripts_module_mjs --> scripts_trap_placement_mjs
@@ -5929,6 +5933,8 @@ graph LR
   scripts_save_outcome_hooks_mjs --> scripts_troop_segments_mjs
   scripts_save_speaker_combatant_mjs --> scripts_troop_combatants_mjs
   scripts_scene_marker_region_behavior_mjs --> scripts_scene_marker_mjs
+  scripts_scratch_class_builder_mjs --> scripts_scratch_dungeon_mjs
+  scripts_scratch_class_builder_mjs --> scripts_choice_resolvers_mjs
   scripts_scratch_disable_hazard_mjs --> scripts_scratch_hazard_turn_mjs
   scripts_scratch_force_trap_mjs --> scripts_trap_placement_mjs
   scripts_scratch_hazard_turn_mjs --> scripts_scratch_hold_ai_mjs
@@ -5942,9 +5948,10 @@ graph LR
   scripts_scratch_heuristic_turn_mjs --> scripts_controlled_creature_mjs
   scripts_scratch_hold_ai_mjs --> scripts_scratch_rewards_mjs
   scripts_scratch_hold_ai_mjs --> scripts_vocabulary_caps_mjs
-  scripts_scratch_kineticist_mjs --> scripts_scratch_dungeon_mjs
-  scripts_scratch_kineticist_mjs --> scripts_choice_resolvers_mjs
+  scripts_scratch_kineticist_mjs --> scripts_scratch_class_builder_mjs
   scripts_scratch_kineticist_mjs --> scripts_fire_sources_mjs
+  scripts_scratch_magus_mjs --> scripts_scratch_class_builder_mjs
+  scripts_scratch_magus_mjs --> scripts_choice_resolvers_mjs
   scripts_scratch_rewards_mjs --> scripts_combat_rewards_mjs
   scripts_scratch_rewards_mjs --> scripts_encounter_loot_mjs
   scripts_scratch_rewards_mjs --> scripts_force_loot_mjs
