@@ -23,6 +23,10 @@ describe("terrainLegendEntries", () => {
     expect(a.swatch).toEqual({ path: "modules/pf2e-dungeon-crawl/assets/terrain/rubble-64.webp" });
     expect(b.swatch).toEqual({ color: ART_EDGE_COLORS.chasm });
   });
+  it("fallback-only kinds use a flat colour even if a manifest lists a tile for them", () => {
+    const withLava = { version: 1, tiles: { lava: { 64: "assets/terrain/lava-64.webp" } } };
+    expect(terrainLegendEntries({ contents: [drawing("lava")] }, { manifest: withLava })[0].swatch).toHaveProperty("color");
+  });
   it("fallback-only kinds always use a flat colour", () => {
     expect(terrainLegendEntries({ contents: [drawing("lava")] }, { manifest })[0].swatch.color).toMatch(/^#/);
   });

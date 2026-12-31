@@ -91,6 +91,13 @@ describe("syncSceneTerrainArt", () => {
     expect(await syncSceneTerrainArt(scene, deps)).toEqual({ created: 1, removed: 1 });
     expect(scene.drawings.contents).toHaveLength(1);
   });
+  it("a Region whose colour changed has its solid fallback Drawing replaced", async () => {
+    const { scene, deps } = stage({ regions: [mkRegion("R1", "rubble")] });
+    await syncSceneTerrainArt(scene, deps);
+    scene.regions.contents[0].color = "#ff0000";
+    expect(await syncSceneTerrainArt(scene, deps)).toEqual({ created: 1, removed: 1 });
+    expect(scene.drawings.contents[0].fillColor).toBe("#ff0000");
+  });
   it("a client that is not the active GM creates and removes nothing", async () => {
     const { scene, deps } = stage({ regions: [mkRegion("R1", "rubble")], active: false });
     expect(await syncSceneTerrainArt(scene, deps)).toEqual({ created: 0, removed: 0 });

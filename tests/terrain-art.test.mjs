@@ -169,6 +169,9 @@ describe("the sweep (#4373 Task 6): every kind the builders can emit has an art,
     expect(ART_EDGE_COLORS.difficult).toBe(TERRAIN_ZONE_STYLE.difficult.color);
     expect(ART_EDGE_COLORS["greater-difficult"]).toBe(TERRAIN_ZONE_STYLE["greater-difficult"].color);
   });
+  it("the fallback fill alpha is the plan's 0.4", () => {
+    expect(FALLBACK_FILL_ALPHA).toBe(0.4);
+  });
   it("tile sizes are the two grid sizes the module builds", () => {
     expect(TILE_SIZES).toEqual([64, 100]);
   });
