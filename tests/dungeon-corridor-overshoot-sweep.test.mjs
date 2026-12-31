@@ -40,6 +40,6 @@ describe('#859 no corridor tile inside a room rect (100 routed v3 seeds, through
     expect(t.inRect).toBe(0);
     expect(t.seedsWithHit).toBe(0);
     expect(t.edgesWithoutTiles).toBe(0);
-    expect(t.tiles).toBe(20948 - 233); // the reporter's total minus exactly the measured overshoot tiles (Task 1)
+    expect(t.tiles).toBe(20948 - 233 + 3270); // the reporter's total minus exactly the measured overshoot tiles (Task 1); #4351: plus the 3270 swelling-hallway strip tiles (none inside a room rect)
   }, 300000);
 });

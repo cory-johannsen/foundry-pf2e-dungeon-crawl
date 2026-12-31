@@ -56,7 +56,7 @@ With the `widePieces` option (#4351) it also picks the fill (four open sides) an
 `hallway-width.mjs`, #4351, is the pure plan of that swelling: from an edge's corridor segments it picks, per edge and seed, a width of 1 to 3
 for each straight run of four or more cells, keeps a one-cell neck at both ends, refuses any strip that a room, another corridor, a stub or a wall
 it cannot cut would touch, and returns the extra cells and the rewritten flank walls. It imports only `prng.mjs`; `dungeon-scene.mjs` reads it
-behind the `HALLWAY_WIDENING_ENABLED` constant, which ships off until the art is accepted.)
+behind the `HALLWAY_WIDENING_ENABLED` constant, which ships on since the owner accepted the two floor pieces (a rollback switch).)
 
 **Foundry scene building** (`dungeon-scene.mjs`, `foundry-api.mjs`,
 `placement.mjs`, `data-loader.mjs`, `dungeon-sound.mjs`/`audio.mjs`) —

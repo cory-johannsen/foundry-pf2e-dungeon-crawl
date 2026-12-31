@@ -1,7 +1,12 @@
 // #427: the topology-aware router in the v3 run pipeline, gated by the run-state flag `topologyRouting`.
 // What must NOT change (v1/v2 geometry, a v3 run without the flag) is pinned by golden digests (walls: computed on main before
 // this change (the v3 digest was re-pinned in #754: it hashes the layout, which carries room kinds, and trap left the kind table); what changes (a flagged run) is proved edge by edge and by tests/dungeon-router-pipeline-sweep.test.mjs.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+
+// #4351: swelling hallways are ON in the shipped build. The #427 byte-identity pin of a v3 run without the routing flag keeps its old digests with widening switched OFF (the legacy path is
+// unchanged), and gets a second pin, ON, with the digests the shipped build produces now.
+let hallwayOn = false;
+vi.mock('../scripts/hallway-width.mjs', async (orig) => ({ ...(await orig()), hallwayWideningEnabled: () => hallwayOn }));
 import { createHash } from 'node:crypto';
 import * as deck from '../scripts/dungeon-deck.mjs';
 import {
@@ -51,7 +56,8 @@ describe('runs without the routing flag keep their geometry exactly (#427)', () 
   it('layoutVersion 1 builds the same walls and (re-pinned, #823) tiles (40 seeds)', async () => {
     expect(await sceneDigests(1)).toEqual({ walls: '5a3aca8075f93e250cafb8590f833b30222b1b6652f82cb051b69f39b75587c3', tiles: '18b4a9e08b0e241be299ece0986cbf4e57859d8f7786ce9a22d9787f7e29ef3c' });
   }, 120000);
-  it('a v3 run without the flag: the whole pipeline (reseed, stubs, walls) is unchanged; tiles re-pinned (#823) (40 seeds)', async () => {
+  it.each([[false, '53e9f60d3f9ea70b4f82226f919fffefbf7d98749a1d4fae6ff1a695131b5710', '5b10934e633522b06c8810d6012e772afa66f98c4766055afb13dca49c184cba'], [true, '85289b4dd1e8952976f950374a288e57e9038a9d0efc64204153415b8d71a11e', '5400f5a6ec4d3b0d0ed333f4abbe0a64dbc7b89b0b76c6b50293c203174c635a']])('a v3 run without the flag: the whole pipeline (reseed, stubs, walls) is unchanged; tiles re-pinned (#823) (40 seeds, widening %s)', async (on, wallsPin, tilesPin) => {
+    hallwayOn = on;
     const walls = createHash('sha256');
     const tiles = createHash('sha256');
     for (let i = 0; i < 40; i += 1) {
@@ -67,7 +73,7 @@ describe('runs without the routing flag keep their geometry exactly (#427)', () 
     // #906 re-pin (deliberate, layout-level): every NEW v3 layout drops the detour rooms no corridor can reach, with or
     // without the routing flag; this digest hashes the layout itself (was walls c69fe85b..., tiles 3dcc98a0...).
     // A persisted run keeps its stored layout, so no existing run moves.
-    expect({ walls: walls.digest('hex'), tiles: tiles.digest('hex') }).toEqual({ walls: '53e9f60d3f9ea70b4f82226f919fffefbf7d98749a1d4fae6ff1a695131b5710', tiles: '5b10934e633522b06c8810d6012e772afa66f98c4766055afb13dca49c184cba' });
+    expect({ walls: walls.digest('hex'), tiles: tiles.digest('hex') }).toEqual({ walls: wallsPin, tiles: tilesPin });
   }, 300000);
 });
 

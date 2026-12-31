@@ -1,5 +1,10 @@
 // #427 Chunk 6: stub geometry (pure) and the shared inputs it needs.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+
+// #4351: the shipped widening is ON. The stub planner reuses the LEGACY geometry (plannedMarginOpenings, layoutEdgeGeometry), so the two equality checks below run with widening switched OFF
+// (the planner's own reference); a second pair runs it ON and states what may differ: the scene only ever REMOVES planned margin walls (the strip's passages) and only ever ADDS corridor tiles beside a leg.
+let hallwayOn = false;
+vi.mock('../scripts/hallway-width.mjs', async (orig) => ({ ...(await orig()), hallwayWideningEnabled: () => hallwayOn }));
 import { plannedMarginOpenings, cellMarginWalls, roomRect, stubGeometry, layoutEdgeGeometry } from '../scripts/dungeon-layout.mjs';
 import { buildSweepScene } from './helpers/scene-oracle.mjs';
 import { outgoingPlanFor } from './helpers/layout-sweep.mjs';
@@ -8,7 +13,8 @@ const MODULE_ID = 'pf2e-dungeon-crawl';
 const wallKey = (c) => c.map((v) => Math.round(v * 1000) / 1000).join(',');
 
 describe('plannedMarginOpenings agrees with the scene (the stub planner reuses it)', () => {
-  it('reproduces every room\'s built cell-margin walls on 40 v3 sweep scenes', async () => {
+  it.each([[false], [true]])('reproduces every room\'s built cell-margin walls on 40 v3 sweep scenes (widening %s: ON may only remove planned walls)', async (on) => {
+    hallwayOn = on;
     let rooms = 0;
     for (let i = 0; i < 40; i += 1) {
       const { layout: L, scene } = await buildSweepScene(i, 3);
@@ -24,7 +30,10 @@ describe('plannedMarginOpenings agrees with the scene (the stub planner reuses i
           .map((w) => wallKey([w.x1, w.y1, w.x2, w.y2])).sort();
         const built = scene.walls.filter((w) => w.flags?.[MODULE_ID]?.dungeonCellMarginWallForRoom === id)
           .map((w) => wallKey(w.c.map((v) => v / 100))).sort();
-        expect(built, `${L.seed} ${id}`).toEqual(expected);
+        // ON: a planned wall may be cut into shorter pieces; every built piece lies inside one planned wall (same line, within its span)
+        const within = (k) => { const [a, b, c, d] = k.split(',').map(Number); return expected.some((e) => { const [x1, y1, x2, y2] = e.split(',').map(Number); const eps = 1e-6; return Math.min(x1, x2) - eps <= Math.min(a, c) && Math.max(a, c) <= Math.max(x1, x2) + eps && Math.min(y1, y2) - eps <= Math.min(b, d) && Math.max(b, d) <= Math.max(y1, y2) + eps && ((x1 === x2 && a === c && a === x1) || (y1 === y2 && b === d && b === y1)); }); };
+        if (on) expect(built.filter((k) => !expected.includes(k) && !within(k)), `${L.seed} ${id}`).toEqual([]);
+        else expect(built, `${L.seed} ${id}`).toEqual(expected);
         rooms += 1;
       }
     }
@@ -47,7 +56,8 @@ describe('layoutEdgeGeometry agrees with the scene (stub obstacles must be the f
     return out;
   };
 
-  it('the corridor tiles of every connection equal the tiles the built v3 scene holds (40 seeds)', async () => {
+  it.each([[false], [true]])('the corridor tiles of every connection equal the tiles the built v3 scene holds (40 seeds, widening %s: ON may only add strip cells)', async (on) => {
+    hallwayOn = on;
     let edges = 0;
     for (let i = 0; i < 40; i += 1) {
       const { layout: L, scene } = await buildSweepScene(i, 3);
@@ -71,7 +81,12 @@ describe('layoutEdgeGeometry agrees with the scene (stub obstacles must be the f
       const builtAll = new Set(corridorTiles.map(cellOfTile));
       const builtMain = [...new Set(corridorTiles.filter((t) => !t.flags[MODULE_ID].dungeonTransitCellCrossing).map(cellOfTile))].sort();
       expect(expected.filter((c) => !builtAll.has(c) && !inRoom(c)), L.seed).toEqual([]);
-      expect(builtMain.filter((c) => !expected.includes(c)), L.seed).toEqual([]);
+      const extra = builtMain.filter((c) => !expected.includes(c));
+      if (!on) expect(extra, L.seed).toEqual([]);
+      else { // every strip cell is next to a cell a connection's own segments cover (the strip is flush to its leg)
+        const near = (c) => { const [x, y] = c.split(',').map(Number); return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => expected.includes(`${x + dx},${y + dy}`)) || extra.some((o) => Math.abs(Number(o.split(',')[0]) - x) + Math.abs(Number(o.split(',')[1]) - y) === 1); };
+        expect(extra.filter((c) => !near(c)), L.seed).toEqual([]);
+      }
       edges += geo.length;
     }
     expect(edges).toBeGreaterThan(300);

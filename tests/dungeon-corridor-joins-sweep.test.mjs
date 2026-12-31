@@ -175,12 +175,12 @@ describe('#823 corridor joins (100 routed v3 seeds, through the real scene build
     // (none in routed v3), bend cells now drawn with the corner piece, and the documented cross-edge overlap (sweep-51:
     // a hidden detour crosses another corridor; first wins, 2 cells open toward a cell the other corridor owns).
     expect([t.newPairs, t.newDoorEnds, t.newExcluded, t.newWide, t.corners, t.newCrossEdgeCells])
-      .toEqual([19302, 2468, 0, 0, 1013, 0]); // #859: 233 overshoot tiles (all bend cells inside a room rect) no longer drawn: pairs 19535 -> 19302, corners 1246 -> 1013; door ends unchanged
+      .toEqual([16266, 1456, 0, 506, 2321, 0]); // #4351: swelling hallways ON (was [19302, 2468, 0, 0, 1013, 0]): 358 width-2 and 148 width-3 runs are judged as wide groups (newWide 0 -> 506), pairs/door ends/corners move with the strips. #859: 233 overshoot tiles (all bend cells inside a room rect) no longer drawn: pairs 19535 -> 19302, corners 1246 -> 1013; door ends unchanged
     // #906: the sweep-51 cross-edge overlap (2 cells) was that seed's unreachable detour's fallback line; it is gone.
     // Pairs 20095 -> 19535, door ends 2480 -> 2468, corners 1259 -> 1246 (56 fewer detour rooms over 500 seeds; here 12 over 100).
     // #860: pairs 20196 -> 20095 (incl. the cell in front of each north-approached west door), corners 1269 -> 1259 (west-face detour corner and final leg moved one cell west, off the room).
     // One tile per distinct cell: 22901 old tiles (incl. stacked duplicates) -> 21519 flagged corridor tiles (#860: west-face detour legs moved off the destination room's first column; was 22877 -> 21620).
     // #906: 22901 -> 22313 old tiles, 21519 -> 20948 corridor tiles (the dropped detours' corridors and fallback lines).
-    expect([t.oldTiles, t.corridorTiles]).toEqual([22313, 20715]); // #859: 20948 -> 20715, the 233 overshoot tiles no longer drawn (oldTiles unchanged: corridorTilesForSegments is untouched)
+    expect([t.oldTiles, t.corridorTiles]).toEqual([22313, 23985]); // #4351: 20715 -> 23985 flagged corridor tiles (the strips, 3270 tiles; oldTiles unchanged). #859: 20948 -> 20715, the 233 overshoot tiles no longer drawn (oldTiles unchanged: corridorTilesForSegments is untouched)
   }, 600000);
 });

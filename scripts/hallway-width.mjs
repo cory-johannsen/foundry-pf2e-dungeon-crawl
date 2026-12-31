@@ -14,7 +14,7 @@
  */
 import { splitmix32, seedFromString } from './prng.mjs';
 
-const HALLWAY_WIDENING_ENABLED = false; // flipped only when the two new floor pieces are accepted and the routed sweep is green (#4351)
+const HALLWAY_WIDENING_ENABLED = true; // #4351: the two new floor pieces were accepted by the owner (2026-12-31) and the routed sweep is green
 export const hallwayWideningEnabled = () => HALLWAY_WIDENING_ENABLED;
 
 export const MIN_WIDENABLE_RUN = 4;
