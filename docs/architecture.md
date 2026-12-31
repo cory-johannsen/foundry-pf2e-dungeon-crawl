@@ -2732,6 +2732,7 @@ graph LR
     scripts_npc_opportune_dodge_mjs["npc-opportune-dodge.mjs"]
     scripts_pathfinding_mjs["pathfinding.mjs"]
     scripts_persistent_damage_taken_mjs["persistent-damage-taken.mjs"]
+    scripts_troop_far_edge_mjs["troop-far-edge.mjs"]
   end
   scripts_action_restriction_install_mjs --> scripts_action_restriction_mjs
   scripts_action_restriction_install_mjs --> scripts_steal_breath_mjs
@@ -2870,6 +2871,7 @@ graph LR
   scripts_blood_engorged_mjs --> scripts_combat_leaves_2_mjs
   scripts_blood_engorged_mjs --> scripts_npc_trample_mjs
   scripts_blood_engorged_mjs --> scripts_area_damage_option_mjs
+  scripts_blood_engorged_mjs --> scripts_troop_segments_mjs
   scripts_blood_target_mjs --> scripts_npc_strike_shapes_mjs
   scripts_bond_lifecycle_mjs --> scripts_hash_gate_miss_mjs
   scripts_bond_lifecycle_mjs --> scripts_npc_prose_table_mjs
@@ -3501,6 +3503,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_battle_form_mjs
   scripts_combat_leaves_4_mjs --> scripts_barrier_shield_mjs
   scripts_combat_leaves_4_mjs --> scripts_troop_segments_mjs
+  scripts_combat_leaves_4_mjs --> scripts_troop_far_edge_mjs
   scripts_combat_leaves_4_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_leaves_4_mjs --> scripts_damage_delta_mjs
   scripts_combat_leaves_4_mjs --> scripts_guardian_defenses_mjs
