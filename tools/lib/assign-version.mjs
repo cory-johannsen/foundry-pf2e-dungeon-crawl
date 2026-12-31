@@ -22,20 +22,21 @@ export function highestLabel(labels) {
   return seen.has("major") ? "major" : seen.has("minor") ? "minor" : null;
 }
 
-/** The version to assign: the patch above max(manifest, latest tag), or `x.Y+1.0` above that max when `minor`. */
-export function nextVersion({ manifestVersion, latestTag = null, minor = false }) {
+/** The version to assign: the patch above max(manifest, latest tag), `x.Y+1.0` above that max when `minor`, or `X+1.0.0` when `major` (#1574: wins over `minor`; 0.x.y becomes 1.0.0). */
+export function nextVersion({ manifestVersion, latestTag = null, minor = false, major = false }) {
   const candidates = [manifestVersion, latestTag].filter((v) => parseVersion(v));
   if (!candidates.length) throw new Error("nextVersion: no valid version to start from");
   const top = candidates.reduce((a, b) => (compareVersions(a, b) >= 0 ? a : b));
-  const [major, mid, patch] = parseVersion(top);
-  return minor ? `${major}.${mid + 1}.0` : `${major}.${mid}.${patch + 1}`;
+  const [top1, mid, patch] = parseVersion(top);
+  if (major) return `${top1 + 1}.0.0`;
+  return minor ? `${top1}.${mid + 1}.0` : `${top1}.${mid}.${patch + 1}`;
 }
 
 /**
  * Whether `manifest` needs a bump for `changedPaths` (the paths changed since the module's last tag).
  * Tolerant skip: a manifest version above its latest tag with no tag of its own was bumped by hand and is fresh.
  */
-export function decideModule({ manifest, manifestVersion, tagNames = [], changedPaths = [], minorLabelSeen = false }) {
+export function decideModule({ manifest, manifestVersion, tagNames = [], changedPaths = [], minorLabelSeen = false, majorLabelSeen = false }) {
   if (!requiredManifests(changedPaths).includes(manifest)) return { bump: false, reason: "no-change" };
   const prefix = manifest === ART_MANIFEST ? "art-v" : "v";
   const latest = latestTagVersion(tagNames, prefix);
@@ -43,7 +44,7 @@ export function decideModule({ manifest, manifestVersion, tagNames = [], changed
   if (parseVersion(manifestVersion) && (latest === null || compareVersions(manifestVersion, latest) > 0) && !tagged.has(`${prefix}${manifestVersion}`)) {
     return { bump: false, reason: "fresh" };
   }
-  return { bump: true, version: nextVersion({ manifestVersion, latestTag: latest, minor: minorLabelSeen }) };
+  return { bump: true, version: nextVersion({ manifestVersion, latestTag: latest, minor: minorLabelSeen, major: majorLabelSeen }) };
 }
 
 /** True for the version job's own commit (the loop guard). */

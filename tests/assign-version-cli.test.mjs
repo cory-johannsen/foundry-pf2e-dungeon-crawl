@@ -224,3 +224,49 @@ describe("label scope (#3139)", () => {
     } finally { spy.mockRestore(); }
   });
 });
+
+// #1574: the `major` label: the CODE module goes to 1.0.0; the art module is never bumped major by it.
+describe("major label (#1574)", () => {
+  const labelled = (label, ...shas) => ({ labelsFor: async (sha) => (shas.includes(sha) ? (Array.isArray(label) ? label : [label]) : []) });
+  const push = () => g("push", "-q", "origin", "main");
+  it("a major code PR takes the code manifest from 0.1.0 to 1.0.0 and leaves art alone (no art change)", async () => {
+    write("scripts/a.mjs", "1"); const sha = commit("the cut"); push();
+    const r = await go({ labelsFor: labelled("major", sha).labelsFor });
+    expect(r.versions).toEqual({ code: "1.0.0" });
+    expect(readVersion("module.json")).toBe("1.0.0");
+    expect(readVersion("modules/art/module.json")).toBe("1.0.0");
+  });
+  it("the label shape of the live API (PR objects with {name} labels) runs through labelNames", async () => {
+    write("scripts/a.mjs", "1"); const sha = commit("the cut"); push();
+    const r = await go({ labelsFor: async (s) => labelNames(s === sha ? [{ number: 7, state: "closed", labels: [{ id: 3, name: "major", color: "B60205" }] }] : []) });
+    expect(r.versions).toEqual({ code: "1.0.0" });
+  });
+  it("major beats minor on the same PR (both labels)", async () => {
+    write("scripts/a.mjs", "1"); const sha = commit("the cut"); push();
+    const r = await go({ labelsFor: labelled(["minor", "major"], sha).labelsFor });
+    expect(r.versions).toEqual({ code: "1.0.0" });
+  });
+  it("major on an older merge is honoured when a later plain merge follows", async () => {
+    write("scripts/a.mjs", "1"); const sha = commit("the cut"); write("scripts/b.mjs", "2"); commit("small"); push();
+    const r = await go({ labelsFor: labelled("major", sha).labelsFor });
+    expect(r.versions).toEqual({ code: "1.0.0" });
+  });
+  it("a major PR touching BOTH modules: code 1.0.0, art its ordinary patch (never 2.0.0)", async () => {
+    write("scripts/a.mjs", "1"); write("modules/art/x.webp", "y"); const both = commit("both"); push();
+    const r = await go({ labelsFor: labelled("major", both).labelsFor });
+    expect(r.versions).toEqual({ code: "1.0.0", art: "1.0.1" });
+  });
+  it("a major code PR then an art-only PR: art gets a patch, not 2.0.0", async () => {
+    write("scripts/a.mjs", "1"); const codeSha = commit("the cut"); write("modules/art/x.webp", "y"); commit("art only"); push();
+    const r = await go({ labelsFor: labelled("major", codeSha).labelsFor });
+    expect(r.versions).toEqual({ code: "1.0.0", art: "1.0.1" });
+  });
+  it("a major docs-only commit bumps nothing; no label stays a patch; minor stays a minor", async () => {
+    write("docs/a.md", "x"); const docs = commit("docs"); write("scripts/a.mjs", "1"); commit("code"); push();
+    expect((await go({ labelsFor: labelled("major", docs).labelsFor })).versions).toEqual({ code: "0.1.1" });
+  });
+  it("a minor code PR beside an unlabelled one is still 0.2.0 (unchanged)", async () => {
+    write("scripts/a.mjs", "1"); const sha = commit("big"); write("scripts/b.mjs", "2"); commit("small"); push();
+    expect((await go({ labelsFor: labelled("minor", sha).labelsFor })).versions).toEqual({ code: "0.2.0" });
+  });
+});
