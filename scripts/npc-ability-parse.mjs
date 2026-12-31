@@ -913,6 +913,28 @@ function randomTableDegrees() {
   return { criticalSuccess: none(), success: none(), failure: rolled(), criticalFailure: rolled() };
 }
 
+const CHOICE_OF_TEMPLATES = /\bchoice of an? @Template\[(?:type:)?(\w+)\|distance:(\d+)[^\]]*\](?:\{[^}]*\})? or an? @Template\[(?:type:)?(\w+)\|distance:(\d+)[^\]]*\]/i;
+
+/** #4521: the second template of "choice of a @Template[A] or a @Template[B]" as a shape, or null (no such wording, a cone, or a burst with no range). */
+function alternateTemplateOf(html, templateMatch, rangeMatch) {
+  const m = CHOICE_OF_TEMPLATES.exec(html);
+  if (!m || !templateMatch || m[1] !== templateMatch[1] || Number(m[2]) !== Number(templateMatch[2])) return null; // the first template must be the one `shape` already holds
+  const areaType = m[3];
+  if (areaType !== "emanation" && areaType !== "burst") return null; // a cone is parsed no further: it needs a template shape
+  const shape = { areaType, distanceFeet: Number(m[4]) };
+  if (areaType === "burst") {
+    if (!rangeMatch) return null;
+    shape.rangeFeet = Number(rangeMatch[1]);
+  }
+  return shape;
+}
+
+/** #4521: the descriptor an entry runs: with `shapeKey === "alternate"` and an `alternateShape`, a copy whose `shape` is the alternate; otherwise `descriptor` itself. */
+export function descriptorForShape(descriptor, shapeKey) {
+  if (shapeKey !== "alternate" || !descriptor?.alternateShape) return descriptor;
+  return { ...descriptor, shape: descriptor.alternateShape };
+}
+
 export function parseSaveAbility(item, { siblings, auraEntries } = {}) {
   if (item?.type !== "action") return null;
   const actionType = item.system?.actionType?.value;
@@ -1092,10 +1114,14 @@ export function parseSaveAbility(item, { siblings, auraEntries } = {}) {
   const itemTraits = item.system?.traits?.value ?? [];
   const traits = [...new Set(check.overrideTraits ? check.traits : [...check.traits, ...itemTraits])];
 
+  // #4521: "the zoaem's choice of a @Template[emanation|distance:10] or a @Template[burst|distance:5] within 60 feet": the second template is the
+  // alternate shape. Only this exact wording; a burst needs the stated range (fail closed, as a one-template burst does).
+  const alternateShape = alternateTemplateOf(html, templateMatch, rangeMatch);
   const descriptor = {
     save: check.type,
     dc: check.dc,
     shape,
+    ...(alternateShape ? { alternateShape } : {}),
     traits,
     rollOptions: check.options,
     cost: actionType === "free" ? 0 : (item.system?.actions?.value ?? 1),
