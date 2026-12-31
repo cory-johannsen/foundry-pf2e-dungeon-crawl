@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, beforeAll, afterAll, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { explainCombatantAbilityGates, explainNpcAbilityGates } from "../scripts/npc-ability-gates.mjs";
+import { loadOwnOfferTables } from "../scripts/npc-own-offer-families.mjs";
 import { getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
 import { validateSaveOverridesTable, setSaveOverridesTable } from "../scripts/npc-save-overrides-table.mjs";
 import { validateDiveTable, setDiveTable } from "../scripts/npc-powerful-dive.mjs";
@@ -462,5 +463,36 @@ describe("actionsRemaining what-if (#4472)", () => {
     expect((await explainNpcAbilityGates({ combatantId: "me" })).actionsRemaining).toBe(3);
     for (const s of spies) expect(s).not.toHaveBeenCalled();
     expect(JSON.parse(JSON.stringify(res))).toEqual(res);
+  });
+});
+
+describe("#4520: an ability with its own offer path is named, not judged", () => {
+  beforeAll(async () => {
+    vi.stubGlobal("fetch", async (url) => ({ ok: true, json: async () => readJson(String(url).replace(/^modules\/pf2e-dungeon-crawl\//, "")) }));
+    await loadOwnOfferTables();
+  });
+  afterAll(() => vi.unstubAllGlobals());
+  const REAL = [
+    ["lost-omens-bestiary/draconic-codex/vizier/vizier-dragon-young-spellcaster.json", "Word of Advice", "wordOfAdvice"],
+    ["pathfinder-bestiary-3/japalisura.json", "False Foe", "falseFoe"],
+    ["pathfinder-monster-core-2/obcisidaemon.json", "Consume Soul", "consumeSoul"],
+  ];
+  it.skipIf(data.missing).each(REAL)("%s: %s prints offered null, own-offer family %s, and no parse: reason", async (rel, name, family) => {
+    requirePf2eDataDir();
+    const r = find(await explain(board({ items: [packItem(rel, name)] })), name);
+    expect(r.offered).toBeNull();
+    expect(r.vocabulary).toBe("ownOffer");
+    expect(r.reasons.at(-1)).toMatch(new RegExp(`^own-offer: family ${family} \\(#\\d+\\): read the candidate list`));
+    expect(r.reasons.some((x) => x.startsWith("parse:"))).toBe(false);
+  });
+  it("an ordinary save ability keeps its rows (offered true, no reasons), and a plain non-save ability still says parse:", async () => {
+    const ok = find(await explain(board({ items: [actionItem({ id: "i1", name: "Terrifying Display", description: EMANATION })] })), "Terrifying Display");
+    expect(ok).toMatchObject({ offered: true, reasons: [], vocabulary: "npcAbility" });
+    const bite = find(await explain(board({ items: [actionItem({ id: "i2", name: "Bite", description: "<p>A plain Strike, no save.</p>", cost: 1 })] })), "Bite");
+    expect(bite.offered).toBe(false);
+    expect(bite.reasons[0]).toMatch(/^parse: /);
+  });
+  it("the api's notes point at the candidate list reader", () => {
+    expect(readFileSync(new URL("../scripts/npc-ability-gates.mjs", import.meta.url), "utf8")).toContain("runCandidate(combatId, { name })");
   });
 });
