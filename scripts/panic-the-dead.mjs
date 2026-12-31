@@ -8,6 +8,7 @@
  * traits, so a mindless undead's `mental` immunity never matches it; a specific fear or condition immunity still does (blockedByFearImmunity).
  * Pure of Foundry globals: the hooks file injects every lookup, and nothing here imports the combat core.
  */
+import { segmentStamp } from "./troop-area-fanout.mjs"; // #4431
 import { findCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { troopConditionValue, troopHasCondition } from "./troop-segments.mjs"; // #3480
@@ -91,7 +92,7 @@ export async function applyPanicTheDead(rider, ctx, deps) {
       const already = troopHasCondition(actor, "fleeing");
       if (!already && until) {
         await actor.increaseCondition("fleeing");
-        await deps.recordExpiry(combat, { targetId: target.id, conditionSlug: "fleeing", expiry: { untilRoundTurn: until }, source: "Panic the Dead" });
+        await deps.recordExpiry(combat, { targetId: target.id, ...segmentStamp(target), conditionSlug: "fleeing", expiry: { untilRoundTurn: until }, source: "Panic the Dead" });
         done.push("Fleeing until the start of the Cleric's next turn");
       }
     }

@@ -104,3 +104,17 @@ export function creaturesBySegment(combatants, tokensOf, viewOf, test) {
   }
   return out;
 }
+
+/** #4431: `{ segmentTokenId }` for an `npcAbilityExpiry` entry written for a troop SEGMENT VIEW, `{}` for anything else (a plain combatant, a one-token troop). The entry carries only the
+ * combatant id, so without this the expiry lifts the condition from the lead's actor and a non-lead segment's own copy never ends. */
+export const segmentStamp = (target) => (target?.segmentTokenId != null ? { segmentTokenId: target.segmentTokenId } : {});
+
+/** #4431: the actor an `npcAbilityExpiry` entry acts on: the named segment's own actor when `entry.segmentTokenId` names a token of `combatant`, else the combatant's own actor. */
+export function entryActorOf(combatant, entry) {
+  if (entry?.segmentTokenId != null) {
+    const tokens = [combatant?.token, ...Array.from(combatant?.tokens ?? [])];
+    const actor = tokens.find((t) => t?.id === entry.segmentTokenId)?.actor;
+    if (actor) return actor;
+  }
+  return combatant?.actor ?? null;
+}

@@ -10,6 +10,8 @@
  * cycle with it.
  */
 
+import { segmentStamp } from "./troop-area-fanout.mjs"; // #4431
+
 export const CONDITION_TIMER_UNTIL = Object.freeze(["startOfNextTurn", "endOfNextTurn"]);
 
 /**
@@ -29,6 +31,7 @@ export function buildConditionRemovalEntry(combat, combatant, slug, until, { end
     expiry: { untilRoundTurn },
     expiresAtWorldTime: null,
     source,
+    ...segmentStamp(combatant), // #4431: a troop segment view's condition is on that segment's own actor
   };
 }
 

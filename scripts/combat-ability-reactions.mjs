@@ -53,7 +53,8 @@ import { loadGlideTable } from "./npc-glide.mjs"; // #2316
 import { loadOngoingTable, getOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
 import { postInteractCard } from "./ended-by-gm-card.mjs"; // #2382
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
-import { createCopiesOnEachSegment, segmentViews } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445; #4393
+import { segmentStamp, creaturesBySegment } from "./troop-area-fanout.mjs"; // #4431
+import { createCopiesOnEachSegment, segmentViews, segmentViewOf, troopTokens } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445; #4393
 import { carriedCondition } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
 import { canTargetState, stateFor } from "./stealth-detection.mjs";
 import { MODULE_ID, partyActorIds, isAgentEligible, stealthDefaults, findSneakers, defaultIsActiveGm, resolvingCombatIds, isDownedCharacter, combatantAllies, REACH_EPSILON, actionItemSlug, actorActionItems, ownAuraRadiusFeet, reactionDecisionNote, postReactionChat, grabEscapeDc, degreeOneWorse, BASIC_SAVE_MULTIPLIER, hasTrait, actorHasAnyConditionOf, IMMOBILIZING_CONDITION_SLUGS, findActiveStanceEffectId, actorHasCondition, auraCenterOf, MELEE_REACH_SQUARES, strikeTone, curseCardDeps, isActiveGmClient, combatantById, applyNpcSelfHeal, writeLargerTempHp, degreeVsDc, postNpcSelfUsage, endOfTargetsNextTurn, startOfTargetsNextTurn, rollDiceTotal, sustainTagMatches, whisperGmContent } from "./combat-primitives.mjs"; // #2388
@@ -117,7 +118,8 @@ export async function castInitiativeSpell(combat, dragon, partyIds = new Set()) 
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   return executeInitiativeSpell(dragon, row, item, {
     ...ambushChatDeps(),
-    enemies: (c) => combatantOpponents(combat, c),
+    // #4431: a troop is every segment view, each in range / in sight by its own token and each saving by itself
+    enemies: (c) => creaturesBySegment(combatantOpponents(combat, c), troopTokens, segmentViewOf, () => true),
     distanceFeet: (a, b) => pf2eDistanceFeet(a.token, b.token, gridSize, gridDistanceFt),
     canSee: (a, b) => hasLineOfSight(combat, a.token, b.token),
     rollWill: (enemy, dc) => rollNpcAbilitySave(dragon, enemy, item, { save: "will", dc, traits: item.system?.traits?.value ?? [], rollOptions: [] }),
@@ -154,7 +156,7 @@ function initiativeReactionDeps(combat, d, partyIds, stealthNpcs) {
       const item = Array.from(howler.actor?.items ?? []).find((i) => /^Warning Howl\b/i.test(i.name ?? ""));
       return {
         ...ambushChatDeps(),
-        creatures: Array.from(combat.combatants ?? []),
+        creatures: creaturesBySegment(Array.from(combat.combatants ?? []), troopTokens, segmentViewOf, () => true), // #4431: every troop segment, within 30 ft by its own token, each saving by itself
         distanceFeet: (a, b) => pf2eDistanceFeet(a, b, gridSize, gridDistanceFt),
         rollWill: (creature) =>
           rollNpcAbilitySave(howler, creature, item, {
@@ -1398,7 +1400,7 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
   if (!degree) return "no effect";
   // #1102: a sustainable ability's expiry entries carry the sustain tag (the
   // source and ability) so a Sustain can move them and a lapse can remove them.
-  const recordExpiry = (entry) => recordNpcAbilityExpiry(combat, sustain ? { ...entry, sustain } : entry);
+  const recordExpiry = (entry) => recordNpcAbilityExpiry(combat, { ...entry, ...segmentStamp(target), ...(sustain ? { sustain } : {}) }); // #4431: the target segment
   const applied = [];
   for (const condition of degree.none ? [] : conditionsForTarget(degree.conditions, target.actor)) { // #2390: trait-gated conditions
     const name = condition.value != null ? `${condition.slug} ${condition.value}` : condition.slug;
