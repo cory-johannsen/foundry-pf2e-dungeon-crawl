@@ -20,6 +20,7 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 import { segmentViews, segmentLabel } from "./troop-segments.mjs"; // #4431
+import { inEmanationReach } from "./troop-far-edge.mjs"; // #4431
 import { hasConditionExpiry } from "./npc-condition-expiry.mjs"; // #2727
 import { noteArrival, positionOf } from "./token-destination.mjs"; // #3859
 
@@ -259,7 +260,7 @@ function creaturesInLight(combat, scene, blindTok, entry, core) {
   return Array.from(scene?.tokens ?? [])
     .filter((t) => t.id !== blindTok.id && isCreatureToken(t))
     .map((t) => asCombatant(combat, t))
-    .filter((c) => !c.isDefeated && core.pf2eDistanceFeet(positionOf(blindTok), positionOf(c.token), gridSize, gridFeet) <= entry.bright); // #3859: where each WILL be (the document keeps the old square until the animation lands)
+    .filter((c) => !c.isDefeated && inEmanationReach((a, b) => core.pf2eDistanceFeet(a, b, gridSize, gridFeet), positionOf(blindTok), { token: positionOf(c.token), segmentTokenId: c.segmentTokenId }, entry.bright, gridSize)); // #4431: a troop segment must be fully within the light // #3859: where each WILL be (the document keeps the old square until the animation lands)
 }
 
 /** One creature: the save, its immunity window, its degree. Returns `{ line, gmNote }` or null (immune, already being rolled, no save to roll). */
@@ -403,7 +404,7 @@ export async function checkLightEntry(tokenDoc, changes, core) {
       else {
         if (!isCreatureToken(tokenDoc)) continue;
         const mover = asCombatant(combat, tokenDoc);
-        if (mover.isDefeated || core.pf2eDistanceFeet(positionOf(blindTok), positionOf(tokenDoc), gridSize, gridFeet) > found.entry.bright) continue;
+        if (mover.isDefeated || !inEmanationReach((a, b) => core.pf2eDistanceFeet(a, b, gridSize, gridFeet), positionOf(blindTok), { token: positionOf(tokenDoc), segmentTokenId: mover.segmentTokenId }, found.entry.bright, gridSize)) continue;
         creatures = [mover];
       }
       const { lines, notes } = await sweep({ combat, blind, blindTok, item: found.item, entry: found.entry, core, creatures });

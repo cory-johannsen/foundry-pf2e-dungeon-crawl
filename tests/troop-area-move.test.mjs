@@ -27,6 +27,15 @@ describe("affectedSetInAura against a troop (#4431)", () => {
   });
 });
 
+// Far-edge rule: an aura catches a troop segment only when it is FULLY within (NPC Core p. 231; #2530). Added late, after the implementation.
+describe("a 2x2 segment half inside the aura (near edge in, far edge out) is not caught (#4431)", () => {
+  const big = (cells) => { const w = world(cells); w.t.tokens.forEach((k) => { k.width = 2; k.height = 2; }); return w; };
+  it("fully inside (squares 3-4, 20 ft) is a member; half inside (squares 4-5: near 20, far 25) is not", () => {
+    const w = big([[3, 0], [4, 0]]);
+    expect(segs(affectedSetInAura(w.combat, w.src, { radiusFeet: 20, distanceFeet }).members)).toEqual([w.t.tokens[0].id]);
+  });
+});
+
 describe("Hurricane Blast against a troop (#4431)", () => {
   it("each segment in the aura rolls its own save and is moved on its own actor", async () => {
     const w = world([[2, 0], [3, 0]]);

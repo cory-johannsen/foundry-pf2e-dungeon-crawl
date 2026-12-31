@@ -46,6 +46,18 @@ describe("resolveAreaSegmentRecipients (#4431)", () => {
   });
 });
 
+// Far-edge rule (NPC Core p. 231; #2530): a segment is caught by an emanation only when fully within. Added late, after the implementation.
+describe("a 2x2 segment half inside the emanation is not caught (#4431)", () => {
+  it("squares 5-6 (far edge 30 ft) is caught; squares 6-7 (near 25, far 35) is not", () => {
+    const bearer = plainCombatant("bearer", 0, 0, { disposition: 1 });
+    const t = troopCombatant("tr", [[5, 0], [6, 0]], { size: 2, disposition: -1 });
+    t.actors.forEach((a) => { a.id = "a-base"; });
+    const combat = makeCombat([bearer, t.combatant], t.tokens);
+    combat.combatants = [bearer, t.combatant];
+    expect(segs(resolveAreaSegmentRecipients(combat, bearer, 30).enemies)).toEqual([t.tokens[0].id]);
+  });
+});
+
 describe("Unleash Psyche against a troop (#4431)", () => {
   const entry = { psyche: { damage: { feet: 30, save: { stat: "reflex", dc: 20 }, formula: "2d6", type: "mental" } } };
   it("every segment inside saves on its own and the failing one takes the damage on its own actor", async () => {

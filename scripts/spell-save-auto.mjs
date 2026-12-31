@@ -191,7 +191,7 @@ const inLine = (l, p) => {
  * the radius; squares that merely touch the edge are out). A cone or a line catches a token when its centre or any corner is inside (any part of a segment in the area, the reading
  * `tokenIdsInCircle` takes for a burst). `[]` for an unreadable shape. The cone and line field names are the module's own cone Region (smoke-cone.mjs) and Foundry's line shape: the line is NOT verified live.
  */
-export function tokenIdsInShape(shape, tokens, gridSize = 100) {
+export function tokenIdsInShape(shape, tokens, gridSize = 100, { fullyWithin = false } = {}) { // #4431: `fullyWithin` (an emanation against troop segments): the whole footprint must be inside, not any part (NPC Core p. 231; #2530)
   if (!shape || typeof shape !== "object") return [];
   const list = Array.from(tokens ?? []);
   switch (shape.type) {
@@ -206,6 +206,7 @@ export function tokenIdsInShape(shape, tokens, gridSize = 100) {
       const top = b.y - shape.radius;
       const right = b.x + (b.width ?? 1) * gridSize + shape.radius;
       const bottom = b.y + (b.height ?? 1) * gridSize + shape.radius;
+      if (fullyWithin) return list.filter((t) => t.x >= left && t.x + (t.width ?? 1) * gridSize <= right && t.y >= top && t.y + (t.height ?? 1) * gridSize <= bottom).map((t) => t.id);
       return list.filter((t) => t.x < right && t.x + (t.width ?? 1) * gridSize > left && t.y < bottom && t.y + (t.height ?? 1) * gridSize > top).map((t) => t.id);
     }
     default: return [];

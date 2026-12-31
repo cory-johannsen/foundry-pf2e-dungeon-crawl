@@ -39,6 +39,16 @@ describe("an ongoing-effect area ability saves once per segment of a troop (#439
     expect(r.performed).toBe(true);
     expect(saved).toEqual([second.id]);
   });
+  it("an emanation catches a segment only when FULLY within (far-edge rule, NPC Core p. 231; #4431, added late)", async () => {
+    const inside = troopBoard("fiddle", { leadGx: 10, otherGx: 5 });
+    inside.second.width = 2; inside.second.height = 2; // squares 5-6: far edge 30 ft = in
+    await run(inside.b, "t1");
+    expect(inside.saved).toEqual([inside.second.id]);
+    const half = troopBoard("fiddle", { leadGx: 10, otherGx: 6 });
+    half.second.width = 2; half.second.height = 2; // squares 6-7: near edge 25 ft in, far edge 35 ft out
+    await run(half.b, "t1");
+    expect(half.saved).toEqual([]);
+  });
   it("an emanation: both segments in range save separately, each result line labelled", async () => {
     const { b, saved, lead, second, c } = troopBoard("fiddle", { leadGx: 1, otherGx: 2 });
     const r = await run(b, "t1");

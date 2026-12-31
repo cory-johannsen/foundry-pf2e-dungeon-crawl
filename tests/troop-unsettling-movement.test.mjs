@@ -32,6 +32,12 @@ describe("Unsettling Movement against a troop (#4431)", () => {
     const w = world([[20, 0], [3, 0]]);
     expect(segs(unsettlingTargets(w.combat, w.vermlek, entry, w.deps))).toEqual([w.t.tokens[1].id]);
   });
+  it("a 2x2 segment half inside the radius (near edge in, far edge out) is not rolled (far-edge rule, NPC Core p. 231; added late)", () => {
+    const w = world([[5, 0], [6, 0]]);
+    w.t.tokens.forEach((k) => { k.width = 2; k.height = 2; });
+    expect(segs(unsettlingTargets(w.combat, w.vermlek, entry, w.deps))).toEqual([w.t.tokens[0].id]);
+  });
+
   it("sight is judged by each segment's own token", () => {
     const w = world([[2, 0], [3, 0]]);
     const deps = { ...w.deps, visibility: (tok) => (tok.id === w.t.tokens[1].id ? "hidden" : "clear") };
