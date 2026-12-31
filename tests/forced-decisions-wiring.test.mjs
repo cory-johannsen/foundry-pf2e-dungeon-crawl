@@ -85,6 +85,6 @@ describe("module.mjs wiring (source pins)", () => {
   it("the forced-decision API exposes the three names", () => {
     expect(Object.keys(createForcedDecisionApi()).sort()).toEqual(["clearForcedDecisions", "forceReactionDecision", "forcedDecisions"]);
     expect(Object.keys(createScratchDungeonApi(deps())).includes("forceReactionDecision")).toBe(false);
-    expect(Object.keys(createScratchDungeonApi(deps({ extraApi: createForcedDecisionApi() }))).sort()).toEqual(["clearForcedDecisions", "deleteScratchDungeon", "descendDungeon", "forceReactionDecision", "forcedDecisions", "retryBuild", "startDungeon", "startScratchCombat"]);
+    expect(Object.keys(createScratchDungeonApi(deps({ extraApi: createForcedDecisionApi() }))).sort()).toEqual(["clearForcedDecisions", "deleteScratchDungeon", "descendDungeon", "forceReactionDecision", "forcedDecisions", "retryBuild", "setRunCompleted", "startDungeon", "startScratchCombat"]);
   });
 });
