@@ -54,12 +54,13 @@ import { applyAllyAssistReactions, preAttackAssist, recordFakeOutDamage } from "
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import { segmentLabel, segmentViews, damageActorOf, createCopiesOnEachSegment } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { stampedEffectSource } from "./extra-reaction.mjs"; // #3609: Create Opening's extra reaction and the effect stamps
+import { strikeOrigin } from "./troop-strike-origin.mjs"; // #4384
 import { troopConditionValueOf } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
 import { tumbleThroughDeps } from "./tumble-through.mjs"; // #3610
 import { MODULE_ID, postPublicChat, isDownedCharacter, combatantAllies, actionItemSlug, actorActionItems, reactionDecisionNote, auraCenterOf, strikeUsable, isMeleeStrikeAction, tokenCell, sameSideAs, beginDamageBy, AREA_SHAPES, strikeSoundContext, ensureImpaleTable, SAVE_OUTCOME_TEXT, dispelLine, carryBypass, isActiveGmClient, combatantById, applyNpcSelfHeal, writeLargerTempHp, rollSkillAgainstDc, degreeVsDc, postNpcSelfUsage, escHtml, endOfTargetsNextTurn, sustainedAlive, extendSustainedMark, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, combatantOpponents, lightFlatCheckMisses, pf2eDistanceFeet, setAbilityRecharge, getReactionUsed, markReactionUsed, featGatingTraits, RUNE_SOCKET, runeTokenView, hasLineOfSight, executeSustainingSteel, areaOriginFor, drawCriticalCardForStrike, rollStrikeDamageOverride, runOnDamageRedirect, planDispelCast, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, rollSkillTotal, sustainHasEffect, appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs"; // #2388
 import { isAbilityRecharged, resolveAreaHealRecipients, runeRemovalDeps, getAgentTurnState, saveAreaFor, tokensAdjacent, creaturesInShapeAt, areaGeometryNote, withMarkedToggle, sustainTargetInArea, sustainAlliesInView } from "./combat-leaves-2.mjs"; // #2388
-import { resolveReactions, applyDamageWithProtection, runeInteractDeps, executeDivineWeapon } from "./combat-leaves-3.mjs"; // #2388
+import { resolveReactions, applyDamageWithProtection, runeInteractDeps, executeDivineWeapon, coverInputFor } from "./combat-leaves-3.mjs"; // #2388
 import { combatantTargets, applyTargetedByAttackReactions, pushTokenAway, executeFrenzy, proseDeps } from "./combat-leaves-4.mjs"; // #2388
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
@@ -652,10 +653,11 @@ async function rollAndApplyStrikeAtVariantMarked(
   });
   try {
     // #1046: the toggle spans the attack AND damage rolls (Nothing Personal's is a damage-domain toggle).
-    const toggled = await withMarkedToggle(combat, combatant, target, "strike", () => withZoneTargetToggle(combat, combatant, target, () => withCoverBonus(combat, combatant, target, async () => {
+    const origin = strikeOrigin(combat, combatant, target, strike, { coverInputFor }); // #4384: a troop attacks from the segment that flanks / has the least cover
+    const toggled = await withMarkedToggle(combat, combatant, target, "strike", () => withZoneTargetToggle(combat, combatant, target, () => withCoverBonus(combat, origin.attacker, target, async () => {
       const targetRef = { document: target.token };
       const variant =
-        strike.variants[Math.min(variantIndex, strike.variants.length - 1)];
+        origin.strike.variants[Math.min(variantIndex, origin.strike.variants.length - 1)];
       const offGuardBefore = hasOffGuard(target.actor); // #1699: read before the roll and its riders
       await variant.roll({
         target: targetRef,

@@ -57,6 +57,7 @@ import { resolveStunningBlows, totalHitPoints } from "./stunning-blows.mjs"; // 
 import { pistolStrafe } from "./rocketing-strafe-pistol.mjs"; // #2317
 import { applyAllyAssistReactions, preAttackAssist } from "./gunslinger-ally-reactions.mjs"; // #2288
 import { applyLevelGate, chooseTinkerDamageType, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
+import { strikeOrigin } from "./troop-strike-origin.mjs"; // #4384
 import { segmentLabel, createCopiesOnEachSegment } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { MODULE_ID, combatantAllies, REACH_EPSILON, resolveAutoHitAreaTiers, actionItemSlug, actorActionItems, findAttackMessageForDamage, actorHasCondition, localizeKey, strikeUsable, spendFirearmRound, isMeleeStrikeAction, tokenCell, sameSideAs, beginDamageBy, strikeSoundContext, ensureImpaleTable, computeChargeDistance, strikeDamageType, resolveChargeRider, resolveCombatantName, NPC_STRIKE_HIT_TEXT, strikeTone, SAVE_OUTCOME_TEXT, actorHpPool, isActiveGmClient, applyNpcSelfHeal, writeLargerTempHp, rollSkillAgainstDc, spendTargetedFeatUse, HIT_TONES, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, combatantOpponents, lightFlatCheckMisses, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, resolveAreaSpellTiers, setAbilityRecharge, computeConePlacements, computeAreaPlacements, featGatingTraits, hasLineOfSight, deathHandledRounds, freeDeathCancelOffer, drawCriticalCardForStrike, applyBestiaryEffect, strikeResultText, getNpcAbilityImmunityUntil, agentSelfEffectSource, tinkerFallbackEffectSource, applyStakePickRepair, sequenceApproximateDeps } from "./combat-leaves.mjs"; // #2388
@@ -192,10 +193,11 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
   });
 
   try {
-    return await withZoneTargetToggle(combat, combatant, target, () => withCoverBonus(combat, combatant, target, async () => {
+    const origin = strikeOrigin(combat, combatant, target, strike, { coverInputFor }); // #4384: a troop attacks from the segment that flanks / has the least cover
+    return await withZoneTargetToggle(combat, combatant, target, () => withCoverBonus(combat, origin.attacker, target, async () => {
       const targetRef = { document: target.token };
       const offGuardBefore = hasOffGuard(target.actor); // #1699: read before the roll and its riders
-      await strike.variants[0].roll({ target: targetRef, createMessage: true, ...(await preAttackAssist(combat, combatant, target, withControlExtras(combat, combatant, target, null))) }); // #2288, #2340
+      await origin.strike.variants[0].roll({ target: targetRef, createMessage: true, ...(await preAttackAssist(combat, combatant, target, withControlExtras(combat, combatant, target, null))) }); // #2288, #2340
       // #976: capture the attack message itself right here -- the rider
       // resolution below can post further chat messages before the card
       // draw, so a later `.at(-1)` would no longer be the attack roll.
