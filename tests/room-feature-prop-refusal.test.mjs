@@ -45,6 +45,13 @@ describe("noticeForUnroutedPropClick", () => {
     const { result } = call({}, 0, "tok1", vi.fn(() => false));
     expect(result).toBe(false);
   });
+  it("a click that posted nothing does not arm the guard: a notice that becomes due within the second still posts", () => {
+    const answers = [false, true];
+    const refuse = vi.fn(() => answers.shift());
+    const guard = new Map();
+    expect(noticeForUnroutedPropClick({ click: click(), tokenId: "t", now: 0, guard, refuse })).toBe(false);
+    expect(noticeForUnroutedPropClick({ click: click(), tokenId: "t", now: 100, guard, refuse })).toBe(true);
+  });
   it("a refuse that throws never throws out of the click", () => {
     expect(() => call({}, 0, "tok1", vi.fn(() => { throw new Error("boom"); }))).not.toThrow();
   });
@@ -103,6 +110,6 @@ describe("the call site in module.mjs", () => {
   });
   it("passes #4378's refusalNotice and a module-level guard Map", () => {
     expect(src).toMatch(/const propNoticeGuard = new Map\(\)/);
-    expect(body.slice(body.indexOf("noticeForUnroutedPropClick("), body.indexOf("handleRoomFeatureClick(")).toMatch(/refuse: refusalNotice/);
+    expect(body.slice(body.indexOf("noticeForUnroutedPropClick("), body.indexOf("handleRoomFeatureClick("))).toMatch(/refuse: refusalNotice/);
   });
 });
