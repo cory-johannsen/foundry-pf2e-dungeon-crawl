@@ -73,7 +73,7 @@ import { damageAmountsOf } from "./triggering-damage-type.mjs"; // #3336
 import { findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3187
 import { isHitOutcome } from "./npc-reactions.mjs";
 import { markSpellReactionForPlayerCast } from "./spell-intercept.mjs";
-import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, damageCardLink, aiDamageTargets, regionForCard, burstOriginCell, waitForRegion, saveKeyOf, tokenIdsInShape, emanationAround, AI_SAVE_REGION_WAIT_MS, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG, AI_SAVE_OUTCOMES_FLAG, AI_DAMAGE_APPLIED_FLAG } from "./spell-save-auto.mjs"; // #4259, #4268
+import { buildSpellSaveStamp, AREA_SHAPES, aiSaveTargets, areaFor, pickSpellConditions, damageCardLink, aiDamageTargets, regionForCard, burstOriginCell, waitForRegion, saveKeyOf, tokenIdsInShape, emanationAround, AI_SAVE_REGION_WAIT_MS, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG, AI_SAVE_OUTCOMES_FLAG, AI_DAMAGE_APPLIED_FLAG } from "./spell-save-auto.mjs"; // #4259, #4268
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #4268
 import { lookupSpellDegreeRow, getSpellDegreeTable, loadSpellDegreeTable, applyRowDegreeTo, degreeItemFor } from "./spell-degree-cast.mjs"; // #4298
 import { parseConditionsByOutcome } from "./agent-candidates.mjs"; // #4298
@@ -426,7 +426,7 @@ export function interceptSpellMessage(message) {
       const toks = troopTokens(t);
       if (toks.length > 1) segments[t.id] = toks.map((k) => k.id).filter((id) => targetTokenIds.includes(id));
     }
-    const saveStamp = message.flags?.[MODULE_ID]?.[SPELL_SAVE_FLAG] ? null : buildSpellSaveStamp({ combat, caster, targets, spell, dc, segments });
+    const saveStamp = message.flags?.[MODULE_ID]?.[SPELL_SAVE_FLAG] ? null : buildSpellSaveStamp({ combat, caster, targets, spell, dc, segments, troopsInPlay: members.some((c) => c.id !== caster.id && !c.isDefeated && troopTokens(c).length > 1) });
     if (!options.length) {
       if (saveStamp) message.updateSource({ flags: { [MODULE_ID]: { ...message.flags?.[MODULE_ID], [SPELL_SAVE_FLAG]: saveStamp } } });
       return;
@@ -498,7 +498,7 @@ export async function rollAiSpellSaves(message) {
     const already = Array.isArray(message.flags?.[MODULE_ID]?.[AI_SAVES_ROLLED_FLAG]) ? message.flags[MODULE_ID][AI_SAVES_ROLLED_FLAG] : [];
     const partyIds = partyActorIds();
     const targets = aiSaveTargets(combat, stamp, { isAi: (c) => !isExcludedFromAutoPlay(c, partyIds), alreadyRolled: already });
-    if (!targets.length) return;
+    if (!targets.length && !AREA_SHAPES.has(stamp.areaShape)) return; // #4438: an area spell with nothing targeted still looks for a hostile troop inside the area
     await message.setFlag(MODULE_ID, AI_SAVES_ROLLED_FLAG, [...already, ...targets.map((t) => t.id)]);
     const spell = message.item;
     const run = rollTargetSaves(message, combat, caster, targets, stamp, spell);
@@ -555,10 +555,11 @@ async function areaSegments(message, combat, caster, targets, stamp, spell) {
     if (!["burst", "cone", "line", "emanation"].includes(stamp.areaShape)) return null;
     const size = combat.scene?.grid?.size ?? 100;
     const have = new Set(targets.map((t) => t.id));
+    const rolledBefore = new Set(Array.isArray(message.flags?.[MODULE_ID]?.[AI_SAVES_ROLLED_FLAG]) ? message.flags[MODULE_ID][AI_SAVES_ROLLED_FLAG] : []); // #4438: a troop already rolled for (a reload, a second run) is not rolled again
     const partyIds = partyActorIds();
     const candidates = [
       ...targets.filter((t) => Array.isArray(stamp.segments?.[t.id])),
-      ...Array.from(combat.combatants?.contents ?? combat.combatants ?? []).filter((c) => !have.has(c.id) && c.id !== caster.id && !c.isDefeated && !isExcludedFromAutoPlay(c, partyIds) && troopTokens(c).length > 1 && areHostile(combat, caster, c)), // #3289: through the side helper
+      ...Array.from(combat.combatants?.contents ?? combat.combatants ?? []).filter((c) => !have.has(c.id) && !rolledBefore.has(c.id) && c.id !== caster.id && !c.isDefeated && !isExcludedFromAutoPlay(c, partyIds) && troopTokens(c).length > 1 && areHostile(combat, caster, c)), // #3289: through the side helper
     ];
     if (!candidates.length) return null; // no troop to fan out: nothing to wait for (a cone or line with no troop never waits, #4297)
     let shape = null;
@@ -615,6 +616,7 @@ async function rollTargetSaves(message, combat, caster, targets, stamp, spell) {
     const rolled = [];
     const outcomes = { ...(message.flags?.[MODULE_ID]?.[AI_SAVE_OUTCOMES_FLAG] ?? {}) };
     const found = await areaSegments(message, combat, caster, targets, stamp, spell);
+    if (found?.extra?.length) await message.setFlag(MODULE_ID, AI_SAVES_ROLLED_FLAG, [...new Set([...(message.flags?.[MODULE_ID]?.[AI_SAVES_ROLLED_FLAG] ?? []), ...found.extra.map((t) => t.id)])]).catch((err) => console.error(`${MODULE_ID} | #4438: recording the untargeted troops rolled for failed:`, err?.message ?? err));
     const everyone = found?.extra?.length ? [...targets, ...found.extra] : targets; // #4438: a hostile troop the player did not target but the area covers
     for (const target of stampedSegments(everyone, stamp, found?.inArea ?? null)) {
       try {

@@ -201,4 +201,76 @@ describe("a player's save spell against an AI troop (#4393)", () => {
     await run;
     expect(savedSegs()).toEqual(["t-tr-0", "t-tr-1"]);
   });
+
+  // #4438 (live fail on 0.134.789): a cast with NO targets. The earlier tests above hand-built the stamp with a targeted creature in `targetIds`, so the card never reached the
+  // untargeted path; these run the REAL chain: interceptSpellMessage with an empty `game.user.targets`, then rollAiSpellSaves on the card it stamped, then the damage card.
+  describe("a cast with NO targets, a hostile troop with segments inside the area (#4438, the live shape)", () => {
+    const AREAS = { emanation: { type: "emanation", value: 10 }, cone: { type: "cone", value: 15 }, line: { type: "line", value: 60 }, burst: { type: "burst", value: 20 } };
+    const SHAPES = { cone: { type: "cone", x: 50, y: 50, radius: 300, angle: 90, rotation: 0 }, line: { type: "line", x: 0, y: 50, length: 600, width: 100, rotation: 0 }, burst: { type: "circle", x: 150, y: 50, radius: 120 } };
+    const untargeted = (shape) => {
+      globalThis.game.user.targets = new Set();
+      caster.token = { id: "tok-c", x: 0, y: 0, width: 1, height: 1, disposition: 1 };
+      for (const t of troop.tokens) t.disposition = -1;
+      troop.combatant.token.disposition = -1;
+      spell.system.area = AREAS[shape];
+      combat.scene = { id: "sc", grid: { size: 100, distance: 5 }, tokens: troop.tokens };
+      const m = castMsg();
+      mod.interceptSpellMessage(m);
+      const flags = m.updateSource.mock.calls[0]?.[0]?.flags?.[FLAG];
+      const c = card({}, flags?.spellSave ?? null);
+      if (SHAPES[shape]) globalThis.game.scenes = { get: () => ({ regions: { contents: [{ flags: { pf2e: { messageId: c.id } }, shapes: [SHAPES[shape]] }] } }) };
+      return { m, flags, c };
+    };
+    it.each(["emanation", "cone", "line", "burst"])("%s: the cast card IS stamped though nothing is targeted", (shape) => {
+      const r = untargeted(shape);
+      expect(r.flags?.spellSave).toMatchObject({ targetIds: [], areaShape: shape, save: "reflex", casterId: "cc" });
+    });
+    it.each(["emanation", "cone", "line", "burst"])("%s: every segment inside saves, one save per segment", async (shape) => {
+      const r = untargeted(shape);
+      await mod.rollAiSpellSaves(r.c);
+      expect(savedSegs()).toEqual(["t-tr-0", "t-tr-1"].concat(shape === "line" || shape === "cone" ? ["t-tr-2"] : []).slice(0, shape === "emanation" || shape === "burst" ? 2 : 3));
+    });
+    it("the player's damage then lands once per segment with its own outcome", async () => {
+      const r = untargeted("emanation");
+      mocks.rollSave.mockResolvedValueOnce("failure").mockResolvedValueOnce("success");
+      await mod.rollAiSpellSaves(r.c);
+      const out = r.c.setFlag.mock.calls.filter((c) => c[1] === "aiSaveOutcomes").at(-1)[2];
+      expect(out).toEqual({ "tr:t-tr-0": "failure", "tr:t-tr-1": "success" });
+      r.c.flags[FLAG].aiSaveOutcomes = out;
+      globalThis.game.messages = { contents: [r.c] };
+      const d = { id: `dmg${++seq}`, speaker: { actor: "a-c" }, rolls: [{ total: 21, alter: vi.fn() }], flags: { pf2e: { context: { type: "damage-roll" }, origin: { type: "spell", uuid: "Actor.a-c.Item.sp", messageId: null } } }, setFlag: vi.fn(async () => {}) };
+      await mod.applyAiSpellDamage(d);
+      expect(mocks.applyDamage.mock.calls.map((x) => [x[1], x[2].segmentTokenId])).toEqual([["failure", "t-tr-0"], ["success", "t-tr-1"]]);
+    });
+    it("a card rolled for once is not rolled for again (a reload): the untargeted troop's id is recorded on the card", async () => {
+      const r = untargeted("emanation");
+      await mod.rollAiSpellSaves(r.c);
+      expect(r.c.setFlag.mock.calls.filter((c) => c[1] === "aiSavesRolled").at(-1)[2]).toContain("tr");
+      r.c.flags[FLAG].aiSavesRolled = ["tr"];
+      mocks.rollSave.mockClear();
+      await mod.rollAiSpellSaves({ ...r.c, id: `${r.c.id}-again` }); // the in-memory guard forgotten, the persisted flag kept
+      expect(mocks.rollSave).not.toHaveBeenCalled();
+    });
+    it("an AREA cast with no targets and NO troop in the combat is not stamped (a plain cast saves nothing)", () => {
+      globalThis.game.user.targets = new Set();
+      caster.token = { id: "tok-c", x: 0, y: 0, width: 1, height: 1, disposition: 1 };
+      combat.combatants = [caster, { id: "orc", name: "Orc", tokenId: "tok-o", token: { id: "tok-o", x: 100, y: 0, width: 1, height: 1 }, actor: { id: "a-o" }, isDefeated: false }];
+      spell.system.area = AREAS.cone;
+      const m = castMsg();
+      mod.interceptSpellMessage(m);
+      expect(m.updateSource).not.toHaveBeenCalled();
+    });
+    it("a non-area spell with no targets still gets no stamp, and a troop on the caster's side is not saved for", async () => {
+      globalThis.game.user.targets = new Set();
+      spell.system.area = undefined;
+      const m = castMsg();
+      mod.interceptSpellMessage(m);
+      expect(m.updateSource).not.toHaveBeenCalled();
+      const r = untargeted("emanation");
+      for (const t of troop.tokens) t.disposition = 1;
+      troop.combatant.token.disposition = 1;
+      await mod.rollAiSpellSaves(r.c);
+      expect(mocks.rollSave).not.toHaveBeenCalled();
+    });
+  });
 });
