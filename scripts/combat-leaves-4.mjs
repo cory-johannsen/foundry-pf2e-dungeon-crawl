@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { nearestSquares, anySegmentSees } from "./troop-reach.mjs"; // #4441
 import { rollStatisticForActor } from "./roll-statistic-for-actor.mjs"; // #2863
 import { battleFormGuardRefuses } from "./battle-form.mjs";
 import { barrierShieldActive } from "./barrier-shield.mjs"; // #3984
@@ -398,10 +399,11 @@ export function hiddenOpponentFacts(combat, combatant, targets, { gridSize = 100
   const featTargets = [];
   try {
     for (const c of targets ?? []) {
-      const distanceSquares = chebyshevSquares(combatant.token, c.token, gridSize);
-      const los = hasLineOfSight(combat, combatant.token, c.token);
+      const seesToward = (a, b) => hasLineOfSight(combat, a, b);
+      const distanceSquares = nearestSquares(combatant, c, gridSize, chebyshevSquares, seesToward); // #4441: the nearest segment on each end
+      const los = anySegmentSees(combatant, c, seesToward);
       summaries.push({ id: c.id, name: c.name, distanceSquares, hp: c.actor?.system?.attributes?.hp?.value ?? null, hasLineOfSight: los, visibility: "hidden" });
-      featTargets.push({ id: c.id, name: c.name, hasLineOfSight: los, distanceSquares, tokenUuid: c.token?.uuid ?? null, token: c.token, distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt), actor: c.actor });
+      featTargets.push({ id: c.id, name: c.name, hasLineOfSight: los, distanceSquares, tokenUuid: c.token?.uuid ?? null, token: c.token, distanceFeet: nearestSquares(combatant, c, gridSize, (a, b, g) => pf2eDistanceFeet(a, b, g, gridDistanceFt), seesToward), actor: c.actor });
     }
   } catch (err) {
     console.warn("pf2e-dungeon-crawl | #4075: the hidden-target facts could not be read; offering none:", err?.message ?? err);
@@ -2607,11 +2609,12 @@ export async function computeNpcAbilityVocabulary(
       );
     } else if (ability.areaType === "burst" && ability.rangeFeet) {
       const rangeSquares = npcAbilityRangeSquares(ability.rangeFeet);
+      const seesToward = (a, b) => hasLineOfSight(combat, a, b);
       const centers = rawOpponents
         .filter(
           (o) =>
-            chebyshevSquares(combatant.token, o.token, gridSize) <= rangeSquares &&
-            hasLineOfSight(combat, combatant.token, o.token),
+            nearestSquares(combatant, o, gridSize, chebyshevSquares, seesToward) <= rangeSquares &&
+            anySegmentSees(combatant, o, seesToward), // #4441
         )
         .map((o) => ({ centerType: "opponent", centerId: o.id, originToken: o.token }));
       placements = await placeArea(
@@ -5392,11 +5395,12 @@ export function collectCoordinatedChargeOptions(combat, user, struck, { ownersFo
 export function spellstrikeFoes(combat, combatant) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const seesToward = (a, b) => hasLineOfSight(combat, a, b);
   return detectableOpponents(combat, combatant).map((c) => ({
     id: c.id, name: c.name, token: c.token, actor: c.actor,
-    hasLineOfSight: hasLineOfSight(combat, combatant.token, c.token),
-    distanceSquares: chebyshevSquares(combatant.token, c.token, gridSize),
-    distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+    hasLineOfSight: anySegmentSees(combatant, c, seesToward), // #4441: the nearest segment on each end
+    distanceSquares: nearestSquares(combatant, c, gridSize, chebyshevSquares, seesToward),
+    distanceFeet: nearestSquares(combatant, c, gridSize, (a, b, g) => pf2eDistanceFeet(a, b, g, gridDistanceFt), seesToward),
   }));
 }
 
@@ -5458,8 +5462,9 @@ export function resolveSpellstrikePick(combat, combatant, candidate, kind, targe
   for (const [index, id] of targetIds.entries()) {
     const target = resolveOpponentForTurn(combat, combatant, id);
     const ownReachFeet = kind === "split" && index === 1 ? actionReachSquares(secondWeapon, gridDistanceFt) * gridDistanceFt : reachFeet;
-    const out = !target || target.isDefeated || !hasLineOfSight(combat, combatant.token, target.token)
-      || chebyshevSquares(combatant.token, target.token, gridSize) > ownReachFeet / gridDistanceFt + REACH_EPSILON;
+    const seesToward = (a, b) => hasLineOfSight(combat, a, b);
+    const out = !target || target.isDefeated || !anySegmentSees(combatant, target, seesToward)
+      || nearestSquares(combatant, target, gridSize, chebyshevSquares) > ownReachFeet / gridDistanceFt + REACH_EPSILON; // #4441
     if (out) {
       if (kind === "whirlwind") continue; // #2241: a foe gone or out of reach is skipped; the rest are still struck
       return null;

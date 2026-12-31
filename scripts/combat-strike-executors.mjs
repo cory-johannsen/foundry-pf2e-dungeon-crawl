@@ -8,6 +8,7 @@
  * (#2388) and reaches the seam functions only as `seam.*`.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { nearestSquares, anySegmentSees } from "./troop-reach.mjs"; // #4441
 import { withControlExtras } from "./technology-control-combat.mjs"; // #2340
 import { breathDamageRollFormula } from "./breath-multi-damage.mjs"; // #2096
 import { isMistEscapeActive } from "./mist-escape.mjs"; // #2127
@@ -1321,8 +1322,8 @@ async function applyNpcCheckHeal(combat, combatant, item, descriptor, candidate)
 async function executeTwoUnarmedStrikes(combat, combatant, item, descriptor, target) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  if (!hasLineOfSight(combat, combatant.token, target.token)) return { performed: false };
-  const distance = chebyshevSquares(combatant.token, target.token, gridSize);
+  if (!anySegmentSees(combatant, target, (a, b) => hasLineOfSight(combat, a, b))) return { performed: false }; // #4441: the nearest segment on each end
+  const distance = nearestSquares(combatant, target, gridSize, chebyshevSquares);
   const action = unarmedStrikeActionFor(combatant.actor, distance, gridDistanceFt);
   if (!action) return { performed: false };
   await spendTargetedFeatUse(item);

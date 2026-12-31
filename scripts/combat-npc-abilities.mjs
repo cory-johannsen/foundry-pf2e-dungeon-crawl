@@ -7,6 +7,7 @@
  * (#2388) and reaches the seam functions only as `seam.*`.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { nearestSquares, anySegmentSees } from "./troop-reach.mjs"; // #4441
 import { hazardHasNoHp } from "./hazard-hp.mjs"; // #4228
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
@@ -1177,9 +1178,10 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
-  if (!target || target.isDefeated || !hasLineOfSight(combat, combatant.token, target.token)) return noop;
-  const squares = chebyshevSquares(combatant.token, target.token, gridSize);
-  const feet = pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt);
+  const seesToward = (a, b) => hasLineOfSight(combat, a, b);
+  if (!target || target.isDefeated || !anySegmentSees(combatant, target, seesToward)) return noop; // #4441: the nearest segment on each end
+  const squares = nearestSquares(combatant, target, gridSize, chebyshevSquares);
+  const feet = nearestSquares(combatant, target, gridSize, (a, b, g) => pf2eDistanceFeet(a, b, g, gridDistanceFt));
   const strikerSlugOf = (a) => a.item?.slug ?? a.slug ?? a.label;
 
   if (kind === "reloadingStrike") {
