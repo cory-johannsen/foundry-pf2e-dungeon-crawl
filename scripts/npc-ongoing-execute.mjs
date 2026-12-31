@@ -34,7 +34,8 @@
 import { ongoingEntryFor, ongoingOf, stackStep, extendStep, OFFERED_GROUPS } from "./npc-ongoing-effects.mjs";
 import { buildCurseRecord } from "./curse.mjs";
 import { inlineDcBonus } from "./inline-dc-bonus.mjs";
-import { createCopiesOnEachSegment, troopTokens } from "./troop-segments.mjs"; // #3479; #4393
+import { createCopiesOnEachSegment, troopTokens, segmentViews, segmentLabel } from "./troop-segments.mjs"; // #3479; #4393
+import { fanOutByTokenIds, affectedSegmentsOf } from "./troop-area-fanout.mjs"; // #4393
 import { fascinatedCardLine, grantsFascinatedEntry } from "./fascinated-ends.mjs"; // #3297
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -42,7 +43,7 @@ export const ONGOING_FAMILY = "ongoing";
 const NEAREST_TARGETS = 3;
 const DEGREE_LABEL = { criticalSuccess: "critically succeeds", success: "succeeds", failure: "fails", criticalFailure: "critically fails" };
 const DEGREES = ["criticalSuccess", "success", "failure", "criticalFailure"];
-const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
+const nameOf = (c) => `${segmentLabel(c)}${c?.name ?? c?.actor?.name ?? c?.id ?? "a creature"}`; // #4393: a troop segment view reads "segment i of n: "
 const list = (v) => (v == null ? [] : Array.isArray(v) ? v : typeof v[Symbol.iterator] === "function" ? [...v] : []);
 const worldNow = (core) => (typeof core.worldTime === "function" ? core.worldTime() : (globalThis.game?.time?.worldTime ?? 0));
 const titleCase = (s) => String(s).replace(/(^|-)([a-z])/g, (_m, a, b) => (a ? " " : "") + b.toUpperCase());
@@ -131,13 +132,20 @@ function emanationReach(combat, combatant, item, entry, core, now) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridFeet = combat.scene?.grid?.distance ?? 5;
   const allyIds = new Set(list(core.combatantAllies?.(combat, combatant)).map((c) => c.id));
+  // #4393: a troop is in the emanation by ANY segment (each segment token measured on its own); `segments` names the in-range ones, so the use saves once per segment
+  const segments = {};
   const reached = list(combat.combatants)
     .filter((c) => c?.token && c.actor && c.id !== combatant.id && !c.isDefeated)
-    .map((c) => ({ c, d: core.pf2eDistanceFeet(combatant.token, c.token, gridSize, gridFeet) }))
+    .map((c) => {
+      const toks = troopTokens(c);
+      const within = toks.map((t) => ({ t, d: core.pf2eDistanceFeet(combatant.token, t, gridSize, gridFeet) })).filter(({ d }) => d <= entry.shape.rangeFeet);
+      if (toks.length > 1 && within.length) segments[c.id] = within.map(({ t }) => t.id);
+      return { c, d: toks.length > 1 ? Math.min(...within.map(({ d }) => d), Infinity) : core.pf2eDistanceFeet(combatant.token, c.token, gridSize, gridFeet) };
+    })
     .filter(({ d }) => d <= entry.shape.rangeFeet)
     .filter(({ c }) => !illegalReason(combat, combatant, item, entry, c, core, now))
     .sort((a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)));
-  return { hit: reached.filter(({ c }) => !allyIds.has(c.id)).map(({ c }) => c), allies: reached.filter(({ c }) => allyIds.has(c.id)).map(({ c }) => c) };
+  return { hit: reached.filter(({ c }) => !allyIds.has(c.id)).map(({ c }) => c), allies: reached.filter(({ c }) => allyIds.has(c.id)).map(({ c }) => c), segments };
 }
 
 /** The single-target candidates: foes in range, the ones not already carrying the effect first, then the nearest. */
@@ -383,11 +391,13 @@ async function dropStaleRecords(target, entry, sourceId, live, now) {
 }
 
 /** Resolves `item` against one target. Returns `{ line, notes }`. */
-async function resolveTarget(combat, combatant, item, entry, target, core, now, dc) {
+async function resolveTarget(combat, combatant, item, entry, target, core, now, dc, pre = null, recorded = new Set()) {
   const notes = [];
   const traits = [...list(item.system?.traits?.value)];
-  const live = entry.extend ? liveCarrier(target, entry, combatant.id, now) : null;
-  if (entry.extend) await dropStaleRecords(target, entry, combatant.id, live, now);
+  // #4393: the carrier state is read BEFORE any segment of this use resolved (`pre`): a record the first segment of a troop made in this very use lands on every segment's actor and must not read as
+  // "already affected" to the next segment's save (nor be dropped as a stale one).
+  const live = pre ? pre.live : entry.extend ? liveCarrier(target, entry, combatant.id, now) : null;
+  if (!pre && entry.extend) await dropStaleRecords(target, entry, combatant.id, live, now);
   // Fiddle: a creature still fiddled at gets no new save, only the extension.
   if (live && !entry.extend.resave) {
     if (!mayExtend(combat, entry, live.record)) return { line: `${nameOf(target)}: still affected (not extended: it was affected this round)`, notes };
@@ -397,7 +407,7 @@ async function resolveTarget(combat, combatant, item, entry, target, core, now, 
   const outcome = await core.rollSave(combatant, target, item, { save: entry.save.stat, dc, traits, rollOptions: [] });
   if (!DEGREES.includes(outcome)) return { line: `${nameOf(target)}: no save result`, notes: [`${nameOf(target)}: no save result; resolve ${item.name} by hand`] };
   const degree = entry.degrees[outcome];
-  const carried = carriedRecord(target.actor, entry, combatant.id);
+  const carried = pre ? pre.carried : carriedRecord(target.actor, entry, combatant.id);
   const label = `${nameOf(target)} ${DEGREE_LABEL[outcome]} the Will DC ${dc} save`;
 
   // Beckoning Call, Worm Trill: a creature already affected that fails again is extended, not hit again.
@@ -420,7 +430,8 @@ async function resolveTarget(combat, combatant, item, entry, target, core, now, 
   const before = new Set(list(target.actor?.itemTypes?.condition).map((c) => c.id));
   const applied = await core.applyDegree(combat, combatant, item, target, degree, { dc });
   let tail = "";
-  if (!degree.none && needsRecord(entry) && degree.recordSeconds !== undefined) {
+  if (!degree.none && needsRecord(entry) && degree.recordSeconds !== undefined && !recorded.has(target.id)) {
+    recorded.add(target.id); // #4393: ONE record (and one granted effect) per troop: it is copied onto every segment
     const grantedIds = conditionIds(target.actor, degree, before);
     const granted = await grantEffect(combatant, item, target, entry, core);
     if (granted) grantedIds.push(granted);
@@ -448,19 +459,23 @@ export async function executeOngoing(combat, combatant, item, candidate, core) {
   const now = worldNow(core);
   const byId = new Map(list(combat.combatants).map((c) => [c.id, c]));
   let targets;
+  let segmentIds = null; // #4393: { combatant id: [caught segment token ids] } for an area
   if (entry.shape.type === "cone" || entry.shape.type === "line") {
     const aim = byId.get(candidate?.targetId);
     if (!aim || aim.isDefeated) return noop;
     const placement = (await bestArea(combat, combatant, item, entry, core, now, aim.id))?.p;
     targets = [...(placement?.affected ?? []), ...(placement?.affectedAllies ?? [])].map((o) => byId.get(o.id)).filter(Boolean);
+    segmentIds = affectedSegmentsOf([...(placement?.affected ?? []), ...(placement?.affectedAllies ?? [])]).affectedSegments ?? null; // #4393
   } else if (entry.shape.type === "emanation") {
-    const { hit, allies } = emanationReach(combat, combatant, item, entry, core, now);
+    const { hit, allies, segments } = emanationReach(combat, combatant, item, entry, core, now);
     if (allies.length) return noop;
     targets = hit;
+    segmentIds = segments; // #4393
   } else {
     targets = [byId.get(candidate?.targetId)].filter(Boolean);
   }
   targets = targets.filter((t) => !illegalReason(combat, combatant, item, entry, t, core, now));
+  targets = fanOutByTokenIds(targets, segmentIds, segmentViews); // #4393: one entry per caught segment of a troop, each with its own save
   if (entry.shape.type === "single") {
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridFeet = combat.scene?.grid?.distance ?? 5;
@@ -482,9 +497,18 @@ export async function executeOngoing(combat, combatant, item, candidate, core) {
   const dc = entry.save.dc + inlineDcBonus(combatant.actor, core.actionItemSlug(item));
   const lines = [];
   const notes = [];
+  const pre = new Map();
+  if (targets.some((t) => t.segmentTokenId != null)) { // #4393: read each segment's carrier state before any of them resolves (see resolveTarget)
+    for (const t of targets) {
+      const live = entry.extend ? liveCarrier(t, entry, combatant.id, now) : null;
+      if (entry.extend) await dropStaleRecords(t, entry, combatant.id, live, now);
+      pre.set(t, { live, carried: carriedRecord(t.actor, entry, combatant.id) });
+    }
+  }
+  const recorded = new Set();
   for (const target of targets) {
     try {
-      const r = await resolveTarget(combat, combatant, item, entry, target, core, now, dc);
+      const r = await resolveTarget(combat, combatant, item, entry, target, core, now, dc, pre.get(target) ?? null, recorded);
       lines.push(r.line);
       notes.push(...r.notes);
     } catch (err) {
