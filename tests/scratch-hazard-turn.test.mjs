@@ -45,6 +45,13 @@ describe("runHazardTurn: a held scratch combat", () => {
     });
     expect(JSON.parse(JSON.stringify(r))).toEqual(r);
   });
+  it("a troop in the room is named once per SEGMENT, with the segment token id (#4393: the readout used to name none for a troop-only room)", async () => {
+    const { troopCombatant } = await import("./helpers/troop-fixture.mjs");
+    const t = troopCombatant("tr", [[1, 0], [2, 0]], { size: 1 });
+    const w = world({ extra: [t.combatant] });
+    const r = await runHazardTurn("cb1", {}, w.deps);
+    expect(r.targets.map((x) => [x.id, x.segmentTokenId])).toEqual([["tr", t.tokens[0].id], ["tr", t.tokens[1].id]]);
+  });
   it("a hazard with no reviewed row: ran false, reason from the turn, row null", async () => {
     setRoutineTable([]);
     const w = world();

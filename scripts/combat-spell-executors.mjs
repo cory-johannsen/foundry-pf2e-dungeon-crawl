@@ -315,28 +315,31 @@ export async function applyErosionAuraTurnStart(combat) {
   await combat.setFlag?.(MODULE_ID, "erosionAuraLast", stamp);
   const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
   for (const { combatant: bearer, item, aura } of bearers) {
-    if (!auraInRange(combat, bearer, creature, aura.radiusFeet)) continue;
+   // #4393: a troop is in the aura SEGMENT by segment (each by its own token) and each segment rolls its own save ("make any checks or saves separately for each segment")
+   for (const seg of segmentViews(creature)) {
+    if (!auraInRange(combat, bearer, seg, aura.radiusFeet)) continue;
     try {
-      const outcome = await rollNpcAbilitySave(bearer, creature, item, {
+      const outcome = await rollNpcAbilitySave(bearer, seg, item, {
         save: aura.save,
         dc: aura.dc,
         traits: [...(item.system?.traits?.value ?? [])],
         rollOptions: [],
       });
       if (!outcome) {
-        await whisperGmContent(`<p>${esc(creature.name)}: ${esc(item.name)} ${aura.save} DC ${aura.dc}: no save result -- apply ${esc(aura.damage)} by hand.</p>`);
+        await whisperGmContent(`<p>${esc(segmentLabel(seg))}${esc(creature.name)}: ${esc(item.name)} ${aura.save} DC ${aura.dc}: no save result -- apply ${esc(aura.damage)} by hand.</p>`);
         continue;
       }
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       const roll = new DamageRollClass(aura.damage);
       await roll.evaluate();
-      await applyBasicSaveDamage(roll, outcome, creature, bearer, { rollOptions: areaDamageOptionsFor({ item }) }); // #3385: area iff the aura text says options:area-damage
+      await applyBasicSaveDamage(roll, outcome, seg, bearer, { rollOptions: areaDamageOptionsFor({ item }) }); // #3385: area iff the aura text says options:area-damage
       await ChatMessage.create({
-        content: `<p>${esc(bearer.name)}'s ${esc(item.name)}: ${esc(creature.name)} ${esc(SAVE_OUTCOME_TEXT[outcome] ?? outcome)} on the ${esc(aura.save)} save (DC ${aura.dc}).</p>`,
+        content: `<p>${esc(bearer.name)}'s ${esc(item.name)}: ${esc(segmentLabel(seg))}${esc(creature.name)} ${esc(SAVE_OUTCOME_TEXT[outcome] ?? outcome)} on the ${esc(aura.save)} save (DC ${aura.dc}).</p>`,
       });
     } catch (err) {
       console.error(`${MODULE_ID} | #979: ${item.name} against ${creature.name} failed:`, err?.message);
     }
+   }
   }
 }
 

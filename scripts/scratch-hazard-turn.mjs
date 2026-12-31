@@ -109,11 +109,11 @@ export async function runHazardTurn(combatId, opts = {}, deps = {}) {
     for (const step of found?.steps ?? []) {
       let named = [];
       try {
-        named = routineTargets(combat, combatant, step.targets) ?? []; // read-only; a scene with no room for a hazardArea step names none
+        named = routineTargets(combat, combatant, step.targets, { feet: step.feet, segments: true }) ?? []; // read-only; a scene with no room for a hazardArea step names none; #4393: the step's own feet (an emanation names none without them) and one entry per troop segment
       } catch {
         named = [];
       }
-      for (const t of named) if (!seen.has(t.id)) seen.set(t.id, { name: t.name ?? t.actor?.name ?? null, id: t.id });
+      for (const t of named) { const key = t.segmentTokenId != null ? `${t.id}:${t.segmentTokenId}` : t.id; if (!seen.has(key)) seen.set(key, { name: t.name ?? t.actor?.name ?? null, id: t.id, ...(t.segmentTokenId != null ? { segmentTokenId: t.segmentTokenId } : {}) }); }
     }
     const before = new Set(d.messageIds());
     const result = await d.play(combat, combatant);
