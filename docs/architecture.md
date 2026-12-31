@@ -2147,6 +2147,7 @@ graph LR
     scripts_damage_types_taken_mjs["damage-types-taken.mjs"]
     scripts_damage_wrapper_state_mjs["damage-wrapper-state.mjs"]
     scripts_death_curse_mjs["death-curse.mjs"]
+    scripts_death_not_offered_log_mjs["death-not-offered-log.mjs"]
     scripts_defend_our_union_mjs["defend-our-union.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
@@ -3286,6 +3287,8 @@ graph LR
   scripts_combat_death_and_movement_mjs --> scripts_agent_candidates_mjs
   scripts_combat_death_and_movement_mjs --> scripts_npc_regeneration_mjs
   scripts_combat_death_and_movement_mjs --> scripts_npc_trigger_abilities_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_death_not_offered_log_mjs
+  scripts_combat_death_and_movement_mjs --> scripts_combat_leaves_mjs
   scripts_combat_death_and_movement_mjs --> scripts_attach_rider_mjs
   scripts_combat_death_and_movement_mjs --> scripts_npc_check_recall_mjs
   scripts_combat_death_and_movement_mjs --> scripts_npc_check_marks_mjs
@@ -4361,6 +4364,7 @@ graph LR
   scripts_data_loader_mjs --> scripts_encounter_maps_mjs
   scripts_data_loader_mjs --> scripts_time_of_day_mjs
   scripts_death_curse_mjs --> scripts_curse_common_mjs
+  scripts_death_not_offered_log_mjs --> scripts_offered_options_log_mjs
   scripts_default_generator_mjs --> scripts_dungeon_deck_mjs
   scripts_default_generator_mjs --> scripts_encounter_roster_mjs
   scripts_defend_our_union_mjs --> scripts_troop_reach_mjs
