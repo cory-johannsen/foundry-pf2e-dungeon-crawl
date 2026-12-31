@@ -99,4 +99,19 @@ const gAudioBundle2 = {
   spellMissVoid: ["src/Ghosts", "src/Dark Materials"],
 };
 
-export const PACK_TABLES = { psfx, "gAudioBundle-1": gAudioBundle1, "gAudioBundle-2": gAudioBundle2 };
+// #4406: gAudioBundle-3. Only folders the verifier's names-only listing shows whose name plainly fits the slot, each already offered by `SHORTLIST` for it. Left out on purpose, as too generic or not clearly
+// right: "Magic Spells, Buffs And Attacks" (one library for every element, buffs included), "Power Accents", "Organic Lifeform Textures", "Melee" (any weapon), "Nocked" (not clearly a crossbow). The proposer's
+// name patterns still decide per file and the owner reviews every mark.
+const gAudioBundle3 = {
+  strikeHitBludgeoning: ["src/Punch Sound Pack"],
+  strikeCriticalHit: ["src/Punch Sound Pack"],
+  strikeBlocked: ["src/Medieval Armor And Impacts"],
+  doorLock: ["src/Locks And Keys", "src/Latchlocker"],
+  doorUnlock: ["src/Locks And Keys", "src/Latchlocker"],
+  creatureDeath: ["src/Monsters"],
+  trapTrigger: ["src/Mechanism"],
+  spellHitMental: ["src/Mental Strain"],
+  spellMissMental: ["src/Mental Strain"],
+};
+
+export const PACK_TABLES = { psfx, "gAudioBundle-1": gAudioBundle1, "gAudioBundle-2": gAudioBundle2, "gAudioBundle-3": gAudioBundle3 };
