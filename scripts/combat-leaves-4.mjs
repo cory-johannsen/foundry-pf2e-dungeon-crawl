@@ -97,7 +97,8 @@ import { applyTempHpLockout } from "./rage-temp-lockout.mjs"; // #2834
 import { candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireControllerOf, fireSourcesInEmanation, fireSourcesInSquare, fireSquaresNear, fireSourcesOnScene, setFireController } from "./fire-sources.mjs";
 import { liveMinionsOf, summonRecordOf, resolveSummonChoice, summonSpellCreatures } from "./npc-summon.mjs";
-import { findPath, stepCostOf, hasLineOfSight as sightLineClear } from "./pathfinding.mjs";
+import { findPath, stepCostOf, stepLegal, hasLineOfSight as sightLineClear } from "./pathfinding.mjs";
+import { forcedWalkFor } from "./scratch-forced-route.mjs"; // #4459
 import { footprint } from "./placement.mjs";
 import { extendStrikeRoute, extendsStrikeRoute } from "./npc-move-strike-route.mjs";
 import { walkTokenThroughSteps } from "./token-walk.mjs";
@@ -3797,6 +3798,9 @@ function overWaterProblem(combat, combatant, plan, steps, gridSize) {
   return ok ? null : "not-smooth-water";
 }
 
+/** #4459: the production helpers the forced-route seam reads (it is an import-free leaf, so they arrive here). */
+export const forcedRouteDeps = () => ({ tokenCell, footprint, sceneBounds, movementBlockedEdges, buildMoverCellCost, otherCombatantFootprints, cellOccupied, stepLegal, stepCostOf }); // read at call time: the leaves import one another in cycles
+
 /**
  * #932: plans one use of a parsed movement ability (`descriptor`, from
  * parseMovementAbility) against `target` in `posture`, moving nothing.
@@ -3854,8 +3858,8 @@ export function planNpcMove(combat, combatant, descriptor, posture, target, opts
       return { ok: true, kind: "move", budget, walk: chainWalk };
     }
     const walkOpts = { straightLine: plan.straightLine, mode: budget.mode, passThroughHostiles: plan.passThroughEnemies === true ? true : plan.passThroughMaxSize ?? false };
-    let walk = planPostureWalk(combat, combatant, posture, target, budget.squares, walkOpts);
-    if (plan.moveSave?.entry?.set === "path" && !plan.straightLine && walk.status === "ok") {
+    let walk = forcedWalkFor(combat, combatant, { budget, passThroughHostiles: walkOpts.passThroughHostiles, deps: forcedRouteDeps() }) ?? planPostureWalk(combat, combatant, posture, target, budget.squares, walkOpts); // #4459: a scratch forced route, else the planner
+    if (plan.moveSave?.entry?.set === "path" && !plan.straightLine && walk.status === "ok" && !walk.forced) {
       // #4461: "each creature it passes through" saves: of the planner's own route and the straight line through the target, take the one that enters more creatures
       const countOf = (w) => moveSaveSetFor(plan.moveSave.entry, combat, combatant, [w.start, ...w.waypoint.steps], moveSaveSetOpts(gridSize, gridDistanceFt)).length;
       walk = routeThroughMost([walk, planPostureWalk(combat, combatant, posture, target, budget.squares, { ...walkOpts, straightLine: true })], countOf) ?? walk;
