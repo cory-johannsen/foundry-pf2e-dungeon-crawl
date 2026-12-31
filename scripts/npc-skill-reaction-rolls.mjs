@@ -5,6 +5,7 @@
  * Foundry-bound collectors and commits they are wired to (check-roll-install.mjs, module.mjs). Only `on` table rows
  * are ever offered.
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import {
   chebyshevSquares,
   combatantAllies,
@@ -42,7 +43,7 @@ function inRange(combat, row, reactor, target) {
   if (!range) return true;
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  if (range.feet != null && chebyshevSquares(reactor.token, target.token, gridSize) * gridDistanceFt > range.feet) return false;
+  if (range.feet != null && nearestSquares(reactor, target, gridSize, chebyshevSquares) * gridDistanceFt > range.feet) return false; // #4441
   if (range.requires?.includes("sees") && !hasLineOfSight(combat, reactor.token, target.token)) return false;
   return true;
 }

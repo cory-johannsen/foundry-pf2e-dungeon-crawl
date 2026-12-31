@@ -7,6 +7,7 @@
  * (#2388) and reaches the other seam functions only as `seam.*`.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { MANEUVER_DEFS } from "./agent-candidates.mjs";
 import { resolveImmuneUntil } from "./aura-linked-save.mjs";
@@ -236,7 +237,7 @@ export async function executeCounterStrikeReaction(combat, chosen, attacker, dec
   let outOfReach = false;
   if (riders.pullFirst) {
     const gridSize = combat.scene?.grid?.size ?? 100;
-    const distance = chebyshevSquares(reactor.token, attacker.token, gridSize);
+    const distance = nearestSquares(reactor, attacker, gridSize, chebyshevSquares); // #4441
     if (distance > 1) {
       const pull = deps.pullTokenToward ?? pullTokenToward;
       let moved = 0;
@@ -247,7 +248,7 @@ export async function executeCounterStrikeReaction(combat, chosen, attacker, dec
       }
       if (moved <= 0) return { performed: false, outcome: null, turnedToMiss: false, newOutcome: ctx.outcome };
       notes.push(`${reactor.name} pulls ${attacker?.name ?? "the creature"} ${moved} square${moved === 1 ? "" : "s"} toward it.`);
-      outOfReach = chebyshevSquares(reactor.token, attacker.token, gridSize) > 1;
+      outOfReach = nearestSquares(reactor, attacker, gridSize, chebyshevSquares) > 1; // #4441
     }
   }
   await markReactionUsed(combat, reactor.id, combat.round);
@@ -274,7 +275,7 @@ export async function executeCounterStrikeReaction(combat, chosen, attacker, dec
       const gridSize = combat.scene?.grid?.size ?? 100;
       const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
       const strike = ctx.strike ?? (reactor.actor?.system?.actions ?? []).find((a) => (a.item?.slug ?? a.slug ?? a.label) === ctx.actionSlug);
-      const offset = noRangePenaltyOffset(strike, chebyshevSquares(reactor.token, attacker.token, gridSize) * gridDistanceFt, riders.noRangePenaltyThroughIncrement ?? 2);
+      const offset = noRangePenaltyOffset(strike, nearestSquares(reactor, attacker, gridSize, chebyshevSquares) * gridDistanceFt, riders.noRangePenaltyThroughIncrement ?? 2); // #4441
       if (offset) modifiers.push(new Modifier({ slug: `${def.id}-no-range-penalty`, label: `${def.label} (no range increment penalty)`, modifier: offset, type: "untyped" }));
     }
   }
@@ -1336,7 +1337,7 @@ async function applyNpcReleaseCorpse(combat, combatant, item, descriptor) {
 async function executeLunge(combat, combatant, candidate, target) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const distance = chebyshevSquares(combatant.token, target.token, gridSize);
+  const distance = nearestSquares(combatant, target, gridSize, chebyshevSquares); // #4441
   const action = lungeStrikeFor(combatant.actor, distance, gridDistanceFt);
   if (!action) return { performed: false };
   const actionSlug = action.item?.slug ?? action.slug ?? action.label;
@@ -1399,7 +1400,7 @@ async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, ta
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   if (!hasLineOfSight(combat, combatant.token, target.token)) return { performed: false };
-  const distance = chebyshevSquares(combatant.token, target.token, gridSize);
+  const distance = nearestSquares(combatant, target, gridSize, chebyshevSquares); // #4441
   const action = strikeFields?.action ?? targetedStrikeActionFor(combatant.actor, descriptor, distance, gridDistanceFt); // #3163: a sequence step may name its Strike
   if (!action) return { performed: false };
   const finisher = (descriptor.traits ?? []).includes("finisher") ? finisherRollOption(item) : null;

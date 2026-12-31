@@ -16,6 +16,7 @@
  *
  * This module never imports dungeon-combat.mjs (#2388): the core collaborators arrive as `core`.
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { ammoLoaded, firearmFunctional, handsOf, wieldedWeapons } from "./firearm-state.mjs";
 import { setStrikeToggle } from "./combat-leaves.mjs";
 import { conditionItemUuid } from "./condition-uuid.mjs";
@@ -129,7 +130,7 @@ export async function executeSiegebreaker(combat, combatant, candidate, now, ctx
   const notes = [];
   await core.strideByPosture(combat, combatant, "approach", target);
   if (combatant.isDefeated) return { performed: true, attacks: 0, results: [], gmNote: `${now.item.name}: the Gunslinger was defeated during the Stride` };
-  if (target.isDefeated || core.chebyshevSquares(combatant.token, target.token, gridSize) > 1) {
+  if (target.isDefeated || nearestSquares(combatant, target, gridSize, core.chebyshevSquares) > 1) { // #4441
     return { performed: true, attacks: 0, results: [{ targetId: target.id, text: `${now.item.name}: strode toward ${target.name ?? target.id} but did not end adjacent, so no Strike was made`, tone: "failure" }] };
   }
   const { mapIncrement } = core.getAgentTurnState(combat, combatant.id);
@@ -172,7 +173,7 @@ export async function executeBlastTackle(combat, combatant, candidate, now, ctx,
   const strike = strikeOf(actor, weapon, candidate.weaponSlug, core);
   if (!strike) return noop;
   const gridSize = combat.scene?.grid?.size ?? 100;
-  if (core.chebyshevSquares(combatant.token, target.token, gridSize) > 1) return noop;
+  if (nearestSquares(combatant, target, gridSize, core.chebyshevSquares) > 1) return noop; // #4441
   const grapple = await core.executeManeuverCandidate(combat, combatant, { slug: "grapple", targetId: target.id, skill: "athletics" });
   if (!grapple) return noop;
   const notes = [`${now.item.name}: a hand is released to Grapple when the weapon is held in both hands (hands are not tracked).`];

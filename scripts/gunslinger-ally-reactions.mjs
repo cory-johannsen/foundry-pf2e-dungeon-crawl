@@ -21,6 +21,7 @@
  * player's sheet roll has no hook. Instant Return answers an enemy's module-rolled ranged Strike. The enemy ammunition's special
  * effects cannot be read from its attack, so the Instant Return card says to apply them by hand.
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { degreeOfSuccess, reactionGmNoteHtml, reactionItemsFor } from "./npc-reactions.mjs";
 import { ammoLoaded, deflectingShotWeapon, findReloadAmmo, maxRangeFeet, wieldedWeapons, isRangedFirearm, firearmFunctional } from "./firearm-state.mjs";
@@ -108,7 +109,7 @@ export function collectInstantReturnOptions(combat, attacker, target, ctxBase) {
     if (!rows.length || !seesCombatant(combat, target, attacker)) return [];
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const weapon = instantReturnWeapon(target.actor, pf2eDistanceFeet(target.token, attacker.token, gridSize, gridDistanceFt));
+    const weapon = instantReturnWeapon(target.actor, nearestSquares(target, attacker, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt))); // #4441
     if (!weapon) return [];
     return rows.map(({ def, item }) => ({
       reactor: target,
@@ -243,7 +244,7 @@ export function collectFakeOutOptions(combat, attacker, target) {
       if (reactor.id === attacker.id || reactor.id === target.id || !reactorReady(combat, reactor, attacker)) continue;
       const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("allyAttackIncoming"));
       if (!rows.length || !seesCombatant(combat, reactor, target)) continue;
-      const weapon = deflectingShotWeapon(reactor.actor, pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt));
+      const weapon = deflectingShotWeapon(reactor.actor, nearestSquares(reactor, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt))); // #4441
       const strike = weapon ? strikeForWeapon(reactor.actor, weapon) : null;
       if (!strike) continue;
       for (const { def, item } of rows) {
@@ -283,7 +284,7 @@ export async function executeFakeOut(combat, option, attacker, target, decision 
     if (getReactionUsed(combat, reactor.id, combat.round) || reactor.isDefeated) return noop;
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const weapon = deflectingShotWeapon(actor, pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt));
+    const weapon = deflectingShotWeapon(actor, nearestSquares(reactor, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt))); // #4441
     const strike = weapon?.id === ctx.weaponId ? strikeForWeapon(actor, weapon) : null;
     if (!strike) return noop;
     const Modifier = globalThis.game?.pf2e?.Modifier;
@@ -351,7 +352,7 @@ export function collectRedirectingShotOptions(combat, attacker, target, ctxBase)
       if (reactor.id === attacker.id || reactor.id === target.id || !reactorReady(combat, reactor, attacker)) continue;
       const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("allyMissedRanged"));
       if (!rows.length || !seesCombatant(combat, reactor, target)) continue;
-      const weapon = deflectingShotWeapon(reactor.actor, pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt));
+      const weapon = deflectingShotWeapon(reactor.actor, nearestSquares(reactor, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt))); // #4441
       if (!weapon) continue;
       coverBonus ??= ignoredCoverBonus(coverBetween(coverInputFor(combat, attacker, target))?.level);
       for (const { def, item } of rows) {
@@ -380,7 +381,7 @@ export async function executeRedirectingShot(combat, option, attacker, target, d
     if (getReactionUsed(combat, reactor.id, combat.round) || reactor.isDefeated) return noop;
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const weapon = deflectingShotWeapon(reactor.actor, pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt));
+    const weapon = deflectingShotWeapon(reactor.actor, nearestSquares(reactor, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt))); // #4441
     if (!weapon || weapon.id !== ctx.weaponId || !(await spendFirearmRound(weapon))) return noop;
     await markReactionUsed(combat, reactor.id, combat.round);
     const roll = await rollForActor(reactor.actor, new Roll("1d20")); // #2863: the gunslinger's own dice when they opted in

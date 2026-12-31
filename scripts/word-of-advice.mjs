@@ -16,6 +16,7 @@
  * applyMoveBonusDamage(bonus, { target, mover, outcome, fallbackType }, deps), afterDamage(target), DamageRoll (optional), isAbilityRecharged,
  * setAbilityRecharge, actionItemSlug(item), featGatingTraits(item).
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { descriptionHash } from "./npc-prose-table.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -116,7 +117,7 @@ const sameKey = (a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.i
 function foesNearestFirst(combat, mover, core, gridSize, gridFeet) {
   return (core.detectableOpponents(combat, mover) ?? [])
     .filter((foe) => foe?.token && !foe.isDefeated)
-    .map((foe) => ({ c: foe, d: core.pf2eDistanceFeet(mover.token, foe.token, gridSize, gridFeet) }))
+    .map((foe) => ({ c: foe, d: nearestSquares(mover, foe, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) })) // #4441
     .sort(sameKey)
     .map((x) => x.c);
 }
@@ -142,7 +143,7 @@ export function wordAllies(combat, combatant, entry, core) {
     if (!ally || ally.id === combatant.id || ally.isDefeated || !ally.token || !ally.actor) continue;
     if (!ally.getFlag?.(MODULE_ID, "agentControlled")) continue; // a player's character: the module cannot act for a player
     if (core.actorHasCondition(ally.actor, "dying") || core.actorHasCondition(ally.actor, "unconscious")) continue;
-    if (core.pf2eDistanceFeet(combatant.token, ally.token, gridSize, gridFeet) > entry.rangeFeet) continue;
+    if (nearestSquares(combatant, ally, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) > entry.rangeFeet) continue; // #4441
     if (!(core.npcStrikeActions(ally.actor, null, gridFeet) ?? []).length) continue;
     const foes = foesNearestFirst(combat, ally, core, gridSize, gridFeet);
     if (!foes.length) continue;

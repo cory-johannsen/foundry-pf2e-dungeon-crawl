@@ -18,6 +18,7 @@
  * #2744: a pack NPC's pistol has no loaded `subitems` at all; stat-block-firearm.mjs keeps its rounds (full at the start, one per shot,
  * Reload from the ammo stack) and this file reads and spends those.
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { isJammed, isLoadable, loadedRounds, firearmFunctional } from "./firearm-state.mjs";
 import { isStatBlockFirearm, roundsLoaded, spendStatBlockRound } from "./stat-block-firearm.mjs"; // #2744
 
@@ -84,7 +85,7 @@ export function pistolMoveEntries(combat, combatant, targets, actionsRemaining, 
     // A target is reachable when the movement plus the Strike's reach covers its distance (the walk and the line are
     // re-resolved at execution, as for any move).
     const reachOf = (actions) => Math.max(0, ...actions.map((a) => a.reachSquares));
-    const within = (target, reach) => core.chebyshevSquares(combatant.token, target.token, gridSize) <= budget.squares + reach + 1e-6;
+    const within = (target, reach) => nearestSquares(combatant, target, gridSize, core.chebyshevSquares) <= budget.squares + reach + 1e-6; // #4441
     const pistolReach = reachOf(core.npcMoveStrikeActions(actor, [pistol.plan.strideStrikes.limb], gridFeet, { ranged: true }));
     // The melee option is preferred when it can Strike two different creatures: this ability's own melee entry offers
     // the walk, and at least two of them are within the movement plus the melee Strikes' reach.

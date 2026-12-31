@@ -13,6 +13,7 @@
  * FAIL-CLOSED: an unreadable or not-ready config, a throwing factory, a missing handle or a missing aura offers nothing and never
  * throws into the turn. Never imports dungeon-combat.mjs (the defeat and own-event steps arrive through `deps`).
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { kineticState } from "./kinetic-state.mjs";
 import { featGatingTraits, pf2eDistanceFeet } from "./combat-leaves.mjs";
 import { getAgentTurnState } from "./combat-leaves-2.mjs";
@@ -217,7 +218,7 @@ export function liveDeps(extra) {
     reactToAttack: (args) => applyBlastReactions({ ...args, attackMessage: args.attackMessage ?? globalThis.game?.messages?.contents?.at(-1) ?? null }),
     // #3011: captured right after the roll, before any reaction posts more chat messages.
     attackMessage: () => globalThis.game?.messages?.contents?.at(-1) ?? null,
-    distanceFeet: (combat, a, t) => pf2eDistanceFeet(a.token, t.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
+    distanceFeet: (combat, a, t) => nearestSquares(a, t, combat.scene?.grid?.size ?? 100, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, combat.scene?.grid?.distance ?? 5)), // #4441
     applyDamage: (args) => applyBlastDamage(args, extra),
   };
 }

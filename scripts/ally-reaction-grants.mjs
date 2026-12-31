@@ -27,6 +27,7 @@
  * foe, { mode, maxSquares, suppressReactions }), npcStrikeSeries(combat, mover, foe, slug, variants, extras), statusModifier(slug, label, value),
  * actionItemSlug(item), featGatingTraits(item); useAbility: allyAbilityEntries(combat, ally, actions), runAllyAbility(combat, ally, candidate), rankAbilities(entries).
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { STEP_FEET, STEP_MIN_SPEED_FEET, stepToward } from "./npc-step.mjs";
 import { traceOffer } from "./offer-trace.mjs"; // #3735
@@ -168,7 +169,7 @@ const byDistance = (a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.
 function foesNearestFirst(combat, mover, core, gridSize, gridFeet) {
   return (core.detectableOpponents(combat, mover) ?? [])
     .filter((foe) => foe?.token && !foe.isDefeated)
-    .map((foe) => ({ c: foe, d: core.pf2eDistanceFeet(mover.token, foe.token, gridSize, gridFeet) }))
+    .map((foe) => ({ c: foe, d: nearestSquares(mover, foe, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) })) // #4441
     .sort(byDistance)
     .map((x) => x.c);
 }
@@ -221,7 +222,7 @@ function scan(combat, combatant, entry, core) {
     if (!ally || ally.id === combatant.id || ally.isDefeated || !ally.token || !ally.actor) continue;
     if (core.actorHasCondition(ally.actor, "dying") || core.actorHasCondition(ally.actor, "unconscious")) continue;
     if (core.getReactionUsed(combat, ally.id, combat.round)) continue;
-    const distance = core.pf2eDistanceFeet(combatant.token, ally.token, gridSize, gridFeet);
+    const distance = nearestSquares(combatant, ally, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)); // #4441
     if (entry.rangeFeet !== null && distance > entry.rangeFeet) continue;
     if (entry.kind === "strike") {
       const level = levelOf(ally.actor);
@@ -291,7 +292,7 @@ async function scanAbility(combat, combatant, entry, core) {
     named += 1; // #3735
     if (core.actorHasCondition(ally.actor, "dying") || core.actorHasCondition(ally.actor, "unconscious")) { traceOffer("troop-dying-or-unconscious", combatant, ally, "the troop is dying or unconscious"); continue; } // #3735
     if (core.getReactionUsed(combat, ally.id, combat.round)) { traceOffer("reaction-used", combatant, ally, `the troop's reaction is spent in round ${combat.round}`); continue; } // #3735
-    const distance = core.pf2eDistanceFeet(combatant.token, ally.token, gridSize, gridFeet);
+    const distance = nearestSquares(combatant, ally, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)); // #4441
     // #3735 (owner ruling): a useAbility entry flagged noLanguageCheck skips only the UNDERSTANDING half for its own named troop; hearing is still required
     const understood = !entry.hears || heardBy(ally, combatant, entry, distance, core);
     const skipsLanguage = !understood && entry.noLanguageCheck === true && heardBy(ally, combatant, entry, distance, core, false);

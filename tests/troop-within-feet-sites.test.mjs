@@ -103,3 +103,19 @@ describe("source pins (Vicious Swing needs a whole movement/chat harness)", () =
     expect(src).not.toMatch(/const targetRef = \{ document: target\.token \};/);
   });
 });
+
+describe("a per-segment view is one segment (#4441 part 3b)", () => {
+  it("nearestSquares from a segment view measures that segment only, not the whole troop", async () => {
+    const { nearestSquares } = await import("../scripts/troop-reach.mjs");
+    const { segmentViews } = await import("../scripts/troop-segments.mjs");
+    const pc = plainCombatant("pc", 0, 0);
+    const ant = troopCombatant("ant", [[10, 0], [1, 0]], { disposition: 1 });
+    const combat = makeCombat([pc, ant.combatant], [pc.token, ...ant.tokens]);
+    const [far, near] = segmentViews(ant.combatant);
+    expect(nearestSquares(pc, far, G, chebyshevSquares)).toBe(chebyshevSquares(pc.token, far.token, G));
+    expect(nearestSquares(pc, near, G, chebyshevSquares)).toBe(chebyshevSquares(pc.token, near.token, G));
+    expect(nearestSquares(pc, far, G, chebyshevSquares)).toBeGreaterThan(nearestSquares(pc, near, G, chebyshevSquares));
+    expect(nearestSquares(pc, ant.combatant, G, chebyshevSquares)).toBe(nearestSquares(pc, near, G, chebyshevSquares));
+    void combat;
+  });
+});

@@ -6,6 +6,7 @@
  * (#2388) and reaches the eight recursive-group seams only as `seam.*`; their registration stays in dungeon-combat.mjs.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { rollStatisticForActor, outcomeOfRoll } from "./roll-statistic-for-actor.mjs"; // #2863
 import { livingFortificationAtInitiative } from "./trigger-timed-live.mjs"; // #3319
 import { conditionsForTarget, withThenConditions } from "./npc-coupled-conditions.mjs";
@@ -125,7 +126,7 @@ export async function castInitiativeSpell(combat, dragon, partyIds = new Set()) 
     ...ambushChatDeps(),
     // #4431: a troop is every segment view, each in range / in sight by its own token and each saving by itself
     enemies: (c) => creaturesBySegment(combatantOpponents(combat, c), troopTokens, segmentViewOf, () => true),
-    distanceFeet: (a, b) => pf2eDistanceFeet(a.token, b.token, gridSize, gridDistanceFt),
+    distanceFeet: (a, b) => nearestSquares(a, b, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)), // #4441
     canSee: (a, b) => hasLineOfSight(combat, a.token, b.token),
     rollWill: (enemy, dc) => rollNpcAbilitySave(dragon, enemy, item, { save: "will", dc, traits: item.system?.traits?.value ?? [], rollOptions: [] }),
     applyCalm: async (enemy, degree, rank) => {
@@ -800,7 +801,7 @@ function triggerAbilityDeps() {
     get worldTime() { return globalThis.game?.time?.worldTime ?? 0; },
     postUsage: postNpcSelfUsage,
     emanation: resolveAreaSegmentRecipients, // #4431: the kill aura saves per troop segment
-    distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
+    distanceFeet: (combat, a, b) => nearestSquares(a, b, combat.scene?.grid?.size ?? 100, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, combat.scene?.grid?.distance ?? 5)), // #4441
     opponentStrikeTypes: (combat, reactor) => detectableOpponents(combat, reactor).map(typesOf),
   };
 }
@@ -1035,7 +1036,7 @@ export function controlledCore() {
 /** #2758: the combat steps Hat Toss's executor takes (hat-toss.mjs imports no combat module). */
 function hatCore() {
   return {
-    getAgentTurnState, distanceFeet: (c, a, b) => pf2eDistanceFeet(a.token, b.token, c.scene?.grid?.size ?? 100, c.scene?.grid?.distance ?? 5), maneuverMapPenalty,
+    getAgentTurnState, distanceFeet: (c, a, b) => nearestSquares(a, b, c.scene?.grid?.size ?? 100, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, c.scene?.grid?.distance ?? 5)), maneuverMapPenalty, // #4441
     withCoverBonus, Roll, degreeOfSuccess, naturalD20, isHitOutcome, strikeResultText, strikeTone, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, removeTrackedCondition,
   };
 }

@@ -22,6 +22,7 @@
  * isAbilityRecharged, setAbilityRecharge, actionItemSlug(item), featGatingTraits(item), applyNpcSelfHeal(combatant, item, { params: { formula } }),
  * postNpcSelfUsage(item).
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2905
 
@@ -149,7 +150,7 @@ const weaknessOf = (rune, foeActor) => {
 /** The nearest standing foe with a token (feet, then id), or null. */
 function nearestFoe(combat, combatant, core, gridSize, gridFeet) {
   const foes = (core.detectableOpponents(combat, combatant) ?? []).filter((f) => f?.token && !f.isDefeated);
-  const keyed = foes.map((c) => ({ c, d: core.pf2eDistanceFeet(combatant.token, c.token, gridSize, gridFeet) }));
+  const keyed = foes.map((c) => ({ c, d: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) })); // #4441
   keyed.sort((a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)));
   return keyed[0]?.c ?? null;
 }

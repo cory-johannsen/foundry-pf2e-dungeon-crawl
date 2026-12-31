@@ -419,7 +419,7 @@ export async function explainNpcAbilityGates({ combatId, combatantId, actorName 
     actionsRemaining: turnState.actionsRemaining,
     scene: combat.scene?.id ?? null,
     viewedScene: game?.scenes?.viewed?.id ?? null,
-    opponents: combatantOpponents(combat, combatant).map((c) => ({ id: c.id, name: c.name ?? null, targetable: targetable.has(c.id), elevation: c.token?.elevation ?? 0, distanceSquares: chebyshevSquares(combatant.token, c.token, gridSize), hasLineOfSight: hasLineOfSight(combat, combatant.token, c.token) })),
+    opponents: combatantOpponents(combat, combatant).map((c) => ({ id: c.id, name: c.name ?? null, targetable: targetable.has(c.id), elevation: c.token?.elevation ?? 0, distanceSquares: nearestSquares(combatant, c, gridSize, chebyshevSquares), hasLineOfSight: hasLineOfSight(combat, combatant.token, c.token) })), // #4441
     abilities,
     notes: ["Area placements are plain geometry (no template is created); cones, bonded-guardian widening and pistol move entries are not evaluated.", `module ${MODULE_ID}`],
   };

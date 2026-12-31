@@ -14,6 +14,7 @@
  * for any Stride, at the creature's land Speed); the Flying Leap's rise is vertical only, "Leaps 10 feet into the
  * air", the horizontal part being the Glide.
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { glideEntryFor, glideBlocked, glideOffer, planGlide, mustFall, glideItemOf, GLIDED_FLAG } from "./npc-glide.mjs";
 import { fallDamage } from "./area-move.mjs";
 import { catFallReduction } from "./cat-fall.mjs";
@@ -48,7 +49,7 @@ function resolveLive(combat, combatant, item, core) {
   let squares = Infinity;
   for (const o of core.detectableOpponents(combat, combatant) ?? []) {
     if (!o?.token || o.isDefeated) continue;
-    const d = core.chebyshevSquares(combatant.token, o.token, gridSize);
+    const d = nearestSquares(combatant, o, gridSize, core.chebyshevSquares); // #4441
     if (d < squares) {
       foe = o;
       squares = d;
@@ -57,7 +58,7 @@ function resolveLive(combat, combatant, item, core) {
   if (!foe) return null;
   const plan = core.planStrideToward(combat, combatant, foe, squares, { maxFeet: entry.glideFeet });
   const speedFeet = combatant.actor?.system?.movement?.speeds?.land?.value ?? combatant.actor?.system?.attributes?.speed?.value ?? 0;
-  const foeFeet = core.pf2eDistanceFeet(combatant.token, foe.token, gridSize, gridFeet);
+  const foeFeet = nearestSquares(combatant, foe, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)); // #4441
   if (!glideOffer({ ability: entry.ability, hasForwardCell: typeof plan !== "string" && !!plan, foeFeet, speedFeet })) return null;
   return { entry, foe, squares, foeFeet };
 }

@@ -307,7 +307,7 @@ async function buildPendingAgentTurn(combat, timer) {
     tokenUuid: c.token?.uuid ?? null,
     token: c.token,
     // #946: "within N feet" constraints/requirements, "non-mindless".
-    distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+    distanceFeet: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)), // #4441
     actor: c.actor,
   }));
   const featVocabulary = buildFeatVocabulary({

@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { rageRoundsRemaining } from "./rage-rounds.mjs"; // #3318
 import { shieldBlockStateOf, afterShieldBlock } from "./shield-cantrip.mjs"; // #4026
 import { isSelfSequence, selfSequenceOffer } from "./sacred-defense.mjs"; // #3338
@@ -437,7 +438,7 @@ export function collectProximityReactionOptions(combat, subject, event, gridSize
         if (triggerIndex < 0) continue;
         point = path[triggerIndex];
       } else {
-        const squares = chebyshevSquares(reactor.token, subject.token, gridSize);
+        const squares = nearestSquares(reactor, subject, gridSize, chebyshevSquares); // #4441
         if (event.trigger === "proximityEndTurn") {
           // #2312: a reach-based reaction (the Long-horned Bison's Toss) fires inside its limb's reach, not only adjacent; the limb's own
           // reach is checked by strikeReactionAt below.
@@ -516,7 +517,7 @@ export function collectDamagedOptions(combat, reactor, damager) {
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
     const matrix = combat.getFlag?.(MODULE_ID, "detection");
-    const feetTo = (c) => chebyshevSquares(reactor.token, c.token, gridSize) * gridDistanceFt;
+    const feetTo = (c) => nearestSquares(reactor, c, gridSize, chebyshevSquares) * gridDistanceFt; // #4441
     const reachable = (c) =>
       !!c?.token && !c.isDefeated && hasLineOfSight(combat, reactor.token, c.token) && canTargetState(stateFor(matrix, c.id, reactor.id));
     const options = [];
@@ -535,7 +536,7 @@ export function collectDamagedOptions(combat, reactor, damager) {
           if (!strike) continue;
         }
       } else {
-        const adjacent = (c) => chebyshevSquares(reactor.token, c.token, gridSize) <= 1;
+        const adjacent = (c) => nearestSquares(reactor, c, gridSize, chebyshevSquares) <= 1; // #4441
         target =
           damager && reachable(damager) && adjacent(damager)
             ? damager
@@ -688,7 +689,7 @@ export function collectAllyAcBonusOptions(combat, attacker, target, ctxBaseIn) {
     if (!hasLineOfSight(combat, reactor.token, attacker.token)) continue;
     const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("allyTargetedByAttack"));
     if (!rows.length) continue;
-    const feet = pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt);
+    const feet = nearestSquares(reactor, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
     const weapon = deflectingShotWeapon(reactor.actor, feet);
     if (!weapon) continue;
     for (const { def, item } of rows) {
@@ -747,7 +748,7 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
         // is emitted from the Stride-end seams, resolveAuraEntryReactions).
         if (params.critFail && outcome !== "criticalFailure") continue;
         if (params.rangeFeet != null) {
-          const feet = chebyshevSquares(reactor.token, attacker.token, gridSize) * gridDistanceFt;
+          const feet = nearestSquares(reactor, attacker, gridSize, chebyshevSquares) * gridDistanceFt; // #4441
           if (feet > params.rangeFeet) continue;
         }
       } else if (kind === "reactorHit") {
@@ -921,7 +922,7 @@ export function collectChampionOptions(combat, attacker, target, { allowPlayers 
     // Self case (Iron Command): the damaging ENEMY must be.
     // #4305: a troop attacker occupies every segment's square (RAW: distance runs between the nearest squares of the two creatures), so its reach is measured from the nearest segment, not its main token.
     const enemyFeet = nearestFeetToTroop(reactor.token, attacker, gridSize, gridDistanceFt);
-    const feet = self ? enemyFeet : pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt);
+    const feet = self ? enemyFeet : nearestSquares(reactor, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
     const hostile = npcReactor ? combatantOpponents(combat, reactor).some((c) => c.id === attacker.id) : true;
     for (const { def, item } of rows) {
       if (def.bothWithinFeet) {
@@ -1287,7 +1288,7 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
   const bySenseNotSight = (params.filters ?? []).some((f) => f?.type === "perceivesUser");
   const targets = pool.filter((c) => {
     if (c !== combatant && !sceneWide) {
-      if (pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) > reach) return false;
+      if (nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) > reach) return false; // #4441
       if (!bySenseNotSight && !hasLineOfSight(combat, combatant.token, c.token)) return false;
     }
     if (isArea) {
@@ -1331,7 +1332,7 @@ export function rankCommandChoices(combat, combatant, allies, choiceKey) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const foes = standingOpponents(combat, combatant);
   const rows = allies.map((ally) => {
-    const distance = foes.reduce((best, foe) => Math.min(best, pf2eDistanceFeet(ally.token, foe.token, gridSize, gridDistanceFt)), Infinity);
+    const distance = foes.reduce((best, foe) => Math.min(best, nearestSquares(ally, foe, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt))), Infinity); // #4441
     return { ally, distance, engaged: distance <= strikeReachFeet(ally.actor) };
   });
   const byId = (a, b) => String(a.ally.id).localeCompare(String(b.ally.id));
@@ -1370,7 +1371,7 @@ function resolveHearCommandTargetsRaw(combat, combatant, descriptor) {
       if (!isOgre(c.actor)) return false;
       if ((c.actor.itemTypes?.effect ?? []).some((e) => e?.flags?.[MODULE_ID]?.restrictedQuickened)) return false;
       return hearsAndUnderstands({
-        distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+        distanceFeet: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)), // #4441
         rangeFeet: params.rangeFeet,
         userSilenced: actorIsSilenced(user),
         userLanguages,
@@ -1386,9 +1387,9 @@ function resolveHearCommandTargetsRaw(combat, combatant, descriptor) {
     if (!opponents.length) return [];
     return pool.filter((c) => {
       if (!isEvil(c.actor)) return false;
-      if (!hearsAndUnderstands({ distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt), rangeFeet, telepathic: true })) return false;
+      if (!hearsAndUnderstands({ distanceFeet: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)), rangeFeet, telepathic: true })) return false; // #4441
       const reach = npcMeleeReachFeet(c.actor);
-      return !opponents.some((o) => pf2eDistanceFeet(c.token, o.token, gridSize, gridDistanceFt) <= reach);
+      return !opponents.some((o) => nearestSquares(c, o, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= reach); // #4441
     });
   }
   return [];
@@ -1413,7 +1414,7 @@ export function resolveCheckHealTargets(combat, combatant, descriptor, _item) {
     if (!side) continue;
     const info = classifyTinkerTarget({ descriptor, actor: c.actor, actorLevel, side, moduleId: MODULE_ID });
     if (!info) continue;
-    const distance = pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt);
+    const distance = nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
     if (distance > descriptor.reach) continue;
     if (!hasLineOfSight(combat, combatant.token, c.token)) continue;
     legal.push({ combatant: c, mode: info.mode, dc: info.dc, level: info.level, fraction: info.fraction, gateNote: info.gateNote, distance });
@@ -1970,7 +1971,7 @@ export function collectSaveReactionOptions(combat, saver, event) {
         if (def.kind === "otherSaveAdjust") {
           if (isSelf) continue;
           if (def.allyOnly && !sameSide) continue;
-          distanceFt ??= pf2eDistanceFeet(reactor.token, saver.token, gridSize, gridDistanceFt);
+          distanceFt ??= nearestSquares(reactor, saver, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
           if (def.withinFeet != null && distanceFt > def.withinFeet) continue;
           sees ??= hasLineOfSight(combat, reactor.token, saver.token);
           if (!sees) continue;
@@ -2189,7 +2190,7 @@ export async function nearbyCandidate(combat, combatant, item) {
       const cur = c.actor.system?.attributes?.hp?.value;
       return {
         id: c.id, actor: c.actor, name: c.name ?? c.actor.name, isEnemy: enemyIds.has(c.id),
-        distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+        distanceFeet: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)), // #4441
         hp: Number.isFinite(cur) ? cur : Infinity,
       };
     });
@@ -2235,7 +2236,7 @@ export async function drainCandidates(combat, combatant, item) {
   }
   const found = [];
   for (const target of pool) {
-    if (pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) > reachFeet) continue;
+    if (nearestSquares(combatant, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) > reachFeet) continue; // #4441
     const grabbed = actorHasCondition(target.actor, "grabbed");
     const dc = target.actor.saves?.fortitude?.dc?.value;
     if (drainCheckNeeded(entry, grabbed) && !Number.isFinite(dc)) continue; // nothing to roll against
@@ -2274,9 +2275,9 @@ export async function grabSaveCandidates(combat, combatant, item) {
       heldLimbs: (user) => currentGrabTargets(combat, user).map((g) => ({ id: g.target.id, limb: g.record?.limb ?? null })), // #2730: Gnaw needs the jaws grab
       attachedHostId: (user) => attachedHostOf(combat, user.id)?.id ?? null, // #2738: the creature this one is attached to
       hasCondition: actorHasCondition,
-      inReach: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= reachFeet,
-      adjacent: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= 5, // #2369: the Fulthrethu's "adjacent"
-      withinFeet: (user, target, feet) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= feet, // #3600: Blood Siphon's 20 feet
+      inReach: (user, target) => nearestSquares(user, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= reachFeet, // #4441
+      adjacent: (user, target) => nearestSquares(user, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= 5, // #2369: the Fulthrethu's "adjacent" // #4441
+      withinFeet: (user, target, feet) => nearestSquares(user, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= feet, // #3600: Blood Siphon's 20 feet // #4441
       lineOfSight: (user, target) => hasLineOfSight(combat, user.token, target.token), // #3600
       isLiving: isLivingActor, // #2367
       targetHasTrait, // #2795: Taste Blood's "living humanoid"

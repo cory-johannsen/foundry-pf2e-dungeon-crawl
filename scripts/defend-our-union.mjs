@@ -19,6 +19,7 @@
  * a Stride and Strike through the token stand-in are verified by a static code read only. The policy (take it whenever the Strike is possible and the hit has damage) is the specifier's.
  * Imports no combat module (#2388): the primitives are injected (`core`).
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { unitedCompanionOf, unitedLordOf } from "./united-companions.mjs";
 
@@ -106,7 +107,7 @@ export async function defendOurUnionFor({ combat, target, attacker, args, total,
     if (!strikes.length) return null;
     const speedFeet = Number(lord.actor.system?.movement?.speeds?.land?.value ?? 0);
     const reachFeet = Math.max(...strikes.map((s) => Number(s.reachSquares ?? 1) * gridFeet));
-    if (core.pf2eDistanceFeet(lord.token, attacker.token, gridSize, gridFeet) > speedFeet + reachFeet) return null;
+    if (nearestSquares(lord, attacker, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) > speedFeet + reachFeet) return null; // #4441
 
     await core.markReactionUsed(combat, lord.id, combat.round); // spent whether or not the Strike hits
     let outcome = null;

@@ -31,6 +31,7 @@
  * rollOptions }) -> degree name | null, applyDegree(combat, combatant, item, target, degree, { dc }), createEffect(combatant, item, target, rules,
  * seconds, { name, description, flags }), worldTime?().
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { segmentViews, segmentLabel } from "./troop-segments.mjs"; // #4431
 import { inEmanationReach } from "./troop-far-edge.mjs"; // #4431
@@ -246,7 +247,7 @@ function listenersOf(combat, combatant, entry, core) {
   const [gridSize, gridFeet] = gridOf(combat);
   return list(core.combatantOpponents(combat, combatant))
     .filter((c) => c?.token && c.actor && !c.isDefeated && !core.actorHasCondition(c.actor, "deafened"))
-    .filter((c) => core.pf2eDistanceFeet(combatant.token, c.token, gridSize, gridFeet) <= entry.rangeFeet)
+    .filter((c) => nearestSquares(combatant, c, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) <= entry.rangeFeet) // #4441
     .filter((c) => willDcOf(c.actor) !== null)
     .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 }
