@@ -349,7 +349,7 @@ function settlePendingOf(t) {
  * so a later untracked death of the target does not read a stale killer. A note
  * from a DIFFERENT attacker is put back; idempotent (no-op once dropped).
  */
-export function abortOwnDamage(t) {
+export function abortOwnDamage(t, { keepIfDowned = false } = {}) {
   settlePendingOf(t); // #2302
   try {
     const targetId = t?.target?.actor?.id;
@@ -357,6 +357,8 @@ export function abortOwnDamage(t) {
     t.noted = false;
     const left = takeDamageSource(targetId);
     if (left && left.attackerCombatantId !== t.attacker?.id) noteDamageSource(targetId, left);
+    // #4512: the system's defeat hook is not awaited by the damage call, so its death reactions can run AFTER this point: a target left at 0 HP keeps its note for that late read (cleared on read).
+    else if (left && keepIfDowned && (hpValue(t.target?.actor) ?? 1) <= 0) noteDamageSource(targetId, left);
   } catch (err) {
     console.warn(`${MODULE_ID} | #1699: dropping a damage source failed:`, err?.message ?? err);
   }
@@ -416,7 +418,7 @@ export async function applyTrackedDamage(t, applyFn) {
  */
 export async function finishOwnDamage(combat, t, outcome, deps) {
   try {
-    abortOwnDamage(t);
+    abortOwnDamage(t, { keepIfDowned: true }); // #4512
     try {
       await (deps?.strikeExposure ?? settleStrikeExposure)(t); // #3665: a Strike's queued disease exposure, now that the damage landed (or did not)
     } catch (err) {

@@ -153,6 +153,31 @@ describe("the system defeats the victim inside the damage call (#4512)", () => {
     expect(v.isDefeated).toBe(false);
     expect(killedBy()).toBe(0);
   });
+  // Foundry's Hooks.callAll does not await an async handler: the updateActor hook's work CONTINUES after the damage call returned, i.e. after applyBasicSaveDamage settled the
+  // tracked damage and dropped the killer note. The killer must still be known to that late run.
+  it("the hook's work runs AFTER the damage call returned (not awaited, as Hooks.callAll): the bearer is still the killer, offered once", async () => {
+    const c = caster(), v = systemVictim();
+    let late;
+    v.actor.applyDamage = async ({ damage }) => {
+      v.actor.system.attributes.hp.value = Math.max(0, v.actor.system.attributes.hp.value - damage.total);
+      v.isDefeated = true;
+      late = new Promise((resolve) => setTimeout(resolve, 0)).then(() => autoDefeatZeroHpNpcs(v.actor, { system: { attributes: { hp: { value: 0 } } } })); // not awaited by the damage call
+    };
+    makeCombat([hero(), c, v]);
+    await applyBasicSaveDamage(roll(5), "failure", v, c);
+    await late;
+    expect(killedBy()).toBe(1);
+  });
+  it("the late hook for a creature that SURVIVED (HP above 0) leaves no note behind to credit a later untracked death", async () => {
+    const c = caster(), v = systemVictim({ hp: 30 });
+    const combat = makeCombat([hero(), c, v]);
+    await applyBasicSaveDamage(roll(5), "failure", v, c);
+    expect(v.actor.system.attributes.hp.value).toBe(25);
+    v.actor.system.attributes.hp.value = 0; v.isDefeated = true; // a later death with no tracked damage (persistent damage, a hazard)
+    await autoDefeatZeroHpNpcs(v.actor, { system: { attributes: { hp: { value: 0 } } } });
+    expect(killedBy()).toBe(0);
+    expect(combat).toBeTruthy();
+  });
   it("a hook with no HP change in its diff (not a damage hit) runs nothing", async () => {
     const c = caster(), v = systemVictim();
     makeCombat([hero(), c, v]);
