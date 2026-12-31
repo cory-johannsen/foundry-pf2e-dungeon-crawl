@@ -86,3 +86,11 @@ export function nearestSegmentToken(from, to, { squares = Infinity, gridSize, me
     return null;
   }
 }
+
+/**
+ * #4441: the token a Strike rolls against: `nearestSegmentToken` (nearest segment within `squares` of `from`; `seesFrom` defaults to "sees", for the flows that never tested sight) or, when none
+ * qualifies, the target's own `token` (today's behaviour). A non-troop answers its own token either way.
+ */
+export function rollTargetToken(from, target, { squares = Infinity, gridSize, measure, seesFrom = () => true, epsilon = 1e-6 } = {}) {
+  return nearestSegmentToken(from, target, { squares, gridSize, measure, seesFrom, epsilon }) ?? target?.token ?? null;
+}

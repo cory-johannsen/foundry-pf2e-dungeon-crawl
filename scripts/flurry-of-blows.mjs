@@ -29,6 +29,7 @@
  *    immunities. Otherwise the second Strike is still rolled and the combined
  *    damage resolves the kill.
  */
+import { nearestSquares, rollTargetToken } from "./troop-reach.mjs"; // #4441
 import { areHostile } from "./force-hostility.mjs";
 import { degreeToOutcome, TRACKER_NAMESPACE } from "./defensive-advance-logic.mjs";
 import { defaultDeps as defensiveAdvanceDeps, waitForTrackerLog } from "./defensive-advance.mjs";
@@ -191,7 +192,7 @@ export async function onFlurryCard(message, deps = {}) {
 
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const distanceOf = (entry) => d.chebyshevSquares(mover.token, entry.combatant.token, gridSize);
+    const distanceOf = (entry) => nearestSquares(mover, entry.combatant, gridSize, d.chebyshevSquares); // #4441: the nearest segment of a troop target
     const eligible = eligibleFlurryTargets({
       targets: d.game.user?.targets, actorTokenId: combatantTokenId(mover), combat,
       isHostile: (c) => d.areHostile(combat, mover, c),
@@ -227,7 +228,7 @@ export async function onFlurryCard(message, deps = {}) {
 
     await d.withDialogsSuppressed(d.game, async () => {
       const strikeOnce = async (variantIndex, strike, entry) => {
-        const targetRef = { document: entry.combatant.token };
+        const targetRef = { document: rollTargetToken(mover.token, entry.combatant, { squares: d.actionReachSquares(strike, gridDistanceFt), gridSize, measure: d.chebyshevSquares }) }; // #4441
         const pickVariant = (i) => strike.variants[Math.min(i, strike.variants.length - 1)];
         const roll = await pickVariant(variantIndex).roll({ target: targetRef, createMessage: true, skipDialog: true });
         const outcome = degreeToOutcome(roll?.degreeOfSuccess ?? roll?.options?.degreeOfSuccess);
