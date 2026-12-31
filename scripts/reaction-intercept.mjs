@@ -426,7 +426,7 @@ export function interceptSpellMessage(message) {
       const toks = troopTokens(t);
       if (toks.length > 1) segments[t.id] = toks.map((k) => k.id).filter((id) => targetTokenIds.includes(id));
     }
-    const saveStamp = message.flags?.[MODULE_ID]?.[SPELL_SAVE_FLAG] ? null : buildSpellSaveStamp({ combat, caster, targets, spell, dc, segments });
+    const saveStamp = message.flags?.[MODULE_ID]?.[SPELL_SAVE_FLAG] ? null : buildSpellSaveStamp({ combat, caster, targets, spell, dc, segments, troopsInPlay: members.some((c) => c.id !== caster.id && !c.isDefeated && troopTokens(c).length > 1) });
     if (!options.length) {
       if (saveStamp) message.updateSource({ flags: { [MODULE_ID]: { ...message.flags?.[MODULE_ID], [SPELL_SAVE_FLAG]: saveStamp } } });
       return;

@@ -251,6 +251,15 @@ describe("a player's save spell against an AI troop (#4393)", () => {
       await mod.rollAiSpellSaves({ ...r.c, id: `${r.c.id}-again` }); // the in-memory guard forgotten, the persisted flag kept
       expect(mocks.rollSave).not.toHaveBeenCalled();
     });
+    it("an AREA cast with no targets and NO troop in the combat is not stamped (a plain cast saves nothing)", () => {
+      globalThis.game.user.targets = new Set();
+      caster.token = { id: "tok-c", x: 0, y: 0, width: 1, height: 1, disposition: 1 };
+      combat.combatants = [caster, { id: "orc", name: "Orc", tokenId: "tok-o", token: { id: "tok-o", x: 100, y: 0, width: 1, height: 1 }, actor: { id: "a-o" }, isDefeated: false }];
+      spell.system.area = AREAS.cone;
+      const m = castMsg();
+      mod.interceptSpellMessage(m);
+      expect(m.updateSource).not.toHaveBeenCalled();
+    });
     it("a non-area spell with no targets still gets no stamp, and a troop on the caster's side is not saved for", async () => {
       globalThis.game.user.targets = new Set();
       spell.system.area = undefined;

@@ -14,14 +14,14 @@ export const AREA_SHAPES = new Set(["burst", "cone", "line", "emanation"]); // #
  * The stamp `{ combatId, casterId, round, targetIds: [combatant ids], dc, save, basic, areaShape }`, or null when the spell has no `system.defense.save`, the DC is not a number
  * or there are no targets. `targets` are combatants; `spell` has the live shape `system.defense.save = { statistic, basic }` and `system.area?.type`.
  */
-export function buildSpellSaveStamp({ combat, caster, targets, spell, dc, segments = null } = {}) {
+export function buildSpellSaveStamp({ combat, caster, targets, spell, dc, segments = null, troopsInPlay = false } = {}) {
   const save = spell?.system?.defense?.save;
   const slug = typeof save === "string" ? save : save?.statistic;
   if (!SAVE_SLUGS.has(slug) || !Number.isFinite(Number(dc))) return null;
   const ids = Array.from(targets ?? []).map((t) => t?.id).filter(Boolean);
   const shape = typeof spell?.system?.area?.type === "string" ? spell.system.area.type : null;
-  // #4438: a spell with an AREA is stamped with NO targets too: a hostile troop inside the area saves whether or not the player targeted it (the live cast of a cone, a line and an emanation with nothing targeted had no stamp at all)
-  if ((!ids.length && !AREA_SHAPES.has(shape)) || !combat?.id || !caster?.id) return null;
+  // #4438: a spell with an AREA is stamped with NO targets too when a troop is in play (`troopsInPlay`; a plain cast with nothing targeted stays unstamped): a hostile troop inside the area saves whether or not the player targeted it (the live cast of a cone, a line and an emanation with nothing targeted had no stamp at all)
+  if ((!ids.length && !(troopsInPlay && AREA_SHAPES.has(shape))) || !combat?.id || !caster?.id) return null;
   return {
     combatId: combat.id,
     casterId: caster.id,
