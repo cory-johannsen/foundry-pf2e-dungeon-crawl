@@ -18,6 +18,7 @@ import { bestUnarmedStrike } from "./unarmed-escape.mjs"; // #2968
 import { escapeMapModifiers } from "./escape-map.mjs"; // #3161
 import { isHiddenBondedGuardian } from "./bond.mjs"; // #2857
 import { segmentViews } from "./troop-segments.mjs"; // #4431
+import { markForced, clearForced } from "./troop-forced-moves.mjs"; // #4431
 import { inEmanationReach } from "./troop-far-edge.mjs"; // #4431
 
 const SIZE_ORDER = Object.freeze(["tiny", "small", "medium", "large", "huge", "gargantuan"]);
@@ -596,28 +597,49 @@ export async function executeAreaMove(combat, combatant, candidate, deps) {
   // #2587: the push or pull is forced movement, so the targets' saves carry the roll option (Mountain Stance's +2 reads it).
   const forcedMoveDescriptor = { ...descriptor, rollOptions: [...new Set([...(descriptor.rollOptions ?? []), "forced-movement"])] };
   const results = [];
+  // #4431: every save first, then the pushes: a troop segment that is itself moved is marked forced so the troop cohesion step does not drag it a second time
+  const rolled = [];
   for (const target of members) {
     try {
-      const outcome = await deps.rollSave(combatant, target, item, forcedMoveDescriptor);
-      if (!outcome) {
-        results.push({ targetId: target.id, text: "no save result -- resolve by hand" });
-        continue;
-      }
-      const degree = descriptor.degrees[outcome];
-      if (!degree || degree.none) {
-        results.push({ targetId: target.id, ...segIdOf(target), outcome, applied: "avoids being moved" });
-        continue;
-      }
-      const effects = (degree.effects ?? []).map((e) => (e.kind === "forcedMove" && e.op === "areaChoice" ? { ...move, feet: e.feet ?? move.feet } : e));
-      const parts = [await deps.applyDegree(combat, combatant, item, target, { ...degree, conditions: [], penalties: [], effects }, { dc: descriptor.dc })];
-      if (degree.conditions?.length) {
-        parts.push(await deps.applyDegree(combat, combatant, item, target, { ...degree, effects: [], penalties: [] }, { dc: descriptor.dc }));
-      }
-      results.push({ targetId: target.id, ...segIdOf(target), outcome, applied: parts.filter(Boolean).join(", ") });
+      rolled.push({ target, outcome: await deps.rollSave(combatant, target, item, forcedMoveDescriptor) });
     } catch (err) {
       console.error(`${MODULE_ID} | #1104: ${item.name} on ${target?.name ?? target?.id} failed:`, err?.message ?? err);
-      results.push({ targetId: target.id, text: "could not be resolved -- resolve by hand" });
+      rolled.push({ target, failed: true });
     }
+  }
+  const movedSegmentIds = rolled
+    .filter((r) => !r.failed && r.outcome && descriptor.degrees[r.outcome] && !descriptor.degrees[r.outcome].none && r.target?.segmentTokenId != null)
+    .map((r) => r.target.segmentTokenId);
+  markForced(movedSegmentIds);
+  try {
+    for (const { target, outcome, failed } of rolled) {
+      try {
+        if (failed) {
+          results.push({ targetId: target.id, text: "could not be resolved -- resolve by hand" });
+          continue;
+        }
+        if (!outcome) {
+          results.push({ targetId: target.id, text: "no save result -- resolve by hand" });
+          continue;
+        }
+        const degree = descriptor.degrees[outcome];
+        if (!degree || degree.none) {
+          results.push({ targetId: target.id, ...segIdOf(target), outcome, applied: "avoids being moved" });
+          continue;
+        }
+        const effects = (degree.effects ?? []).map((e) => (e.kind === "forcedMove" && e.op === "areaChoice" ? { ...move, feet: e.feet ?? move.feet } : e));
+        const parts = [await deps.applyDegree(combat, combatant, item, target, { ...degree, conditions: [], penalties: [], effects }, { dc: descriptor.dc })];
+        if (degree.conditions?.length) {
+          parts.push(await deps.applyDegree(combat, combatant, item, target, { ...degree, effects: [], penalties: [] }, { dc: descriptor.dc }));
+        }
+        results.push({ targetId: target.id, ...segIdOf(target), outcome, applied: parts.filter(Boolean).join(", ") });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1104: ${item.name} on ${target?.name ?? target?.id} failed:`, err?.message ?? err);
+        results.push({ targetId: target.id, text: "could not be resolved -- resolve by hand" });
+      }
+    }
+  } finally {
+    clearForced(movedSegmentIds);
   }
   const gmLines = [`${descriptor.save} DC ${descriptor.dc}`, `${areaMoveOptionLabel(candidate.option)}, ${areaMove.feet} ft`, ...notes];
   return { performed: true, results, gmNote: gmLines.join("\n") };
