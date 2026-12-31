@@ -110,7 +110,7 @@ describe("the move path-hit gate in the printout (#3676)", () => {
   });
   it.skipIf(data.missing)("more than 6 failing pairs print 6 pair lines then (+N more), then the summary", async () => {
     requirePf2eDataDir();
-    const foes = [[8, 4], [12, 1], [16, 4], [20, 1]].map(([gx, gy], i) => ({ id: `f${i}`, gx, gy }));
+    const foes = [[8, 4], [12, 7], [16, 4], [20, 7]].map(([gx, gy], i) => ({ id: `f${i}`, gx, gy }));
     const r = await row(boardOf(foes, {}));
     expect(r.reasons.filter((l) => / vs f\d+: /.test(l))).toHaveLength(6); // plan: and path-hit: pair lines together
     expect(r.reasons.at(-2)).toBe("(+2 more)");
