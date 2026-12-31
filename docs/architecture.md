@@ -1964,6 +1964,7 @@ graph LR
   subgraph "GM-less relay & permissions"
     scripts_agent_seat_mjs["agent-seat.mjs"]
     scripts_choice_prompts_mjs["choice-prompts.mjs"]
+    scripts_dialog_deadline_mjs["dialog-deadline.mjs"]
     scripts_dungeon_permissions_mjs["dungeon-permissions.mjs"]
     scripts_dungeon_remote_mjs["dungeon-remote.mjs"]
     scripts_flag_write_mjs["flag-write.mjs"]
@@ -2923,6 +2924,7 @@ graph LR
   scripts_check_roll_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_check_roll_intercept_mjs --> scripts_troop_combatants_mjs
   scripts_choice_prompts_mjs --> scripts_agent_seat_mjs
+  scripts_choice_prompts_mjs --> scripts_dialog_deadline_mjs
   scripts_clear_as_air_feat_mjs --> scripts_feat_action_shapes_mjs
   scripts_clear_as_air_feat_mjs --> scripts_combat_primitives_mjs
   scripts_clear_as_air_feat_mjs --> scripts_combat_leaves_mjs
@@ -4976,6 +4978,7 @@ graph LR
   scripts_instant_backup_mjs --> scripts_firearm_state_mjs
   scripts_inventive_offensive_mjs --> scripts_combat_primitives_mjs
   scripts_item_destruction_dialog_mjs --> scripts_agent_seat_mjs
+  scripts_item_destruction_dialog_mjs --> scripts_dialog_deadline_mjs
   scripts_iwr_adjustments_mjs --> scripts_damage_link_options_mjs
   scripts_iwr_bypass_damage_mjs --> scripts_iwr_adjustments_mjs
   scripts_iwr_bypass_damage_mjs --> scripts_damage_wrapper_state_mjs
@@ -5752,11 +5755,13 @@ graph LR
   scripts_persistent_now_mjs --> scripts_troop_segments_mjs
   scripts_persistent_siphon_mjs --> scripts_tissue_siphon_mjs
   scripts_player_choice_mjs --> scripts_choice_prompts_mjs
+  scripts_player_choice_mjs --> scripts_dialog_deadline_mjs
   scripts_player_initiative_hooks_mjs --> scripts_player_initiative_mjs
   scripts_player_initiative_hooks_mjs --> scripts_dungeon_combat_mjs
   scripts_player_misfire_button_mjs --> scripts_firearm_state_mjs
   scripts_player_misfire_button_mjs --> scripts_npc_reactions_mjs
   scripts_player_misfire_button_mjs --> scripts_instant_backup_mjs
+  scripts_player_reactions_mjs --> scripts_dialog_deadline_mjs
   scripts_pleroma_spheres_mjs --> scripts_npc_prose_table_mjs
   scripts_pleroma_spheres_mjs --> scripts_combat_primitives_mjs
   scripts_pleroma_spheres_mjs --> scripts_placement_mjs
@@ -5832,6 +5837,7 @@ graph LR
   scripts_rock_earth_terrain_mjs --> scripts_terrain_mjs
   scripts_rocketing_strafe_pistol_mjs --> scripts_firearm_state_mjs
   scripts_rocketing_strafe_pistol_mjs --> scripts_stat_block_firearm_mjs
+  scripts_roll_for_actor_mjs --> scripts_dialog_deadline_mjs
   scripts_roll_statistic_for_actor_mjs --> scripts_module_roll_marker_mjs
   scripts_roll_statistic_for_actor_mjs --> scripts_roll_for_actor_mjs
   scripts_room_description_mjs --> scripts_agent_seat_mjs
