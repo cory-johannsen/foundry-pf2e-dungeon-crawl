@@ -5,7 +5,7 @@ import {
 } from "./hazard-room-state.mjs";
 import { createRemainingAir } from "./save-outcome-effects.mjs";
 import { breathesAir } from "./submerged-regions.mjs";
-import { troopHasCondition } from "./troop-segments.mjs"; // #3480: a troop reads its condition across every segment
+import { troopHasCondition, segmentViews } from "./troop-segments.mjs"; // #3480: a troop reads its condition across every segment; #4466: one view per segment token
 
 const LAVA = "lava"; // a named kind, so the whole-scripts lava guard (#3472) keeps reading only the terrain-modes line as a lava filter
 
@@ -206,6 +206,13 @@ export async function runRoomStep(combat, combatant, step, deps = {}) {
  * rollDamage?, post? }`; 1 when the creature was in lava and the damage went through, else 0; never throws.
  */
 export async function applyLavaTurnStart(combat, creature, hazard, deps = {}) {
+  // #4466: a troop is on the grid as several segment tokens: each one standing in lava takes the damage and the condition on its own actor (a creature with one token is itself)
+  let hit = 0;
+  for (const view of segmentViews(creature)) hit += await applyLavaTurnStartTo(combat, view, hazard, deps);
+  return hit;
+}
+
+async function applyLavaTurnStartTo(combat, creature, hazard, deps) {
   try {
     if (!creature?.token || creature.isDefeated || creature.actor?.type === "hazard") return 0;
     const state = readRoomState(hazard?.actor);

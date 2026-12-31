@@ -405,6 +405,43 @@ describe("a creature that starts its turn in lava (applyLavaTurnStart / playHaza
     const { n } = await run({ ...LAVA, depthFeet: 5, hardenedFeet: 4 }, mkCreature("pc", 300, 300, { elevation: 4 }));
     expect(n).toBe(1);
   });
+  // #4466: a troop is on the grid as several segment tokens; each one standing in lava takes the damage and is Immobilized on its own actor (Troop Defenses,
+  // NPC Core p. 231). LIVE SHAPE: one combatant (`token` = the lead), `tokens` = [lead, lead, other], and every segment's synthetic actor SHARES the base actor's id.
+  describe("a troop starting its turn in lava (#4466)", () => {
+    const troopIn = (lead, other, elevations = [0, 0]) => {
+      const seg = (suffix, [x, y], elevation) => ({ ...mkToken(`tok-troop-${suffix}`, x, y, 1, 1, elevation), actor: { ...mkActor("troop"), type: "npc", system: { traits: { value: ["troop"] }, attributes: { immunities: [] } } } });
+      const t1 = seg("1", lead, elevations[0]);
+      const t2 = seg("2", other, elevations[1]);
+      const c = { id: "troop", name: "troop", actor: t1.actor, token: t1, isDefeated: false, getFlag: () => undefined };
+      Object.defineProperty(c, "tokens", { get: () => [t1, t1, t2], configurable: true });
+      return { c, t1, t2 };
+    };
+    it("both segments in lava: two damage applications (one per segment, keyed by token) and Immobilized on each segment's own actor", async () => {
+      const { c, t1, t2 } = troopIn([300, 300], [400, 300]);
+      const { n, deps } = await run(LAVA, c);
+      expect(n).toBe(2);
+      expect(deps.applyBasicSaveDamage.mock.calls.map((x) => x[2].token.id).sort()).toEqual(["tok-troop-1", "tok-troop-2"]);
+      expect(t1.actor.increaseCondition).toHaveBeenCalledWith("immobilized");
+      expect(t2.actor.increaseCondition).toHaveBeenCalledWith("immobilized");
+      expect(t1.actor).not.toBe(t2.actor);
+    });
+    it("only the NON-lead segment in lava (the lead is outside the room): damage and Immobilized on that segment only", async () => {
+      const { c, t1, t2 } = troopIn([1500, 300], [300, 300]);
+      const { n, deps } = await run(LAVA, c);
+      expect(n).toBe(1);
+      expect(deps.applyBasicSaveDamage.mock.calls.map((x) => x[2].token.id)).toEqual(["tok-troop-2"]);
+      expect(t2.actor.increaseCondition).toHaveBeenCalledWith("immobilized");
+      expect(t1.actor.increaseCondition).not.toHaveBeenCalled();
+    });
+    it("one segment already Immobilized takes the damage but gets no second condition; the other still does", async () => {
+      const { c, t1, t2 } = troopIn([300, 300], [400, 300]);
+      t1.actor.hasCondition = vi.fn(() => true);
+      const { deps } = await run(LAVA, c);
+      expect(deps.applyBasicSaveDamage).toHaveBeenCalledTimes(2);
+      expect(t1.actor.increaseCondition).not.toHaveBeenCalled();
+      expect(t2.actor.increaseCondition).toHaveBeenCalledWith("immobilized");
+    });
+  });
   it("a defeated creature, a hazard combatant and a hazard with no room-state flag are skipped", async () => {
     const dead = mkCreature("dead", 300, 300);
     dead.isDefeated = true;
