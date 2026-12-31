@@ -19,6 +19,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { combatantForToken } from "./troop-combatants.mjs"; // #3495
+import { segmentViews, segmentLabel } from "./troop-segments.mjs"; // #4431
 import { hasConditionExpiry } from "./npc-condition-expiry.mjs"; // #2727
 import { noteArrival, positionOf } from "./token-destination.mjs"; // #3859
 
@@ -234,7 +235,7 @@ export function blindheimEntries(combat, combatant, item, entry, actionsRemainin
 // ---- the creatures in the light ----
 
 const keyOf = (creature) => String(creature?.token?.id ?? creature?.tokenId ?? creature?.id ?? "");
-const nameOf = (c) => c?.name ?? c?.token?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
+const nameOf = (c) => { const base = c?.name ?? c?.token?.name ?? c?.actor?.name ?? c?.id ?? "a creature"; const seg = c?.segmentTokenId != null ? segmentLabel(c).replace(/: $/, "") : ""; return seg ? `${base} (${seg})` : base; }; // #4431
 const now = () => globalThis.game?.time?.worldTime ?? 0;
 const DEGREE_WORDS = { criticalSuccess: "critical success", success: "success", failure: "failure", criticalFailure: "critical failure" };
 /** A creature currently being rolled for `${blindheim token}:${creature token}`: a second move that arrives mid-roll does not roll again. */
@@ -243,7 +244,12 @@ const IN_FLIGHT = new Set();
 const isCreatureToken = (t) => !!t?.actor && CREATURE_TYPES.has(t.actor.type);
 const combatantOfToken = (combat, tokenDoc) => combatantForToken(combat, tokenDoc); // #3495
 const pseudoCombatant = (tokenDoc) => ({ id: tokenDoc.id, tokenId: tokenDoc.id, name: tokenDoc.name ?? tokenDoc.actor?.name, actor: tokenDoc.actor, token: tokenDoc, isDefeated: false, combat: null });
-const asCombatant = (combat, tokenDoc) => combatantOfToken(combat, tokenDoc) ?? pseudoCombatant(tokenDoc);
+/** #4431: the creature a token is: a pseudo-combatant outside the combat; a troop segment token is that SEGMENT (a view with its own token and actor), so each segment saves on its own. */
+const asCombatant = (combat, tokenDoc) => {
+  const c = combatantOfToken(combat, tokenDoc);
+  if (!c) return pseudoCombatant(tokenDoc);
+  return segmentViews(c).find((v) => v.segmentTokenId != null && v.segmentTokenId === tokenDoc.id) ?? c;
+};
 
 /** The creatures (combatants, or stand-ins for tokens outside the combat) whose token is within the bright light of `blindTok`. A defeated
  * combatant and the blindheim itself are not. */
@@ -285,7 +291,7 @@ async function resolveCreature({ combat, blind, blindTok, item, entry, creature,
 /** Applies the degree's condition: through the combat's own degree applier (which tracks the expiry) when the creature is a combatant of the
  * combat; otherwise (no combat, or a creature outside it) the condition alone, with a GM note that its duration is not tracked. */
 async function applyEffect({ combat, blind, item, creature, condition, effect, entry, core }) {
-  const tracked = combat && combatantOfToken(combat, creature.token) === creature;
+  const tracked = combat && combatantOfToken(combat, creature.token)?.id === creature.id; // #4431: a troop segment view is the combatant's segment
   let status;
   let gmNote = null;
   try {
