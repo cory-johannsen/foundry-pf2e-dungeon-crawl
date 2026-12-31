@@ -10,7 +10,7 @@
  * Imports only `roll-for-actor.mjs` (the relay, the pending list and the Override) and the import-free `module-roll-marker.mjs`, nothing from the combat files.
  */
 import { isModuleRolling, withModuleRoll } from "./module-roll-marker.mjs"; // import-free (#2543): a card the module rolls carries the same marker when the owner's client creates it
-import { relayToPlayer, defaultRelayDeps, SOCKET, consumeCancelled, answerPending, physicalRollUserFor, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS } from "./roll-for-actor.mjs";
+import { relayToPlayer, defaultRelayDeps, SOCKET, consumeCancelled, showRelayBanner, answerPending, physicalRollUserFor, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS } from "./roll-for-actor.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const STATISTIC_REQUEST = "statisticRollRequest";
@@ -212,6 +212,7 @@ function defaultHandRolledLabel() {
 export async function handleStatisticRequest(msg, deps = playerDeps()) {
   if (!isObj(msg) || msg.type !== STATISTIC_REQUEST || !deps.userId || msg.userId !== deps.userId()) return;
   let result = null;
+  const hideBanner = showRelayBanner(msg, deps); // #4376
   try {
     const actor = await deps.fromUuid(msg.actorUuid);
     const stat = statisticFor(actor, msg.statistic);
@@ -240,6 +241,8 @@ export async function handleStatisticRequest(msg, deps = playerDeps()) {
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #2863: rolling ${msg.statistic} by hand failed or was closed:`, err?.message ?? err);
+  } finally {
+    hideBanner();
   }
   if (consumeCancelled(msg.id)) return;
   deps.emit({ type: STATISTIC_RESPONSE, id: msg.id, userId: msg.userId, result });

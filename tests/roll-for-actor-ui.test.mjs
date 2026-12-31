@@ -2,7 +2,7 @@
 // #2863 Task 2: the player-side request handler, the opt-in announcement and the GM's tracker line with its override.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
-  handlePlayerRequest, announcePhysicalDiceState, registerPhysicalDiceSocket, setPendingListener, rollForActor,
+  handlePlayerRequest, showRelayBanner, announcePhysicalDiceState, registerPhysicalDiceSocket, setPendingListener, rollForActor,
   pendingPhysicalRolls, resetPhysicalDiceForTests, physicalDiceStateFor,
 } from "../scripts/roll-for-actor.mjs";
 import { renderPhysicalDiceLine, registerPhysicalDiceTracker } from "../scripts/ui/physical-dice-tracker.mjs";
@@ -57,6 +57,37 @@ describe("the player-side request handler", () => {
     release();
     await pending;
     expect(d.emitted).toEqual([]);
+  });
+  // #4376: the countdown banner for the entry dialog.
+  it("a request with a deadline shows the banner while the player rolls and removes it after, even when the roll throws", async () => {
+    const calls = [];
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const hide = vi.fn(() => calls.push("hide"));
+    const d = playerDeps({ showBanner: vi.fn((o) => { calls.push(`show:${o.deadline}`); return hide; }), rebuild: vi.fn(() => ({ evaluate: async () => { calls.push("evaluate"); await gate; }, toJSON: () => doneJson })) });
+    const p = handlePlayerRequest(request({ deadline: 1_060_000 }), d);
+    await Promise.resolve();
+    expect(calls).toEqual(["show:1060000", "evaluate"]);
+    release();
+    await p;
+    expect(calls).toEqual(["show:1060000", "evaluate", "hide"]);
+    expect(d.emitted).toHaveLength(1);
+    const d2 = playerDeps({ showBanner: vi.fn(() => hide), rebuild: vi.fn(() => ({ evaluate: async () => { throw new Error("closed"); }, toJSON: () => doneJson })) });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    hide.mockClear();
+    await handlePlayerRequest(request({ deadline: 1_060_000 }), d2);
+    expect(hide).toHaveBeenCalledTimes(1);
+  });
+  it("no deadline (an older GM client) shows no banner; a throwing banner never blocks the roll", async () => {
+    const d = playerDeps({ showBanner: vi.fn() });
+    await handlePlayerRequest(request(), d);
+    expect(d.showBanner).not.toHaveBeenCalled();
+    expect(d.emitted).toHaveLength(1);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const bad = playerDeps({ showBanner: vi.fn(() => { throw new Error("no dom"); }) });
+    await handlePlayerRequest(request({ deadline: 5 }), bad);
+    expect(bad.emitted).toEqual([{ type: "physicalDice-response", id: "r1", userId: PLAYER.id, roll: doneJson }]);
+    expect(showRelayBanner({ deadline: 5 }, {})()).toBeUndefined();
   });
   it("ignores unrelated message types", async () => {
     const d = playerDeps();

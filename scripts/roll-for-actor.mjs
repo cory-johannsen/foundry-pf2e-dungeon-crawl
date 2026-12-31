@@ -7,8 +7,9 @@
  * a closed dialog, a malformed reply or a socket error falls back to one digital evaluation; a late reply is ignored.
  *
  * Pure apart from `defaultDeps`: every Foundry global is behind `deps`, so the logic is testable without Foundry.
- * This file imports nothing, so any roll site may import it without a cycle.
+ * This file imports only the import-free `dialog-deadline.mjs` leaf, so any roll site may import it without a cycle.
  */
+import { makeDeadline, showCountdownBanner } from "./dialog-deadline.mjs"; // #4376
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const SOCKET = `module.${MODULE_ID}`;
 export const PHYSICAL_DICE_SETTING = "physicalDice";
@@ -144,6 +145,7 @@ export async function relayToPlayer(actor, spec, options = {}, deps = defaultDep
 
   const seconds = Math.max(MIN_TIMEOUT_SECONDS, Number(options.timeoutSeconds ?? deps.timeoutSeconds?.() ?? DEFAULT_TIMEOUT_SECONDS) || DEFAULT_TIMEOUT_SECONDS);
   const id = deps.randomId();
+  const deadline = makeDeadline(seconds * 1000, deps.now?.() ?? Date.now()); // #4376: sent with the request so the player's countdown matches this wait
   let sent;
   try {
     sent = spec.prepare();
@@ -197,7 +199,7 @@ export async function relayToPlayer(actor, spec, options = {}, deps = defaultDep
     pendingChanged();
     try {
       timer = deps.setTimeout(() => settle({ kind: "timeout" }), seconds * 1000);
-      deps.emit(spec.request(id, user, sent));
+      deps.emit({ ...spec.request(id, user, sent), deadline });
     } catch (err) {
       console.error(`${MODULE_ID} | #2863: sending the roll to ${user.name} failed, rolling digitally:`, err?.message ?? err);
       digital("error");
@@ -226,15 +228,31 @@ export async function handlePlayerRequest(msg, deps = defaultDeps()) {
   if (msg.type === "physicalDice-cancel") return void CANCELLED.add(msg.id);
   if (msg.type !== "physicalDice-request") return;
   let json = null;
+  const hideBanner = showRelayBanner(msg, deps);
   try {
     const roll = deps.rebuild(msg.roll);
     await roll.evaluate();
     json = roll.toJSON();
   } catch (err) {
     console.error(`${MODULE_ID} | #2863: rolling by hand failed or was closed:`, err?.message ?? err);
+  } finally {
+    hideBanner();
   }
   if (CANCELLED.delete(msg.id)) return;
   deps.emit({ type: "physicalDice-response", id: msg.id, userId: msg.userId, roll: json });
+}
+
+/** #4376: the player's countdown banner for a request that carries a deadline (Foundry's own entry dialog has no markup of ours to put it in).
+ * Returns the remover; no deadline, no `showBanner` dep, or a throw all give a no-op: the roll itself never depends on the banner. */
+export function showRelayBanner(msg, deps) {
+  try {
+    if (!Number.isFinite(msg?.deadline) || typeof deps?.showBanner !== "function") return () => {};
+    const hide = deps.showBanner({ deadline: msg.deadline });
+    return typeof hide === "function" ? hide : () => {};
+  } catch (err) {
+    console.error(`${MODULE_ID} | #4376: showing the countdown failed:`, err?.message ?? err);
+    return () => {};
+  }
 }
 
 /** Tells the GM this player's `physicalDice` setting (at connect, on change, and when the GM asks). */
@@ -282,6 +300,7 @@ function defaultDeps() {
     randomId: () => foundry.utils.randomID(),
     evaluateDigital: async (roll) => roll.evaluate(),
     rebuild: (json) => Roll.fromData(json),
+    showBanner: ({ deadline }) => showCountdownBanner({ deadline, label: game.i18n.localize("PF2EDC.Countdown.Label"), zeroLabel: game.i18n.localize("PF2EDC.Countdown.ZeroPhysicalDice") }),
     postChat: (content) => ChatMessage.create({ content }),
     noAnswerLine: (user, actor) => game.i18n.format("PF2EDC.PhysicalDice.NoAnswer", { user: user.name, actor: actor?.name ?? "" }),
   };
