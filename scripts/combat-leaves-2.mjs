@@ -1350,6 +1350,29 @@ export function resolveAreaHealRecipients(combat, combatant, radiusFeet) {
 }
 
 /**
+ * #4431: `resolveAreaHealRecipients` for the routes that ROLL A SAVE: every troop SEGMENT inside `radiusFeet` of the aura centre, each by its OWN token, as a
+ * segment view (its own `token`, `actor` and `segmentTokenId`; the combatant's id), so each segment saves separately and a failure lands on its own actor ("make
+ * any checks or saves separately for each segment", NPC Core p. 231). A segment outside is left out even when the lead token is inside, and one inside is found
+ * when the lead token is outside. A plain creature is one entry as before. A caller giving an effect to the combatant dedupes by `id`.
+ */
+export function resolveAreaSegmentRecipients(combat, combatant, radiusFeet) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const center = auraCenterOf(combatant);
+  const allyIds = new Set(combatantAllies(combat, combatant).map((c) => c.id));
+  const allies = [];
+  const enemies = [];
+  for (const c of Array.from(combat.combatants ?? [])) {
+    if (c.id === combatant.id || c.isDefeated || !c.token || !c.actor) continue;
+    for (const v of segmentViews(c)) {
+      if (!v.token || !v.actor || pf2eDistanceFeet(center, v.token, gridSize, gridDistanceFt) > radiusFeet) continue;
+      (allyIds.has(c.id) ? allies : enemies).push(v);
+    }
+  }
+  return { allies, enemies };
+}
+
+/**
  * #1062: the corpses `combatant` could Collect a Brain from right now: within
  * its melee reach (PF2e distance), no older than the ability's window (a
  * freshly read world clock), not already collected from by this creature,

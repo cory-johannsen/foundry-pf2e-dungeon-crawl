@@ -59,7 +59,7 @@ import { troopConditionValueOf } from "./combat-condition-reads.mjs"; // #3602: 
 import { tumbleThroughDeps } from "./tumble-through.mjs"; // #3610
 import { MODULE_ID, postPublicChat, isDownedCharacter, combatantAllies, actionItemSlug, actorActionItems, reactionDecisionNote, auraCenterOf, strikeUsable, isMeleeStrikeAction, tokenCell, sameSideAs, beginDamageBy, AREA_SHAPES, strikeSoundContext, ensureImpaleTable, SAVE_OUTCOME_TEXT, dispelLine, carryBypass, isActiveGmClient, combatantById, applyNpcSelfHeal, writeLargerTempHp, rollSkillAgainstDc, degreeVsDc, postNpcSelfUsage, escHtml, endOfTargetsNextTurn, sustainedAlive, extendSustainedMark, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, combatantOpponents, lightFlatCheckMisses, pf2eDistanceFeet, setAbilityRecharge, getReactionUsed, markReactionUsed, featGatingTraits, RUNE_SOCKET, runeTokenView, hasLineOfSight, executeSustainingSteel, areaOriginFor, drawCriticalCardForStrike, rollStrikeDamageOverride, runOnDamageRedirect, planDispelCast, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, rollSkillTotal, sustainHasEffect, appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs"; // #2388
-import { isAbilityRecharged, resolveAreaHealRecipients, runeRemovalDeps, getAgentTurnState, saveAreaFor, tokensAdjacent, creaturesInShapeAt, areaGeometryNote, withMarkedToggle, sustainTargetInArea, sustainAlliesInView, strikeReachingTokens, strikeTargetToken } from "./combat-leaves-2.mjs"; // #2388
+import { isAbilityRecharged, resolveAreaSegmentRecipients, runeRemovalDeps, getAgentTurnState, saveAreaFor, tokensAdjacent, creaturesInShapeAt, areaGeometryNote, withMarkedToggle, sustainTargetInArea, sustainAlliesInView, strikeReachingTokens, strikeTargetToken } from "./combat-leaves-2.mjs"; // #2388
 import { resolveReactions, applyDamageWithProtection, runeInteractDeps, executeDivineWeapon, coverInputFor } from "./combat-leaves-3.mjs"; // #2388
 import { combatantTargets, applyTargetedByAttackReactions, pushTokenAway, executeFrenzy, proseDeps } from "./combat-leaves-4.mjs"; // #2388
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
@@ -163,7 +163,7 @@ const ownEventDeps = () => ({
 });
 /** #2845: the collaborators unleash-psyche.mjs gets (it never imports this file, #2388): the plain-save damage is applyBasicSaveDamage's full-damage branch. */
 const UNLEASH_PSYCHE_CORE = Object.freeze({
-  emanation: resolveAreaHealRecipients, rollSave: rollNpcAbilitySave, applyCondition: applyConditionWithReactions,
+  emanation: resolveAreaSegmentRecipients, rollSave: rollNpcAbilitySave, applyCondition: applyConditionWithReactions,
   applyFullDamage: (roll, target, attacker, item) => applyBasicSaveDamage(roll, "failure", target, attacker, { rollOptions: areaDamageOptionsFor({ item }) }), // #3385: area iff the ability text says options:area-damage
   postUsage: postNpcSelfUsage,
 });
