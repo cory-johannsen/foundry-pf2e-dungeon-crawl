@@ -48,6 +48,7 @@ async function planOnce({ cwd, labelsFor, pathsOf = changedPathsIn }) {
     // concurrency group replaced still catches the earlier merge's bump.
     const shas = lines(run(cwd, tagCommit ? ["rev-list", `${tagCommit}..HEAD`] : ["rev-list", "HEAD"]));
     let minorLabelSeen = false;
+    let majorLabelSeen = false;
     const wouldBump = decideModule({ manifest, manifestVersion, tagNames, changedPaths, minorLabelSeen: false });
     // #3139: a commit's label counts toward this module only when that commit's own paths need this module's manifest;
     // the others are skipped before any API call. An unreadable diff is not counted (one warning, never a failed job).
@@ -61,10 +62,13 @@ async function planOnce({ cwd, labelsFor, pathsOf = changedPathsIn }) {
           continue;
         }
         if (!requiredManifests(paths).includes(manifest)) continue;
-        if (highestLabel(await labelsFor(sha)) === "minor") { minorLabelSeen = true; break; }
+        const highest = highestLabel(await labelsFor(sha));
+        // #1574: `major` is read for the CODE manifest only (a PR touching both modules must not make art 2.0.0; art takes its ordinary patch from it).
+        if (highest === "major" && manifest === CODE_MANIFEST) { majorLabelSeen = true; break; }
+        if (highest === "minor") minorLabelSeen = true;
       }
     }
-    const decision = decideModule({ manifest, manifestVersion, tagNames, changedPaths, minorLabelSeen });
+    const decision = decideModule({ manifest, manifestVersion, tagNames, changedPaths, minorLabelSeen, majorLabelSeen });
     if (!decision.bump) { reasons[key] = decision.reason; continue; }
     edits.push({ manifest, prefix, key, text, version: decision.version });
   }

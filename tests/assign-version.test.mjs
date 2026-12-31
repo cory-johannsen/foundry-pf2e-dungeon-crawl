@@ -21,10 +21,24 @@ describe("nextVersion", () => {
   it("the manifest wins when it is above the tag", () => expect(nextVersion({ manifestVersion: "0.134.80", latestTag: "0.134.76" })).toBe("0.134.81"));
   it("minor gives x.Y+1.0", () => expect(nextVersion({ manifestVersion: "0.134.76", latestTag: "0.134.76", minor: true })).toBe("0.135.0"));
   it("works without a tag", () => expect(nextVersion({ manifestVersion: "1.0.0", latestTag: null })).toBe("1.0.1"));
+  it("major on 0.x.y gives 1.0.0 and on 1.x.y gives 2.0.0 (#1574)", () => {
+    expect(nextVersion({ manifestVersion: "0.134.351", latestTag: "0.134.351", major: true })).toBe("1.0.0");
+    expect(nextVersion({ manifestVersion: "1.4.7", latestTag: "1.4.7", major: true })).toBe("2.0.0");
+  });
+  it("major wins over minor; neither is the patch (#1574)", () => {
+    expect(nextVersion({ manifestVersion: "0.134.351", latestTag: "0.134.351", major: true, minor: true })).toBe("1.0.0");
+    expect(nextVersion({ manifestVersion: "0.134.351", latestTag: "0.134.351" })).toBe("0.134.352");
+    expect(nextVersion({ manifestVersion: "0.134.351", latestTag: "0.134.351", minor: true })).toBe("0.135.0");
+  });
+  it("major counts from the higher of the manifest and the tag (#1574)", () => expect(nextVersion({ manifestVersion: "0.134.80", latestTag: "0.139.1", major: true })).toBe("1.0.0"));
 });
 
 describe("decideModule", () => {
   const tagNames = ["v0.134.76", "art-v1.0.0"];
+  it("majorLabelSeen gives 1.0.0 for the code manifest and beats minorLabelSeen (#1574)", () => {
+    expect(decideModule({ manifest: CODE_MANIFEST, manifestVersion: "0.134.76", tagNames, changedPaths: ["scripts/a.mjs"], majorLabelSeen: true })).toEqual({ bump: true, version: "1.0.0" });
+    expect(decideModule({ manifest: CODE_MANIFEST, manifestVersion: "0.134.76", tagNames, changedPaths: ["scripts/a.mjs"], majorLabelSeen: true, minorLabelSeen: true })).toEqual({ bump: true, version: "1.0.0" });
+  });
   it("docs-only paths bump nothing", () => {
     expect(decideModule({ manifest: CODE_MANIFEST, manifestVersion: "0.134.76", tagNames, changedPaths: ["docs/a.md", "CLAUDE.md"] })).toMatchObject({ bump: false });
   });
