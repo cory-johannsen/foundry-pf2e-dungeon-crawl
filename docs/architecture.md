@@ -5165,6 +5165,7 @@ graph LR
   scripts_module_mjs --> scripts_incoming_attack_lifecycle_mjs
   scripts_module_mjs --> scripts_inventive_offensive_mjs
   scripts_module_mjs --> scripts_scratch_hazard_turn_mjs
+  scripts_module_mjs --> scripts_scratch_hazard_turn_mjs
   scripts_module_mjs --> scripts_scratch_held_turn_mjs
   scripts_module_mjs --> scripts_sustained_effects_dialog_mjs
   scripts_module_mjs --> scripts_aura_linked_save_mjs
