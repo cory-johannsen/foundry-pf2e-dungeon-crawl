@@ -73,7 +73,7 @@ import { damageAmountsOf } from "./triggering-damage-type.mjs"; // #3336
 import { findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3187
 import { isHitOutcome } from "./npc-reactions.mjs";
 import { markSpellReactionForPlayerCast } from "./spell-intercept.mjs";
-import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, damageCardLink, aiDamageTargets, regionForCard, burstOriginCell, waitForRegion, AI_SAVE_REGION_WAIT_MS, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG, AI_SAVE_OUTCOMES_FLAG, AI_DAMAGE_APPLIED_FLAG } from "./spell-save-auto.mjs"; // #4259, #4268
+import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, damageCardLink, aiDamageTargets, regionForCard, burstOriginCell, waitForRegion, saveKeyOf, AI_SAVE_REGION_WAIT_MS, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG, AI_SAVE_OUTCOMES_FLAG, AI_DAMAGE_APPLIED_FLAG } from "./spell-save-auto.mjs"; // #4259, #4268
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #4268
 import { lookupSpellDegreeRow, getSpellDegreeTable, loadSpellDegreeTable, applyRowDegreeTo, degreeItemFor } from "./spell-degree-cast.mjs"; // #4298
 import { parseConditionsByOutcome } from "./agent-candidates.mjs"; // #4298
@@ -112,6 +112,7 @@ import { naturalD20 } from "./dungeon-critical-deck.mjs";
 import { markDeactivatedFor } from "./npc-regeneration.mjs"; // #1671
 import { adjustmentsFor, describeChanges, getTimedAdjustments, withIwrAdjustments } from "./iwr-adjustments.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
+import { troopTokens, segmentViews } from "./troop-segments.mjs"; // #4393
 import { markDamageWrapperInstalled, noteIwrKeySeen, IWR_ARGS_KEY } from "./damage-wrapper-state.mjs"; // #3329
 import { forwardHazardDamage } from "./hazard-damage-seam.mjs"; // #3452
 import { shareLifeApplyDamage } from "./share-life-seam.mjs"; // #2827
@@ -418,7 +419,13 @@ export function interceptSpellMessage(message) {
       (o) => !spentLocally.has(spentKey(o.reactor, combat)),
     );
     // #4259: the save stamp is written whether or not a reaction is eligible (the common case has none); it and the reaction stamp go out in ONE updateSource.
-    const saveStamp = message.flags?.[MODULE_ID]?.[SPELL_SAVE_FLAG] ? null : buildSpellSaveStamp({ combat, caster, targets, spell, dc });
+    // #4393: a troop target is saved for SEGMENT by segment: the stamp names the targeted segment tokens of each troop
+    const segments = {};
+    for (const t of targets) {
+      const toks = troopTokens(t);
+      if (toks.length > 1) segments[t.id] = toks.map((k) => k.id).filter((id) => targetTokenIds.includes(id));
+    }
+    const saveStamp = message.flags?.[MODULE_ID]?.[SPELL_SAVE_FLAG] ? null : buildSpellSaveStamp({ combat, caster, targets, spell, dc, segments });
     if (!options.length) {
       if (saveStamp) message.updateSource({ flags: { [MODULE_ID]: { ...message.flags?.[MODULE_ID], [SPELL_SAVE_FLAG]: saveStamp } } });
       return;
@@ -537,16 +544,26 @@ async function areaForSave(message, combat, caster, stamp, spell) {
   return undefined;
 }
 
+/** #4393: each target as the segment views its stamp names (a troop with a recorded segment list), else the target itself. */
+function stampedSegments(targets, stamp) {
+  return targets.flatMap((t) => {
+    const ids = stamp.segments?.[t.id];
+    if (!Array.isArray(ids) || !ids.length) return [t];
+    const views = segmentViews(t).filter((v) => ids.includes(v.segmentTokenId));
+    return views.length ? views : [t];
+  });
+}
+
 /** The rolls of one card's AI saves (after its once-per-card flag was written). Never throws. */
 async function rollTargetSaves(message, combat, caster, targets, stamp, spell) {
   try {
     const area = await areaForSave(message, combat, caster, stamp, spell);
     const rolled = [];
     const outcomes = { ...(message.flags?.[MODULE_ID]?.[AI_SAVE_OUTCOMES_FLAG] ?? {}) };
-    for (const target of targets) {
+    for (const target of stampedSegments(targets, stamp)) {
       try {
         const outcome = await rollSaveWithReactions(combat, caster, target, stamp.save, stamp.dc, { spell, area, intercepted: { cancelledCasting: false, cancelledFor: new Set() } });
-        if (typeof outcome === "string") outcomes[target.id] = outcome; // #4268: the damage card scales per target from this
+        if (typeof outcome === "string") outcomes[saveKeyOf(target.id, target.segmentTokenId)] = outcome; // #4268: the damage card scales per target from this (#4393: per segment of a troop)
         await applyAiSpellConditions(combat, caster, target, spell, stamp, outcome); // #4298: the spell's own conditions for this degree
         rolled.push(target.name ?? target.actor?.name ?? target.id);
       } catch (err) {
@@ -671,10 +688,13 @@ export async function applyAiSpellDamage(message) {
     const already = Array.isArray(cast.flags?.[MODULE_ID]?.[AI_DAMAGE_APPLIED_FLAG]) ? cast.flags[MODULE_ID][AI_DAMAGE_APPLIED_FLAG] : [];
     const partyIds = partyActorIds();
     const todo = aiDamageTargets(cast, { alreadyApplied: already })
-      .map((t) => ({ ...t, target: members.find((c) => c.id === t.combatantId) }))
+      .map((t) => {
+        const real = members.find((c) => c.id === t.combatantId);
+        return { ...t, target: real && t.segmentTokenId != null ? segmentViews(real).find((v) => v.segmentTokenId === t.segmentTokenId) ?? real : real }; // #4393: one segment's view
+      })
       .filter((t) => t.target && !t.target.isDefeated && t.target.id !== caster.id && !isExcludedFromAutoPlay(t.target, partyIds));
     if (!todo.length) return;
-    await cast.setFlag(MODULE_ID, AI_DAMAGE_APPLIED_FLAG, [...already, ...todo.map((t) => t.combatantId)]);
+    await cast.setFlag(MODULE_ID, AI_DAMAGE_APPLIED_FLAG, [...already, ...todo.map((t) => t.key ?? t.combatantId)]);
     for (const { target, outcome } of todo) {
       try {
         await applyBasicSaveDamage(roll, outcome, target, caster, { rollOptions: areaDamageOptionsFor({ item: cast.item }), reactions: false }); // #3385: the spell rule // dmg-reaction: counter a redirected spell is a reaction's own damage
