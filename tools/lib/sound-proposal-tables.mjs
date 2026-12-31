@@ -1,4 +1,62 @@
 // #4403: per-pack folder-keyword tables for the sound proposer: { <moduleId>: { <slotKey>: [<folder keyword>, ...] } }.
 // Keywords are matched case-insensitively against the decoded folder path with `_ - .` and spaces folded to one space.
 // Data only: each pack's run adds its own entry (see docs/sound-override-runbook.md).
-export const PACK_TABLES = {};
+
+// psfx (Task 7 step 1): the folders `SHORTLIST` (scripts/sound-slots.mjs) already offers per slot, each checked against the installed pack's folder list (names only).
+// A slot with no psfx folder is left out; the proposer's name patterns still decide per file.
+const psfx = {
+  strikeHitSlashing: ["impacts/slashing","weapon-attacks/sword"],
+  strikeHitPiercing: ["weapon-attacks/spear"],
+  strikeHitThrown: ["weapon-attacks/spear"],
+  strikeHitBludgeoning: ["impacts/bludgeoning"],
+  strikeHitBow: ["ranged-weapons/longbow"],
+  doorOpen: ["doors/clean"],
+  doorLock: ["doors/clean"],
+  doorUnlock: ["doors/clean"],
+  heal: ["1st-level-spells/cure-wounds"],
+  reactionUsed: ["weapon-swooshes/light"],
+  strikeSneakAttack: ["weapon-attacks/sword","impacts/slashing"],
+  reactionShieldBlock: ["impacts/bludgeoning"],
+  reactionReactiveStrike: ["weapon-attacks/sword"],
+  spellHitFire: ["cantrips/fire-bolt","1st-level-spells/burning-hands","3rd-level-spells/fireball","casting/fire"],
+  spellMissFire: ["cantrips/fire-bolt","1st-level-spells/burning-hands","3rd-level-spells/fireball","casting/fire"],
+  spellHitCold: ["cantrips/ray-of-frost","cantrips/chill-touch","5th-level-spells/cone-of-cold"],
+  spellMissCold: ["cantrips/ray-of-frost","cantrips/chill-touch","5th-level-spells/cone-of-cold"],
+  spellHitElectricity: ["cantrips/shocking-grasp","3rd-level-spells/call-lightning"],
+  spellMissElectricity: ["cantrips/shocking-grasp","3rd-level-spells/call-lightning","weapon-swooshes/lightning"],
+  spellHitAcid: ["cantrips/acid-splash"],
+  spellMissAcid: ["cantrips/acid-splash"],
+  spellHitForce: ["1st-level-spells/magic-missile","cantrips/eldritch-blast"],
+  spellMissForce: ["1st-level-spells/magic-missile","cantrips/eldritch-blast"],
+  spellHitSonic: ["cantrips/thunderclap"],
+  spellMissSonic: ["cantrips/thunderclap"],
+  spellHitMental: ["cantrips/mind-sliver","1st-level-spells/dissonant-whispers"],
+  spellMissMental: ["cantrips/mind-sliver","1st-level-spells/dissonant-whispers"],
+  spellHitPoison: ["cantrips/poison-spray"],
+  spellMissPoison: ["cantrips/poison-spray"],
+  spellHitVoid: ["cantrips/toll-the-dead","1st-level-spells/arms-of-hadar"],
+  spellMissVoid: ["cantrips/toll-the-dead","1st-level-spells/arms-of-hadar","weapon-swooshes/necrotic"],
+  spellHitVitality: ["cantrips/sacred-flame","class-features/divine-smite"],
+  spellMissVitality: ["cantrips/sacred-flame","class-features/divine-smite"],
+  "condition.quickened": ["conditions/boon"],
+  "condition.invisible": ["conditions/boon"],
+  "condition.helpful": ["conditions/boon"],
+  "condition.friendly": ["conditions/boon"],
+  "condition.concealed": ["conditions/boon"],
+  "condition.blinded": ["conditions/generic-layers"],
+  "condition.deafened": ["conditions/generic-layers"],
+  "condition.dazzled": ["conditions/generic-layers"],
+  "condition.confused": ["conditions/generic-layers"],
+  "condition.slowed": ["conditions/generic-layers"],
+  "condition.stunned": ["conditions/generic-layers"],
+  "condition.stupefied": ["conditions/generic-layers"],
+  "condition.sickened": ["conditions/generic-layers"],
+  "condition.fatigued": ["conditions/generic-layers"],
+  "condition.enfeebled": ["conditions/generic-layers"],
+  "condition.clumsy": ["conditions/generic-layers"],
+  "condition.drained": ["conditions/generic-layers"],
+  "condition.frightened": ["conditions/generic-layers"],
+  strikeHitCrossbow: ["ranged-weapons/longbow"],
+};
+
+export const PACK_TABLES = { psfx };
