@@ -498,6 +498,8 @@ const GROUPS = [
         "scripts/mount-land.mjs", // #3643
         "scripts/terrain-balance.mjs",
         "scripts/terrain-region-behavior.mjs",
+        "scripts/terrain-art.mjs", // #4373
+        "scripts/terrain-art-hooks.mjs", // #4373
         "scripts/trigger-rune.mjs",
         "scripts/trigger-region-behavior.mjs",
         "scripts/zone-effect-region-behavior.mjs",

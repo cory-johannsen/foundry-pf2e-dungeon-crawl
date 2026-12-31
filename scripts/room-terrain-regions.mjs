@@ -6,7 +6,7 @@ import { buildChasmWallData } from "./encounter-maps.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TERRAIN_TYPE = `${MODULE_ID}.terrain`;
 
-const STYLE = {
+export const STYLE = {
   rubble: { name: "Rubble", color: "#8a7b63" },
   water: { name: "Water", color: "#2f6fb5" },
   chasm: { name: "Chasm", color: "#2a2230" },

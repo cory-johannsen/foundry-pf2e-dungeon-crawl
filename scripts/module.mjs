@@ -4,6 +4,8 @@ import { loadBattleFormSpells } from "./battle-form-spells.mjs"; // #3958
 import { loadShieldCantripPin } from "./shield-cantrip.mjs"; // #4026
 import { loadSoundPackMaps } from "./sound-pack-maps.mjs"; // #4172
 import { registerStatisticRollSocket } from "./roll-statistic-for-actor.mjs"; // #2863
+import { registerTerrainArt, registerTerrainArtSetting, resyncAllScenes, openTerrainLegend } from "./terrain-art-hooks.mjs"; // #4373
+import { terrainLegendSceneTool } from "./terrain-art.mjs"; // #4373
 import { PHYSICAL_DICE_SETTING, PHYSICAL_DICE_TIMEOUT_SETTING, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS, registerPhysicalDiceSocket, announcePhysicalDiceState } from "./roll-for-actor.mjs"; // #2863
 import { loadRoutineTable, routineFor } from "./hazard-turn.mjs"; // #2664; #3759
 import { renderHazardSheetHint } from "./hazard-sheet-hint.mjs"; // #3759
@@ -527,6 +529,8 @@ Hooks.once("init", () => {
     default: false,
     onChange: () => announcePhysicalDiceState(), // told to the GM, whose client cannot read this client setting
   });
+  // #4373: terrain Regions get a picture (Drawings); off leaves the flat Region colours.
+  registerTerrainArtSetting((...args) => game.settings.register(...args), () => resyncAllScenes());
   // #3472: lava damage dice (GM Core gives only a category: Minor heat, Massive immersion); a single NdM term, an invalid value falls back to the default.
   game.settings.register(MODULE_ID, LAVA_HEAT_SETTING, {
     name: "PF2EDC.Settings.LavaHeatDice.Name",
@@ -1127,6 +1131,7 @@ Hooks.once("ready", registerRoomDescriptionSocket);
 // #2642: the Stunning Blows / Triangle Shot GM relays need game.socket, which only exists at ready.
 Hooks.once("ready", () => safeRegister("registerPhysicalDiceSocket", () => registerPhysicalDiceSocket())); // #2863
 Hooks.once("ready", () => safeRegister("registerStatisticRollSocket", () => registerStatisticRollSocket())); // #2863: the player-side statistic roll relay
+Hooks.once("ready", () => safeRegister("registerTerrainArt", () => registerTerrainArt())); // #4373: terrain Drawings follow terrain Regions
 Hooks.once("ready", () => safeRegister("registerPhysicalDiceTracker", () => registerPhysicalDiceTracker())); // #2863: the GM's pending-roll line
 Hooks.once("ready", () => safeRegister("registerFlurryOfBlowsSocket", () => registerFlurryOfBlowsSocket()));
 Hooks.once("ready", () => safeRegister("registerTriangleShotSocket", () => registerTriangleShotSocket()));
@@ -2350,13 +2355,16 @@ Hooks.on("getSceneControlButtons", (controls) => {
   const aiActionLogButton = aiActionLogSceneTool((k) => game.i18n.localize(k));
   // #1209: the GM's active-curses window.
   const cursePanelButton = cursePanelSceneTool((k) => game.i18n.localize(k));
+  // #4373: every user; lists the terrain kinds on the viewed scene.
+  const terrainLegendButton = terrainLegendSceneTool((k) => game.i18n.localize(k), () => openTerrainLegend());
   if (Array.isArray(tokenControl.tools)) {
-    tokenControl.tools.push(agentLoopButton, marchingOrderButton, aiActionLogButton, cursePanelButton);
+    tokenControl.tools.push(agentLoopButton, marchingOrderButton, aiActionLogButton, cursePanelButton, terrainLegendButton);
   } else if (tokenControl.tools && typeof tokenControl.tools === "object") {
     tokenControl.tools["pf2edc-agent-loop-status"] = agentLoopButton;
     tokenControl.tools[marchingOrderButton.name] = marchingOrderButton;
     tokenControl.tools[aiActionLogButton.name] = aiActionLogButton;
     tokenControl.tools[cursePanelButton.name] = cursePanelButton;
+    tokenControl.tools[terrainLegendButton.name] = terrainLegendButton;
   }
 });
 
