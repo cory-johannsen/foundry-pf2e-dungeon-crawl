@@ -67,6 +67,27 @@ describe("a troop attacker (#4435)", () => {
   }
 });
 
+describe("a RANGED Strike of a troop (#4435)", () => {
+  const bowOf = () => ({ type: "strike", ready: true, slug: "javelin", label: "Javelin", traits: [], variants: [{}], item: { slug: "javelin", isRanged: true, system: { range: { increment: 30 } } } });
+  it("the primary is OUT of range (9 squares) and a later segment is IN range (2 squares): offered, at the nearer distance", async () => {
+    const ant = troopCombatant("ant", [[0, 0], [8, 0]]);
+    ant.actors.forEach((a) => { a.system.actions = [bowOf()]; });
+    turnFlags(ant.combatant);
+    const ogre = plainCombatant("ogre", 11, 0, { disposition: 1 }); // seg0 cells 0-1: 10 away (>6); seg1 cells 8-9: 2 away
+    const turn = await getPendingAgentTurn(build({ attacker: ant.combatant, target: ogre, troopAttacker: ant }));
+    expect(turn.candidates.map((c) => c.id)).toContain("strike:javelin:ogre");
+    expect(turn.context.opponents.find((o) => o.id === "ogre").distanceSquares).toBe(2);
+  });
+  it("out of range of every segment: not offered", async () => {
+    const ant = troopCombatant("ant", [[0, 0], [8, 0]]);
+    ant.actors.forEach((a) => { a.system.actions = [bowOf()]; });
+    turnFlags(ant.combatant);
+    const ogre = plainCombatant("ogre", 20, 0, { disposition: 1 });
+    const turn = await getPendingAgentTurn(build({ attacker: ant.combatant, target: ogre, troopAttacker: ant }));
+    expect(turn.candidates.map((c) => c.id)).not.toContain("strike:javelin:ogre");
+  });
+});
+
 describe("a troop TARGET (#4435)", () => {
   it("a plain attacker is offered the Strike against a troop whose later segment is adjacent", async () => {
     const goblin = plainCombatant("goblin", 0, 0, { disposition: -1 });
