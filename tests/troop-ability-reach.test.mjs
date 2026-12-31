@@ -64,6 +64,20 @@ describe("spellstrikeFoes against a troop", () => {
   }
 });
 
+describe("sight and distance come from the same pair of segments", () => {
+  it("the nearest segment (6 squares) is behind a wall and a farther one (8 squares) is seen: the SEEN pair's distance and sight", () => {
+    const pc = plainCombatant("pc", 0, 0, { disposition: 1 });
+    const ant = troopCombatant("ant", [[6, 0], [8, 6]]);
+    const combat = makeCombat([pc, ant.combatant], [pc.token, ...ant.tokens], { walls: [wall(4, -1, 2)] });
+    const [row] = spellstrikeFoes(combat, pc);
+    expect(row.hasLineOfSight).toBe(true);
+    expect(row.distanceSquares).toBe(8);
+    const f = hiddenOpponentFacts(combat, pc, [ant.combatant], { gridSize: G, gridDistanceFt: 5 });
+    expect(f.summaries[0].distanceSquares).toBe(8);
+    expect(f.summaries[0].hasLineOfSight).toBe(true);
+  });
+});
+
 describe("the remaining named sites measure through nearestSquares (source pins; their callers need a whole combat)", () => {
   const read = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
   it("the burst-origin gate, the split/whirlwind reach gate, the gunslinger feat target, the ability-gate printout and the unarmed twin read the nearest segment", () => {
