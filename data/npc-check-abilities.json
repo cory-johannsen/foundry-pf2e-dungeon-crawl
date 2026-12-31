@@ -627,6 +627,112 @@
         "cost": 1,
         "descriptionHash": "072f342cbc1adb"
       }
+    },
+    {
+      "key": "check-vs-dc|witty-repartee-ally",
+      "name": "Witty Repartee",
+      "descriptionHash": "0838e96e5477ca",
+      "cost": 1,
+      "check": {
+        "kind": "skill",
+        "skill": "performance",
+        "dc": "will"
+      },
+      "side": "ally",
+      "targets": {
+        "mode": "one",
+        "rangeFeet": 30,
+        "hear": true
+      },
+      "effectOnTarget": true,
+      "extraTraits": [
+        "auditory",
+        "emotion",
+        "mental"
+      ],
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.ZPbG3y9LTCI9srmk",
+            "name": "Effect: Witty Repartee",
+            "preset": {
+              "flag": "wittyRepartee",
+              "value": 1
+            }
+          }
+        ],
+        "success": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.ZPbG3y9LTCI9srmk",
+            "name": "Effect: Witty Repartee",
+            "preset": {
+              "flag": "wittyRepartee",
+              "value": 1
+            }
+          }
+        ]
+      },
+      "reviewer": "#4549 worker, read against the real pf2e 8.7.2 item text (feybound-bestiary/kaztili.json, 1 action; auditory, emotion, mental; frequency once per round): 'The kaztili speaks a sharp remark about its current situation, emboldening its friends or debilitating its foes. The kaztili attempts a Performance check against the Will DC of a creature within 30 feet. On a success, the kaztili chooses to give that creature either a +1 status bonus or -1 status penalty to the next attack roll or skill check it makes before the start of the kaztili's next turn.' One item, two rows (side ally and side foe): the choice the text gives the kaztili is made when the candidate is listed, so the ally row presets the effect's ChoiceSet flag wittyRepartee to +1 and the foe row to -1 (Effect: Witty Repartee, ZPbG3y9LTCI9srmk: ChoiceSet choices 1 and -1, FlatModifier status on attack-roll and skill-check, removeAfterRoll if-enabled, 1 round turn-start, so bonus, penalty and duration match). A success or a critical success gives it (no degree step is stated); a failure and a critical failure do nothing. The ally row draws its targets from the kaztili's allies and never the kaztili itself (the text names 'a creature', the choice names friends and foes; the kaztili does not roll against its own DC). Range 30 feet from the text; the target must be in line of sight and hear the auditory ability (the module's usual reading, as for Remember, You're Under Oath); the once-per-round frequency stays on the item (no immunity window: the text names none). The effect lands on the creature, so a troop is not a legal target (effectOnTarget).",
+      "fixture": {
+        "name": "Witty Repartee",
+        "cost": 1,
+        "descriptionHash": "0838e96e5477ca"
+      }
+    },
+    {
+      "key": "check-vs-dc|witty-repartee-foe",
+      "name": "Witty Repartee",
+      "descriptionHash": "0838e96e5477ca",
+      "cost": 1,
+      "check": {
+        "kind": "skill",
+        "skill": "performance",
+        "dc": "will"
+      },
+      "side": "foe",
+      "targets": {
+        "mode": "one",
+        "rangeFeet": 30,
+        "hear": true
+      },
+      "effectOnTarget": true,
+      "extraTraits": [
+        "auditory",
+        "emotion",
+        "mental"
+      ],
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.ZPbG3y9LTCI9srmk",
+            "name": "Effect: Witty Repartee",
+            "preset": {
+              "flag": "wittyRepartee",
+              "value": -1
+            }
+          }
+        ],
+        "success": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.ZPbG3y9LTCI9srmk",
+            "name": "Effect: Witty Repartee",
+            "preset": {
+              "flag": "wittyRepartee",
+              "value": -1
+            }
+          }
+        ]
+      },
+      "reviewer": "#4549 worker, read against the real pf2e 8.7.2 item text (feybound-bestiary/kaztili.json, 1 action; auditory, emotion, mental; frequency once per round): 'The kaztili speaks a sharp remark about its current situation, emboldening its friends or debilitating its foes. The kaztili attempts a Performance check against the Will DC of a creature within 30 feet. On a success, the kaztili chooses to give that creature either a +1 status bonus or -1 status penalty to the next attack roll or skill check it makes before the start of the kaztili's next turn.' One item, two rows (side ally and side foe): the choice the text gives the kaztili is made when the candidate is listed, so the ally row presets the effect's ChoiceSet flag wittyRepartee to +1 and the foe row to -1 (Effect: Witty Repartee, ZPbG3y9LTCI9srmk: ChoiceSet choices 1 and -1, FlatModifier status on attack-roll and skill-check, removeAfterRoll if-enabled, 1 round turn-start, so bonus, penalty and duration match). A success or a critical success gives it (no degree step is stated); a failure and a critical failure do nothing. The ally row draws its targets from the kaztili's allies and never the kaztili itself (the text names 'a creature', the choice names friends and foes; the kaztili does not roll against its own DC). Range 30 feet from the text; the target must be in line of sight and hear the auditory ability (the module's usual reading, as for Remember, You're Under Oath); the once-per-round frequency stays on the item (no immunity window: the text names none). The effect lands on the creature, so a troop is not a legal target (effectOnTarget).",
+      "fixture": {
+        "name": "Witty Repartee",
+        "cost": 1,
+        "descriptionHash": "0838e96e5477ca"
+      }
     }
   ]
 }

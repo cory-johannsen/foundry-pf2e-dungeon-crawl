@@ -655,6 +655,41 @@
      "rules": []
     }
    }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "name": "Witty Repartee",
+   "descriptionHash": "0838e96e5477ca",
+   "actors": [
+    "Kaztili"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Witty Repartee",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The kaztili speaks a sharp remark about its current situation, emboldening its friends or debilitating its foes. The kaztili attempts a @Check[performance|against:will] check against the Will DC of a creature within 30 feet. On a success, the kaztili chooses to give that creature either a +1 status bonus or –1 status penalty to the next attack roll or skill check it makes before the start of the kaztili's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Witty Repartee]</p>"
+     }
+    }
+   }
   }
  ],
  "effects": {
@@ -1150,6 +1185,43 @@
      ]
     }
    ]
+  },
+  "ZPbG3y9LTCI9srmk": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Witty Repartee",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "choices": [
+      {
+       "label": "PF2E.SpecificRule.BonusLabel.PlusOne",
+       "value": 1
+      },
+      {
+       "label": "PF2E.SpecificRule.BonusLabel.NegativeOne",
+       "value": -1
+      }
+     ],
+     "flag": "wittyRepartee",
+     "key": "ChoiceSet",
+     "prompt": "PF2E.SpecificRule.Prompt.BonusOrPenalty"
+    },
+    {
+     "key": "FlatModifier",
+     "removeAfterRoll": "if-enabled",
+     "selector": [
+      "attack-roll",
+      "skill-check"
+     ],
+     "type": "status",
+     "value": "@item.flags.system.rulesSelections.wittyRepartee"
+    }
+   ]
   }
  },
  "effectsByName": {
@@ -1173,6 +1245,7 @@
   "bestiary-effects|Effect: Sage's Analysis": "pdEXnJrIHIEX9NM4",
   "bestiary-effects|Effect: Unbelievable Connection": "Q4LJQDtEYEYw5Sjo",
   "feat-effects|Stance: Devrin's Cunning Stance": "kyrvZfZfzKK1vx9b",
-  "feat-effects|Stance: Strategist Stance": "z6oLNlBs724PCcR6"
+  "feat-effects|Stance: Strategist Stance": "z6oLNlBs724PCcR6",
+  "bestiary-effects|Effect: Witty Repartee": "ZPbG3y9LTCI9srmk"
  }
 }

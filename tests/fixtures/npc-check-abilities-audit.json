@@ -172,5 +172,14 @@
   ],
   "status": "accepted",
   "key": "check-vs-dc|threatening-dance"
+ },
+ {
+  "name": "Witty Repartee",
+  "descriptionHash": "0838e96e5477ca",
+  "actors": [
+   "Kaztili"
+  ],
+  "status": "accepted",
+  "key": "check-vs-dc|witty-repartee-ally"
  }
 ]

@@ -2208,7 +2208,7 @@ export function checkAbilityEntry(item, { entry, targets }) {
   return {
     itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "checkVsDc", cost: entry.cost, traits: featGatingTraits(item),
     hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
-    targetId: targets[0].id, affectedIds: targets.map((t) => t.id),
+    targetId: targets[0].id, affectedIds: targets.map((t) => t.id), entryKey: entry.key, // #4549: which row (an ally and a foe row share an item)
     checkKind: entry.check?.kind ?? null, targetMode: entry.targets?.mode, effectOnTarget: entry.effectOnTarget, // #3491: what the troop filter reads
     summary: describeCheckEntry(entry, names),
   };
