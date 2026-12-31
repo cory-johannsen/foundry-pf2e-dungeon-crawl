@@ -133,8 +133,9 @@ export function squareRect(token, gridSize) {
   return {
     x: (token.x ?? 0) / gridSize,
     y: (token.y ?? 0) / gridSize,
-    w: token.width ?? 1,
-    h: token.height ?? 1,
+    // #4545: a Tiny token (width/height 0.5) occupies its whole square for every emanation / adjacency measure (as #2899 does for footprintGapSquares)
+    w: Math.max(token.width ?? 1, 1),
+    h: Math.max(token.height ?? 1, 1),
   };
 }
 

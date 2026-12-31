@@ -252,7 +252,7 @@ export function fireSourcesInEmanation(sources, center, feet, { gridSize = 100, 
   const gap = (aPos, aSize, bPos, bSize) => {
     const aMin = aPos / gridSize;
     const bMin = bPos / gridSize;
-    return Math.max(aMin - (bMin + (bSize - 1)), bMin - (aMin + (aSize - 1)), 0);
+    return Math.max(aMin - (bMin + (Math.max(bSize, 1) - 1)), bMin - (aMin + (Math.max(aSize, 1) - 1)), 0); // #4545: a Tiny token still fills its square
   };
   return sources.filter((s) => {
     if (!s.lit) return false;
@@ -279,7 +279,7 @@ export function fireDistanceSquares(source, center, { gridSize = 100 } = {}) {
   const gap = (aPos, aSize, bPos, bSize) => {
     const aMin = aPos / gridSize;
     const bMin = bPos / gridSize;
-    return Math.max(aMin - (bMin + (bSize - 1)), bMin - (aMin + (aSize - 1)), 0);
+    return Math.max(aMin - (bMin + (Math.max(bSize, 1) - 1)), bMin - (aMin + (Math.max(aSize, 1) - 1)), 0); // #4545: a Tiny token still fills its square
   };
   if (source.cells) {
     return Math.min(...source.cells.map((c) => Math.max(gap(center.x, center.width ?? 1, c.gx * gridSize, 1), gap(center.y, center.height ?? 1, c.gy * gridSize, 1))));
