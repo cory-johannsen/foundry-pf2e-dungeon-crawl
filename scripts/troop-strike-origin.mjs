@@ -6,6 +6,7 @@
  * attacker, so flanking and cover share one centre. Damage and riders stay on the combatant's own Strike and HP pool (the caller keeps using them).
  *
  * `strikeOrigin` never throws and never blocks an attack: any problem returns `{ attacker: combatant, strike }`, today's behaviour.
+ * `targetToken` (#4450) is `deps.targetTokenFor(attackerToken, target)` or null.
  * Deps (injected so the Strike executors' import graph is unchanged): `coverInputFor(combat, attacker, target)`, `coverBetween(input)`,
  * `isFlankingFrom(token, target)` (default: pf2e's Token#isFlanking on the segment's placeable), `reachingTokens(tokens, target)` (#4435: the segments in reach of the target;
  * only those may attack; omitted = every segment).
@@ -45,6 +46,18 @@ function defaultIsFlankingFrom(strike) {
 
 /** Returns `{ attacker, strike }`: the segment view and that segment actor's own Strike, or the combatant and `strike` unchanged. */
 export function strikeOrigin(combat, combatant, target, strike, deps = {}) {
+  const picked = pickOrigin(combat, combatant, target, strike, deps);
+  // #4450: the token the roll's target options (distance, range increment, cover, flanking) read: the nearest in-reach segment of a troop TARGET, from the segment that attacks. Null keeps `target.token`.
+  let targetToken = null;
+  try {
+    targetToken = typeof deps.targetTokenFor === "function" ? deps.targetTokenFor(picked.attacker?.token, target) ?? null : null;
+  } catch {
+    targetToken = null;
+  }
+  return { ...picked, targetToken };
+}
+
+function pickOrigin(combat, combatant, target, strike, deps = {}) {
   const unchanged = { attacker: combatant, strike };
   try {
     if (!combatant || !isTroop(combatant.actor)) return unchanged;

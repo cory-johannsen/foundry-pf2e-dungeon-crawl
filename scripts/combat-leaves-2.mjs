@@ -107,7 +107,7 @@ import { withFirstAttackToggle } from "./first-attack-toggle.mjs"; // #3352
 import { ENERGY_WARD_TYPES, ENERGY_WARD_RESISTANCE, ENERGY_WARD_EFFECT_UUID, triggeringEnergyType, setEnergyWard, applyEnergyWardsWith } from "./triggering-damage-type.mjs"; // #3336
 import { reloadOneInteract, livePlayerReactionOwners, isAiSource, combatantTokens, ambushChatDeps, refreshDisplayCondition, isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, goDarkFlag, REBUILD_SELECTOR, runChariotRebuild, readCandidateFailureThreshold, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, minimumTierRangeSquares, getAbilityRecharge, setAbilityRecharge, getReactionUsed, markReactionUsed, rememberHpBeforeUpdate, closePromptCard, requestEnemyChoiceCard, applyDamageWithAllyResistanceInner, updatePendingReactionMap, currentStoredAgentTurnState, selfEffectFrequencyLabel, featGatingTraits, withKillFacts, hasAbilityImmunity, actorIsSilenced, soulSetting, clearInfusion, hazardousRegionAt, untriggeredTrapNamesAt, mistMarkerOf, freeFromMist, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, elementalTransformationNow, targetedActionUsable, senseTraitAgainst, readyMeleeStrikeActions, seedRestrictedExtraActions, hasLineOfSight, reportMoveOverlap, deathHandledRounds, freeDeathCancelOffer, pendingBlastsOf, livingCoverTokens, areaOriginFor, readSwallows, carryPlanFor, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, getTurnStrikeLog, applyBestiaryEffect, defaultMarkedToggleGmNote, curseGmDeps, makeSubmergedDeps, whisperAntagonize, getNpcAbilityTurnImmunity, mirrorImmunityFromCombat, removeTrackedCondition, npcAbilityConditionExpired, findManeuverWeapon, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, landAfterTimedFlight, restoreDrainedSoul, purgeEntryFor, announceSummon, removeMarksTargeting, targetEffectDuration, placeReturningToken, tagConditionSource, dismissDepsFor, appendAgentActionRecord, renderAgentTurnCard, agentDisplayName, decisionDetailFields } from "./combat-leaves.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
-import { nearestSquares, segmentsInReach, segmentTokensOf } from "./troop-reach.mjs"; // #4435
+import { nearestSquares, segmentsInReach, segmentTokensOf, nearestSegmentToken } from "./troop-reach.mjs"; // #4435, #4450
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 import { placeToken } from "./scripted-move.mjs"; // #3820
 
@@ -2632,6 +2632,13 @@ export function strikeReachingTokens(combat, action, tokens, target, gridSize, g
   const squares = actionReachSquares(action, gridDistanceFt);
   const targets = segmentTokensOf(target);
   return tokens.filter((a) => targets.some((b) => chebyshevSquares(a, b, gridSize) <= squares + REACH_EPSILON && hasLineOfSight(combat, a, b)));
+}
+
+/** #4450: `nearestSegmentToken` for a Strike: the segment of `target` the roll from `fromToken` reads (nearest within the action's reach with a clear line), or null (keep `target.token`). */
+export function strikeTargetToken(combat, action, fromToken, target, gridSize, gridDistanceFt) {
+  return nearestSegmentToken(fromToken, target, {
+    squares: actionReachSquares(action, gridDistanceFt), gridSize, measure: chebyshevSquares, epsilon: REACH_EPSILON, seesFrom: (a, b) => hasLineOfSight(combat, a, b),
+  });
 }
 
 export function tokensAdjacent(a, b, gridSize) {
