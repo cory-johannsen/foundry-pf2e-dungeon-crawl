@@ -110,4 +110,26 @@ describe("a player's save spell against an AI troop (#4393)", () => {
     expect(mocks.applyDamage.mock.calls.map((x) => [x[1], x[2].segmentTokenId, x[2].id])).toEqual([["failure", "t-tr-0", "tr"], ["success", "t-tr-1", "tr"]]);
     expect(c.setFlag).toHaveBeenCalledWith(FLAG, "aiDamageApplied", ["tr:t-tr-0", "tr:t-tr-1"]); // per segment, so a second damage card never re-applies one
   });
+
+  it("a burst: every segment inside the placed template saves, whether or not the player targeted it (the Region's circle is the area)", async () => {
+    const m = card({}, stamp({ areaShape: "burst", segments: { tr: ["t-tr-0"] } })); // the player targeted only segment 0
+    globalThis.game.scenes = { get: () => ({ regions: { contents: [{ flags: { pf2e: { messageId: m.id } }, shapes: [{ type: "circle", x: 150, y: 50, radius: 100 }] }] } }) };
+    combat.scene = { id: "sc", grid: { size: 100, distance: 5 }, tokens: troop.tokens };
+    await mod.rollAiSpellSaves(m);
+    expect(mocks.rollSave.mock.calls.map((c) => c[2].segmentTokenId)).toEqual(["t-tr-0", "t-tr-1"]); // segment 2 is 150 px from the centre: outside
+  });
+  it("a burst whose Region cannot be read keeps the targeted segments", async () => {
+    const m = card({}, stamp({ areaShape: "burst", segments: { tr: ["t-tr-0"] } }));
+    globalThis.game.scenes = { get: () => ({ regions: { contents: [] } }) };
+    combat.scene = { id: "sc", grid: { size: 100, distance: 5 }, tokens: troop.tokens };
+    vi.spyOn(mod, "rollAiSpellSaves");
+    // no Region: the wait is bounded by AI_SAVE_REGION_WAIT_MS; the fake timer resolves it
+    vi.useFakeTimers();
+    globalThis.Hooks = { on: vi.fn(), off: vi.fn() };
+    const run = mod.rollAiSpellSaves(m);
+    await vi.advanceTimersByTimeAsync(31000);
+    await run;
+    vi.useRealTimers();
+    expect(mocks.rollSave.mock.calls.map((c) => c[2].segmentTokenId)).toEqual(["t-tr-0"]);
+  });
 });

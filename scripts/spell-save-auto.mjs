@@ -143,6 +143,21 @@ export function cellOf(x, y, gridSize, reading = BURST_CENTRE_READING) {
   return { gx: fn(x / gridSize), gy: fn(y / gridSize) };
 }
 
+/**
+ * #4393: the ids of the `tokens` that lie in a burst whose Region shape is `circle` ({ x, y, radius } in scene pixels): a token is in when any part of its square footprint is within the
+ * radius of the centre (the nearest point of its rectangle; the same "any part of a segment in the area" reading creaturesInShapeAt takes for a burst). `[]` for no circle.
+ */
+export function tokenIdsInCircle(circle, tokens, gridSize = 100) {
+  if (!circle || ![circle.x, circle.y, circle.radius].every(Number.isFinite)) return [];
+  return Array.from(tokens ?? []).filter((t) => {
+    const w = (t.width ?? 1) * gridSize;
+    const h = (t.height ?? 1) * gridSize;
+    const nx = Math.max(t.x, Math.min(circle.x, t.x + w));
+    const ny = Math.max(t.y, Math.min(circle.y, t.y + h));
+    return Math.hypot(nx - circle.x, ny - circle.y) <= circle.radius;
+  }).map((t) => t.id);
+}
+
 /** The burst's origin cell from a Region's first shape, which must be a circle with a centre; null otherwise. */
 export function burstOriginCell(region, gridSize, reading = BURST_CENTRE_READING) {
   const shape = region?.shapes?.[0];
