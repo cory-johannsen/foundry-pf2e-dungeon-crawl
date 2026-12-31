@@ -52,7 +52,7 @@ import { isHitOutcome } from "./npc-reactions.mjs";
 import { squareRect, inEmanation } from "./npc-reactions-death.mjs";
 import { applyAllyAssistReactions, preAttackAssist, recordFakeOutDamage } from "./gunslinger-ally-reactions.mjs"; // #2288
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
-import { segmentLabel, damageActorOf, createCopiesOnEachSegment } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
+import { segmentLabel, segmentViews, damageActorOf, createCopiesOnEachSegment } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { stampedEffectSource } from "./extra-reaction.mjs"; // #3609: Create Opening's extra reaction and the effect stamps
 import { troopConditionValueOf } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
 import { tumbleThroughDeps } from "./tumble-through.mjs"; // #3610
@@ -268,14 +268,11 @@ async function detonateBlast(combat, blast) {
       dc: params.dc,
     }),
   });
-  const affected = combat.combatants.filter(
-    (c) =>
-      c.id !== blast.reactorId &&
-      c.token &&
-      c.actor &&
-      (!c.isDefeated || isDownedCharacter(c)) &&
-      inEmanation(blast.rect, squareRect(c.token, gridSize), params.distanceFeet, blast.feetPerSquare),
-  );
+  // #4393: a troop is caught SEGMENT by segment (each segment's own token in the emanation, its own save), the blast being an area ("make any checks or saves separately for each segment")
+  const affected = Array.from(combat.combatants)
+    .filter((c) => c.id !== blast.reactorId && c.token && c.actor && (!c.isDefeated || isDownedCharacter(c)))
+    .flatMap((c) => segmentViews(c))
+    .filter((c) => c.token && inEmanation(blast.rect, squareRect(c.token, gridSize), params.distanceFeet, blast.feetPerSquare));
   if (!affected.length) return affected;
   await withDialogsSuppressed(async () => {
     const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");

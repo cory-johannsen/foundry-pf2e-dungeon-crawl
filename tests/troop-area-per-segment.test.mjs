@@ -118,7 +118,7 @@ beforeEach(() => {
   };
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "debug").mockImplementation(() => {});
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation((...a) => { if (process.env.DBG4393) process.stderr.write(a.join(" ") + "\n"); });
 });
 
 
@@ -181,6 +181,22 @@ describe("an area ability against a troop saves once per caught segment (#4383)"
     await emanation(s, ["pc1", "pc2"]);
     const writes = spy.mock.calls.filter(([, key]) => key === "npcAbilityImmunity");
     expect(writes).toHaveLength(2); // pc1 (both segments, once) and pc2
+  });
+  it("each segment that rolled gets the immunity window on its OWN actor, written after all saves (#4393: live observation, segment 2 had none)", async () => {
+    const s = setup({ item: abilityItem({ name: "Frightful Chorus", description: CHORUS }), outcomes: { pc1: "success", pc2: "success" } });
+    makeTroop(s.pcs[0], [[1, 0], [1, 3]]);
+    const [own, other] = segActors(s.pcs[0]);
+    const order = [];
+    s.npc.actor.uuid ??= "Actor.npc"; s.npc.actor.items.get = (id) => (id === s.item.id ? s.item : undefined); // the immunity record resolves the source item and is keyed by its uuid
+    for (const a of [own, other]) { a.createEmbeddedDocuments = vi.fn(async () => []); a.items = Object.assign([], { find: () => undefined, get: () => undefined }); }
+    for (const a of [own, other]) { a.getFlag = () => undefined; a.setFlag = vi.fn(async () => { order.push(a === own ? "own" : "other"); }); }
+    for (const a of [own, other]) a.saves.will.roll = vi.fn(async (...args) => { order.push(`save-${a === own ? "own" : "other"}`); return { degreeOfSuccess: 2, total: 20, dice: [{ total: 10 }] }; });
+    await emanation(s, ["pc1", "pc2"]);
+    expect(own.setFlag).toHaveBeenCalledTimes(1);
+    expect(other.setFlag).toHaveBeenCalledTimes(1);
+    expect(own.createEmbeddedDocuments.mock.calls.length).toBeGreaterThan(0); // the 'Immune:' effect (display mirror) on each segment actor
+    expect(other.createEmbeddedDocuments.mock.calls.length).toBeGreaterThan(0);
+    expect(order.lastIndexOf("save-other")).toBeLessThan(order.indexOf("own")); // read-before, write-after-all
   });
   it("a non-troop target still rolls exactly one save (unchanged)", async () => {
     const s = setup({ item: abilityItem({ name: "Frightful Chorus", description: CHORUS }), outcomes: { pc1: "failure", pc2: "failure" } });

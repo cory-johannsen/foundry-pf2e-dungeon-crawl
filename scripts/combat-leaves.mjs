@@ -3557,10 +3557,10 @@ export function getNpcAbilityTurnImmunity(combat, itemId, targetId) {
 
 /** #1210: resolves the target and source and mirrors the immunity as an
  * effect. Never throws and never blocks the flag write that precedes it. */
-export async function mirrorImmunityFromCombat(combat, itemId, targetId, makeWindow) {
+export async function mirrorImmunityFromCombat(combat, itemId, targetId, makeWindow, { actors = null } = {}) { // #4393: a troop's segment actors each get their own effect
   try {
     const ctx = resolveImmunityContext(combat, itemId, targetId);
-    if (ctx) await mirrorImmunity({ ...ctx, window: makeWindow() });
+    if (ctx) for (const targetActor of actors ?? [ctx.targetActor]) await mirrorImmunity({ ...ctx, targetActor, window: makeWindow() });
   } catch (err) {
     console.error(`${MODULE_ID} | #1210: mirroring immunity failed:`, err?.message);
   }

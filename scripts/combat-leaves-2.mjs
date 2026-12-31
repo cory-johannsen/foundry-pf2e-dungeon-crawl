@@ -2943,7 +2943,7 @@ export async function removeAntagonizeEntries(combat, frightened, ids, reason) {
   }
 }
 
-export async function setNpcAbilityImmunityUntil(combat, itemId, targetId, worldTimeExpiry) {
+export async function setNpcAbilityImmunityUntil(combat, itemId, targetId, worldTimeExpiry, { actors = null } = {}) { // #4393: `actors` = a troop's segment actors that each rolled their own save
   const current = combat.getFlag(MODULE_ID, "npcAbilityImmunity") ?? {};
   await combat.setFlag(MODULE_ID, "npcAbilityImmunity", {
     ...current,
@@ -2952,16 +2952,18 @@ export async function setNpcAbilityImmunityUntil(combat, itemId, targetId, world
   // #1817: the durable copy on the target actor; never blocks the Combat flag.
   try {
     const ctx = resolveImmunityContext(combat, itemId, targetId);
-    if (ctx?.sourceKey && typeof ctx.targetActor.setFlag === "function") {
-      const now = globalThis.game?.time?.worldTime ?? 0;
-      const existing = ctx.targetActor.getFlag?.(MODULE_ID, "npcAbilityImmunity");
-      await ctx.targetActor.setFlag(MODULE_ID, "npcAbilityImmunity", withImmunityEntry(existing, ctx.sourceKey, actionItemSlug(ctx.item), worldTimeExpiry, now));
+    for (const targetActor of actors ?? [ctx?.targetActor]) {
+      if (ctx?.sourceKey && typeof targetActor?.setFlag === "function") {
+        const now = globalThis.game?.time?.worldTime ?? 0;
+        const existing = targetActor.getFlag?.(MODULE_ID, "npcAbilityImmunity");
+        await targetActor.setFlag(MODULE_ID, "npcAbilityImmunity", withImmunityEntry(existing, ctx.sourceKey, actionItemSlug(ctx.item), worldTimeExpiry, now));
+      }
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #1817: recording post-save immunity on the target actor failed:`, err?.message);
   }
   // #1210: display-only mirror on the effects list; gating stays on the flag.
-  await mirrorImmunityFromCombat(combat, itemId, targetId, () => secondsWindow(worldTimeExpiry));
+  await mirrorImmunityFromCombat(combat, itemId, targetId, () => secondsWindow(worldTimeExpiry), { actors });
 }
 
 export async function setNpcAbilityTurnImmunity(combat, itemId, targetId, roundTurn) {

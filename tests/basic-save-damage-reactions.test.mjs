@@ -144,6 +144,24 @@ describe('real callers (#4318)', () => {
     expect(damaged).toHaveLength(2);
     expect(reactions.resolveAllyProtection).toHaveBeenCalledTimes(1);
   });
+  it("detonateBlast over a troop: one save and one damage application per segment inside the emanation, the segment outside is skipped (#4393, live: a 4-segment troop gave one save)", async () => {
+    const { troopCombatant } = await import('./helpers/troop-fixture.mjs');
+    globalThis.CONFIG.Dice.rolls = [class DamageRoll { constructor(f) { this.formula = f; this.total = 9; this.instances = []; } async evaluate() {} async alter() { return this; } }];
+    globalThis.ChatMessage = { create: vi.fn(async () => {}) };
+    globalThis.game.i18n = { format: () => 'blast' };
+    const reactor = cbt('reactor', -1);
+    const t = troopCombatant('tr', [[1, 0], [2, 0], [9, 0]], { size: 1 });
+    const combat = combatOf(reactor, t.combatant);
+    combat.combatants.get = (id) => combat.combatants.find((c) => c.id === id);
+    combat.scene = { grid: { size: 100, distance: 5 }, tokens: t.tokens };
+    const blast = { reactorId: 'reactor', reactorName: 'Reactor', rect: { x: 0, y: 0, w: 1, h: 1 }, feetPerSquare: 5, params: { damageFormula: '2d6', damageType: 'fire', save: 'reflex', dc: 20, distanceFeet: 10 } };
+    const out = await detonateBlast(combat, blast);
+    expect(out.map((v) => v.segmentTokenId)).toEqual([t.tokens[0].id, t.tokens[1].id]);
+    expect(t.actors[0].saves.reflex.roll).toHaveBeenCalledTimes(1);
+    expect(t.actors[1].saves.reflex.roll).toHaveBeenCalledTimes(1);
+    expect(t.actors[2].saves.reflex.roll).not.toHaveBeenCalled();
+    expect(t.actors[0].applyDamage.mock.calls.length + t.actors[1].applyDamage.mock.calls.length).toBe(2);
+  });
   it('the redirected spell (self) and Alter Dweomer feedback (counter) apply with no reaction', async () => {
     globalThis.CONFIG.Dice.rolls = [class DamageRoll { constructor(f) { this.formula = f; this.total = 9; this.instances = []; } async evaluate() {} async alter() { return this; } }];
     const caster = cbt('caster', -1); const reactor = cbt('reactor', 1); combatOf(caster, reactor);
