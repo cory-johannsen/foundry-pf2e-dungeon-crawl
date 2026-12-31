@@ -1104,12 +1104,6 @@ setHazardAfflictionCore(HAZARD_AFFLICTION_CORE.afflictions); // #3446: a hazard 
 installHazardActionTrigger(); // #3446: Continuous Barrage's GM button for a player character's action
 setHazardFloodAfflictionCore(HAZARD_AFFLICTION_CORE.afflictions); installHazardFloodExposure(); // #3606: the Perilous Flash Flood's filth fever button
 Hooks.once("ready", () => safeRegister("installHazardChannelsButton", () => installHazardChannelsButton())); // #3757: the Lava Flume Tube card's "set the channels" button
-Hooks.once("ready", () => safeRegister("forcedRouteTurn", () => Hooks.on("updateCombat", (combat, changes) => { // #4459: a forced scratch route ends with the mover's turn
-  try { if (changes && ("turn" in changes || "round" in changes)) noteForcedRouteTurn(combat); } catch (err) { console.warn("pf2e-dungeon-crawl | #4459: forced route turn check failed:", err?.message ?? err); }
-})));
-Hooks.once("ready", () => safeRegister("forcedRouteCleanup", () => Hooks.on("deleteCombat", (combat) => { // #4459: and with its combat
-  try { clearRoutesOfCombat(combat?.id); } catch (err) { console.warn("pf2e-dungeon-crawl | #4459: forced route cleanup failed:", err?.message ?? err); }
-})));
 Hooks.once("ready", () => safeRegister("installTroopFlankable", () => installTroopFlankable())); // #2938: a troop segment can be flanked (the NPC prepareBaseData sets it true; a later rule element still wins)
 
 /** #2734: the "Firearm misfired" button on a Gunslinger's firearm Strike card. Every dep reads `game` lazily (nothing at load); the click runs on the active GM client, a player's click is relayed to it. */
@@ -2476,3 +2470,9 @@ Hooks.once("ready", () => {
   if (!game.user?.isGM) return;
   checkActionTracker({ game, notify: (key) => ui.notifications?.warn(game.i18n.localize(key)) });
 });
+Hooks.once("ready", () => safeRegister("forcedRouteTurn", () => Hooks.on("updateCombat", (combat, changes) => { // #4459: a forced scratch route ends with the mover's turn
+  try { if (changes && ("turn" in changes || "round" in changes)) noteForcedRouteTurn(combat); } catch (err) { console.warn("pf2e-dungeon-crawl | #4459: forced route turn check failed:", err?.message ?? err); }
+})));
+Hooks.once("ready", () => safeRegister("forcedRouteCleanup", () => Hooks.on("deleteCombat", (combat) => { // #4459: and with its combat
+  try { clearRoutesOfCombat(combat?.id); } catch (err) { console.warn("pf2e-dungeon-crawl | #4459: forced route cleanup failed:", err?.message ?? err); }
+})));
