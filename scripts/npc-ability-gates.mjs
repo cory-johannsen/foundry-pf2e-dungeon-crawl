@@ -41,6 +41,7 @@ import { fireSideOf } from "./npc-counteract-targets.mjs";
 import { fireGateRecord, fireFailure } from "./npc-flames-gates.mjs";
 import { loadFireTable } from "./npc-fire-abilities.mjs";
 import { loadMoveSaveTable, setFor as moveSaveSetFor } from "./npc-move-save.mjs"; // #3676
+import { troopTokens } from "./troop-segments.mjs"; // #4459
 import { loadTimedTable } from "./npc-timed-self-state.mjs";
 import { ownOfferFamilyOf, ownOfferReason, loadOwnOfferTables } from "./npc-own-offer-families.mjs"; // #4520
 
@@ -185,10 +186,12 @@ export function nearestEnemyGap(path, enemies, gridSize, reachSquares, mover) {
   let best = null;
   for (const enemy of enemies ?? []) {
     if (!enemy?.token) continue;
-    for (const cell of path ?? []) {
-      const { dx, dy } = footprintGapSquares({ x: cell.gx * gridSize, y: cell.gy * gridSize, width: mover?.width ?? 1, height: mover?.height ?? 1 }, enemy.token, gridSize);
-      const squares = Math.max(0, Math.max(dx, dy) - (reachSquares ?? 0));
-      if (!best || squares < best.squares) best = { name: nameOf(enemy), squares };
+    for (const token of troopTokens(enemy)) { // #4459: every segment of a troop, not the lead token alone
+      for (const cell of path ?? []) {
+        const { dx, dy } = footprintGapSquares({ x: cell.gx * gridSize, y: cell.gy * gridSize, width: mover?.width ?? 1, height: mover?.height ?? 1 }, token, gridSize);
+        const squares = Math.max(0, Math.max(dx, dy) - (reachSquares ?? 0));
+        if (!best || squares < best.squares) best = { name: nameOf(enemy), squares };
+      }
     }
   }
   return best;

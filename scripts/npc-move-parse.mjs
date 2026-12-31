@@ -578,11 +578,13 @@ const GAP_EPSILON = 1e-9;
 
 /** Per-axis nearest-cell gap, in squares, between two footprints
  * (`{ x, y, width, height }`, pixel top-left, width/height in cells). */
+// #4459: a token smaller than a square (0.5, Tiny) still occupies one whole square, so a span rounds up to whole squares (0.5 - 1 left a half-square gap on a creature standing in the cell).
+const span = (size) => Math.ceil(size ?? 1);
 function footprintGap(a, b, gridSize) {
   const axis = (aPos, aSize, bPos, bSize) => {
     const aMin = aPos / gridSize;
     const bMin = bPos / gridSize;
-    return Math.max(aMin - (bMin + ((bSize ?? 1) - 1)), bMin - (aMin + ((aSize ?? 1) - 1)), 0);
+    return Math.max(aMin - (bMin + (span(bSize) - 1)), bMin - (aMin + (span(aSize) - 1)), 0);
   };
   return { dx: axis(a.x, a.width, b.x, b.width), dy: axis(a.y, a.height, b.y, b.height) };
 }
