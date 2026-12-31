@@ -2578,6 +2578,7 @@ graph LR
     scripts_troop_effect_verdicts_mjs["troop-effect-verdicts.mjs"]
     scripts_troop_far_edge_mjs["troop-far-edge.mjs"]
     scripts_troop_flankable_mjs["troop-flankable.mjs"]
+    scripts_troop_forced_moves_mjs["troop-forced-moves.mjs"]
     scripts_troop_movement_mjs["troop-movement.mjs"]
     scripts_troop_reach_mjs["troop-reach.mjs"]
     scripts_troop_segments_mjs["troop-segments.mjs"]
@@ -2826,6 +2827,7 @@ graph LR
   scripts_area_move_mjs --> scripts_escape_map_mjs
   scripts_area_move_mjs --> scripts_bond_mjs
   scripts_area_move_mjs --> scripts_troop_segments_mjs
+  scripts_area_move_mjs --> scripts_troop_forced_moves_mjs
   scripts_area_move_mjs --> scripts_troop_far_edge_mjs
   scripts_art_module_migration_mjs --> scripts_art_module_mjs
   scripts_attach_record_mjs --> scripts_force_hostility_mjs
@@ -6219,6 +6221,7 @@ graph LR
   scripts_troop_movement_mjs --> scripts_token_destination_mjs
   scripts_troop_movement_mjs --> scripts_placement_mjs
   scripts_troop_movement_mjs --> scripts_scripted_move_mjs
+  scripts_troop_movement_mjs --> scripts_troop_forced_moves_mjs
   scripts_troop_reach_mjs --> scripts_troop_segments_mjs
   scripts_troop_segments_mjs --> scripts_npc_prose_table_mjs
   scripts_troop_segments_mjs --> scripts_linked_effect_create_mjs
