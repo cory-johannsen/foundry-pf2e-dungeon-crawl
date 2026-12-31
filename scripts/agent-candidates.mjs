@@ -388,6 +388,10 @@ export function placementNoteOf(best, placements, why, label) {
   return { placementNote: { label, why, chosen: summarisePlacement(best), others } };
 }
 
+/** #4422: whether a placement's own aim creature stands inside its area (a placement with no aim creature counts as yes). A tie between two placements that catch the same number is broken
+ * toward one aimed at a creature it actually catches: an area aimed at a far foe whose cone merely clips another creature is the same catch, but the smoke Region (and the note) follow the aim. */
+const aimCaught = (p) => p.centerId == null || p.affected.some((o) => o.id === p.centerId);
+
 function bestAreaPlacement(placements) {
   return placements
     .filter((p) => p.affected.length > 0)
@@ -398,7 +402,8 @@ function bestAreaPlacement(placements) {
       }
       const aAllies = a.affectedAllies?.length ?? 0;
       const bAllies = b.affectedAllies?.length ?? 0;
-      return bAllies < aAllies ? b : a;
+      if (bAllies !== aAllies) return bAllies < aAllies ? b : a;
+      return !aimCaught(a) && aimCaught(b) ? b : a; // #4422
     }, null);
 }
 
@@ -958,7 +963,7 @@ export function buildBreathWeaponCandidates({ readyBreathWeapons, actionsRemaini
     if (ability.cost > actionsRemaining) continue;
     const best = ability.placements
       .filter((p) => p.affected.length > 0)
-      .reduce((a, b) => (!a || b.affected.length > a.affected.length ? b : a), null);
+      .reduce((a, b) => (!a || b.affected.length > a.affected.length || (b.affected.length === a.affected.length && !aimCaught(a) && aimCaught(b)) ? b : a), null); // #4422: a tie goes to the placement aimed at a creature it catches
     if (!best) continue;
     const idSuffix = best.centerId ? `:${best.centerId}` : '';
     candidates.push({
