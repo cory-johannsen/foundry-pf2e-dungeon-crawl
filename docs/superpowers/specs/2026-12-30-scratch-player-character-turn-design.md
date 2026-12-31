@@ -16,7 +16,7 @@ Five #2863 steps cannot run live (Battle Medicine, Triangle Shot bleed, the surg
 
 ## Design
 
-1. **One pure guard.** `isScratchPlayerActor(actor, scene)` in `scratch-hazard-turn.mjs`, true only when: the scene passes `assertScratchHeldScene(scene, ..., {requireZz: true})`; the actor's name starts `zz`; `flags.pf2e-dungeon-crawl.zzScratch` is a non-empty string; the actor id is in the scene's `scratch.actorIds`; the actor is not type `party`; and the actor is not a member of the real Party (`game.actors.party.members`). Everything else keeps today's refusal.
+1. **One pure guard.** `isScratchPlayerActor(actor, scene)` in `scratch-hazard-turn.mjs`, true only when: the scene passes `assertScratchHeldScene(scene, ..., {requireZz: true})`; the actor's name starts `zz`; `flags.pf2e-dungeon-crawl.zzScratch` is a non-empty string; the actor has a token on the scratch scene (amended 2026-12-30: `startScratchCombat` accepts `zz` clones separately and never records them in `scratch.actorIds`, so that condition could never be true for a clone; the owner approved this replacement); the actor is not type `party`; and the actor is not a member of the real Party (`game.actors.party.members`). Everything else keeps today's refusal.
 2. **`runCandidate`.** The `character`/`party` type line and the `hasPlayerOwner` line are skipped only when `isScratchPlayerActor` is true. All other guards stay (GM only, held `zz` combat, current combatant, `scratch.actorIds`, one call in flight, no model call). Refusal messages are unchanged.
 3. **Reactions.**
    - `playerReactionOwners` takes an optional `scratchPlayerIds`; an actor in it counts as a Party member for the prompt. Only the scratch modules pass it, only inside a held `zz` scene. Production callers pass nothing.
@@ -28,6 +28,12 @@ Five #2863 steps cannot run live (Battle Medicine, Triangle Shot bleed, the surg
 - Goals: the verifier runs a scratch player-owned character's turn and reactions on a held `zz` scene; every refusal for real characters and Party members stays.
 - Non-goals: any change to real play; a way to act for a real player's character.
 - Anti-goal: any path that lets the guard pass for a real character, a Party member, or a non-`zz`, non-held scene.
+
+## Amendment, 2026-12-30 (owner approved)
+
+- The `scratch.actorIds` condition is replaced by "has a token on the scratch scene" in the guard (step 1), as above. All other guards stay.
+- The planner found that Redirecting Shot reaches `requestPlayerReactionDecision`, while the surgical wound follow-up (`handleDamageRollForWound`, a damage-card hook) and the Gunslinger shot feats (`executeShotFeat`, a candidate) ride `runCandidate`, which step 2 already covers.
+- A clone's combatant is AI-controlled by default, so the verifier turns AI control off on the reactor clone for a prompt to open. `scratchPlayerIds` reaches `playerReactionOwners` through a resolver seam, because `combat-leaves` cannot import the scratch modules.
 
 ## Calls of mine (owner may overrule)
 
@@ -41,7 +47,7 @@ I did not trace how Redirecting Shot, the surgical wound follow-up and the Gunsl
 
 ## Tests
 
-`isScratchPlayerActor` table, each condition failing alone (real character, Party member, flagged actor outside `actorIds`, flagged actor on a non-`zz` or non-held scene, unflagged `zz` actor). `runCandidate` runs a scratch player actor and still refuses a real player-owned one. A scratch player actor gets a prompt and a real non-Party player-owned actor does not. `answerReaction` answers a scratch prompt and refuses a real one, an unflagged `zz` actor, and a missing prompt. A scan test pins that no production caller of `playerReactionOwners` passes `scratchPlayerIds` outside the scratch modules. Live: the verifier re-runs the five #2863 steps.
+`isScratchPlayerActor` table, each condition failing alone (real character, Party member, flagged actor with no token on the scratch scene, flagged actor on a non-`zz` or non-held scene, unflagged `zz` actor). `runCandidate` runs a scratch player actor and still refuses a real player-owned one. A scratch player actor gets a prompt and a real non-Party player-owned actor does not. `answerReaction` answers a scratch prompt and refuses a real one, an unflagged `zz` actor, and a missing prompt. A scan test pins that no production caller of `playerReactionOwners` passes `scratchPlayerIds` outside the scratch modules. Live: the verifier re-runs the five #2863 steps.
 
 ## Architecture impact
 
