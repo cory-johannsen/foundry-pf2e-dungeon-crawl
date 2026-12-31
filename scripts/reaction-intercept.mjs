@@ -73,7 +73,7 @@ import { damageAmountsOf } from "./triggering-damage-type.mjs"; // #3336
 import { findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3187
 import { isHitOutcome } from "./npc-reactions.mjs";
 import { markSpellReactionForPlayerCast } from "./spell-intercept.mjs";
-import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, damageCardLink, aiDamageTargets, regionForCard, burstOriginCell, waitForRegion, saveKeyOf, tokenIdsInCircle, AI_SAVE_REGION_WAIT_MS, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG, AI_SAVE_OUTCOMES_FLAG, AI_DAMAGE_APPLIED_FLAG } from "./spell-save-auto.mjs"; // #4259, #4268
+import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, damageCardLink, aiDamageTargets, regionForCard, burstOriginCell, waitForRegion, saveKeyOf, tokenIdsInShape, emanationAround, AI_SAVE_REGION_WAIT_MS, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG, AI_SAVE_OUTCOMES_FLAG, AI_DAMAGE_APPLIED_FLAG } from "./spell-save-auto.mjs"; // #4259, #4268
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #4268
 import { lookupSpellDegreeRow, getSpellDegreeTable, loadSpellDegreeTable, applyRowDegreeTo, degreeItemFor } from "./spell-degree-cast.mjs"; // #4298
 import { parseConditionsByOutcome } from "./agent-candidates.mjs"; // #4298
@@ -113,6 +113,7 @@ import { markDeactivatedFor } from "./npc-regeneration.mjs"; // #1671
 import { adjustmentsFor, describeChanges, getTimedAdjustments, withIwrAdjustments } from "./iwr-adjustments.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { troopTokens, segmentViews } from "./troop-segments.mjs"; // #4393
+import { areHostile } from "./force-hostility.mjs"; // #4438
 import { markDamageWrapperInstalled, noteIwrKeySeen, IWR_ARGS_KEY } from "./damage-wrapper-state.mjs"; // #3329
 import { forwardHazardDamage } from "./hazard-damage-seam.mjs"; // #3452
 import { shareLifeApplyDamage } from "./share-life-seam.mjs"; // #2827
@@ -544,25 +545,57 @@ async function areaForSave(message, combat, caster, stamp, spell) {
   return undefined;
 }
 
-/** #4393: for a burst, `{ troop combatant id: [segment token ids inside the placed Region's circle] }` (every segment in the area saves, targeted or not); null when the card is not a burst or its Region cannot be read. */
-function burstSegments(message, combat, targets, stamp) {
+/**
+ * #4393/#4438: `{ inArea: { troop combatant id: [segment token ids inside the spell's area] }, extra: [hostile AI troops the player did not target but whose segments are inside] }`, or null when
+ * the area cannot be read. The area is the placed pf2e Region's shape (burst, cone, line; waited for like the burst's), or for an emanation the caster's own footprint grown by the spell's area
+ * (no Region needed). Every segment inside saves, targeted or not (Troop Defenses, NPC Core p. 231); a troop none of whose segments were targeted joins when it is hostile to the caster.
+ */
+async function areaSegments(message, combat, caster, targets, stamp, spell) {
   try {
-    if (stamp.areaShape !== "burst") return null;
-    const scene = game.scenes?.get?.(combat.scene?.id) ?? combat.scene;
-    const region = regionForCard(scene?.regions, message.id);
-    const shape = region?.shapes?.[0];
-    if (shape?.type !== "circle") return null;
+    if (!["burst", "cone", "line", "emanation"].includes(stamp.areaShape)) return null;
     const size = combat.scene?.grid?.size ?? 100;
-    const out = {};
-    for (const t of targets) {
-      if (!Array.isArray(stamp.segments?.[t.id])) continue; // only a troop the stamp recorded
-      const ids = tokenIdsInCircle(shape, troopTokens(t), size);
-      if (ids.length) out[t.id] = ids;
+    const have = new Set(targets.map((t) => t.id));
+    const partyIds = partyActorIds();
+    const candidates = [
+      ...targets.filter((t) => Array.isArray(stamp.segments?.[t.id])),
+      ...Array.from(combat.combatants?.contents ?? combat.combatants ?? []).filter((c) => !have.has(c.id) && c.id !== caster.id && !c.isDefeated && !isExcludedFromAutoPlay(c, partyIds) && troopTokens(c).length > 1 && areHostile(combat, caster, c)), // #3289: through the side helper
+    ];
+    if (!candidates.length) return null; // no troop to fan out: nothing to wait for (a cone or line with no troop never waits, #4297)
+    let shape = null;
+    if (stamp.areaShape === "emanation") {
+      shape = emanationAround(caster.token, Number(spell?.system?.area?.value), combat.scene?.grid?.distance ?? 5, size);
+    } else {
+      const scene = game.scenes?.get?.(combat.scene?.id) ?? combat.scene;
+      const region = regionForCard(scene?.regions, message.id) ?? (stamp.areaShape === "burst" ? null : await waitForCardRegion(message, scene));
+      shape = region?.shapes?.[0] ?? null;
     }
-    return Object.keys(out).length ? out : null;
+    if (!shape) return null;
+    const inArea = {};
+    const extra = [];
+    for (const t of candidates) {
+      const ids = tokenIdsInShape(shape, troopTokens(t), size);
+      if (!ids.length) continue;
+      inArea[t.id] = ids;
+      if (!have.has(t.id)) extra.push(t);
+    }
+    return Object.keys(inArea).length ? { inArea, extra } : null;
   } catch {
     return null;
   }
+}
+
+/** #4438: the Region pf2e ties to a cast card, waiting (bounded, silently) for the player to place it. */
+function waitForCardRegion(message, scene) {
+  const handlerRef = { fn: null };
+  return waitForRegion({
+    find: () => regionForCard(scene?.regions, message.id),
+    subscribe: (cb) => {
+      handlerRef.fn = () => cb();
+      Hooks.on("createRegion", handlerRef.fn);
+      return () => Hooks.off("createRegion", handlerRef.fn);
+    },
+    timeoutMs: AI_SAVE_REGION_WAIT_MS,
+  });
 }
 
 /** #4393: each target as the segment views its stamp names (a troop with a recorded segment list), else the target itself. */
@@ -581,8 +614,9 @@ async function rollTargetSaves(message, combat, caster, targets, stamp, spell) {
     const area = await areaForSave(message, combat, caster, stamp, spell);
     const rolled = [];
     const outcomes = { ...(message.flags?.[MODULE_ID]?.[AI_SAVE_OUTCOMES_FLAG] ?? {}) };
-    const inArea = burstSegments(message, combat, targets, stamp);
-    for (const target of stampedSegments(targets, stamp, inArea)) {
+    const found = await areaSegments(message, combat, caster, targets, stamp, spell);
+    const everyone = found?.extra?.length ? [...targets, ...found.extra] : targets; // #4438: a hostile troop the player did not target but the area covers
+    for (const target of stampedSegments(everyone, stamp, found?.inArea ?? null)) {
       try {
         const outcome = await rollSaveWithReactions(combat, caster, target, stamp.save, stamp.dc, { spell, area, intercepted: { cancelledCasting: false, cancelledFor: new Set() } });
         if (typeof outcome === "string") outcomes[saveKeyOf(target.id, target.segmentTokenId)] = outcome; // #4268: the damage card scales per target from this (#4393: per segment of a troop)

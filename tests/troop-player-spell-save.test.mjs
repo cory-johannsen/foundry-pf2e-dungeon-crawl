@@ -132,4 +132,73 @@ describe("a player's save spell against an AI troop (#4393)", () => {
     vi.useRealTimers();
     expect(mocks.rollSave.mock.calls.map((c) => c[2].segmentTokenId)).toEqual(["t-tr-0"]);
   });
+
+  // #4438: cone, line and emanation spells, and a troop the player did not target at all
+  const regionOn = (m, shape) => { globalThis.game.scenes = { get: () => ({ regions: { contents: [{ flags: { pf2e: { messageId: m.id } }, shapes: [shape] }] } }) }; combat.scene = { id: "sc", grid: { size: 100, distance: 5 }, tokens: troop.tokens }; };
+  const savedSegs = () => mocks.rollSave.mock.calls.map((c) => c[2].segmentTokenId);
+  it("an emanation: the segments within the spell's area of the CASTER save (no Region needed), targeted or not", async () => {
+    caster.token = { id: "tok-c", x: 0, y: 0, width: 1, height: 1 };
+    spell.system.area = { type: "emanation", value: 10 }; // 2 squares: segments at 1 and 2 squares out are in, the one 3 out is not
+    combat.scene = { id: "sc", grid: { size: 100, distance: 5 }, tokens: troop.tokens };
+    await mod.rollAiSpellSaves(card({}, stamp({ areaShape: "emanation", segments: { tr: ["t-tr-0"] } })));
+    expect(savedSegs()).toEqual(["t-tr-0", "t-tr-1"]);
+  });
+  it("a cone: the segments inside the placed Region's cone save", async () => {
+    const m = card({}, stamp({ areaShape: "cone", segments: { tr: ["t-tr-0"] } }));
+    regionOn(m, { type: "cone", x: 50, y: 50, radius: 200, angle: 90, rotation: 0 });
+    await mod.rollAiSpellSaves(m);
+    expect(savedSegs()).toEqual(["t-tr-0", "t-tr-1"]);
+  });
+  it("a line: the segments on the placed Region's line save", async () => {
+    const m = card({}, stamp({ areaShape: "line", segments: { tr: ["t-tr-0"] } }));
+    regionOn(m, { type: "line", x: 0, y: 50, length: 250, width: 100, rotation: 0 });
+    await mod.rollAiSpellSaves(m);
+    expect(savedSegs()).toEqual(["t-tr-0", "t-tr-1"]);
+  });
+  it("a troop the player did not target at all, inside a placed burst, saves too (a hostile AI troop)", async () => {
+    const plain = { id: "rc", name: "Mage", tokenId: "tok-r", actor: { id: "a-r", saves: { reflex: {} } }, token: { id: "tok-r", x: 900, y: 900, width: 1, height: 1, disposition: -1 }, isDefeated: false };
+    combat.combatants = [caster, plain, troop.combatant];
+    caster.token = { id: "tok-c", x: 0, y: 0, width: 1, height: 1, disposition: 1 };
+    const m = card({}, stamp({ areaShape: "burst", targetIds: ["rc"], segments: undefined }));
+    regionOn(m, { type: "circle", x: 150, y: 50, radius: 100 });
+    await mod.rollAiSpellSaves(m);
+    expect(mocks.rollSave.mock.calls.map((c) => [c[2].id, c[2].segmentTokenId ?? null])).toEqual([["rc", null], ["tr", "t-tr-0"], ["tr", "t-tr-1"]]);
+  });
+  it("a cone whose Region never appears keeps the targeted segments (the bounded wait)", async () => {
+    const m = card({}, stamp({ areaShape: "cone", segments: { tr: ["t-tr-0"] } }));
+    globalThis.game.scenes = { get: () => ({ regions: { contents: [] } }) };
+    combat.scene = { id: "sc", grid: { size: 100, distance: 5 }, tokens: troop.tokens };
+    vi.useFakeTimers();
+    globalThis.Hooks = { on: vi.fn(), off: vi.fn() };
+    const run = mod.rollAiSpellSaves(m);
+    await vi.advanceTimersByTimeAsync(31000);
+    await run;
+    vi.useRealTimers();
+    expect(savedSegs()).toEqual(["t-tr-0"]);
+  });
+  it("a troop on the caster's own side that the player did not target is not saved for", async () => {
+    const plain = { id: "rc", name: "Mage", tokenId: "tok-r", actor: { id: "a-r", saves: { reflex: {} } }, token: { id: "tok-r", x: 900, y: 900, width: 1, height: 1, disposition: -1 }, isDefeated: false };
+    for (const t of troop.tokens) t.disposition = 1;
+    troop.combatant.token.disposition = 1;
+    combat.combatants = [caster, plain, troop.combatant];
+    caster.token = { id: "tok-c", x: 0, y: 0, width: 1, height: 1, disposition: 1 };
+    const m = card({}, stamp({ areaShape: "burst", targetIds: ["rc"], segments: undefined }));
+    regionOn(m, { type: "circle", x: 150, y: 50, radius: 100 });
+    await mod.rollAiSpellSaves(m);
+    expect(mocks.rollSave.mock.calls.map((c) => c[2].id)).toEqual(["rc"]);
+  });
+  it("a cone's Region placed AFTER the cast (a createRegion hook) is still read", async () => {
+    const m = card({}, stamp({ areaShape: "cone", segments: { tr: ["t-tr-0"] } }));
+    const regions = { contents: [] };
+    globalThis.game.scenes = { get: () => ({ regions }) };
+    combat.scene = { id: "sc", grid: { size: 100, distance: 5 }, tokens: troop.tokens };
+    let fire = null;
+    globalThis.Hooks = { on: vi.fn((_n, fn) => { fire = fn; }), off: vi.fn() };
+    const run = mod.rollAiSpellSaves(m);
+    await vi.waitFor(() => expect(fire).toBeTypeOf("function"));
+    regions.contents.push({ flags: { pf2e: { messageId: m.id } }, shapes: [{ type: "cone", x: 50, y: 50, radius: 200, angle: 90, rotation: 0 }] });
+    fire();
+    await run;
+    expect(savedSegs()).toEqual(["t-tr-0", "t-tr-1"]);
+  });
 });
