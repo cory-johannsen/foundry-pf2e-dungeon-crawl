@@ -59,4 +59,19 @@ const psfx = {
   strikeHitCrossbow: ["ranged-weapons/longbow"],
 };
 
-export const PACK_TABLES = { psfx };
+// gAudioBundle-1 (#4404 Step 1 of 5): a general sound-effects collection (ambiences, vehicles, foley, UI), so only the five libraries `SHORTLIST` already
+// offers for a slot are mapped, each present in the verifier's names-only listing of the installed pack (#4404). Nothing is stretched to other libraries.
+const gAudioBundle1 = {
+  strikeHitSlashing: ["src/Bloodbath"],
+  strikeHitPiercing: ["src/Bloodbath"],
+  strikeCriticalHit: ["src/Bloodbath"],
+  creatureDeath: ["src/6monsters"],
+  strikeMiss: ["src/Airy Whooshes"],
+  spellMiss: ["src/Airy Whooshes"],
+  reactionUsed: ["src/Airy Whooshes"],
+  spellHitVoid: ["src/Breathing In Hell"],
+  spellMissVoid: ["src/Breathing In Hell"],
+  trapTrigger: ["src/Alarms"],
+};
+
+export const PACK_TABLES = { psfx, "gAudioBundle-1": gAudioBundle1 };
