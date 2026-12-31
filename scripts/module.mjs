@@ -419,7 +419,10 @@ import { registerCoverIndicator } from "./cover-indicator.mjs";
 import { registerAiActionDetail } from "./ui/ai-action-detail.mjs";
 import { safeRegister } from "./safe-register.mjs";
 import { registerBlindheimLightHook } from "./blindheim-light.mjs"; // #2271
-import { registerAuraEnterHooks, runAuraEnterTurnEvents } from "./npc-aura-enter-hooks.mjs"; // #2545
+import { registerAuraEnterHooks, runAuraEnterTurnEvents, runAuraEntryChecks, runAuraEnterStartHalf, runAuraEnterEndHalf } from "./npc-aura-enter-hooks.mjs"; // #2545, #4417
+import { createScratchTurnApi } from "./scratch-turn-handlers.mjs"; // #4417
+import { positionOf as tokenPositionOf } from "./token-destination.mjs"; // #4417
+import { combatantForTokenId as troopCombatantForTokenId } from "./troop-combatants.mjs"; // #4417
 import { registerWallOfFireHooks } from "./wall-of-fire-execute.mjs"; // #1991
 import { loadWallTable } from "./wall-of-fire.mjs"; // #1991
 import { registerSpellRegionHooks } from "./spell-region.mjs"; // #2115
@@ -464,6 +467,17 @@ import { handleGrabberUnconscious, handleGrabberLeftCombat, handleGrabberDefeate
 import { handleHoldCleared } from "./scratch-hold-ai.mjs"; // #3082
 
 const MODULE_ID = "pf2e-dungeon-crawl";
+// #4417: the production turn handlers `testing.runTurnHandlers` runs, keyed by scratch-turn-handlers.mjs's START_HANDLERS / END_HANDLERS names (a view of the combat, `{ changes, combatant }`).
+const SCRATCH_TURN_HANDLERS = {
+  detonateDuePendingBlasts: (view) => detonateDuePendingBlasts(view),
+  applyErosionAuraTurnStart: (view) => applyErosionAuraTurnStart(view),
+  runAuraEnterStartHalf: (view, ctx) => runAuraEnterStartHalf(view, ctx.combatant, AURA_ENTER_CORE),
+  applyOverwhelmTurnStart: (view) => applyOverwhelmTurnStart(view),
+  runSustainedTurnStart: (view) => runSustainedTurnStart(view),
+  runAuraOwnSaves: (view, ctx) => runAuraOwnSaves(view, ctx.changes),
+  runAuraEnterEndHalf: (view, ctx) => runAuraEnterEndHalf(view, ctx.combatant, AURA_ENTER_CORE, { round: view.previous?.round, turn: view.previous?.turn }),
+  clearMandibleFrenzyOnTurnEnd: (view, ctx) => clearMandibleFrenzyOnTurnEnd(view, ctx.changes),
+};
 
 Hooks.once("init", () => {
   // #1004: the always-available AI Log sidebar tab (never throws; warns and falls back to the window).
@@ -878,7 +892,7 @@ Hooks.once("ready", async () => {
       withGoalResolved, levelChain, chainWithOrphans, loadTrapPlacementTable, placementFor, triggerOf, forcedReportOf, startCombat: startCombatFor4184,
       afterDelete: chainCleanups(clearForcedDecisionsOnScene, removeFixtureItemsOnScene), // #4188: a deleted scratch scene drops its forced reaction decisions; #4191: and its fixture item copies
       // #4188: { forceReactionDecision, clearForcedDecisions, forcedDecisions } force a decision-row reaction (Icy Protection) on a scratch combat, no agent service; #4191: { grantFixtureItem } copies a pack feat, action or spell onto a scratch actor
-      extraApi: { ...createForcedDecisionApi(), ...createFixtureItemApi(), ...createHeuristicTurnApi({ play: playHeuristicTurn }), ...createRunCandidateApi({ getPending: (c) => getPendingAgentTurn(c), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt }), ...createDisableHazardApi({ attempt: attemptTrapDisableForScene }) }, // #4284: { playHeuristicTurn } plays the no-AI-service fallback turn on a held scratch combat
+      extraApi: { ...createForcedDecisionApi(), ...createFixtureItemApi(), ...createHeuristicTurnApi({ play: playHeuristicTurn }), ...createRunCandidateApi({ getPending: (c) => getPendingAgentTurn(c), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt }), ...createScratchTurnApi({ handlers: SCRATCH_TURN_HANDLERS, entry: { run: runAuraEntryChecks, core: AURA_ENTER_CORE, positionOf: tokenPositionOf, combatantForTokenId: troopCombatantForTokenId } }), ...createDisableHazardApi({ attempt: attemptTrapDisableForScene }) }, // #4284: { playHeuristicTurn } plays the no-AI-service fallback turn on a held scratch combat
     }),
     // #3458: TEST/VERIFICATION entry point: runs the production hazard turn once on a scratch combat held by holdAi (throws elsewhere).
     runHazardTurn: (combatId, opts) => runHazardTurn(combatId, opts),

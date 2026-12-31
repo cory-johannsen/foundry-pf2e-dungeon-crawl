@@ -189,6 +189,20 @@ describe("combatView", () => {
   });
 });
 
+describe("views are read-only", () => {
+  it("a write through either view throws and leaves the real object untouched", () => {
+    const real = { id: "c", round: 1, turn: 2, combatant: null, previous: null };
+    const v = combatView(real, { current: null, previous: null, round: 1, turn: 2 });
+    expect(() => { "use strict"; v.round = 99; }).toThrow();
+    expect(real.round).toBe(1);
+    const doc = { id: "t", x: 1, y: 2 };
+    const tv = tokenView(doc, { x: 5, y: 6 });
+    expect(() => { "use strict"; tv.x = 99; }).toThrow();
+    expect(() => { "use strict"; tv.name = "z"; }).toThrow();
+    expect(doc).toEqual({ id: "t", x: 1, y: 2 });
+  });
+});
+
 describe("runAuraEntry", () => {
   const cell = { col: 7, row: 4 };
   it("runs the production entry with a view of the token at the cell, before = its own position, and writes no token", async () => {
