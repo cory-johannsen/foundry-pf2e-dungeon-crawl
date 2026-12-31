@@ -513,7 +513,7 @@ async function executeLastActionFollowUp(combat, combatant, item, descriptor, ta
   const gridSize = combat.scene?.grid?.size ?? 100;
   const affected =
     params.targetMode === "adjacent"
-      ? Array.from(combat.combatants ?? []).filter((c) => c.id !== target.id && !c.isDefeated && c.token && tokensAdjacent(c, target, gridSize))
+      ? Array.from(combat.combatants ?? []).filter((c) => c.id !== target.id && !c.isDefeated && c.token).flatMap((c) => segmentViews(c).filter((v) => tokensAdjacent(v, target, gridSize))) // #4393: per adjacent segment
       : [target];
   const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
   const roll = new DamageRollClass(params.damage);
