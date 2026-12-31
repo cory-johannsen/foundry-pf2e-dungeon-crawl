@@ -15,6 +15,7 @@ const CLASSES = {
   'change-characters.mjs': [['heal', 1, 'the mask change heals'], ['put-back', 1, 'restores the pre-heal HP on a failed change']],
   'corpselight-hooks.mjs': [['put-back', 1, 'collapseMergedCorpselight: 1 HP instead of 0'], ['hp-loss', 1, 'wispEndOfTurn: "loses 1 Hit Point" is HP loss, not damage (the code comment says so)']],
   'hp-loss.mjs': [['hp-loss', 1, 'applyHpLoss (#3797): "loses N Hit Points" is HP loss, not damage (RAW), as the corpselight wisp']],
+  'scratch-class-builder.mjs': [['init', 1, 'buildCharacter (#4474): a new scratch character is healed from 0 to its derived max once its class items are in (HP initialisation, not damage)']],
   'npc-summon.mjs': [['init', 2, 'summoned actor HP init / adjustment top-up']],
   'hazard-part-state.mjs': [['heal', 1, 'rebuildPart (#3581): a destroyed Telekinetic Swarm Trap cloud is rebuilt at its full HP (a restoration, not damage)']],
   'foundry-api.mjs': [['heal', 1, 'healAndClearConditions']],
