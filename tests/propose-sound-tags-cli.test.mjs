@@ -95,6 +95,12 @@ describe("runAccept", () => {
     expect(tags().packs["fake-pack"]).toEqual({ "Soft Chimes/three.ogg": ["heal"] });
     expect(r.added).toBe(1);
   });
+  it("a --slot with no proposal adds nothing and creates no tags file", async () => {
+    await propose();
+    const r = await accept({ slot: "strikeMiss" });
+    expect(r.added).toBe(0);
+    expect(existsSync(tagsPath())).toBe(false);
+  });
   it("an unknown --slot throws and writes nothing", async () => {
     await propose();
     await expect(accept({ slot: "notASlot" })).rejects.toThrow(/unknown slot "notASlot"/);

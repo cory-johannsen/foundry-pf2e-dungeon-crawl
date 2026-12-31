@@ -137,6 +137,11 @@ describe("the proposed mark (#4403)", () => {
     const md = ["## fake-pack", "", "### Folder A", "", "- alpha one.ogg — tags:  · proposed: heal", ""].join("\n");
     expect(parseIndex(md).tags["fake-pack"]["Folder A/alpha one.ogg"]).toEqual([]);
   });
+  it("the single-space form `tags: · proposed: heal` also parses to no tags and no problem", () => {
+    const md = ["## fake-pack", "", "### Folder A", "", "- alpha one.ogg — tags: · proposed: heal", ""].join("\n");
+    expect(parseIndex(md).problems).toEqual([]);
+    expect(parseIndex(md).tags["fake-pack"]["Folder A/alpha one.ogg"]).toEqual([]);
+  });
   it("no proposals renders no mark", () => {
     expect(renderIndex({ slotKeys: KEYS, packs, tags })).not.toMatch(/^- .* — tags:.*proposed:/m);
   });
