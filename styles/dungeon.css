@@ -230,3 +230,8 @@ img.pf2edc-desaturated:not(.portrait):not(.actor-image):not(.profile-img) {
 .combatant .token-image img.pf2edc-desaturated {
   filter: grayscale(1);
 }
+
+/* #4376: the live countdown on timed player dialogs. */
+.pf2edc-countdown-line { font-size: 0.9em; }
+.pf2edc-countdown { font-variant-numeric: tabular-nums; font-weight: 600; }
+.pf2edc-countdown-urgent { color: #b3261e; }

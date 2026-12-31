@@ -7,7 +7,7 @@ const msg = (extra = {}) => ({
 });
 const render = () => {
   const el = document.createElement("div");
-  el.innerHTML = reactionPromptHtml({ reactorName: "Hero", triggerText: "t", options: [{ id: "o1", label: "Shield Block" }], timeoutSeconds: 30, esc: (s) => String(s) });
+  el.innerHTML = reactionPromptHtml({ reactorName: "Hero", triggerText: "t", options: [{ id: "o1", label: "Shield Block" }], deadline: Date.now() + 30000, esc: (s) => String(s) });
   return el;
 };
 

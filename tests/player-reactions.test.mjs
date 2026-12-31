@@ -1,9 +1,11 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   playerReactionOwners,
   canAnswerReactionPrompt,
   createPromptRegistry,
   reactionPromptHtml,
+  armReactionCountdown,
   reactionPromptActionFor,
   setScratchPlayerResolver,
   scratchPlayerIdsFor,
@@ -135,7 +137,7 @@ describe("reactionPromptHtml", () => {
         { id: "o1", label: "Reactive Strike", effect: "Strike" },
         { id: "o2", label: "Shield Block", effect: "" },
       ],
-      timeoutSeconds: 30,
+      deadline: 31000,
       esc: escapeReactionHtml,
     });
     expect(html).not.toContain("<script>");
@@ -191,5 +193,89 @@ describe("scratch player reactions (#4380)", () => {
     expect(reg.openFor({ combatId: "c1", reactorId: "other" })).toBeNull();
     reg.answer(promptId, null, { id: "gm", isGM: true });
     expect(reg.openFor({ combatId: "c1", reactorId: "r1" })).toBeNull();
+  });
+});
+
+// #4376: the card's countdown and the timeout come from one deadline.
+describe("reaction prompt deadline (#4376)", () => {
+  it("open returns the deadline (now + timeoutMs) and arms the timer with deadline - now", () => {
+    const delays = [];
+    let clock = 1_000_000;
+    const reg = createPromptRegistry({ setTimeout: (fn, ms) => { delays.push(ms); return 1; }, clearTimeout: () => {}, randomId: () => "d1", now: () => clock });
+    const out = reg.open({ combatId: "c", reactorId: "r", ownerIds: ["p1"], optionIds: ["o1"], timeoutMs: 30000 });
+    expect(out.deadline).toBe(1_030_000);
+    expect(delays).toEqual([30000]);
+    expect(reg.get("d1").deadline).toBe(1_030_000);
+  });
+  it("the timer delay is deadline minus the clock at arming time, never below zero", () => {
+    const delays = [];
+    let clock = 5000;
+    const reg = createPromptRegistry({ setTimeout: (fn, ms) => { delays.push(ms); return 1; }, clearTimeout: () => {}, randomId: () => "d2", now: () => { const c = clock; clock += 100; return c; } });
+    reg.open({ combatId: "c", reactorId: "r", timeoutMs: 1000 });
+    expect(delays).toEqual([900]);
+    const reg2 = createPromptRegistry({ setTimeout: (fn, ms) => { delays.push(ms); return 1; }, clearTimeout: () => {}, randomId: () => "d3", now: () => { const c = clock; clock += 5000; return c; } });
+    reg2.open({ combatId: "c", reactorId: "r", timeoutMs: 1000 });
+    expect(delays[1]).toBe(0);
+  });
+  const html = (over = {}) => reactionPromptHtml({ reactorName: "Hero", triggerText: "t", options: [{ id: "o1", label: "Shield Block" }], deadline: 100000, esc: escapeReactionHtml, labels: { countdown: "Time left", zero: "Time's up: counts as Decline" }, ...over });
+  it("the card carries the deadline, the label and the zero text, and no '{seconds}' note", () => {
+    const h = html();
+    expect(h).toContain('data-pf2edc-deadline="100000"');
+    expect(h).toContain("Time left");
+    expect(h).toContain("Time&#39;s up: counts as Decline".replace("&#39;", "'"));
+    expect(h).not.toContain("{seconds}");
+    expect(h).not.toContain("Auto-declines");
+  });
+  it("a card without a deadline has no countdown", () => {
+    expect(html({ deadline: undefined })).not.toContain("data-pf2edc-deadline");
+  });
+  it("re-rendering late in the wait shows the true remaining time, not the full duration; past the deadline it shows the zero text and disables the buttons", async () => {
+    const { tickDeadlines } = await import("../scripts/dialog-deadline.mjs");
+    const el = document.createElement("div");
+    el.innerHTML = html();
+    tickDeadlines(el, 100000 - 12000);
+    expect(el.querySelector(".pf2edc-countdown").textContent).toBe("0:12");
+    tickDeadlines(el, 100000 + 1);
+    expect(el.querySelector(".pf2edc-countdown-line").textContent).toBe("Time's up: counts as Decline");
+    expect([...el.querySelectorAll("button")].every((b) => b.disabled)).toBe(true);
+  });
+  it("a settled card (rewritten to a bare line) has no deadline element, so there is nothing for the ticker", () => {
+    const el = document.createElement("div");
+    el.innerHTML = "<p><em>Hero declined.</em></p>";
+    expect(el.querySelector("[data-pf2edc-deadline]")).toBeNull();
+  });
+  it("armReactionCountdown: ticks the rendered card at once and starts the ticker next tick, only for an unresolved prompt card", () => {
+    const el = document.createElement("div");
+    el.innerHTML = html({ deadline: Date.now() + 12000 });
+    const start = vi.fn();
+    const later = [];
+    const msg = (extra = {}) => ({ flags: { "pf2e-dungeon-crawl": { reactionPrompt: { combatId: "c", promptId: "p", ...extra } } } });
+    expect(armReactionCountdown(msg(), el, { setTimeout: (fn) => later.push(fn), start })).toBe(true);
+    expect(el.querySelector(".pf2edc-countdown").textContent).toMatch(/^0:1[12]$/);
+    expect(start).not.toHaveBeenCalled();
+    later[0]();
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(armReactionCountdown(msg({ resolved: true }), el, { setTimeout: (fn) => later.push(fn), start })).toBe(false);
+    expect(armReactionCountdown({ flags: {} }, el, { setTimeout: (fn) => later.push(fn), start })).toBe(false);
+    expect(later).toHaveLength(1);
+  });
+  it("the removed note key is gone from lang and scripts; the new keys exist", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const lang = JSON.parse(readFileSync("lang/en.json", "utf8"));
+    expect(lang["PF2EDC.Dungeon.Combat.ReactionPromptTimeoutNote"]).toBeUndefined();
+    expect(lang["PF2EDC.Countdown.Label"]).toBe("Time left");
+    expect(lang["PF2EDC.Countdown.ZeroReaction"]).toBe("Time's up: counts as Decline");
+    for (const f of readdirSync("scripts").filter((n) => n.endsWith(".mjs"))) expect(readFileSync(`scripts/${f}`, "utf8"), f).not.toContain("ReactionPromptTimeoutNote");
+  });
+  it("the two card callers pass the registry's deadline and the countdown labels (source pins)", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const f of ["scripts/combat-leaves.mjs", "scripts/combat-leaves-2.mjs"]) {
+      const src = readFileSync(f, "utf8");
+      expect(src, f).toContain("deadline: prompt.deadline, // #4376");
+      expect(src, f).toContain('zero: game.i18n.localize("PF2EDC.Countdown.ZeroReaction")');
+      expect(src, f).not.toContain("timeoutSeconds: Math.round(timeoutMs / 1000),");
+    }
+    const m = readFileSync("scripts/module.mjs", "utf8");
+    expect(m).toContain("armReactionCountdown(message, html)");
   });
 });

@@ -125,7 +125,7 @@ import { loadSaveOverridesTable } from "./npc-save-overrides-table.mjs"; // #161
 import { loadSkillReactionTable } from "./npc-skill-reactions.mjs"; // #1893
 import { loadImpulseSustainTable } from "./impulse-sustain.mjs"; // #2490
 import { commitSkillReroll } from "./npc-skill-reaction-rolls.mjs"; // #1893
-import { bindReactionPromptCard, setScratchPlayerResolver } from "./player-reactions.mjs"; // #1386, #4380
+import { bindReactionPromptCard, armReactionCountdown, setScratchPlayerResolver } from "./player-reactions.mjs"; // #1386, #4380, #4376
 import {
   abandonRun,
   getRunState,
@@ -1509,6 +1509,9 @@ Hooks.on("renderChatMessageHTML", (message, html) =>
       game.socket.emit(`module.${MODULE_ID}`, { type: "reaction-prompt-answer", promptId, choiceId, userId: game.user.id }),
   }),
 );
+
+/** #4376: a reaction prompt card shows its live countdown (true remaining time on a re-render) and starts the shared ticker. */
+Hooks.on("renderChatMessageHTML", (message, html) => armReactionCountdown(message, html));
 
 /** #950: the "action log" link on #925's per-turn AI card opens the AI
  * Action Log pre-filtered to that card's combatant. */

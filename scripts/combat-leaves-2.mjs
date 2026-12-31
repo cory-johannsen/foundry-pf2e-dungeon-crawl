@@ -716,13 +716,14 @@ export async function requestPlayerReactionDecision(combat, reactor, owners, { c
         const o = byId.get(id);
         return { id, label: o?.def.label ?? id, effect: o ? promptEffectText(o) : "" };
       }),
-      timeoutSeconds: Math.round(timeoutMs / 1000),
+      deadline: prompt.deadline, // #4376
       esc,
       format: () => t("ReactionPromptCard", { name: reactor.name, mover: mover?.name ?? "the attacker", trigger }),
       labels: {
         use: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptUse"),
         decline: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptDecline"),
-        timeoutNote: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptTimeoutNote"),
+        countdown: game.i18n.localize("PF2EDC.Countdown.Label"),
+        zero: game.i18n.localize("PF2EDC.Countdown.ZeroReaction"),
       },
     });
     const whisper = [
