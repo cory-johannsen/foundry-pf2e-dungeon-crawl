@@ -42,6 +42,7 @@ import { fireGateRecord, fireFailure } from "./npc-flames-gates.mjs";
 import { loadFireTable } from "./npc-fire-abilities.mjs";
 import { loadMoveSaveTable, setFor as moveSaveSetFor } from "./npc-move-save.mjs"; // #3676
 import { loadTimedTable } from "./npc-timed-self-state.mjs";
+import { ownOfferFamilyOf, ownOfferReason, loadOwnOfferTables } from "./npc-own-offer-families.mjs"; // #4520
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const AREA_SHAPES_WITH_PLACEMENT = ["emanation", "cone", "burst"];
@@ -359,6 +360,12 @@ export async function explainCombatantAbilityGates(combat, combatant, { actionsR
       continue;
     }
     const skip = read(() => ownOfferSkip(item));
+    // #4520: an ability whose offer path is its own (scripts/npc-own-offer-families.mjs) is not evaluated here: `offered: null` and a pointer, never "parse: not a save..."
+    const own = read(() => ownOfferFamilyOf(item, { actor }));
+    if (own && !own.error) {
+      rows.push({ ability: item.name, itemId: item.id, vocabulary: "ownOffer", offered: null, reasons: [...(typeof skip === "string" ? [`skip-if: ${skip}`] : []), ownOfferReason(own)] });
+      continue;
+    }
     const descriptor = read(() => parseSaveAbility(item));
     const moveDescriptor = read(() => npcMoveDescriptorFor(combat, combatant, item, actor));
     const saveOk = descriptor && !descriptor.error;
@@ -382,6 +389,7 @@ export async function explainCombatantAbilityGates(combat, combatant, { actionsR
 }
 
 async function loadTables() {
+  await loadOwnOfferTables(); // #4520
   for (const load of [loadBlindheimTable, loadOngoingTable, loadSoundMimicryTable, loadEndedByTable, loadFireTable, loadMoveSaveTable, loadDiveTable, loadTimedTable]) {
     try {
       await load();
@@ -426,6 +434,6 @@ export async function explainNpcAbilityGates({ combatId, combatantId, actorName,
     viewedScene: game?.scenes?.viewed?.id ?? null,
     opponents: combatantOpponents(combat, combatant).map((c) => ({ id: c.id, name: c.name ?? null, targetable: targetable.has(c.id), elevation: c.token?.elevation ?? 0, distanceSquares: nearestSquares(combatant, c, gridSize, chebyshevSquares), hasLineOfSight: hasLineOfSight(combat, combatant.token, c.token) })), // #4441
     abilities,
-    notes: ["Area placements are plain geometry (no template is created); cones, bonded-guardian widening and pistol move entries are not evaluated.", `module ${MODULE_ID}`],
+    notes: ["Area placements are plain geometry (no template is created); cones, bonded-guardian widening and pistol move entries are not evaluated.", "A row with vocabulary \"ownOffer\" and offered null has its own offer path and is not evaluated here: read the candidate list (module.api.testing.runCandidate(combatId, { name }) lists the pending candidates without running one; it refuses an unknown name).", `module ${MODULE_ID}`],
   };
 }
