@@ -1811,13 +1811,18 @@ export async function persistDeathHandled(combat, combatantId) {
  * against measured facts, then its kind's own eligibility is checked.
  */
 export function collectOtherDeathReactionOptions(combat, subject, trigger) {
-  if (!subject?.token) return [];
+  return collectOtherDeathReactionVerdicts(combat, subject, trigger).options;
+}
+
+/** #4512: `collectOtherDeathReactionOptions` with the verdicts and the killer the death saw (the note is read ONCE), so a row that did not pass its gates can be logged: `{ options, verdicts, killerId }`. */
+export function collectOtherDeathReactionVerdicts(combat, subject, trigger) {
+  if (!subject?.token) return { options: [], verdicts: [], killerId: null };
   // #1699: who killed the subject, read ONCE per death so every reactor sees
   // the same source (the note is cleared on read).
   const killerId = trigger === "died" ? (takeDamageSource(subject.actor?.id)?.attackerCombatantId ?? null) : null;
   const verdicts = evaluateOtherDeathReactors(combat, subject, trigger, { killerId, triggerTable: getTriggerTable() });
   for (const v of verdicts) if (v.firstFailingGate?.startsWith("error:")) console.warn(`${MODULE_ID} | #1019: skipping ${v.reactor?.name} as an other-death reactor:`, v.firstFailingGate.slice(7));
-  return verdicts.filter((v) => v.offered).map((v) => v.option);
+  return { options: verdicts.filter((v) => v.offered).map((v) => v.option), verdicts, killerId };
 }
 
 /**

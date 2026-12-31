@@ -103,6 +103,43 @@ describe("a save-spell kill by the aura's bearer reaches the kill aura (#4431)",
     expect(seen).toHaveLength(1);
     expect(seen[0].result.performed ?? false).toBe(false);
   });
+  // #4512: a row the creature HAS that did not pass its gates, or whose run did nothing, is never silent: the agent log names the first failing gate and the killer the death saw.
+  const logOf = (combat) => (combat.flags.agentLog ?? []).filter((r) => r.combatantId === "ka").map((r) => r.summary).join("\n");
+  it("a kill by ANOTHER attacker logs, for the bearer, that the Tyrants row failed at killedByReactor and who the killer was", async () => {
+    const c = caster(), v = victim(), other = mk({ id: "other", level: 4, hp: 50, x: 200 });
+    const combat = makeCombat([hero(), c, v, other]);
+    await applyBasicSaveDamage(roll(5), "failure", v, other);
+    expect(logOf(combat)).toMatch(/Thus Always to Tyrants.*killer other.*failed at subject:killedByReactor.*not offered/s);
+  });
+  it("a kill whose killer note is missing logs 'killer unknown' for the bearer", async () => {
+    const c = caster(), v = victim();
+    const combat = makeCombat([hero(), c, v]);
+    clearDamageSources();
+    v.actor.system.attributes.hp.value = 0; // an untracked death (e.g. the system's own defeat): no note was written
+    await (await import("../scripts/dungeon-combat.mjs")).applyDefeatIfReducedToZero(v);
+    expect(logOf(combat)).toMatch(/Thus Always to Tyrants.*killer unknown.*failed at subject:killedByReactor/s);
+  });
+  it("the bearer's own kill logs no not-offered line for the row (it was offered)", async () => {
+    const c = caster(), v = victim();
+    const combat = makeCombat([hero(), c, v]);
+    await applyBasicSaveDamage(roll(5), "failure", v, c);
+    expect(logOf(combat)).not.toMatch(/not offered/);
+  });
+  it("the death of an ALLY of the bearer (the row's relation gate) logs nothing about the row: no noise for deaths the row never covers", async () => {
+    const c = caster(), v = victim({ disposition: -1 });
+    const combat = makeCombat([hero(), c, v]);
+    await applyBasicSaveDamage(roll(5), "failure", v, c);
+    expect(logOf(combat)).not.toMatch(/Thus Always to Tyrants/);
+  });
+  it("a spent once-per-hour frequency tells the GM the aura did not run (whisper), still performing nothing", async () => {
+    const item = freeItem("Thus Always to Tyrants");
+    item.system.frequency = { max: 1, per: "PT1H", value: 0 };
+    const c = caster({ items: [item] }), v = victim();
+    makeCombat([hero(), c, v]);
+    await applyBasicSaveDamage(roll(5), "failure", v, c);
+    expect(seen[0].result.performed ?? false).toBe(false);
+    expect(ChatMessage.calls.map((m) => m.content).join("\n")).toMatch(/Thus Always to Tyrants.*(already used|frequency)/s);
+  });
   it("a kill noted for a DIFFERENT attacker (another combatant) offers nothing", async () => {
     const c = caster(), v = victim(), other = mk({ id: "other", level: 4, hp: 50, x: 200 });
     makeCombat([hero(), c, v, other]);

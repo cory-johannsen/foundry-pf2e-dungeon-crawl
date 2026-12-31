@@ -326,9 +326,9 @@ export function frequencySpent(item, entry) {
   return entry?.frequencyKind === "item" && Boolean(f) && typeof f.value === "number" && f.value <= 0;
 }
 
-/** The radius of the first `@Template[type:emanation|distance:N]` in the item's own text, or null. */
+/** The radius of the first `@Template[type:emanation|distance:N]` (or the newer `@Template[emanation|distance:N]`, #4512) in the item's own text, or null. */
 export function emanationFeet(item) {
-  const m = /@Template\[[^\]]*type:emanation[^\]]*distance:(\d+)/i.exec(item?.system?.description?.value ?? "");
+  const m = /@Template\[(?:type:)?emanation\|(?:[^\]]*\|)?distance:(\d+)/i.exec(item?.system?.description?.value ?? "");
   return m ? Number(m[1]) : null;
 }
 
@@ -389,9 +389,18 @@ export async function executeHealOnKill(args, deps) {
 /** Thus Always to Tyrants: allies in the emanation get the effect (+1 choice); enemies there save and a failure takes the -1 choice. */
 export async function executeKillAura(args, deps) {
   const { combat, reactor, subject, item, entry } = args;
-  if (!live(reactor) || frequencySpent(item, entry) || (hpOf(subject) > 0 && !subject?.isDefeated)) return NOT_PERFORMED;
+  if (!live(reactor)) return NOT_PERFORMED;
+  if (frequencySpent(item, entry)) {
+    try { await deps.whisperGm?.(`<p>${item.name}: already used (once per hour); the aura did not run.</p>`); } catch { /* the note never blocks */ } // #4512
+    return NOT_PERFORMED;
+  }
+  if (hpOf(subject) > 0 && !subject?.isDefeated) return NOT_PERFORMED;
   const feet = emanationFeet(item);
-  if (!feet) return NOT_PERFORMED;
+  if (!feet) {
+    // #4512: never a silent nothing: the GM is told why the aura did not run
+    try { await deps.whisperGm?.(`<p>${item.name}: its emanation size could not be read from the item text (no @Template emanation); the aura did not run.</p>`); } catch { /* the note never blocks */ }
+    return NOT_PERFORMED;
+  }
   const { allies, enemies } = deps.emanation(combat, reactor, feet);
   const allySpec = entry.effects.find((e) => e.to === "alliesInEmanation");
   const enemySpec = entry.effects.find((e) => e.to === "enemiesInEmanation");

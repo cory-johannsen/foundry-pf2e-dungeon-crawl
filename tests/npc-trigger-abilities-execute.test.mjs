@@ -411,6 +411,52 @@ describe("presetChoices", () => {
   });
 });
 
+// #4512: the aura's size is read from the item's own text; the newer pf2e form "@Template[emanation|distance:N]" (no "type:", as Zoaem's text) must read too, and an unreadable size is
+// never a silent nothing.
+const withTemplate = (item, tpl) => { const c = { ...item, system: { ...item.system, description: { ...item.system.description, value: item.system.description.value.replace(/@Template\[[^\]]*\]/, tpl) } } }; return c; };
+describe("the kill aura reads either @Template form and never fails silently (#4512)", () => {
+  const sentinel = () => who("sentinel", { hp: 40 });
+  const run = async (item, over = {}) => {
+    const subject = who("tyrant", { hp: 0, defeated: true });
+    const deps = makeDeps(over);
+    const out = await runKind("killAura", { combat: {}, reactor: sentinel(), subject, item, entry: entryOf("Thus Always to Tyrants"), ctx: { item, subject } }, deps);
+    return { out, deps };
+  };
+  const tyrants = () => itemOf("Thus Always to Tyrants", { frequencyValue: 1 });
+  it("emanationFeet: both forms give 15; a text with no emanation template gives null", () => {
+    expect(ta.emanationFeet(withTemplate(tyrants(), "@Template[type:emanation|distance:15]"))).toBe(15);
+    expect(ta.emanationFeet(withTemplate(tyrants(), "@Template[emanation|distance:15]"))).toBe(15);
+    expect(ta.emanationFeet(withTemplate(tyrants(), "@Template[emanation|distance:15]{15 feet}"))).toBe(15);
+    expect(ta.emanationFeet(withTemplate(tyrants(), "@Template[burst|distance:15]"))).toBeNull();
+  });
+  it("the bare form performs: the emanation is asked for 15 ft, the usage card is posted and the use is spent", async () => {
+    board = { allies: [who("a1")], enemies: [who("e1")] };
+    const { out, deps } = await run(withTemplate(tyrants(), "@Template[emanation|distance:15]"));
+    expect(out.performed).toBe(true);
+    expect(deps.emanation).toHaveBeenCalledWith(expect.anything(), expect.anything(), 15);
+    expect(deps.postUsage).toHaveBeenCalledTimes(1);
+  });
+  it("nobody in range still performs: the card is posted and says 0 and 0 (a RAW-correct empty aura is not silent)", async () => {
+    board = { allies: [], enemies: [] };
+    const { out, deps } = await run(tyrants());
+    expect(out.performed).toBe(true);
+    expect(out.text).toMatch(/^0 allies gain .*0 enemies take/);
+    expect(deps.postUsage).toHaveBeenCalledTimes(1);
+  });
+  it("an unreadable size performs nothing but tells the GM why (name, reason), instead of returning silently", async () => {
+    const whisperGm = vi.fn(async () => {});
+    const { out, deps } = await run(withTemplate(tyrants(), "an area"), { whisperGm });
+    expect(out.performed).toBe(false);
+    expect(deps.postUsage).not.toHaveBeenCalled();
+    expect(whisperGm).toHaveBeenCalledTimes(1);
+    expect(whisperGm.mock.calls[0][0]).toMatch(/Thus Always to Tyrants.*emanation/);
+  });
+  it("a missing whisper dep never breaks the skip", async () => {
+    const { out } = await run(withTemplate(tyrants(), "an area"), { whisperGm: undefined });
+    expect(out.performed).toBe(false);
+  });
+});
+
 describe("emanationFeet", () => {
   it("reads the radius from the item's own @Template", () => {
     expect(ta.emanationFeet(itemOf("Thus Always to Tyrants"))).toBe(15);
