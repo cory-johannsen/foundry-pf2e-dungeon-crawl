@@ -80,6 +80,7 @@ import { loadEndedByTable } from "./npc-ended-by.mjs"; // #2382
 import { loadBlindheimTable } from "./blindheim-light.mjs"; // #2271
 import { dropTroopImmune, troopTokens } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { dualAreaTargets } from "./troop-area-fanout.mjs"; // #4393
+import { nearestSquares, anySegmentSees } from "./troop-reach.mjs"; // #4435
 import { selfConditionSlugs } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
 import { MODULE_ID, combatantAllies, isSpellInScope, spellRangeSquares, isDualNatureTieredSpellInScope, dualNatureHarmfulTrait, isTargetCountSpellInScope, isAutoHitAreaSpellInScope, resolveAutoHitAreaTiers, minimumVariableCost, isAreaSpellInScope, isTierScalingAreaSpellInScope, isAttackSpellInScope, isDebuffSpellInScope, isChainSpellInScope, isBreathWeaponInScope, actionItemSlug, isMultiStrikeBundleInScope, matchMultiStrikeActionSlug, actorHasAnyConditionOf, IMMOBILIZING_CONDITION_SLUGS, grabLimbOf, MELEE_MANEUVER_SLUGS, sizeOkForManeuver, holdsAnItem, actorHasFeatSlug, strikeUsable, computeReloadVocabularyEntries, MELEE_REACH_SQUARES, npcMeleeReachFeet, ensureCarryTable, ensureImpaleTable, isActiveGmClient, spellDamageTypes, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, noteAgentPhase, chebyshevSquares, pf2eDistanceFeet, nearestHazardousRegionPoint, actionReachSquares, isVariableCostSpellInScope, minimumTierRangeSquares, resolveAreaSpellTiers, isHealSpellInScope, healSpellCost, isBuffSpellInScope, computeConePlacements, computeAreaPlacements, computeManeuverAttackerProfile, getDemoralizeImmunityUntil, immuneToDemoralize, executeReload, hasLineOfSight, executeSpellshapeFeat } from "./combat-leaves.mjs"; // #2388
@@ -203,7 +204,9 @@ async function buildPendingAgentTurn(combat, timer) {
   // flagged so agent-candidates.mjs's strike/spell candidate builders (and
   // this function's own chain/target-count/dual-nature filtering below)
   // can exclude it from anything that actually requires a line of sight.
-  const canSee = (c) => hasLineOfSight(combat, combatant.token, c.token);
+  // #4435: a troop sees (and reaches) from its nearest segment on each end, not from its first segment only.
+  const seesToward = (a, b) => hasLineOfSight(combat, a, b);
+  const canSee = (c) => anySegmentSees(combatant, c, seesToward);
   // #922: this actor's own TokenMark effects (Hunt Prey, Devise a
   // Stratagem) bound to an opponent's token -- surfaced on that opponent
   // (and so on Strike summaries against it); absent when unmarked.
@@ -228,7 +231,7 @@ async function buildPendingAgentTurn(combat, timer) {
     return {
       id: c.id,
       name: c.name,
-      distanceSquares: chebyshevSquares(combatant.token, c.token, gridSize),
+      distanceSquares: nearestSquares(combatant, c, gridSize, chebyshevSquares, seesToward),
       hp: c.actor?.system?.attributes?.hp?.value ?? null,
       hasLineOfSight: canSee(c),
       ...(annotation ? { markAnnotation: annotation } : {}),
@@ -240,7 +243,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const allies = rawAllies.map((c) => ({
     id: c.id,
     name: c.name,
-    distanceSquares: chebyshevSquares(combatant.token, c.token, gridSize),
+    distanceSquares: nearestSquares(combatant, c, gridSize, chebyshevSquares),
     hp: c.actor?.system?.attributes?.hp?.value ?? null,
     maxHp: c.actor?.system?.attributes?.hp?.max ?? null,
   }));
@@ -274,7 +277,7 @@ async function buildPendingAgentTurn(combat, timer) {
     return {
       id: o.id,
       name: o.name,
-      distanceSquares: chebyshevSquares(combatant.token, o.token, gridSize),
+      distanceSquares: nearestSquares(combatant, o, gridSize, chebyshevSquares, seesToward),
       hasLineOfSight: canSee(o),
       sizeOk,
       holdsItem: holdsAnItem(o.actor),
@@ -874,7 +877,7 @@ async function buildPendingAgentTurn(combat, timer) {
               .filter(
                 (o) =>
                   polarity(o) === "harm" &&
-                  chebyshevSquares(combatant.token, o.token, gridSize) <=
+                  nearestSquares(combatant, o, gridSize, chebyshevSquares, seesToward) <=
                     rangeSquares &&
                   // #91: the harm-direction effect is a single-target
                   // ranged/touch spell like any other attack spell here —
@@ -887,7 +890,7 @@ async function buildPendingAgentTurn(combat, timer) {
                 (a) =>
                   polarity(a) === "heal" &&
                   isBelowMaxHp(a) &&
-                  chebyshevSquares(combatant.token, a.token, gridSize) <=
+                  nearestSquares(combatant, a, gridSize, chebyshevSquares) <=
                     rangeSquares,
               )
               .map((a) => ({ id: a.id, name: a.name }));
@@ -957,7 +960,7 @@ async function buildPendingAgentTurn(combat, timer) {
           const inRange = pool
             .filter(
               (c) =>
-                chebyshevSquares(combatant.token, c.token, gridSize) <=
+                nearestSquares(combatant, c, gridSize, chebyshevSquares, seesToward) <=
                 rangeSquares,
             )
             // #91: only ever gates the opponent-facing (damage) pool — a

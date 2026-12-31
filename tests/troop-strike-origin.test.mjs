@@ -146,3 +146,55 @@ describe("strikeOrigin", () => {
     expect(r.attacker).toBe(ant.combatant);
   });
 });
+
+describe("strikeOrigin: only a segment in reach may attack (#4435)", () => {
+  const later = () => {
+    const pc = plainCombatant("pc", 7, 0, { disposition: 1 });
+    const ant = troopCombatant("ant", [[0, 0], [5, 0], [5, 4]]);
+    withStrikes(ant);
+    return { pc, ant, combat: makeCombat([pc, ant.combatant], [pc.token, ...ant.tokens]) };
+  };
+  const reaching = (...ids) => ({ reachingTokens: (tokens) => tokens.filter((t) => ids.includes(t.id)) });
+  it("the target is in reach of the SECOND segment only: that segment attacks, even though the first is the fallback", () => {
+    const { pc, ant, combat } = later();
+    const own = ant.combatant.actor.system.actions[0];
+    const r = strikeOrigin(combat, ant.combatant, pc, own, deps(reaching("t-ant-1")));
+    expect(r.attacker.segmentTokenId).toBe("t-ant-1");
+    expect(r.strike).toBe(ant.actors[1].system.actions[0]);
+  });
+  it("a flanking segment OUT of reach is not picked over an in-reach one", () => {
+    const { pc, ant, combat } = later();
+    const r = strikeOrigin(combat, ant.combatant, pc, ant.combatant.actor.system.actions[0], deps({ ...reaching("t-ant-1"), isFlankingFrom: (t) => t.id === "t-ant-2" }));
+    expect(r.attacker.segmentTokenId).toBe("t-ant-1");
+  });
+  it("among several in-reach segments the flank/cover pick still applies", () => {
+    const { pc, ant, combat } = later();
+    const r = strikeOrigin(combat, ant.combatant, pc, ant.combatant.actor.system.actions[0], deps({ ...reaching("t-ant-1", "t-ant-2"), isFlankingFrom: (t) => t.id === "t-ant-2" }));
+    expect(r.attacker.segmentTokenId).toBe("t-ant-2");
+  });
+  it("the primary alone in reach: unchanged (itself and its own Strike)", () => {
+    const { pc, ant, combat } = later();
+    const own = ant.combatant.actor.system.actions[0];
+    const r = strikeOrigin(combat, ant.combatant, pc, own, deps(reaching("t-ant-0")));
+    expect(r.attacker).toBe(ant.combatant);
+    expect(r.strike).toBe(own);
+  });
+  it("no segment in reach (a stale pick): today's behaviour, never a block", () => {
+    const { pc, ant, combat } = later();
+    const own = ant.combatant.actor.system.actions[0];
+    const r = strikeOrigin(combat, ant.combatant, pc, own, deps(reaching()));
+    expect(r.attacker).toBe(ant.combatant);
+    expect(r.strike).toBe(own);
+  });
+  it("a throwing reach filter: today's behaviour", () => {
+    const { pc, ant, combat } = later();
+    const own = ant.combatant.actor.system.actions[0];
+    const r = strikeOrigin(combat, ant.combatant, pc, own, deps({ reachingTokens: () => { throw new Error("x"); } }));
+    expect(r.attacker).toBe(ant.combatant);
+  });
+  it("without a reach filter the pick is as #4384 made it (every segment eligible)", () => {
+    const { pc, ant, combat } = later();
+    const r = strikeOrigin(combat, ant.combatant, pc, ant.combatant.actor.system.actions[0], deps({ isFlankingFrom: (t) => t.id === "t-ant-2" }));
+    expect(r.attacker.segmentTokenId).toBe("t-ant-2");
+  });
+});
