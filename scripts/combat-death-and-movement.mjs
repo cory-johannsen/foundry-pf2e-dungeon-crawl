@@ -641,8 +641,8 @@ export async function runOtherDeathReactions(combat, subject, trigger) {
     const key = `${combat.id}:${subject.id}:${combat.round}:${trigger}`;
     if (otherDeathHandled.has(key)) return [];
     if (trigger === "died") await loadTriggerTable(); // #1699: the hash-pinned table the died rows check
-    const { options, verdicts, killerId } = collectOtherDeathReactionVerdicts(combat, subject, trigger);
-    await logOtherDeathNotOffered(combat, subject, trigger, verdicts, killerId, { append: appendAgentActionRecord, render: renderAgentTurnCard }); // #4512: a row the creature has that did not pass its gates is said so in the AI log
+    const { options, verdicts, killerId, lookup } = collectOtherDeathReactionVerdicts(combat, subject, trigger);
+    await logOtherDeathNotOffered(combat, subject, trigger, verdicts, killerId, { append: appendAgentActionRecord, render: renderAgentTurnCard }, lookup); // #4512: a row the creature has that did not pass its gates is said so in the AI log
     if (!options.length) return [];
     otherDeathHandled.add(key);
     const execute = (chosen, decision) => executeOtherDeathReaction(combat, chosen, decision);

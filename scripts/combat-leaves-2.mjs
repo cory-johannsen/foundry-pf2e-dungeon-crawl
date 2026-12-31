@@ -27,7 +27,7 @@ import { cellLabel, geometryLines } from "./area-geometry-note.mjs"; // #4190
 import { groupTroopTokens, combatantCreationData } from "./troop-combatants.mjs"; // #3495
 import { useUndyingMyth } from "./undying-myth.mjs";
 import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards, useWarningHoot, HOOT_FLAG } from "./npc-initiative-actions.mjs";
-import { getTriggerTable, matchTriggerEntry, takeDamageSource, useNeverFall, presetChoices } from "./npc-trigger-abilities.mjs";
+import { getTriggerTable, matchTriggerEntry, takeDamageSource, damageSourceKeys, useNeverFall, presetChoices } from "./npc-trigger-abilities.mjs";
 import { annotateStrikeRecords } from "./npc-own-event.mjs";
 import { describeChooseOne } from "./npc-choose-one.mjs";
 import { describeNearbyEntry } from "./npc-nearby-creature.mjs";
@@ -1819,10 +1819,11 @@ export function collectOtherDeathReactionVerdicts(combat, subject, trigger) {
   if (!subject?.token) return { options: [], verdicts: [], killerId: null };
   // #1699: who killed the subject, read ONCE per death so every reactor sees
   // the same source (the note is cleared on read).
+  const noteKeys = trigger === "died" ? damageSourceKeys() : []; // #4512: which actor ids held a note when the death looked
   const killerId = trigger === "died" ? (takeDamageSource(subject.actor?.id)?.attackerCombatantId ?? null) : null;
   const verdicts = evaluateOtherDeathReactors(combat, subject, trigger, { killerId, triggerTable: getTriggerTable() });
   for (const v of verdicts) if (v.firstFailingGate?.startsWith("error:")) console.warn(`${MODULE_ID} | #1019: skipping ${v.reactor?.name} as an other-death reactor:`, v.firstFailingGate.slice(7));
-  return { options: verdicts.filter((v) => v.offered).map((v) => v.option), verdicts, killerId };
+  return { options: verdicts.filter((v) => v.offered).map((v) => v.option), verdicts, killerId, lookup: { actorId: subject.actor?.id ?? null, tokenActorId: subject.token?.actor?.id ?? null, noteKeys } };
 }
 
 /**

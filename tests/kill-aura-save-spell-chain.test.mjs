@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { applyBasicSaveDamage } from "../scripts/dungeon-combat.mjs";
-import { setTriggerTable, validateTriggerTable, clearDamageSources } from "../scripts/npc-trigger-abilities.mjs";
+import { setTriggerTable, validateTriggerTable, clearDamageSources, noteDamageSource } from "../scripts/npc-trigger-abilities.mjs";
 
 // #4431 (kill aura): the REAL chain a burst kill takes: applyBasicSaveDamage(roll, outcome, victim, caster) -> the damage seam -> the defeat step ->
 // the "died" trigger -> the reviewed Thus Always to Tyrants row. Only the aura's own executor is observed (its effect/save deps are not under test here).
@@ -110,6 +110,15 @@ describe("a save-spell kill by the aura's bearer reaches the kill aura (#4431)",
     const combat = makeCombat([hero(), c, v, other]);
     await applyBasicSaveDamage(roll(5), "failure", v, other);
     expect(logOf(combat)).toMatch(/Thus Always to Tyrants.*killer other.*failed at subject:killedByReactor.*not offered/s);
+  });
+  it("the log line says which actor id the death looked up and which ids held a note (#4512: settles a keying doubt from one live run)", async () => {
+    const c = caster(), v = victim(), other = mk({ id: "other", level: 4, hp: 50, x: 200 });
+    const combat = makeCombat([hero(), c, v, other]);
+    clearDamageSources();
+    v.actor.system.attributes.hp.value = 0;
+    noteDamageSource("some-other-actor", { attackerCombatantId: "ka", damageTypes: [], kind: "save" });
+    await (await import("../scripts/dungeon-combat.mjs")).applyDefeatIfReducedToZero(v);
+    expect(logOf(combat)).toMatch(/killer unknown, looked up actor vic-actor \(token actor (vic-actor|null)\), notes held for \[some-other-actor\]/);
   });
   it("a kill whose killer note is missing logs 'killer unknown' for the bearer", async () => {
     const c = caster(), v = victim();

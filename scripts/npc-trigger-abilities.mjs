@@ -77,6 +77,11 @@ export function takeDamageSource(targetActorId) {
   return note;
 }
 
+/** #4512: the actor ids that hold a killer note right now (diagnostics only; reads nothing out). */
+export function damageSourceKeys() {
+  return [...SOURCES.keys()];
+}
+
 export function clearDamageSources() {
   SOURCES.clear();
 }
