@@ -465,3 +465,20 @@ describe.skipIf(!data.ok)("Channel Elements unlocks Walk Through the Conflagrati
     for (const e of entries) expect(e.requires).toEqual([{ type: "auraActive" }]);
   });
 });
+
+// #4393: a troop caught in the whorl saves once per segment inside the 5-foot emanation, each by its own token.
+describe("Walk Through the Conflagration against a troop (#4393)", async () => {
+  const { troopCombatant } = await import("./helpers/troop-fixture.mjs");
+  it("two adjacent segments each roll, the segment two squares out does not; each result line is named by segment", async () => {
+    const w = world();
+    const t = troopCombatant("tr", [[3, 4], [3, 6], [6, 5]], { size: 1 });
+    t.combatant.parent = w.combat;
+    w.combat.combatants.push(t.combatant);
+    const rolled = [];
+    const deps = { rollNpcAbilitySave: vi.fn(async (_c, target) => { rolled.push(target.segmentTokenId ?? target.id); return "failure"; }), applyBasicSaveDamage: vi.fn(async () => {}) };
+    const out = await executeConflagrationFeat(w.combat, w.attacker, { itemId: "cf1", choice: { value: "depart" } }, deps);
+    expect(rolled.filter((x) => String(x).startsWith("t-tr"))).toEqual([t.tokens[0].id, t.tokens[1].id]);
+    expect(out.text).toMatch(/segment 1 of 3: .*failure/);
+    expect(out.text).toMatch(/segment 2 of 3: .*failure/);
+  });
+});

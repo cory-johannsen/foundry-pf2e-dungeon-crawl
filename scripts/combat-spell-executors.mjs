@@ -398,7 +398,7 @@ async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, d
           continue;
         }
         await applyBasicSaveDamage(damageRoll, outcome, victim, mover, { rollOptions }); // area-option-from-caller: #3385 the caller's areaDamageOptionsFor( result
-        results.push({ targetId: victim.id, outcome, text: TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage" });
+        results.push({ targetId: victim.id, target: victim, outcome, text: TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage" }); // #4393: `target` is the very victim (a troop segment view shares its combatant's id), so a rider lands on the segment that failed
       } catch (err) {
         console.error(`${MODULE_ID} | #1037: damage to ${victim.name} failed:`, err.message);
         lines.push(`${victim.name}: failed (${err.message}) -- resolve by hand`);

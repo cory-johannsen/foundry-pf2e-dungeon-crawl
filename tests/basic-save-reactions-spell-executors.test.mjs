@@ -101,6 +101,17 @@ describe("group A: combat-spell-executors.mjs", () => {
     expect(spies.resolveAllyProtection).toHaveBeenCalledTimes(1);
   });
 
+  it("row 6 rollSharedDamageAndSaves: two troop segment views share the combatant's id, each result names the very view that rolled (#4393)", async () => {
+    const w = makeReactionWorld();
+    withSaves(w.defender); withSaves(w.ally);
+    const seg2 = { ...w.ally, id: w.defender.id, name: w.defender.name }; // a second view of the SAME combatant, its own actor
+    const out = await rollSharedDamageAndSaves(w.combat, w.attacker, [w.defender, seg2], { parts: [{ formula: "2d6", type: "fire" }], save: "reflex", dc: 20, flavor: "burns" });
+    expect(out.results).toHaveLength(2);
+    expect(out.results[0].target).toBe(w.defender);
+    expect(out.results[1].target).toBe(seg2);
+    expect(seg2.actor.saves.reflex.roll).toHaveBeenCalledTimes(1);
+  });
+
   it("row 7 executePointAreaSave: a burst offers the opposing creature its reaction once, the same-side creature in it is plain", async () => {
     const w = makeReactionWorld();
     withSaves(w.defender); withSaves(w.ally);

@@ -20,7 +20,7 @@
 import { tokenCenter } from "./combat-primitives.mjs";
 import { MODULE_ID, castKeyOf, listOf, moduleFlagOf } from "./spell-region.mjs";
 import { SMOKE_FLAG, smokeEntryFor, coneFromPlacement, buildSmokeRecord, buildConeRegionData, coneContains } from "./smoke-cone.mjs";
-import { troopHasCondition } from "./troop-segments.mjs"; // #3480
+import { troopHasCondition, segmentViews, segmentLabel } from "./troop-segments.mjs"; // #3480; #4393
 import { offerEnemyDamageReactions } from "./damage-reactions.mjs"; // #4236: a leaf
 
 const worldNow = () => globalThis.game?.time?.worldTime ?? 0;
@@ -105,11 +105,12 @@ export async function runSmokeBlast(combat, combatant, core) {
       await storeSmoke(region, { ...smoke, blastDone: true }); // before anything rolls: a repeated hook finds it done
       const item = combatant.actor?.items?.get?.(smoke.itemId) ?? null;
       const lines = [];
-      for (const target of listOf(combat.combatants)) {
+      // #4393: a troop's segments are each in or out of the smoke on their own token and each rolls its own save ("make any checks or saves separately for each segment")
+      for (const target of listOf(combat.combatants).flatMap((c) => segmentViews(c))) {
         if (target.isDefeated || !target.actor || !insideOf(region, target, scene)) continue;
         try {
           const outcome = await blastOne(combat, combatant, item, smoke, target, core);
-          lines.push(`${esc(nameOf(target))}: ${outcome ? DEGREE_TEXT[outcome] ?? esc(outcome) : "could not be rolled, apply by hand"}`);
+          lines.push(`${esc(segmentLabel(target))}${esc(nameOf(target))}: ${outcome ? DEGREE_TEXT[outcome] ?? esc(outcome) : "could not be rolled, apply by hand"}`);
         } catch (err) {
           console.error(`${MODULE_ID} | #2418: the smoke blast on ${nameOf(target)} failed:`, err?.message ?? err);
           lines.push(`${esc(nameOf(target))}: could not be resolved, apply by hand`);
@@ -137,32 +138,36 @@ export async function runSmokeTurnEnd(combat, combatant, core) {
     const scene = combat.scene;
     const round = combat.round ?? 0;
     for (const region of smokeRegions(scene, worldNow())) {
+     // #4393: each segment of a troop spends its own rounds in the smoke (its stamp is keyed by the segment's token) and rolls its own Fortitude save
+     for (const seg of segmentViews(combatant)) {
       const smoke = smokeOf(region);
-      const since = smoke.insideSince?.[combatant.id];
-      const inside = insideOf(region, combatant, scene);
+      const stampKey = seg.segmentTokenId != null ? `${combatant.id}:${seg.segmentTokenId}` : combatant.id;
+      const since = smoke.insideSince?.[stampKey];
+      const inside = insideOf(region, seg, scene);
       if (!inside) {
         if (since !== undefined) {
-          await dropStamp(region, combatant.id);
+          await dropStamp(region, stampKey);
         }
         continue;
       }
       if (since === undefined) {
-        await storeSmoke(region, { ...smoke, insideSince: { ...smoke.insideSince, [combatant.id]: round } });
+        await storeSmoke(region, { ...smoke, insideSince: { ...smoke.insideSince, [stampKey]: round } });
         continue;
       }
       if (!(since < round)) continue; // seen inside already this round
-      await storeSmoke(region, { ...smoke, insideSince: { ...smoke.insideSince, [combatant.id]: round } });
+      await storeSmoke(region, { ...smoke, insideSince: { ...smoke.insideSince, [stampKey]: round } });
       const source = listOf(combat.combatants).find((c) => c.id === smoke.sourceCombatantId) ?? combatant;
-      const outcome = await core.rollSave(combat, source, combatant, "fortitude", smoke.dcFortitude, {});
+      const outcome = await core.rollSave(combat, source, seg, "fortitude", smoke.dcFortitude, {});
       let applied = "unaffected";
       if (outcome === "failure" || outcome === "criticalFailure") {
         const item = source.actor?.items?.get?.(smoke.itemId) ?? { name: smoke.itemName, system: {} };
-        applied = troopHasCondition(combatant.actor, "blinded") ? "already Blinded" : await core.applyDegree(combat, source, item, combatant, { conditions: [{ slug: "blinded", durationSeconds: smoke.blindSeconds }], penalties: [], effects: [] });
+        applied = troopHasCondition(combatant.actor, "blinded") ? "already Blinded" : await core.applyDegree(combat, source, item, seg, { conditions: [{ slug: "blinded", durationSeconds: smoke.blindSeconds }], penalties: [], effects: [] });
       }
       await gmCard(
-        `<p><strong>${esc(smoke.itemName)}: smoke</strong>: ${esc(nameOf(combatant))} has spent a round in the smoke: Fortitude DC ${smoke.dcFortitude}, ${DEGREE_TEXT[outcome] ?? "no result"}${outcome === "failure" || outcome === "criticalFailure" ? `, ${esc(applied)}` : ""}.</p>` +
+        `<p><strong>${esc(smoke.itemName)}: smoke</strong>: ${esc(segmentLabel(seg))}${esc(nameOf(combatant))} has spent a round in the smoke: Fortitude DC ${smoke.dcFortitude}, ${DEGREE_TEXT[outcome] ?? "no result"}${outcome === "failure" || outcome === "criticalFailure" ? `, ${esc(applied)}` : ""}.</p>` +
           `<p><em>GM: open eyes are not checked; if the creature kept its eyes shut, undo the Blinded.</em></p>`,
       );
+     }
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #2418: the smoke turn end failed:`, err?.message ?? err);

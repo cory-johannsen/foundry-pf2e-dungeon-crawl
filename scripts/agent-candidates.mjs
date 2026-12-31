@@ -1911,7 +1911,7 @@ export function buildNpcAbilityVocabulary({ readyAreaAbilities = [], readySingle
     entries.push({
       ...base(ability), targetId: null,
       centerType: best.centerType, centerId: best.centerId ?? null,
-      affectedIds: best.affected.map((o) => o.id),
+      affectedIds: best.affected.map((o) => o.id), ...affectedSegmentsOf(best.affected), // #4393: the caught segments of a troop (a cone saves per segment)
       ...placementNoteOf(best, placements, CHOOSER_WHY.npcArea, ability.label ?? ability.name), // #4242
       summary: ability.summary,
     });
@@ -1965,6 +1965,7 @@ export function buildNpcAbilityCandidates({ npcAbilityVocabulary = [], picks = n
       targetId: match.targetId, affectedIds: match.affectedIds, cost: match.cost,
       ...(match.centerType ? { centerType: match.centerType, centerId: match.centerId ?? null } : {}), // #4306: the area's centre and #4242's placement note ride on the candidate (the area executor and the AI log read them)
       ...(match.placementNote ? { placementNote: match.placementNote } : {}),
+      ...(match.affectedSegments ? { affectedSegments: match.affectedSegments } : {}), // #4393
       summary: pick.rationale ? `${label} — ${pick.rationale}` : label,
     });
   }

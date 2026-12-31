@@ -649,7 +649,7 @@ async function runEruption(actor, token, combat, combatant, svc, deps) {
     return false;
   }
   const me = combatant ?? { id: token.id, tokenId: token.id, name: actor.name, actor, token, isDefeated: false, getFlag: () => undefined }; // not in the combat yet: it joins after the eruption
-  const targets = routineTargets(combat, me, step.targets, { feet: step.feet });
+  const targets = routineTargets(combat, me, step.targets, { feet: step.feet, segments: true }); // #4393: one target per troop segment
   if (targets === null) {
     await svc.whisper(`${KEY}NoEruptionNote`, { trap: actor.name });
     return false;

@@ -1,4 +1,5 @@
 import { clearHazardDefeated } from "./hazard-hp.mjs"; // #4228
+import { segmentViews } from "./troop-segments.mjs"; // #4393
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { hazardAreaFor } from "./hazard-area.mjs"; // #3251
 import { validateSaveStep, runSaveStep } from "./hazard-routine-save.mjs"; // #3251
@@ -196,15 +197,18 @@ export function routineFor(actor, table = TABLE) {
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** The creatures a step's `targets` names: live combatants that are not hazards. `hazardArea` (#3251) is null when the scene has no module room at the hazard. */
-export function routineTargets(combat, combatant, targets, { random = Math.random, gridSize = combat?.scene?.grid?.size ?? 100, feet } = {}) {
+export function routineTargets(combat, combatant, targets, { random = Math.random, gridSize = combat?.scene?.grid?.size ?? 100, feet, segments = false } = {}) {
   const live = listOf(combat?.combatants).filter((c) => c.id !== combatant.id && !isHazardCombatant(c) && !c.isDefeated && c.token);
-  if (targets === "allCreatures") return live;
-  if (targets === "hazardArea") return hazardAreaFor(combat?.scene, combatant.token, { combatants: live });
-  if (targets === "hazardFootprint") return footprintReadable(combatant.token) ? creaturesInFootprint(combat?.scene, combatant.token, live) : null; // #3448: null (an unreadable token) keeps the routine a GM card // #3448: Quicksand's own patch
+  // #4393: with `segments`, a troop is one entry PER SEGMENT (a segment view, its own token and actor) and each area kind below tests that segment's own token: "an ability that affects
+  // all creatures in a certain range affects all segments in range (make any checks or saves separately for each segment)". Only a save step asks for it; a move or a cast keeps the combatant.
+  const pool = segments ? live.flatMap((c) => segmentViews(c)) : live;
+  if (targets === "allCreatures") return pool;
+  if (targets === "hazardArea") return hazardAreaFor(combat?.scene, combatant.token, { combatants: pool });
+  if (targets === "hazardFootprint") return footprintReadable(combatant.token) ? creaturesInFootprint(combat?.scene, combatant.token, pool) : null; // #3448: null (an unreadable token) keeps the routine a GM card // #3448: Quicksand's own patch
   if (targets === "hazardEmanation") { // #3452: every living non-hazard combatant within `feet` of the hazard's token edge (the 5/10/5 count); null when the token or the feet cannot be read
     if (!footprintReadable(combatant.token) || !Number.isInteger(feet)) return null;
     const gridFeet = combat?.scene?.grid?.distance ?? 5;
-    return live.filter((c) => c.actor?.type !== "hazard" && footprintReadable(c.token) && feetBetween(footprintGapSquares(combatant.token, c.token, gridSize), gridFeet) <= feet);
+    return pool.filter((c) => c.actor?.type !== "hazard" && footprintReadable(c.token) && feetBetween(footprintGapSquares(combatant.token, c.token, gridSize), gridFeet) <= feet);
   }
   if (targets === "adjacentCreatures") {
     const reach = (a, b) => {
@@ -258,7 +262,7 @@ export async function runRoutine(combat, combatant, row, deps) {
       continue;
     }
     if (step.action === "save") { // #3251: the step rolls its own save and applies its reviewed degrees
-      n += await runSaveStep(combat, combatant, step, { ...(deps.saveCore ?? {}), post: deps.post, whisper: deps.whisper, rollType: deps.rollType, targets: routineTargets(combat, combatant, step.targets, { ...deps, feet: step.feet }) }); // #3452: whisper, rollType and the emanation's feet
+      n += await runSaveStep(combat, combatant, step, { ...(deps.saveCore ?? {}), post: deps.post, whisper: deps.whisper, rollType: deps.rollType, targets: routineTargets(combat, combatant, step.targets, { ...deps, feet: step.feet, segments: true }) }); // #3452: whisper, rollType and the emanation's feet; #4393: one target per troop segment
       continue;
     }
     if (step.action === "perPart") { // #3451: a separate dispatch branch: the nested steps run once per live part from that part's own token

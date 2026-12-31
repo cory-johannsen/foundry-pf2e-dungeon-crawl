@@ -230,3 +230,34 @@ describe('runSmokeTurnEnd against a MERGING Region update (live)', () => {
     });
   }
 });
+
+// #4393: a troop is in or out of the smoke segment by segment, and each segment makes its own save (Troop Defenses, NPC Core p. 231).
+describe('a troop in the smoke saves per segment (#4393)', async () => {
+  const { troopCombatant, stubGlobals } = await import('./helpers/troop-fixture.mjs');
+  const troop = (cells) => { const t = troopCombatant('tr', cells, { size: 1 }); t.combatant.token.x = cells[0][0] * 100; return t; };
+  it('the blast rolls one Reflex per segment inside the cone (the segment outside rolls none), each named by segment', async () => {
+    stubGlobals();
+    globalThis.game.time = { worldTime: 1006 };
+    globalThis.CONFIG = { Dice: { rolls: [DamageRoll] } };
+    globalThis.ChatMessage = { create: vi.fn(async () => {}), getWhisperRecipients: () => [{ id: 'gm' }] };
+    const t = troop([[5, 1], [6, 1], [0, 9]]);
+    const w = setup({ regions: [region({})], combatants: [t.combatant] });
+    await runSmokeBlast(w.combat, w.linnorm, w.core);
+    const rolled = w.core.rollSave.mock.calls.filter((c) => c[3] === 'reflex').map((c) => c[2].segmentTokenId);
+    expect(rolled).toEqual([t.tokens[0].id, t.tokens[1].id]);
+    expect(globalThis.ChatMessage.create.mock.calls[0][0].content).toMatch(/segment 1 of 3/);
+  });
+  it('the turn-end Fortitude is per segment: each segment is stamped under its own key, a segment that left drops only its own stamp', async () => {
+    stubGlobals();
+    globalThis.game.time = { worldTime: 1006 };
+    globalThis.ChatMessage = { create: vi.fn(async () => {}), getWhisperRecipients: () => [{ id: 'gm' }] };
+    const t = troop([[5, 1], [0, 9]]);
+    const w = setup({ regions: [region({ insideSince: { 'tr:t-tr-0': 1, 'tr:t-tr-1': 1 } })], combatants: [t.combatant] });
+    await runSmokeTurnEnd(w.combat, t.combatant, w.core);
+    const forts = w.core.rollSave.mock.calls.filter((c) => c[3] === 'fortitude').map((c) => c[2].segmentTokenId);
+    expect(forts).toEqual([t.tokens[0].id]);
+    expect(Object.keys(w.scene.regions.contents[0].stored().insideSince).sort()).toEqual(['tr:t-tr-0']);
+    expect(w.core.applyDegree.mock.calls[0][3].segmentTokenId).toBe(t.tokens[0].id); // the Blinded goes to the segment that failed
+    expect(globalThis.ChatMessage.create.mock.calls[0][0].content).toMatch(/segment 1 of 2: /);
+  });
+});
