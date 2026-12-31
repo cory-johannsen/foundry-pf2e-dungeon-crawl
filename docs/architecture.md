@@ -2558,6 +2558,7 @@ graph LR
     scripts_troop_effect_verdicts_mjs["troop-effect-verdicts.mjs"]
     scripts_troop_flankable_mjs["troop-flankable.mjs"]
     scripts_troop_movement_mjs["troop-movement.mjs"]
+    scripts_troop_reach_mjs["troop-reach.mjs"]
     scripts_troop_segments_mjs["troop-segments.mjs"]
     scripts_troop_strike_origin_mjs["troop-strike-origin.mjs"]
     scripts_tumble_through_mjs["tumble-through.mjs"]
@@ -3134,6 +3135,7 @@ graph LR
   scripts_combat_agent_turn_mjs --> scripts_blindheim_light_mjs
   scripts_combat_agent_turn_mjs --> scripts_troop_segments_mjs
   scripts_combat_agent_turn_mjs --> scripts_troop_area_fanout_mjs
+  scripts_combat_agent_turn_mjs --> scripts_troop_reach_mjs
   scripts_combat_agent_turn_mjs --> scripts_combat_condition_reads_mjs
   scripts_combat_agent_turn_mjs --> scripts_combat_primitives_mjs
   scripts_combat_agent_turn_mjs --> scripts_combat_leaves_mjs
@@ -3376,6 +3378,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_triggering_damage_type_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_2_mjs --> scripts_troop_combatants_mjs
+  scripts_combat_leaves_2_mjs --> scripts_troop_reach_mjs
   scripts_combat_leaves_2_mjs --> scripts_clear_flag_mjs
   scripts_combat_leaves_2_mjs --> scripts_scripted_move_mjs
   scripts_combat_leaves_3_mjs --> scripts_rage_rounds_mjs
@@ -6145,9 +6148,11 @@ graph LR
   scripts_troop_movement_mjs --> scripts_token_destination_mjs
   scripts_troop_movement_mjs --> scripts_placement_mjs
   scripts_troop_movement_mjs --> scripts_scripted_move_mjs
+  scripts_troop_reach_mjs --> scripts_troop_segments_mjs
   scripts_troop_segments_mjs --> scripts_npc_prose_table_mjs
   scripts_troop_segments_mjs --> scripts_linked_effect_create_mjs
   scripts_troop_strike_origin_mjs --> scripts_troop_segments_mjs
+  scripts_troop_strike_origin_mjs --> scripts_troop_reach_mjs
   scripts_troop_strike_origin_mjs --> scripts_troop_attacker_segment_mjs
   scripts_troop_strike_origin_mjs --> scripts_troop_cover_mjs
   scripts_troop_strike_origin_mjs --> scripts_cover_calc_mjs
