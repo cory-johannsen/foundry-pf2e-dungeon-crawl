@@ -2857,6 +2857,7 @@ graph LR
   scripts_bleed_lock_mjs --> scripts_check_roll_intercept_mjs
   scripts_blindheim_light_mjs --> scripts_npc_prose_table_mjs
   scripts_blindheim_light_mjs --> scripts_troop_combatants_mjs
+  scripts_blindheim_light_mjs --> scripts_troop_segments_mjs
   scripts_blindheim_light_mjs --> scripts_npc_condition_expiry_mjs
   scripts_blindheim_light_mjs --> scripts_token_destination_mjs
   scripts_blood_engorged_mjs --> scripts_npc_prose_table_mjs
