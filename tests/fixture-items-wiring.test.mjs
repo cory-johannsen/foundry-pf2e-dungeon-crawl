@@ -16,7 +16,7 @@ const deps = (over = {}) => ({
 describe("the testing object", () => {
   it("keeps every earlier function and adds grantFixtureItem", () => {
     const api = createScratchDungeonApi(deps({ extraApi: { ...createForcedDecisionApi(), ...createFixtureItemApi() } }));
-    expect(Object.keys(api).sort()).toEqual(["clearForcedDecisions", "deleteScratchDungeon", "descendDungeon", "forceReactionDecision", "forcedDecisions", "grantFixtureItem", "retryBuild", "startDungeon", "startScratchCombat"]);
+    expect(Object.keys(api).sort()).toEqual(["clearForcedDecisions", "deleteScratchDungeon", "descendDungeon", "forceReactionDecision", "forcedDecisions", "grantFixtureItem", "retryBuild", "setRunCompleted", "startDungeon", "startScratchCombat"]);
   });
 });
 
