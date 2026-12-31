@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { areaSpellCenters } from "../scripts/combat-leaves-4.mjs";
+import { buildAreaSpellCandidates } from "../scripts/agent-candidates.mjs";
 import { saveAreaFor, spellTargetToken } from "../scripts/combat-leaves-2.mjs";
 import { troopCombatant, plainCombatant, makeCombat, stubGlobals, G } from "./helpers/troop-fixture.mjs";
 
@@ -55,6 +56,21 @@ describe("areaSpellCenters: an area spell with a 60 ft range against a troop", (
     const centers = areaSpellCenters(combat, caster, burst("60 feet"), [near, far], 5, G);
     expect(centers.map((c) => c.centerId)).toEqual(["near"]);
     expect(centers[0].originToken).toBe(near.token);
+  });
+});
+
+describe("what the AI does when a foe has NO centre (every segment, or the plain foe, out of range)", () => {
+  it("a plain foe IN range keeps its centre, one OUT of range gets none, and with no centre there is no area candidate (the chooser falls to its other options, as it does today when no placement catches anyone)", () => {
+    const caster = plainCombatant("caster", 0, 0, { disposition: -1 });
+    const near = plainCombatant("near", 6, 0, { disposition: 1 });
+    const far = plainCombatant("far", 20, 0, { disposition: 1 });
+    const combat = makeCombat([caster, near, far], [caster.token, near.token, far.token]);
+    const centers = areaSpellCenters(combat, caster, burst("60 feet"), [near, far], 5, G);
+    expect(centers.map((c) => c.centerId)).toEqual(["near"]);
+    const farOnly = areaSpellCenters(combat, caster, burst("60 feet"), [far], 5, G);
+    expect(farOnly).toEqual([]);
+    const spell = { id: "s", slug: "burst", label: "Burst", cost: 2, save: "reflex", basic: true, entryId: "e", placements: farOnly.map((c) => ({ centerType: c.centerType, centerId: c.centerId, affected: [{ id: c.centerId, name: c.centerId }], affectedAllies: [] })) };
+    expect(buildAreaSpellCandidates({ readyAreaSpells: [spell], actionsRemaining: 3 })).toEqual([]);
   });
 });
 
