@@ -1,4 +1,5 @@
 import { trackHookChain } from "./hook-chains.mjs"; // #4370
+import { watchPf2eTurnEvents } from "./pf2e-turn-events.mjs"; // #4370
 import { loadSpellNeverOffered } from "./spell-never-offered.mjs"; // #3924
 import { loadBattleFormSpells } from "./battle-form-spells.mjs"; // #3958
 import { loadShieldCantripPin } from "./shield-cantrip.mjs"; // #4026
@@ -192,6 +193,8 @@ import {
   clearGoDarkRevealsAtCombatEnd,
   handleStakePickEffectDeleted,
   detonateDuePendingBlasts,
+  hasPendingBlasts, // #4370
+  combatSideStatus, // #4370
   applyDuePendingReawakens,
   handleSelfDestructCancelCheck,
   maybeResolveCombat,
@@ -1741,6 +1744,9 @@ Hooks.on("updateCombat", async (combat, changes) => {
   // #983: a summon sweep's own deletions shift the turn index; they must not
   // start a second turn for the current combatant.
   if (isSummonRemovalRunning()) return;
+  // #4370: a delayed blast detonates inside this turn change, which pf2e itself finishes detached (its own turn-start and turn-end writes); the watcher starts HERE, before the first await, because
+  // its hooks fire a few awaits later. Only a combat with a pending blast watches, so no other turn change ever waits.
+  const pf2eTurn = hasPendingBlasts(combat) ? watchPf2eTurnEvents(combat) : null;
   await sweepExpiredManeuverRiders(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #911: maneuver rider sweep failed:", err.message),
   );
@@ -1774,11 +1780,15 @@ Hooks.on("updateCombat", async (combat, changes) => {
     console.error("pf2e-dungeon-crawl | #959: Self-Destruct detonation failed:", err.message);
     return true; // #4370: the combat was held during the detonation; the re-check below must still run
   })) {
+    // #4370: only a blast that decides the fight waits: pf2e's own turn-change writes must be issued before the combat ends and its tokens go.
+    const sides = combatSideStatus(combat);
+    if (sides.hostilesDefeated || sides.partyDefeated) await pf2eTurn?.settled();
     const resolved = await maybeResolveCombat(combat);
     onCombatAutoResolved(resolved);
     // #4370: the blast decided the fight: the combat is over (deleted), so none of the turn-start steps below may write to it.
     if (resolved || !game.combats?.has?.(combat.id)) return;
   }
+  pf2eTurn?.dispose(); // #4370: nothing detonated (or the fight goes on): the listeners go
   // #1019: a creature Reawaken! returned to life gets its Dying 1 now.
   await applyDuePendingReawakens(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #1019: Reawaken! turn start failed:", err.message),

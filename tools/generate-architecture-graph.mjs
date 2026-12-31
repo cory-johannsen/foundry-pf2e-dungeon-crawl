@@ -129,6 +129,7 @@ const GROUPS = [
         "scripts/combat-base-reactions.mjs", // #2728 PR 3
         "scripts/combatant-leave.mjs", // #4319
         "scripts/hook-chains.mjs", // #4370
+        "scripts/pf2e-turn-events.mjs", // #4370
         "scripts/combat-ability-reactions.mjs", // #2728 PR 4
         "scripts/combat-spell-executors.mjs", // #2728 PR 5
         "scripts/combat-strike-reactions.mjs", // #2728 PR 6
