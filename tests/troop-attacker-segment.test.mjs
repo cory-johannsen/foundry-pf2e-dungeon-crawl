@@ -41,6 +41,10 @@ describe("pickAttackerSegment", () => {
     expect(pickAttackerSegment([A, B], target, { isFlankingFrom: boom, coverRankFrom: boom })).toEqual({ token: A, reason: "first" });
     expect(pickAttackerSegment([A, B], target, { isFlankingFrom: flank(), coverRankFrom: () => NaN })).toEqual({ token: A, reason: "first" });
   });
+  it("a segment with a non-finite rank has no line: a finite one beats it even when it is later in the list", () => {
+    expect(pickAttackerSegment([A, B], target, { isFlankingFrom: flank(), coverRankFrom: rank({ A: NaN, B: 1 }) })).toEqual({ token: B, reason: "cover" });
+    expect(pickAttackerSegment([A, B], target, { isFlankingFrom: flank(), coverRankFrom: rank({ A: Infinity, B: 3 }) }).token).toBe(B);
+  });
   it("a throwing cover rank never hides a flanking segment (flanking is chosen on its own)", () => {
     const boom = () => { throw new Error("x"); };
     expect(pickAttackerSegment([A, B], target, { isFlankingFrom: flank("B"), coverRankFrom: boom })).toEqual({ token: B, reason: "flanking" });

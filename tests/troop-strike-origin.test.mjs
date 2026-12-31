@@ -111,6 +111,21 @@ describe("strikeOrigin", () => {
     expect(r.strike).toBe(own);
     expect(() => strikeOrigin(undefined, undefined, undefined, undefined, undefined)).not.toThrow();
   });
+  it("matches the segment's Strike by slug even when the segment's item is named differently", () => {
+    const { pc, ant, combat } = base();
+    const own = ant.combatant.actor.system.actions[0];
+    const renamed = { slug: "jaws", label: "Mandibles", item: { slug: "jaws", name: "Mandibles" }, variants: [{}] };
+    ant.actors[1].system.actions = [renamed];
+    expect(strikeOrigin(combat, ant.combatant, pc, own, deps({ isFlankingFrom: (t) => t.id === "t-ant-1" })).strike).toBe(renamed);
+  });
+  it("a throwing getter on the combatant (outside every callback) leaves the attack as it is", () => {
+    const { pc, ant, combat } = base();
+    const own = ant.combatant.actor.system.actions[0];
+    const hostile = new Proxy(ant.combatant, { get(t, k) { if (k === "actor") throw new Error("boom"); return Reflect.get(t, k); } });
+    const r = strikeOrigin(combat, hostile, pc, own, deps());
+    expect(r.attacker).toBe(hostile);
+    expect(r.strike).toBe(own);
+  });
   it("the default flank test asks pf2e's Token#isFlanking of the segment's placeable with the target's placeable and the segment actor's reach", () => {
     const { pc, ant, combat } = base();
     const own = ant.combatant.actor.system.actions[0];
