@@ -22,7 +22,7 @@ import { initAgentTurnState, maneuverHasAttackTrait, liveExtraActions, nextFailu
 import { roundTurnReached } from "./aura-linked-save.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { inEmanationReach } from "./troop-far-edge.mjs"; // #4431
-import { actorIsDeafened, createCopiesOnEachSegment, createOnEachSegment, deleteOnEachSegment, deleteSegmentCopies, segmentLabel, segmentViews, snapshotSegmentCopies, troopHasCondition, troopTokens } from "./troop-segments.mjs"; // #2530, #3445
+import { actorIsDeafened, createCopiesOnEachSegment, createOnEachSegment, deleteOnEachSegment, deleteSegmentCopies, segmentLabel, segmentViewOf, segmentViews, snapshotSegmentCopies, troopHasCondition, troopTokens } from "./troop-segments.mjs"; // #2530, #3445
 import { cellLabel, geometryLines } from "./area-geometry-note.mjs"; // #4190
 import { groupTroopTokens, combatantCreationData } from "./troop-combatants.mjs"; // #3495
 import { useUndyingMyth } from "./undying-myth.mjs";
@@ -2704,6 +2704,15 @@ export function strikeTargetToken(combat, action, fromToken, target, gridSize, g
 export function spellTargetToken(combat, fromToken, target) {
   const gridSize = combat?.scene?.grid?.size ?? 100;
   return nearestSegmentToken(fromToken, target, { gridSize, measure: chebyshevSquares, seesFrom: (a, b) => hasLineOfSight(combat, a, b) }) ?? target?.token ?? null;
+}
+
+/**
+ * #4486 (live fail): the combatant a single-target spell is aimed at, the save rolled by and the damage applied to: the near segment's VIEW of a troop `target` (that segment's own
+ * token and actor, everything else the real combatant's; the same view the area spells use), else `target` itself (a non-troop, or nothing seen). `spellTargetToken` alone only moved the cast card.
+ */
+export function spellTargetView(combat, fromToken, target) {
+  const token = spellTargetToken(combat, fromToken, target);
+  return token && target && token !== target.token ? segmentViewOf(target, token) : target;
 }
 
 export function tokensAdjacent(a, b, gridSize) {

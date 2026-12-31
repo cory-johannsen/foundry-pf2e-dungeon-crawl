@@ -124,7 +124,7 @@ describe("source pins (the agent turn and the cast executors need a whole combat
   });
   it("Spellstrike and the single-target cast sites aim at spellTargetToken", () => {
     const src = read("combat-self-and-casts.mjs");
-    expect(src.match(/spellTargetToken\(/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(src.match(/spellTarget(Token|View)\(/g)?.length).toBeGreaterThanOrEqual(4); // #4486 follow-up: the two single-target save/attack executors aim at spellTargetView
     expect(src).not.toMatch(/\{ target: \{ document: targets\[0\]\.token \}/);
   });
 });
