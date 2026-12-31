@@ -19,7 +19,7 @@ import { MANEUVER_DEFS, buildNpcSelfVocabulary } from "./agent-candidates.mjs";
 import { raiseDyingCapped } from "./npc-regeneration.mjs"; // #1671, #1931
 import { loadTriggerTable, splitFreeOptions } from "./npc-trigger-abilities.mjs"; // #1699, #1759
 import { logOtherDeathNotOffered } from "./death-not-offered-log.mjs"; // #4512
-import { appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs"; // #4512
+import { combatantsSee, appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs"; // #4512
 import { endAttachesOnDefeat } from "./attach-rider.mjs"; // #2738
 import { applyNpcRecallCheck } from "./npc-check-recall.mjs"; // #3266
 import { applyMarkOutcomes, recordUse as recordDayUse } from "./npc-check-marks.mjs"; // #3268
@@ -1236,7 +1236,7 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
 
     skillCheck: async (step, { target, dc }) => {
       if (gone(target)) return { started: false, text: "no target" };
-      if (!hasLineOfSight(combat, combatant.token, target.token)) return { started: false, text: "target not visible" };
+      if (!combatantsSee(combat, combatant, target)) return { started: false, text: "target not visible" };
       // Feint: "You are within melee reach of the target you attempt to Feint." #1877: a step that carries its own
       // `rangeFeet` (Pistol Twirl: the weapon's first range increment) Feints at that range instead, and the range
       // test below is then the only distance rule. No existing Feint step sets `rangeFeet`.

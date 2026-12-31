@@ -16,7 +16,7 @@
  * in by the dispatch line in executeGunslingerFeat. None of the three texts has a misfire clause, so none is gated on the owner-pinned
  * misfire rule (as Ostentatious Reload and Warning Shot).
  */
-import { nearestSquares } from "./troop-reach.mjs"; // #4441
+import { anySegmentSees, nearestSquares } from "./troop-reach.mjs"; // #4441
 import { ammoLoaded, handsOf, isRangedFirearm, wieldedWeapons } from "./firearm-state.mjs";
 import { MELEE_REACH_SQUARES, reloadsWithOneInteract, sizeOkForManeuver } from "./combat-primitives.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs";
@@ -150,7 +150,7 @@ export async function executeReloadCompositionFeat(combat, combatant, candidate,
   if (kind === "spinningCrush") return executeSpinningCrush(combat, combatant, weapon, name, core);
 
   const target = core.resolveOpponentForTurn(combat, combatant, candidate.targetId);
-  if (!target || target.isDefeated || !core.hasLineOfSight(combat, combatant.token, target.token)) return noop;
+  if (!target || target.isDefeated || !anySegmentSees(combatant, target, (a, b) => core.hasLineOfSight(combat, a, b))) return noop;
   const { size, feet } = gridOf(combat);
 
   if (kind === "clearAPath") {

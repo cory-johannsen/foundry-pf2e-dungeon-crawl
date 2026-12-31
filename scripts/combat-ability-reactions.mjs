@@ -59,7 +59,7 @@ import { createCopiesOnEachSegment, segmentViews, segmentViewOf, troopTokens } f
 import { carriedCondition } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
 import { canTargetState, stateFor } from "./stealth-detection.mjs";
 import { MODULE_ID, partyActorIds, isAgentEligible, stealthDefaults, findSneakers, defaultIsActiveGm, resolvingCombatIds, isDownedCharacter, combatantAllies, REACH_EPSILON, actionItemSlug, actorActionItems, ownAuraRadiusFeet, reactionDecisionNote, postReactionChat, grabEscapeDc, degreeOneWorse, BASIC_SAVE_MULTIPLIER, hasTrait, actorHasAnyConditionOf, IMMOBILIZING_CONDITION_SLUGS, findActiveStanceEffectId, actorHasCondition, auraCenterOf, MELEE_REACH_SQUARES, strikeTone, curseCardDeps, isActiveGmClient, combatantById, applyNpcSelfHeal, writeLargerTempHp, degreeVsDc, postNpcSelfUsage, endOfTargetsNextTurn, startOfTargetsNextTurn, rollDiceTotal, sustainTagMatches, whisperGmContent } from "./combat-primitives.mjs"; // #2388
-import { isAiSource, ambushChatDeps, getCombatForRoom, isModuleCombat, combatSideStatus, combatantOpponents, lightFlatCheckMisses, chebyshevSquares, pf2eDistanceFeet, setAbilityRecharge, getReactionUsed, markReactionUsed, grabHolding, computeConePlacements, featGatingTraits, resolveRuneContext, hasLineOfSight, pendingBlastsOf, debilitationCtx, moverSpeedsOf, isPartyMarkedAi, strikeResultText, curseGmDeps, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, removeTrackedCondition, dropAllHeldItems, agentSelfEffectSource, createNpcMarkEffect, rollSkillTotal, runRecallKnowledge, applyTimedPenalty } from "./combat-leaves.mjs"; // #2388
+import { combatantsSee, isAiSource, ambushChatDeps, getCombatForRoom, isModuleCombat, combatSideStatus, combatantOpponents, lightFlatCheckMisses, chebyshevSquares, pf2eDistanceFeet, setAbilityRecharge, getReactionUsed, markReactionUsed, grabHolding, computeConePlacements, featGatingTraits, resolveRuneContext, hasLineOfSight, pendingBlastsOf, debilitationCtx, moverSpeedsOf, isPartyMarkedAi, strikeResultText, curseGmDeps, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, removeTrackedCondition, dropAllHeldItems, agentSelfEffectSource, createNpcMarkEffect, rollSkillTotal, runRecallKnowledge, applyTimedPenalty } from "./combat-leaves.mjs"; // #2388
 import { isReactionActor, useReadTheCardsAtInitiative, warningHootAtInitiative, findModuleCombatForActor, isAbilityRecharged, enteredAura, resolveAreaHealRecipients, resolveAreaSegmentRecipients, runeRemovalDeps, getAgentTurnState, hasPendingBlasts, removePendingBlast, setNpcAbilityImmunityUntil, computeManeuverMapModifier, applyNpcAbilityCondition } from "./combat-leaves-2.mjs"; // #2388
 import { detectableOpponents, resolveReactions, applyDamageWithProtection } from "./combat-leaves-3.mjs"; // #2388
 import { applyDetection, collectAllyProtectionOptions, collectAllyGrabOptions, areaMoveDeps, pushTokenAway, pushTokenStraight, switchAttunementAtInitiative } from "./combat-leaves-4.mjs"; // #2388
@@ -127,7 +127,7 @@ export async function castInitiativeSpell(combat, dragon, partyIds = new Set()) 
     // #4431: a troop is every segment view, each in range / in sight by its own token and each saving by itself
     enemies: (c) => creaturesBySegment(combatantOpponents(combat, c), troopTokens, segmentViewOf, () => true),
     distanceFeet: (a, b) => nearestSquares(a, b, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)), // #4441
-    canSee: (a, b) => hasLineOfSight(combat, a.token, b.token),
+    canSee: (a, b) => combatantsSee(combat, a, b),
     rollWill: (enemy, dc) => rollNpcAbilitySave(dragon, enemy, item, { save: "will", dc, traits: item.system?.traits?.value ?? [], rollOptions: [] }),
     applyCalm: async (enemy, degree, rank) => {
       if (calmedBy(enemy.actor)) return { applied: true, via: "troop", items: [] };
@@ -298,7 +298,7 @@ export async function resolveAuraEntryReactions(combat, mover, { start, steps, g
       const radiusFeet = ownAuraRadiusFeet(reactor.actor);
       if (radiusFeet == null) continue;
       if (!enteredAura({ reactorToken: reactor.token, moverToken: mover.token, startPoint: start, steps: walked, radiusFeet, gridSize, gridDistanceFt })) continue;
-      if (!hasLineOfSight(combat, reactor.token, mover.token)) continue;
+      if (!combatantsSee(combat, reactor, mover)) continue;
       options.push({ reactor, def: found.def, ctx: { item: found.item, actionSlug: null, outcome: null } });
     }
     if (!options.length) return [];

@@ -149,7 +149,7 @@ export function wordAllies(combat, combatant, entry, core) {
     if (!foes.length) continue;
     const canStride = !!core.bestMoveMode(ally.actor.system?.movement?.speeds);
     if (!canStride && !strikeFromHere(combat, ally, foes, core, gridSize, gridFeet)) continue; // no Speed and nothing in reach: nothing would happen
-    ranked.push({ c: ally, d: core.pf2eDistanceFeet(ally.token, foes[0].token, gridSize, gridFeet) });
+    ranked.push({ c: ally, d: nearestSquares(ally, foes[0], gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) }); // #4534: the nearest segment on each end orders the allies
   }
   return ranked.sort(sameKey).map((x) => x.c);
 }

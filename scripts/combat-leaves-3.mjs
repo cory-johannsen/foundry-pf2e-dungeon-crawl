@@ -102,7 +102,7 @@ import { forcedRequesterFor } from "./forced-decisions.mjs"; // #4188
 import { endsWithCombatOnly } from "./combat-scoped-effect.mjs"; // #2905
 import { ownEffectPresent } from "./impulse-sustain.mjs"; // #2490
 import { isHelplessTarget, helplessInReachOfCombatant } from "./npc-helpless-target.mjs"; // #2944
-import { livePlayerReactionOwners, isAiSource, isHostileSpellCard, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, thrownStrikeFor, reactionDecisionRequester, featGatingTraits, noteMissingMarker, ownStateHeldItems, underFearEffect, hasAbilityImmunity, actorIsSilenced, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, readyMeleeStrikeActions, hasLineOfSight, walkStepsOnTerrainBare, existingCoverLevel, readSwallows, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, whisperAntagonize, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, timedSwirlOf, escalationSkipped, recoverFromPersistent, appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs";
+import { combatantsSee, livePlayerReactionOwners, isAiSource, isHostileSpellCard, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, thrownStrikeFor, reactionDecisionRequester, featGatingTraits, noteMissingMarker, ownStateHeldItems, underFearEffect, hasAbilityImmunity, actorIsSilenced, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, readyMeleeStrikeActions, hasLineOfSight, walkStepsOnTerrainBare, existingCoverLevel, readSwallows, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, whisperAntagonize, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, timedSwirlOf, escalationSkipped, recoverFromPersistent, appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs";
 import { isReactionActor, createCombat, stealthAwarenessFor, revealSneakerAfterAttack, isAbilityRecharged, strikeReactionAt, requestPlayerReactionDecision, applyDamageWithAllyResistance, handleAttackForRetaliationInner, actorIsAiControlled, heldCreaturesOf, allyMatchesBuffFilter, resolveAllyHealTargets, standingOpponents, checkHealPool, resolveAreaHealRecipients, eligibleBrainCorpses, soulModeNow, readInfusedCorpse, eligibleFontCorpses, mountSpotContext, mistDeps, runeRemovalDeps, targetedStrikeActionFor, sequenceWeaponMatches, twinFeintStrikePair, lungeStrikeFor, getAgentTurnState, setAgentTurnState, hostileFootprints, spendSaveReactionEconomy, activeCoverCells, livingCoverFootprints, swallowRecordOf, readGateFacts, swallowTargetScope, followSwallowed, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, readyNpcStrikes, creaturesInShapeAt, recordAntagonizeFloor, removeAntagonizeEntries, isNpcAbilityTurnImmune, timedEffectsOf, settleTimedSelfState, applyNpcWeaponRider, removedFromPlayDeps, applyNpcAbilityCondition, endSustainedConditions, sustainAlliesInView, recordAgentAction } from "./combat-leaves-2.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { traceTimedHook, actorGoneAfterDelete } from "./timed-hook-trace.mjs"; // #3696
@@ -335,7 +335,7 @@ export function findReactiveStrikeOpportunities(
     if (!item) continue;
     // #91: reach alone doesn't mean a Reactive Strike can actually land --
     // a reach weapon can measure "in range" straight through a solid wall.
-    if (!hasLineOfSight(combat, reactor.token, mover.token)) continue;
+    if (!combatantsSee(combat, reactor, mover)) continue;
 
     const matched = strikeReactionAt(
       reactor,
@@ -398,7 +398,7 @@ export function collectStrikeReactionOptions(combat, mover, event, gridSize, gri
         triggerIndex = moveTriggerIndex(def.moveTrigger, inReach);
         if (triggerIndex < 0) continue;
         point = path[triggerIndex];
-      } else if (!hasLineOfSight(combat, reactor.token, mover.token)) {
+      } else if (!combatantsSee(combat, reactor, mover)) {
         continue;
       }
       const matched = strikeReactionAt(reactor, restriction, point, gridSize, gridDistanceFt);
@@ -542,7 +542,7 @@ export function collectDamagedOptions(combat, reactor, damager) {
     const matrix = combat.getFlag?.(MODULE_ID, "detection");
     const feetTo = (c) => nearestSquares(reactor, c, gridSize, chebyshevSquares) * gridDistanceFt; // #4441
     const reachable = (c) =>
-      !!c?.token && !c.isDefeated && hasLineOfSight(combat, reactor.token, c.token) && canTargetState(stateFor(matrix, c.id, reactor.id));
+      !!c?.token && !c.isDefeated && combatantsSee(combat, reactor, c) && canTargetState(stateFor(matrix, c.id, reactor.id));
     const options = [];
     for (const { def, item } of reactionItemsFor(reactor.actor)) {
       if (!def.derived || def.triggers[0] !== "reactorDamaged" || def.shape === "saveDamage") continue;
@@ -709,7 +709,7 @@ export function collectAllyAcBonusOptions(combat, attacker, target, ctxBaseIn) {
     if (!isReactionActor(reactor, { allowPlayers, sourceIsAi: isAiSource(attacker) })) continue;
     if (getReactionUsed(combat, reactor.id, combat.round)) continue;
     if (!canTargetState(stateFor(matrix, attacker.id, reactor.id))) continue; // "you can see the attacker"
-    if (!hasLineOfSight(combat, reactor.token, attacker.token)) continue;
+    if (!combatantsSee(combat, reactor, attacker)) continue;
     const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("allyTargetedByAttack"));
     if (!rows.length) continue;
     const feet = nearestSquares(reactor, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
@@ -752,7 +752,7 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
     if (!isReactionActor(reactor, { allowPlayers, sourceIsAi: isAiSource(attacker) })) continue;
     if (getReactionUsed(combat, reactor.id, combat.round)) continue;
     if (!canTargetState(stateFor(matrix, attacker.id, reactor.id))) continue;
-    if (!hasLineOfSight(combat, reactor.token, attacker.token)) continue;
+    if (!combatantsSee(combat, reactor, attacker)) continue;
     for (const { def, item } of reactionItemsFor(reactor.actor)) {
       if (!def.derived || !OTHER_TRIGGERED_KINDS.includes(def.triggers[0])) continue;
       if (isImpulse && def.onImpulseAttack !== true) continue; // #3011
@@ -824,7 +824,7 @@ export function collectActionInReachSkillOptions(combat, roller, rollContext) {
     if (!isReactionActor(reactor)) continue;
     if (getReactionUsed(combat, reactor.id, combat.round)) continue;
     if (!canTargetState(stateFor(matrix, roller.id, reactor.id))) continue;
-    if (!hasLineOfSight(combat, reactor.token, roller.token)) continue;
+    if (!combatantsSee(combat, reactor, roller)) continue;
     for (const { def, item } of reactionItemsFor(reactor.actor)) {
       if (!def.derived || def.triggers[0] !== "actionInReach" || !def.triggerParams?.skillCheck) continue;
       if (def.triggerParams.attackActionOnly && !hasAttackTraitOption(rollOptions)) continue;
@@ -859,7 +859,7 @@ export function collectEscapeCritFailOptions(combat, roller, { outcome = null, r
     if (isDownedCharacter(reactor) || !isReactionActor(reactor)) continue;
     if (getReactionUsed(combat, reactor.id, combat.round)) continue;
     const held = currentGrabTargets(combat, reactor).find((g) => g.target.id === roller.id);
-    if (!held || !hasLineOfSight(combat, reactor.token, roller.token)) continue;
+    if (!held || !combatantsSee(combat, reactor, roller)) continue;
     if ((outcome ?? escapeDegreeFromRoll(roll, grabEscapeDc(reactor, held.record))) !== "criticalFailure") continue;
     for (const { def, item } of reactionItemsFor(reactor.actor)) {
       if (!def.derived || def.triggers[0] !== "escapeCritFail") continue;
@@ -964,7 +964,7 @@ export function collectChampionOptions(combat, attacker, target, { allowPlayers 
       if (def.aegis && !(ctx.aegis = readAegisRider(item))) continue; // #1887: Archon's Aegis's save and damage
       if (def.glimpseFromText && !(ctx.glimpse = readGlimpseNumbers(item))) continue; // #1887: the Shabti's own numbers
       if (def.ironCommandFromText && !(ctx.ironCommand = readIronCommandNumbers(item))) continue; // #4189: the NPC's own dice and extra damage
-      if (def.counterStrike && hasLineOfSight(combat, reactor.token, attacker.token)) {
+      if (def.counterStrike && combatantsSee(combat, reactor, attacker)) {
         const matched = strikeReactionAt(reactor, null, nearestTokenOf(reactor, attacker, gridSize), gridSize, gridDistanceFt);
         if (matched) ctx.actionSlug = matched.slug;
       }
@@ -1312,7 +1312,7 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
   const targets = pool.filter((c) => {
     if (c !== combatant && !sceneWide) {
       if (nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) > reach) return false; // #4441
-      if (!bySenseNotSight && !hasLineOfSight(combat, combatant.token, c.token)) return false;
+      if (!bySenseNotSight && !combatantsSee(combat, combatant, c)) return false;
     }
     if (isArea) {
       const ctx = { combat, combatant, ally: c, gridSize, gridDistanceFt, rangeFeet: reach };
@@ -1439,7 +1439,7 @@ export function resolveCheckHealTargets(combat, combatant, descriptor, _item) {
     if (!info) continue;
     const distance = nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
     if (distance > descriptor.reach) continue;
-    if (!hasLineOfSight(combat, combatant.token, c.token)) continue;
+    if (!combatantsSee(combat, combatant, c)) continue;
     legal.push({ combatant: c, mode: info.mode, dc: info.dc, level: info.level, fraction: info.fraction, gateNote: info.gateNote, distance });
   }
   const rank = (mode, dir) =>
@@ -1892,7 +1892,7 @@ export function pickDyingStrike(combat, reactor, item) {
   const choices = [];
   for (const opponent of combatantOpponents(combat, reactor)) {
     if (isDownedCharacter(opponent) || !opponent.token) continue;
-    if (!hasLineOfSight(combat, reactor.token, opponent.token)) continue;
+    if (!combatantsSee(combat, reactor, opponent)) continue;
     const matched = strikeReactionAt(reactor, limb, nearestTokenOf(reactor, opponent, gridSize), gridSize, gridDistanceFt);
     if (matched) choices.push({ target: opponent, actionSlug: matched.slug });
   }
@@ -1996,7 +1996,7 @@ export function collectSaveReactionOptions(combat, saver, event) {
           if (def.allyOnly && !sameSide) continue;
           distanceFt ??= nearestSquares(reactor, saver, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
           if (def.withinFeet != null && distanceFt > def.withinFeet) continue;
-          sees ??= hasLineOfSight(combat, reactor.token, saver.token);
+          sees ??= combatantsSee(combat, reactor, saver);
           if (!sees) continue;
         }
         if (def.kind === "saveBonus") {
@@ -2301,7 +2301,7 @@ export async function grabSaveCandidates(combat, combatant, item) {
       inReach: (user, target) => nearestSquares(user, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= reachFeet, // #4441
       adjacent: (user, target) => nearestSquares(user, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= 5, // #2369: the Fulthrethu's "adjacent" // #4441
       withinFeet: (user, target, feet) => nearestSquares(user, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= feet, // #3600: Blood Siphon's 20 feet // #4441
-      lineOfSight: (user, target) => hasLineOfSight(combat, user.token, target.token), // #3600
+      lineOfSight: (user, target) => combatantsSee(combat, user, target), // #3600
       isLiving: isLivingActor, // #2367
       targetHasTrait, // #2795: Taste Blood's "living humanoid"
       isImmune: (_user, target) => (globalThis.game?.time?.worldTime ?? 0) < getNpcAbilityImmunityUntil(combat, item.id, target.id), // #2795: its 1-day immunity (#1817)

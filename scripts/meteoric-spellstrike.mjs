@@ -16,6 +16,7 @@
  * (`rangeIncrementFeet`); a token's `x`, `y`, `width`, `height` are pixels / grid units as `footprintCells` reads them.
  * `hasLineOfSight` and `applyDefeat` are passed in by the caller (they live in the combat modules this one must not import).
  */
+import { anySegmentSees } from "./troop-reach.mjs"; // #4534
 import { isMeleeStrikeAction, strikeUsable, footprintCells, tokenCell } from "./combat-primitives.mjs";
 import { lineCells } from "./cover-items.mjs";
 import { ARCANE_CASCADE_STANCE_SLUG } from "./spellstrike.mjs";
@@ -72,7 +73,7 @@ export function creaturesOnLine(combat, magus, target, { hasLineOfSight }) {
     for (const c of Array.from(combat.combatants)) {
       if (!c?.token || c.id === magus.id || c.id === target.id || c.isDefeated || found.some((f) => f.c === c)) continue;
       if (!footprintCells(c.token, gridSize).some((fc) => key(fc) === key(cell))) continue;
-      if (!onLine.has(key(cell)) || !hasLineOfSight(combat, magus.token, c.token)) continue;
+      if (!onLine.has(key(cell)) || !anySegmentSees(magus, c, (a, b) => hasLineOfSight(combat, a, b))) continue; // #4534: from any segment
       found.push({ c, index });
     }
   }

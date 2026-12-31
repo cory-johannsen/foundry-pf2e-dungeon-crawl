@@ -13,6 +13,7 @@
  * (npc-reactions-spells.mjs `runSpellSaveReaction`).
  */
 
+import { anySegmentSees } from "./troop-reach.mjs"; // #4534
 import { reactionItemsFor, reactionGmNoteHtml } from "./npc-reactions.mjs";
 import { counteractRank, rollCounteract } from "./counteract.mjs";
 import {
@@ -97,7 +98,7 @@ export function collectSpellCastReactionOptions(combat, caster, ctx, targets, de
             break;
           }
           case "counterspell": {
-            if (!deps.hasLineOfSight(combat, reactor.token, caster.token)) continue;
+            if (!anySegmentSees(reactor, caster, (a, b) => deps.hasLineOfSight(combat, a, b))) continue;
             const source = findCounterspellSource(reactor.actor, ctx.spell);
             if (!source) continue; // not prepared / no slot: no partial effects
             const base = spellAttackModifier(source.entry);
