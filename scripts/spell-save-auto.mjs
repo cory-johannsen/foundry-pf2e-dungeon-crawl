@@ -158,6 +158,63 @@ export function tokenIdsInCircle(circle, tokens, gridSize = 100) {
   }).map((t) => t.id);
 }
 
+const finiteN = (n) => typeof n === "number" && Number.isFinite(n);
+const cornersOf = (t, gridSize) => {
+  const w = (t.width ?? 1) * gridSize;
+  const h = (t.height ?? 1) * gridSize;
+  return [{ x: t.x + w / 2, y: t.y + h / 2 }, { x: t.x, y: t.y }, { x: t.x + w, y: t.y }, { x: t.x, y: t.y + h }, { x: t.x + w, y: t.y + h }];
+};
+const inCone = (c, p) => {
+  const dx = p.x - c.x;
+  const dy = p.y - c.y;
+  if (Math.hypot(dx, dy) > c.radius + 1e-6) return false;
+  if (dx === 0 && dy === 0) return true;
+  let off = Math.abs((Math.atan2(dy, dx) * 180) / Math.PI - (finiteN(c.rotation) ? c.rotation : 0)) % 360;
+  if (off > 180) off = 360 - off;
+  return off <= c.angle / 2 + 1e-6;
+};
+const inLine = (l, p) => {
+  const rot = ((finiteN(l.rotation) ? l.rotation : 0) * Math.PI) / 180;
+  const dx = p.x - l.x;
+  const dy = p.y - l.y;
+  const along = dx * Math.cos(rot) + dy * Math.sin(rot);
+  const across = -dx * Math.sin(rot) + dy * Math.cos(rot);
+  return along >= -1e-6 && along <= l.length + 1e-6 && Math.abs(across) <= l.width / 2 + 1e-6;
+};
+
+/**
+ * #4438: the ids of the `tokens` inside a placed area (a pf2e template Region's first shape, scene pixels): a circle (burst), a cone `{ x, y, radius, angle, rotation }`, a line
+ * `{ x, y, length, width, rotation }` (from the origin along the rotation), a rectangle, or an emanation `{ radius, base: { x, y, width, height } }` (the base token's square footprint grown by
+ * the radius; squares that merely touch the edge are out). A cone or a line catches a token when its centre or any corner is inside (any part of a segment in the area, the reading
+ * `tokenIdsInCircle` takes for a burst). `[]` for an unreadable shape. The cone and line field names are the module's own cone Region (smoke-cone.mjs) and Foundry's line shape: the line is NOT verified live.
+ */
+export function tokenIdsInShape(shape, tokens, gridSize = 100) {
+  if (!shape || typeof shape !== "object") return [];
+  const list = Array.from(tokens ?? []);
+  switch (shape.type) {
+    case "circle": return tokenIdsInCircle(shape, list, gridSize);
+    case "cone": return [shape.x, shape.y, shape.radius, shape.angle].every(finiteN) ? list.filter((t) => cornersOf(t, gridSize).some((p) => inCone(shape, p))).map((t) => t.id) : [];
+    case "line": return [shape.x, shape.y, shape.length, shape.width].every(finiteN) ? list.filter((t) => cornersOf(t, gridSize).some((p) => inLine(shape, p))).map((t) => t.id) : [];
+    case "rectangle": return [shape.x, shape.y, shape.width, shape.height].every(finiteN) ? list.filter((t) => cornersOf(t, gridSize).some((p) => p.x >= shape.x && p.x <= shape.x + shape.width && p.y >= shape.y && p.y <= shape.y + shape.height)).map((t) => t.id) : [];
+    case "emanation": {
+      const b = shape.base;
+      if (!b || ![b.x, b.y, shape.radius].every(finiteN)) return [];
+      const left = b.x - shape.radius;
+      const top = b.y - shape.radius;
+      const right = b.x + (b.width ?? 1) * gridSize + shape.radius;
+      const bottom = b.y + (b.height ?? 1) * gridSize + shape.radius;
+      return list.filter((t) => t.x < right && t.x + (t.width ?? 1) * gridSize > left && t.y < bottom && t.y + (t.height ?? 1) * gridSize > top).map((t) => t.id);
+    }
+    default: return [];
+  }
+}
+
+/** #4438: an emanation of `feet` around the caster's `token` as the same shape a pf2e Region would give (`tokenIdsInShape` reads it). Null for an unreadable token or size. */
+export function emanationAround(token, feet, gridFeet = 5, gridSize = 100) {
+  if (![token?.x, token?.y, feet, gridFeet, gridSize].every(finiteN) || !(gridFeet > 0)) return null;
+  return { type: "emanation", radius: (feet / gridFeet) * gridSize, base: { x: token.x, y: token.y, width: token.width ?? 1, height: token.height ?? 1 } };
+}
+
 /** The burst's origin cell from a Region's first shape, which must be a circle with a centre; null otherwise. */
 export function burstOriginCell(region, gridSize, reading = BURST_CENTRE_READING) {
   const shape = region?.shapes?.[0];

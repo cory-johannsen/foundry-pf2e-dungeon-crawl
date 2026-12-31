@@ -1,6 +1,6 @@
 // #4259: the pure rules: the stamp a player's save-spell card gets, who the acting client rolls for, and the area descriptor. Live shapes: spell.system.defense.save = { statistic, basic }, combatants with actor.saves.
 import { describe, it, expect } from "vitest";
-import { tokenIdsInCircle, buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, AI_SAVE_REGION_WAIT_MS, BURST_CENTRE_READING, regionForCard, cellOf, burstOriginCell, waitForRegion } from "../scripts/spell-save-auto.mjs";
+import { tokenIdsInShape, emanationAround, tokenIdsInCircle, buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, AI_SAVE_REGION_WAIT_MS, BURST_CENTRE_READING, regionForCard, cellOf, burstOriginCell, waitForRegion } from "../scripts/spell-save-auto.mjs";
 
 const spell = (over = {}) => ({ name: "Made-Up Frost", system: { defense: { save: { statistic: "fortitude", basic: true } }, ...over }, spellcasting: { statistic: { dc: { value: 22 } } } });
 const combat = { id: "cmb", round: 3, scene: { grid: { size: 100 } } };
@@ -165,5 +165,31 @@ describe("tokenIdsInCircle (#4393)", () => {
   it("no circle, or a non-finite one, is nothing", () => {
     expect(tokenIdsInCircle(null, [tok("a", 0, 0)])).toEqual([]);
     expect(tokenIdsInCircle({ x: NaN, y: 0, radius: 5 }, [tok("a", 0, 0)])).toEqual([]);
+  });
+});
+
+describe("tokenIdsInShape / emanationAround (#4438)", () => {
+  const tok = (id, gx, gy = 0) => ({ id, x: gx * 100, y: gy * 100, width: 1, height: 1 });
+  it("a cone: a token with its centre or any corner in the wedge is in; behind the origin or past the radius is out; the rotation turns it", () => {
+    const cone = { type: "cone", x: 0, y: 50, radius: 300, angle: 90, rotation: 0 };
+    expect(tokenIdsInShape(cone, [tok("a", 1), tok("b", 5), tok("c", -3), tok("d", 1, 6)])).toEqual(["a"]);
+    expect(tokenIdsInShape({ ...cone, rotation: 90 }, [tok("a", 1), tok("s", 0, 2)])).toEqual(["s"]);
+  });
+  it("a line runs from its origin along the rotation for its length and half its width either side", () => {
+    const line = { type: "line", x: 0, y: 50, length: 250, width: 100, rotation: 0 };
+    expect(tokenIdsInShape(line, [tok("a", 1), tok("far", 3), tok("side", 1, 3)])).toEqual(["a"]);
+    expect(tokenIdsInShape({ ...line, rotation: 90 }, [tok("a", 1), tok("down", 0, 2)])).toEqual(["down"]);
+  });
+  it("an emanation grows the base footprint by the radius; a square that only touches the edge is out", () => {
+    const e = emanationAround({ x: 0, y: 0, width: 1, height: 1 }, 10, 5, 100);
+    expect(e).toEqual({ type: "emanation", radius: 200, base: { x: 0, y: 0, width: 1, height: 1 } });
+    expect(tokenIdsInShape(e, [tok("two", 2), tok("three", 3), tok("diag", 2, 2), tok("back", -2)])).toEqual(["two", "diag", "back"]);
+  });
+  it("a rectangle, an unknown shape and unreadable numbers", () => {
+    expect(tokenIdsInShape({ type: "rectangle", x: 0, y: 0, width: 150, height: 100 }, [tok("a", 1), tok("b", 3)])).toEqual(["a"]);
+    expect(tokenIdsInShape({ type: "ring" }, [tok("a", 0)])).toEqual([]);
+    expect(tokenIdsInShape({ type: "cone", x: NaN, y: 0, radius: 1, angle: 90 }, [tok("a", 0)])).toEqual([]);
+    expect(tokenIdsInShape(null, [tok("a", 0)])).toEqual([]);
+    expect(emanationAround({ x: NaN }, 10)).toBeNull();
   });
 });
