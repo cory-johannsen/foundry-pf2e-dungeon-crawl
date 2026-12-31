@@ -5760,6 +5760,7 @@ graph LR
   scripts_npc_trigger_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_trigger_abilities_mjs --> scripts_feat_effect_choices_mjs
   scripts_npc_trigger_abilities_mjs --> scripts_controlled_creature_mjs
+  scripts_npc_two_strike_mjs --> scripts_troop_reach_mjs
   scripts_npc_two_strike_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_two_strike_mjs --> scripts_linked_effect_mjs
   scripts_npc_two_strike_mjs --> scripts_npc_two_strike_save_mjs
@@ -6317,6 +6318,7 @@ graph LR
   scripts_unsettling_movement_mjs --> scripts_troop_segments_mjs
   scripts_until_healed_mjs --> scripts_condition_uuid_mjs
   scripts_until_healed_mjs --> scripts_troop_segments_mjs
+  scripts_vicious_swing_mjs --> scripts_troop_reach_mjs
   scripts_vicious_swing_mjs --> scripts_dungeon_combat_mjs
   scripts_vicious_swing_mjs --> scripts_force_hostility_mjs
   scripts_vicious_swing_mjs --> scripts_defensive_advance_logic_mjs
