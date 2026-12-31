@@ -2171,6 +2171,7 @@ graph LR
     scripts_escape_map_mjs["escape-map.mjs"]
     scripts_exit_stage_core_mjs["exit-stage-core.mjs"]
     scripts_exit_stage_mjs["exit-stage.mjs"]
+    scripts_explain_death_reactions_mjs["explain-death-reactions.mjs"]
     scripts_extra_reaction_mjs["extra-reaction.mjs"]
     scripts_false_foe_mjs["false-foe.mjs"]
     scripts_fascinated_ends_mjs["fascinated-ends.mjs"]
@@ -5402,6 +5403,10 @@ graph LR
   scripts_module_mjs --> scripts_warshard_weapon_mjs
   scripts_module_mjs --> scripts_npc_cast_with_ability_runtime_mjs
   scripts_module_mjs --> scripts_npc_ability_gates_mjs
+  scripts_module_mjs --> scripts_explain_death_reactions_mjs
+  scripts_module_mjs --> scripts_combat_leaves_2_mjs
+  scripts_module_mjs --> scripts_combat_primitives_mjs
+  scripts_module_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_module_mjs --> scripts_flat_check_probe_mjs
   scripts_module_mjs --> scripts_start_combat_entry_mjs
   scripts_module_mjs --> scripts_dungeon_strike_riders_mjs
