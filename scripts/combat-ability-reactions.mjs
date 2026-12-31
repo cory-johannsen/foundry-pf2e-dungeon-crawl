@@ -1048,12 +1048,13 @@ function giggleDeps() {
       const applied = await applyConditionWithReactions(combat, victim, { slug: "off-guard", value: null }, { source: dragon });
       if (applied === "negated") return false;
       const current = combat.getFlag(MODULE_ID, "npcAbilityExpiry") ?? [];
-      const own = (e) => e?.targetId === victim.id && e?.conditionSlug === "off-guard" && e?.source === "Cloud of Giggles";
+      const segmentTokenId = victim.segmentTokenId ?? null; // #4431: a troop segment's Off-Guard is on that segment's actor, so its expiry names the segment
+      const own = (e) => e?.targetId === victim.id && e?.conditionSlug === "off-guard" && e?.source === "Cloud of Giggles" && (e?.segmentTokenId ?? null) === segmentTokenId;
       // Off-Guard that is already there from another source, with no Cloud entry of ours: not ours to track.
       if (!applied && !current.some(own)) return false;
       await combat.setFlag(MODULE_ID, "npcAbilityExpiry", [
         ...current.filter((e) => !own(e)),
-        { targetId: victim.id, conditionSlug: "off-guard", expiry: { untilRoundTurn: until }, expiresAtWorldTime: null, source: "Cloud of Giggles" },
+        { targetId: victim.id, conditionSlug: "off-guard", expiry: { untilRoundTurn: until }, expiresAtWorldTime: null, source: "Cloud of Giggles", ...(segmentTokenId != null ? { segmentTokenId } : {}) },
       ]);
       return true;
     },

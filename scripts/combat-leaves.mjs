@@ -3590,8 +3590,10 @@ export async function removeTrackedCondition(combat, entry) {
   if (!entry?.targetId || !entry?.conditionSlug) return;
   try {
     const target = Array.from(combat.combatants ?? []).find((c) => c.id === entry.targetId);
-    await target?.actor?.decreaseCondition?.(entry.conditionSlug, { forceRemove: true });
-    await applyRiderConditions(target?.actor, entry.then); // #2390: the rider that waits for this condition to end
+    // #4431: an entry written for one troop SEGMENT (`segmentTokenId`) lifts the condition from that segment's own actor, where it was applied
+    const actor = (entry.segmentTokenId != null ? troopTokens(target).find((t) => t.id === entry.segmentTokenId)?.actor : null) ?? target?.actor;
+    await actor?.decreaseCondition?.(entry.conditionSlug, { forceRemove: true });
+    await applyRiderConditions(actor, entry.then); // #2390: the rider that waits for this condition to end
   } catch (err) {
     console.error(`${MODULE_ID} | #915: removing expired ${entry.conditionSlug} failed:`, err.message);
   }
