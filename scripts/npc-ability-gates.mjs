@@ -14,6 +14,7 @@
  * Not evaluated here (said in `notes`): a cone's template shape (those rows are `offered: null` when the real path holds
  * nothing), the bonded-guardian widening of a placement (#2360), and the pistol move entries (#2317).
  */
+import { nearestSquares, anySegmentSees } from "./troop-reach.mjs"; // #4441
 import { tokenSquareCentres } from "./area-inclusion.mjs"; // #4256
 import { moveSaveSetOpts, computeNpcAbilityVocabulary, computeNpcMoveEntries, combatantTargets, npcMoveDescriptorFor, planNpcMove, computeNpcProseEntries, proseDeps } from "./combat-leaves-4.mjs";
 import { computeReadyNpcAbilities } from "./combat-leaves-3.mjs";
@@ -330,7 +331,7 @@ export async function explainCombatantAbilityGates(combat, combatant, { actionsR
   const actions = actionsRemaining ?? turnState.actionsRemaining;
   const rawOpponents = filterDuelOpponents(combat, combatant, combatantTargets(combat, combatant));
   const rawAllies = combatantAllies(combat, combatant);
-  const opponents = rawOpponents.map((c) => ({ id: c.id, name: c.name, distanceSquares: chebyshevSquares(combatant.token, c.token, gridSize), hasLineOfSight: hasLineOfSight(combat, combatant.token, c.token) }));
+  const opponents = rawOpponents.map((c) => ({ id: c.id, name: c.name, distanceSquares: nearestSquares(combatant, c, gridSize, chebyshevSquares), hasLineOfSight: anySegmentSees(combatant, c, (a, b) => hasLineOfSight(combat, a, b)) })); // #4441: the nearest segment on each end
   const hasRangedOrReach = (actor?.system?.actions ?? []).filter((a) => strikeUsable(a)).some((a) => actionReachSquares(a, gridDistanceFt) > MELEE_REACH_SQUARES);
   const worldTime = globalThis.game?.time?.worldTime ?? 0;
 
