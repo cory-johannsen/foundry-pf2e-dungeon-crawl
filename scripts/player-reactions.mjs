@@ -15,15 +15,32 @@ const MODULE_ID = "pf2e-dungeon-crawl";
  */
 export function playerReactionOwners(
   actor,
-  { users = [], aiControlledIds = [], isGmLess = false, partyIds = [], sourceIsAi = true } = {},
+  { users = [], aiControlledIds = [], isGmLess = false, partyIds = [], sourceIsAi = true, scratchPlayerIds = [] } = {},
 ) {
   void isGmLess;
   if (!actor || !sourceIsAi) return [];
   const has = (list, id) => (Array.isArray(list) ? list.includes(id) : !!list?.has?.(id));
-  if (!has(partyIds, actor.id)) return [];
+  if (!has(partyIds, actor.id) && !has(scratchPlayerIds, actor.id)) return []; // #4380: a flagged zz scratch clone (inert outside a held zz scene)
   if (has(aiControlledIds, actor.id)) return [];
   const list = Array.isArray(users) ? users : [...(users ?? [])];
   return list.filter((u) => u?.active && !u.isGM && actor.testUserPermission?.(u, "OWNER"));
+}
+
+let scratchPlayerResolver = null;
+
+/** #4380: module.mjs registers the resolver (reactor combatant -> the actor ids that are scratch player characters); the combat leaves cannot import the scratch modules (a cycle). */
+export function setScratchPlayerResolver(fn) {
+  scratchPlayerResolver = typeof fn === "function" ? fn : null;
+}
+
+/** #4380: the scratch player actor ids for `reactor` (a combatant); `[]` with no resolver or when it throws. */
+export function scratchPlayerIdsFor(reactor) {
+  try {
+    const ids = scratchPlayerResolver?.(reactor);
+    return Array.isArray(ids) ? ids : [];
+  } catch {
+    return [];
+  }
 }
 
 export const DEFAULT_PLAYER_REACTION_TIMEOUT_S = 30;
@@ -64,13 +81,13 @@ export function createPromptRegistry({
   }
 
   return {
-    open({ combatId, reactorId, ownerIds = [], optionIds = [], timeoutMs }) {
+    open({ combatId, reactorId, ownerIds = [], optionIds = [], labels = {}, timeoutMs }) {
       const promptId = randomId();
       let resolve;
       const promise = new Promise((r) => {
         resolve = r;
       });
-      const rec = { promptId, combatId, reactorId, ownerIds: [...ownerIds], optionIds: [...optionIds], resolve, timer: null };
+      const rec = { promptId, combatId, reactorId, ownerIds: [...ownerIds], optionIds: [...optionIds], optionLabels: { ...labels }, resolve, timer: null };
       rec.timer = setT(() => settle(promptId, { choiceId: null, source: "timeout" }), timeoutMs);
       pending.set(promptId, rec);
       return { promptId, promise };
@@ -98,6 +115,11 @@ export function createPromptRegistry({
     },
     get(promptId) {
       return pending.get(promptId) ?? null;
+    },
+    /** #4380: the open prompt of `reactorId` in `combatId` (`{ promptId, optionIds, optionLabels }`), or null. */
+    openFor({ combatId, reactorId }) {
+      const rec = [...pending.values()].find((r) => r.combatId === combatId && r.reactorId === reactorId);
+      return rec ? { promptId: rec.promptId, optionIds: [...rec.optionIds], optionLabels: { ...rec.optionLabels } } : null;
     },
   };
 }

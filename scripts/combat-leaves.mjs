@@ -98,7 +98,7 @@ import { squareRect } from "./npc-reactions-death.mjs";
 import { allyResistanceEffectSource } from "./npc-reactions-ally.mjs";
 import { allocateReduction } from "./damage-reduction-allocation.mjs"; // #4159
 import { damageAmountsOf } from "./triggering-damage-type.mjs"; // #4159
-import { playerReactionOwners, reactionPromptHtml, playerReactionTimeoutMs } from "./player-reactions.mjs";
+import { playerReactionOwners, reactionPromptHtml, playerReactionTimeoutMs, scratchPlayerIdsFor } from "./player-reactions.mjs";
 import { dueReawakens } from "./npc-reactions-other-death.mjs";
 import { rebuildChariot } from "./ostovite-chariot.mjs";
 import { stakePickEntry, breaksStakePick, isPickBrokenItem, applyStakePickBreak, clearStakePickBreak, STAKE_PICK_EFFECT_FLAG } from "./vool-stake-pick.mjs";
@@ -148,6 +148,7 @@ export function livePlayerReactionOwners(reactor, { sourceIsAi = true } = {}) {
     isGmLess: isGmLessRunState(run),
     partyIds: partyActorIds(),
     sourceIsAi,
+    scratchPlayerIds: scratchPlayerIdsFor(reactor), // #4380
   });
 }
 

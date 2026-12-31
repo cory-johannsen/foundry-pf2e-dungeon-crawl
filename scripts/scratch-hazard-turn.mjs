@@ -55,6 +55,26 @@ export function assertScratchHeldScene(scene, verb = "run a hazard turn", { requ
   if (requireZz && !/^zz/i.test(String(scene?.name ?? ""))) throw new Error(`holdAi: ${where} is not named "zz..."; refusing to ${verb}, nothing run`);
 }
 
+/**
+ * #4380: true only for a verifier's flagged scratch clone that plays as a player character on a held `zz` scene: the scene passes `assertScratchHeldScene` with `requireZz`; the actor is
+ * named "zz...", carries a non-empty string `zzScratch` flag, is not a `party` actor and not in `partyMemberIds`; and a token of this scene belongs to it (a clone is never recorded in
+ * `scratch.actorIds`, so the token is the proof it was placed on THIS scratch scene). Every other character, Party member, player-owned actor and non-scratch scene stays refused by the
+ * callers. Never throws; touches nothing.
+ */
+export function isScratchPlayerActor(actor, scene, { partyMemberIds = [] } = {}) {
+  try {
+    if (!actor || !scene) return false;
+    assertScratchHeldScene(scene, "play a scratch player", { requireZz: true });
+    if (!String(actor.name ?? "").startsWith("zz") || actor.type === "party") return false;
+    const flag = actor.getFlag?.(MODULE_ID, "zzScratch") ?? actor.flags?.[MODULE_ID]?.zzScratch;
+    if (typeof flag !== "string" || flag === "") return false;
+    if (!actor.id || Array.from(partyMemberIds ?? []).includes(actor.id)) return false;
+    return listOf(scene.tokens).some((t) => t?.actorId === actor.id);
+  } catch {
+    return false;
+  }
+}
+
 /** Throws ("holdAi: ... refusing ...") unless `combat` is a held scratch combat and `combatant` a hazard combatant on it. Touches nothing. */
 export function assertScratchHazardTurn(combat, combatant) {
   assertScratchHeldCombat(combat, "run a hazard turn");

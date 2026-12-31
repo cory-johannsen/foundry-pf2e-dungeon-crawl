@@ -122,7 +122,7 @@ import { loadSaveOverridesTable } from "./npc-save-overrides-table.mjs"; // #161
 import { loadSkillReactionTable } from "./npc-skill-reactions.mjs"; // #1893
 import { loadImpulseSustainTable } from "./impulse-sustain.mjs"; // #2490
 import { commitSkillReroll } from "./npc-skill-reaction-rolls.mjs"; // #1893
-import { bindReactionPromptCard } from "./player-reactions.mjs"; // #1386
+import { bindReactionPromptCard, setScratchPlayerResolver } from "./player-reactions.mjs"; // #1386, #4380
 import {
   abandonRun,
   getRunState,
@@ -230,6 +230,7 @@ import {
   answerSoulConfirm, // #1188
   expireSoulConfirmsForCombat, // #1188
   answerPlayerReactionPrompt,
+  playerReactionRegistry, // #4380
   cancelPlayerReactionPrompts,
   cancelPlayerReactionPromptsForReactor,
   offerReactiveStrikesAgainst,
@@ -349,6 +350,7 @@ import { registerMarshalStanceHooks } from "./marshal-stance-riders.mjs"; // #33
 import { registerIncomingAttackLifecycle } from "./incoming-attack-lifecycle.mjs"; // #3599
 import { registerInventiveOffensiveHooks } from "./inventive-offensive.mjs"; // #3360
 import { runHazardTurn } from "./scratch-hazard-turn.mjs"; // #3458
+import { isScratchPlayerActor } from "./scratch-hazard-turn.mjs"; // #4380
 import { readHeldTurn } from "./scratch-held-turn.mjs"; // #4192
 import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
@@ -868,7 +870,7 @@ Hooks.once("ready", async () => {
       withGoalResolved, levelChain, chainWithOrphans, loadTrapPlacementTable, placementFor, triggerOf, forcedReportOf, startCombat: startCombatFor4184,
       afterDelete: chainCleanups(clearForcedDecisionsOnScene, removeFixtureItemsOnScene), // #4188: a deleted scratch scene drops its forced reaction decisions; #4191: and its fixture item copies
       // #4188: { forceReactionDecision, clearForcedDecisions, forcedDecisions } force a decision-row reaction (Icy Protection) on a scratch combat, no agent service; #4191: { grantFixtureItem } copies a pack feat, action or spell onto a scratch actor
-      extraApi: { ...createForcedDecisionApi(), ...createFixtureItemApi(), ...createHeuristicTurnApi({ play: playHeuristicTurn }), ...createRunCandidateApi({ getPending: (c) => getPendingAgentTurn(c), apply: applyAgentDecision }), ...createDisableHazardApi({ attempt: attemptTrapDisableForScene }) }, // #4284: { playHeuristicTurn } plays the no-AI-service fallback turn on a held scratch combat
+      extraApi: { ...createForcedDecisionApi(), ...createFixtureItemApi(), ...createHeuristicTurnApi({ play: playHeuristicTurn }), ...createRunCandidateApi({ getPending: (c) => getPendingAgentTurn(c), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt }), ...createDisableHazardApi({ attempt: attemptTrapDisableForScene }) }, // #4284: { playHeuristicTurn } plays the no-AI-service fallback turn on a held scratch combat
     }),
     // #3458: TEST/VERIFICATION entry point: runs the production hazard turn once on a scratch combat held by holdAi (throws elsewhere).
     runHazardTurn: (combatId, opts) => runHazardTurn(combatId, opts),
@@ -1872,6 +1874,8 @@ Hooks.on("updateCombat", (combat, changes) => {
   if (shouldRefreshAiActionLog(changes)) refreshAiActionLogViews(foundry.applications.instances);
 });
 Hooks.once("ready", () => safeRegister("forcedDecisionsCleanup", () => Hooks.on("deleteCombat", (combat) => { try { clearForcedDecisions(combat?.id); } catch { /* a cleanup never breaks the other deleteCombat hooks */ } }))); // #4188: a deleted combat drops its forced reaction decisions
+// #4380: a flagged zz scratch clone on a held zz scene is promptable for its reactions (the combat leaves cannot import the scratch modules, so they read this through player-reactions.mjs).
+Hooks.once("ready", () => safeRegister("scratchPlayerResolver", () => setScratchPlayerResolver((reactor) => (isScratchPlayerActor(reactor?.actor, reactor?.parent?.scene ?? reactor?.combat?.scene, { partyMemberIds: partyActorIds() }) ? [reactor.actor.id] : []))));
 Hooks.once("ready", () => safeRegister("fixtureItemsCleanup", () => Hooks.on("deleteCombat", (combat) => { removeFixtureItems(combat?.id).catch(() => {}); }))); // #4191: a deleted combat removes its fixture item copies (removeFixtureItems never throws)
 for (const hook of ["createCombat", "deleteCombat", "canvasReady"]) {
   Hooks.on(hook, () => refreshAiActionLogViews(foundry.applications.instances));
