@@ -79,6 +79,9 @@ export async function runSoundIndex({ dataDir, outDir, modules, slotKeys = Objec
   const exported = parseJsonFile(await read(join(outDir, "sound-overrides.json")), "sound-overrides.json") ?? {};
   const { layers: exportedLayers, ...overrides } = exported && typeof exported === "object" && !Array.isArray(exported) ? exported : {};
   const layers = exportedLayers && typeof exportedLayers === "object" && !Array.isArray(exportedLayers) ? exportedLayers : {};
+  // #4403: the proposer's output (derived marks only, never tags); a missing file means no marks.
+  const proposalFile = parseJsonFile(await read(join(outDir, "sound-tag-proposals.json")), "sound-tag-proposals.json");
+  const proposals = proposalFile && typeof proposalFile === "object" && proposalFile.packs && typeof proposalFile.packs === "object" ? proposalFile.packs : {};
   const markdown = await read(mdPath);
   const parsed = markdown == null ? { tags: {}, problems: [] } : parseIndex(markdown);
   const baseFile = parseJsonFile(await read(basePath), ".sound-index.base.json");
@@ -109,7 +112,7 @@ export async function runSoundIndex({ dataDir, outDir, modules, slotKeys = Objec
   await write(tagsPath, `${JSON.stringify({ version: 1, packs: merged }, null, 2)}\n`);
   await write(basePath, `${JSON.stringify({ version: 1, packs: merged })}\n`);
   const offered = makeOffered(packs);
-  await write(mdPath, renderIndex({ slotKeys, packs, tags: present, overrides, missing, unparsed: parsed.problems, derive: (gamePath) => derivedMarks(gamePath, { overrides, layers, tables: { ...REAL_TABLES, offered } }) }));
+  await write(mdPath, renderIndex({ slotKeys, packs, proposals, tags: present, overrides, missing, unparsed: parsed.problems, derive: (gamePath) => derivedMarks(gamePath, { overrides, layers, tables: { ...REAL_TABLES, offered } }) }));
   const count = (t) => Object.values(t).reduce((n, m) => n + Object.keys(m).length, 0);
   // What the CLI prints: warnings, then each unreadable line with its line number (in the file as you edited it) and hint.
   const output = [...warnings.map((w) => `warning: ${w}`), ...parsed.problems.map((p) => `sound-index.md line ${p.line}: ${p.hint ?? "could not parse"}; kept under "Unparsed lines": ${p.text}`)];
