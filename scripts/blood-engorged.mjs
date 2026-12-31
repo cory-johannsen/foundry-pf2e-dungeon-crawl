@@ -19,10 +19,11 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { actionItemSlug, tokenCell } from "./combat-primitives.mjs";
-import { enemiesInEmanation } from "./mandible-frenzy.mjs";
+import { segmentEnemiesInEmanation } from "./mandible-frenzy.mjs"; // #4431: each troop segment in the emanation
 import { emanationGeometryNote } from "./combat-leaves-2.mjs"; // #4306
 import { trampleMultiplier, describeTrampleResult } from "./npc-trample.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
+import { segmentLabel } from "./troop-segments.mjs"; // #4431
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const ENGORGED_FLAG = "bloodEngorged";
@@ -223,7 +224,7 @@ export async function bloodSprayEntries(combat, combatant, item, actionsRemainin
   const { entry } = found;
   if (!(actionsRemaining >= entry.cost)) return [];
   if (!isEngorged(combatant.actor, worldNow())) return [];
-  const enemies = enemiesInEmanation(combat, combatant, entry, deps);
+  const enemies = segmentEnemiesInEmanation(combat, combatant, entry, deps);
   if (!enemies.length) return [];
   return [{
     itemId: item.id, slug: actionItemSlug(item), name: item.name, family: BLOOD_SPRAY_FAMILY, cost: entry.cost, traits: [...(item.system?.traits?.value ?? [])],
@@ -243,13 +244,13 @@ export async function executeBloodSpray(combat, combatant, candidate, item, deps
   if (!found || candidate?.cost !== found.entry.cost) return { performed: false };
   const { entry } = found;
   if (!isEngorged(combatant.actor, worldNow())) return { performed: false };
-  const victims = enemiesInEmanation(combat, combatant, entry, deps);
+  const victims = segmentEnemiesInEmanation(combat, combatant, entry, deps);
   try {
     await item.toMessage?.();
   } catch (err) {
     console.error(`${TAG} posting ${item.name} failed:`, err?.message ?? err);
   }
-  const nameOf = (c) => c.name ?? c.actor?.name ?? c.id;
+  const nameOf = (c) => `${c.name ?? c.actor?.name ?? c.id}${c.segmentTokenId != null ? ` (${segmentLabel(c).replace(/: $/, "")})` : ""}`; // #4431
   const label = `${item.name} (${entry.damage.formula} ${entry.damage.type})`;
   const lines = [];
   const results = [];
@@ -290,7 +291,7 @@ export async function executeBloodSpray(combat, combatant, candidate, item, deps
         const text = describeTrampleResult({ name: nameOf(victim), outcome, amount: Number.isFinite(damageRoll.total) ? amount : null });
         if (failedSave(outcome)) anyFailed = true;
         described.push(text);
-        results.push({ targetId: victim.id, outcome, text, tone: failedSave(outcome) ? "success" : "failure" });
+        results.push({ targetId: victim.id, ...(victim.segmentTokenId != null ? { segmentTokenId: victim.segmentTokenId } : {}), outcome, text, tone: failedSave(outcome) ? "success" : "failure" });
       } catch (err) {
         console.error(`${TAG} ${item.name} on ${nameOf(victim)} failed:`, err?.message ?? err);
         lines.push(`${nameOf(victim)}: failed (${err?.message ?? err}) -- resolve by hand`);

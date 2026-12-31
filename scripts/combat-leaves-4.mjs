@@ -7,7 +7,8 @@ import { nearestSquares, anySegmentSees } from "./troop-reach.mjs"; // #4441
 import { rollStatisticForActor } from "./roll-statistic-for-actor.mjs"; // #2863
 import { battleFormGuardRefuses } from "./battle-form.mjs";
 import { barrierShieldActive } from "./barrier-shield.mjs"; // #3984
-import { actorIsDeafened, createCopiesOnEachSegment, deleteOnEachSegment, isTroop, troopConditionValue, troopConditions, troopHasCondition } from "./troop-segments.mjs"; // #3445, #3491
+import { actorIsDeafened, createCopiesOnEachSegment, deleteOnEachSegment, isTroop, segmentViews, troopConditionValue, troopConditions, troopHasCondition } from "./troop-segments.mjs"; // #3445, #3491
+import { inEmanationReach } from "./troop-far-edge.mjs"; // #4431
 import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
 import { withBondedGuardians } from "./guardian-defenses.mjs"; // #2360
@@ -2991,7 +2992,9 @@ export async function fireSelfCandidate(combat, combatant, item) {
     if (!read || read.radiusFeet !== entry.radiusFeet || read.save !== entry.save || read.dc !== entry.dc) return null;
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const targets = withBondedGuardians(detectableOpponents(combat, combatant), combat).filter((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= read.radiusFeet); // #2360
+    const measure = (a, b) => pf2eDistanceFeet(a, b, gridSize, gridDistanceFt);
+    // #4431: "each creature within 20 feet": a troop is judged SEGMENT by segment and a segment must be fully within (NPC Core p. 231), each saving on its own
+    const targets = withBondedGuardians(detectableOpponents(combat, combatant), combat).flatMap((c) => segmentViews(c)).filter((c) => inEmanationReach(measure, combatant.token, c, read.radiusFeet, gridSize)); // #2360
     if (!targets.length) return null;
     return {
       entry, cost, targets, targetId: null, read,
