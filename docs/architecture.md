@@ -2570,6 +2570,7 @@ graph LR
     scripts_troop_defence_hooks_mjs["troop-defence-hooks.mjs"]
     scripts_troop_defence_mjs["troop-defence.mjs"]
     scripts_troop_effect_verdicts_mjs["troop-effect-verdicts.mjs"]
+    scripts_troop_far_edge_mjs["troop-far-edge.mjs"]
     scripts_troop_flankable_mjs["troop-flankable.mjs"]
     scripts_troop_movement_mjs["troop-movement.mjs"]
     scripts_troop_reach_mjs["troop-reach.mjs"]
@@ -2739,7 +2740,6 @@ graph LR
     scripts_npc_opportune_dodge_mjs["npc-opportune-dodge.mjs"]
     scripts_pathfinding_mjs["pathfinding.mjs"]
     scripts_persistent_damage_taken_mjs["persistent-damage-taken.mjs"]
-    scripts_troop_far_edge_mjs["troop-far-edge.mjs"]
   end
   scripts_action_restriction_install_mjs --> scripts_action_restriction_mjs
   scripts_action_restriction_install_mjs --> scripts_steal_breath_mjs
@@ -2820,6 +2820,7 @@ graph LR
   scripts_area_move_mjs --> scripts_escape_map_mjs
   scripts_area_move_mjs --> scripts_bond_mjs
   scripts_area_move_mjs --> scripts_troop_segments_mjs
+  scripts_area_move_mjs --> scripts_troop_far_edge_mjs
   scripts_art_module_migration_mjs --> scripts_art_module_mjs
   scripts_attach_record_mjs --> scripts_force_hostility_mjs
   scripts_attach_record_mjs --> scripts_area_move_mjs
@@ -2870,6 +2871,7 @@ graph LR
   scripts_blindheim_light_mjs --> scripts_npc_prose_table_mjs
   scripts_blindheim_light_mjs --> scripts_troop_combatants_mjs
   scripts_blindheim_light_mjs --> scripts_troop_segments_mjs
+  scripts_blindheim_light_mjs --> scripts_troop_far_edge_mjs
   scripts_blindheim_light_mjs --> scripts_npc_condition_expiry_mjs
   scripts_blindheim_light_mjs --> scripts_token_destination_mjs
   scripts_blood_engorged_mjs --> scripts_npc_prose_table_mjs
@@ -3311,6 +3313,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_agent_candidates_mjs
   scripts_combat_leaves_2_mjs --> scripts_aura_linked_save_mjs
   scripts_combat_leaves_2_mjs --> scripts_npc_ability_parse_mjs
+  scripts_combat_leaves_2_mjs --> scripts_troop_far_edge_mjs
   scripts_combat_leaves_2_mjs --> scripts_troop_segments_mjs
   scripts_combat_leaves_2_mjs --> scripts_area_geometry_note_mjs
   scripts_combat_leaves_2_mjs --> scripts_troop_combatants_mjs
@@ -5606,6 +5609,7 @@ graph LR
   scripts_npc_nearby_creature_mjs --> scripts_troop_segments_mjs
   scripts_npc_ongoing_effects_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_ongoing_execute_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_npc_ongoing_execute_mjs --> scripts_troop_far_edge_mjs
   scripts_npc_ongoing_execute_mjs --> scripts_curse_mjs
   scripts_npc_ongoing_execute_mjs --> scripts_inline_dc_bonus_mjs
   scripts_npc_ongoing_execute_mjs --> scripts_troop_segments_mjs
@@ -6318,6 +6322,7 @@ graph LR
   scripts_unsettling_movement_mjs --> scripts_npc_prose_table_mjs
   scripts_unsettling_movement_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_unsettling_movement_mjs --> scripts_troop_segments_mjs
+  scripts_unsettling_movement_mjs --> scripts_troop_far_edge_mjs
   scripts_until_healed_mjs --> scripts_condition_uuid_mjs
   scripts_until_healed_mjs --> scripts_troop_segments_mjs
   scripts_vicious_swing_mjs --> scripts_troop_reach_mjs
