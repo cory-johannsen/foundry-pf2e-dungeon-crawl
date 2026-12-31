@@ -13,6 +13,7 @@
  * caster, target, saveSlug, dc, { traits, area }), saveAreaFor(combat, caster, shape, ctx), applyDegree(combat, combatant, item, target, degree,
  * { dc }) (applyNpcAbilityDegree), applyDefeatIfReducedToZero(combatant), actionItemSlug(item) and featGatingTraits(item).
  */
+import { onceRoll } from "./area-damage-once.mjs"; // #4485
 import { segmentViews, segmentLabel } from "./troop-segments.mjs"; // #4383
 import { fanOutByTokenIds, affectedSegmentsOf } from "./troop-area-fanout.mjs"; // #4383
 import { areaDegreeEntryFor, areaDegreeOutcome, AREA_DEGREE_FAMILY } from "./npc-area-degree.mjs";
@@ -81,6 +82,7 @@ export async function executeAreaDegree(combat, combatant, item, candidate, core
   const lines = [];
   const notes = [];
   const damagedIds = [];
+  const rollsByFormula = new Map();
   for (const victim of victims) {
     try {
       if (!victim.actor?.saves?.[entry.save]) continue;
@@ -92,9 +94,16 @@ export async function executeAreaDegree(combat, combatant, item, candidate, core
       const { damage, conditions } = areaDegreeOutcome(entry, outcome);
       const parts = [];
       if (damage.length) {
-        const DamageRoll = damageClass();
-        const roll = new DamageRoll(breathDamageRollFormula(damage, damage[0].formula, damage[0].type));
-        await roll.evaluate();
+        const formula = breathDamageRollFormula(damage, damage[0].formula, damage[0].type);
+        if (!rollsByFormula.has(formula)) { // #4485: ONE roll per damage formula for the cast: victims whose degree gives the same damage share it
+          rollsByFormula.set(formula, onceRoll(async () => {
+            const r = new (damageClass())(formula);
+            await r.evaluate();
+            return r;
+          }));
+        }
+        const roll = await rollsByFormula.get(formula)();
+        if (!roll) throw new Error("the damage roll failed");
         await offerEnemyDamageReactions(combat, combatant, victim, { damage: roll, token: victim.token }); // dmg-reaction: wired the cone or area ability damage
         await core.applyDefeatIfReducedToZero(victim);
         if (!damagedIds.includes(victim.id)) damagedIds.push(victim.id); // #4383: a troop's segments are one combatant

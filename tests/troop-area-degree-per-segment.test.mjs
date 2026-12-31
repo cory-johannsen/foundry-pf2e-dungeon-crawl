@@ -59,4 +59,18 @@ describe("Thrash against a troop saves once per caught segment (#4383)", () => {
     expect(text.match(/e2 /g)).toHaveLength(1);
     expect(seen.at(-1).damagedIds.filter((id) => id === "e1")).toHaveLength(1); // #4393: one entry for the troop's two segments (the #4391 survivor D3)
   });
+  it("#4485: every caught creature that takes the same damage takes ONE damage roll (the troop's two segments and the lone creature)", async () => {
+    const s = thrashSetup({ live: true, actorType: "hazard", foes: [{ id: "e1", gx: 2, type: "npc" }, { id: "e2", gx: 3 }] });
+    makeTroop(s.who("e1"), 2);
+    const rolls = globalThis.CONFIG.Dice.rolls;
+    const made = [];
+    const Base = rolls[0];
+    globalThis.CONFIG.Dice.rolls = [class DamageRoll extends Base { constructor(...a) { super(...a); made.push(a[0]); } }];
+    const [entry] = (await pending(api, s, thrashPick())).npcSelfVocabulary.filter((e) => e.family === "areaDegree");
+    await decide(s, entry);
+    globalThis.CONFIG.Dice.rolls = rolls;
+    const formulas = made.filter((f) => /\d+d\d+/.test(String(f)));
+    expect(new Set(formulas).size).toBeGreaterThan(0);
+    expect(formulas.length).toBe(new Set(formulas).size); // one roll per distinct damage formula, never one per creature
+  });
 });

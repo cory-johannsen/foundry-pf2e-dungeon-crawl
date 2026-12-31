@@ -7,6 +7,7 @@
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
 import { nearestSquares } from "./troop-reach.mjs"; // #4441
+import { onceRoll } from "./area-damage-once.mjs"; // #4485
 import { rollStatisticForActor } from "./roll-statistic-for-actor.mjs"; // #2863
 import { withControlExtras } from "./technology-control-combat.mjs"; // #2340
 import { logNotOffered } from "./offered-options-log.mjs"; // #2143
@@ -1035,17 +1036,14 @@ async function castDualAreaAndApplyMarked(
     const dc = entry.statistic?.dc?.value ?? 10;
     const outcomes = [];
     const area = saveAreaFor(combatant.combat, combatant, spell.system?.area?.type, areaCtx); // #1452
+    // #4485: ONE damage roll for the harmed targets (owner ruling); the heal loop below is healing and keeps its own rolls
+    const sharedHarm = onceRoll(() => spell.rollDamage?.({ target: { document: harmTargets[0]?.token }, createMessage: true }));
     for (const target of harmTargets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
-      const targetRef = { document: target.token };
       const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, area });
       playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
-      const damageRoll = await spell.rollDamage?.({
-        target: targetRef,
-        outcome,
-        createMessage: true,
-      });
+      const damageRoll = await sharedHarm();
       await applyBasicSaveDamage(damageRoll, outcome, target, combatant, { rollOptions: areaDamageOptionsFor({ item: spell }) }); // #3385: the spell rule
       outcomes.push({ targetId: target.id, effect: "harm", outcome });
     }

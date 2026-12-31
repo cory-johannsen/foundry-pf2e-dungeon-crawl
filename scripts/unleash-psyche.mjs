@@ -10,6 +10,7 @@
  * save with a single stated effect a failure or critical failure takes the 2d6 force damage in full and a success or critical success takes none.
  * #2388: this file never imports the combat core; the core's collaborators arrive as `deps`.
  */
+import { onceRoll } from "./area-damage-once.mjs"; // #4485
 import { withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2905
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -111,6 +112,12 @@ export async function executeUnleashPsyche({ combat, reactor, item, entry }, dep
     const { allies = [], enemies = [] } = deps.emanation(combat, reactor, feet) ?? {};
     const DamageRoll = globalThis.CONFIG?.Dice?.rolls?.find((c) => c.name === "DamageRoll");
     const descriptor = { save: psy.damage.save.stat, dc: psy.damage.save.dc, traits: item?.system?.traits?.value ?? [], rollOptions: [] };
+    // #4485: ONE damage roll for the emanation (owner ruling), made when the first creature takes full damage; each creature saves separately
+    const sharedRoll = onceRoll(async () => {
+      const r = new DamageRoll(`(${psy.damage.formula})[${psy.damage.type}]`);
+      await r.evaluate();
+      return r;
+    });
     for (const target of [...allies, ...enemies]) {
       try {
         const outcome = await deps.rollSave(reactor, target, item, descriptor);
@@ -119,8 +126,11 @@ export async function executeUnleashPsyche({ combat, reactor, item, entry }, dep
           continue;
         }
         if (!FULL_DAMAGE_OUTCOMES.has(outcome)) continue;
-        const roll = new DamageRoll(`(${psy.damage.formula})[${psy.damage.type}]`);
-        await roll.evaluate();
+        const roll = await sharedRoll();
+        if (!roll) {
+          notes.push(`${nameOf(target)}: the ${psy.damage.formula} ${psy.damage.type} roll failed; apply it by hand`);
+          continue;
+        }
         await deps.applyFullDamage(roll, target, reactor, item);
         lines.push(nameOf(target));
       } catch (err) {

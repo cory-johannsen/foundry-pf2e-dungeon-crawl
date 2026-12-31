@@ -47,7 +47,7 @@ describe("the wired damage paths offer enemy damage reactions (#4236)", () => {
   it("the two helpers that serve both an offered and a plain caller take the offered branch exactly when handed an attacker (`by`)", () => {
     expect(src("combat-strike-executors.mjs")).toMatch(/if \(by\) await offerEnemyDamageReactions\(by\.combat, by\.combatant, target, args\);[^\n]*\n\s*else await target\.actor\.applyDamage\(args\);/);
     expect(src("combat-ability-reactions.mjs")).toMatch(/if \(by\) await offerEnemyDamageReactions\(by\.combat, by\.combatant, target, \{ damage: roll, token: target\.token \}\);[^\n]*\n\s*else await target\.actor\.applyDamage\(\{ damage: roll, token: target\.token \}\);/);
-    expect(src("combat-npc-abilities.mjs")).toMatch(/rollAndApplyDamage\(foe, `\$\{damage\}\[\$\{damageType\}\]`, `\$\{item\.name\}: \$\{name\}`, \{ combat, combatant \}\)/);
+    expect(src("combat-npc-abilities.mjs")).toMatch(/rollAndApplyDamage\(foe, `\$\{damage\}\[\$\{damageType\}\]`, `\$\{item\.name\}: \$\{name\}`, \{ combat, combatant \}, sharedRoll\)/);
   });
   it("the giant ant sting passes its army as the attacker to the affliction damage supplier", () => {
     expect(src("giant-ant-army.mjs")).toMatch(/afflictions\.applyDamage\(target, \{ formula: entry\.sting\.formula, type: entry\.sting\.type \}, \{ by: \{ combat, combatant: army \} \}\)/);

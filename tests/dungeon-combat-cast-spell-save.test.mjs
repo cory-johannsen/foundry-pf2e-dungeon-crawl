@@ -287,8 +287,10 @@ describe("castAreaSpellAndApplySaves basic-save damage scaling (#81)", () => {
       { targetId: "tA", outcome: "success" },
       { targetId: "tB", outcome: "criticalFailure" },
     ]);
-    expect(successAlterCalls).toEqual([{ multiplier: 0.5, addend: 0 }]);
-    expect(critFailAlterCalls).toEqual([{ multiplier: 2, addend: 0 }]);
+    // #4485 (owner ruling 2026-12-30): ONE damage roll for the cast; each target is scaled from it by its own save. Was: a second roll for target B.
+    expect(rollDamageCallCount).toBe(1);
+    expect(successAlterCalls).toEqual([{ multiplier: 0.5, addend: 0 }, { multiplier: 2, addend: 0 }]);
+    expect(critFailAlterCalls).toEqual([]);
     expect(targetA.applyDamageCalls).toHaveLength(1);
     expect(targetB.applyDamageCalls).toHaveLength(1);
   });
