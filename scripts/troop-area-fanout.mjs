@@ -88,3 +88,19 @@ export function dualAreaTargets({ nearby, origin, radiusSquares, dist, tokensOf,
   const healTargets = inRange.filter((c) => polarity(c) === "heal" && canHeal(c)).map((c) => ({ id: c.id, name: c.name }));
   return { harmTargets, healTargets };
 }
+
+/**
+ * #4431: the creatures of `combatants` an area reaches when it is tested on EVERY segment token of a troop, not the lead alone. `test(token, combatant)` is the area's own
+ * reach test for one token; `tokensOf(combatant)` is troop-segments.mjs `troopTokens`, `viewOf(combatant, token)` its `segmentViewOf`. A troop with more than one token gives one segment
+ * view per token the area reaches (each saves by itself: "make any checks or saves separately for each segment"); any other creature is itself when its own token passes. List order is kept.
+ */
+export function creaturesBySegment(combatants, tokensOf, viewOf, test) {
+  const out = [];
+  for (const c of Array.from(combatants ?? [])) {
+    const tokens = Array.from(tokensOf(c) ?? []);
+    if (tokens.length > 1) {
+      for (const t of tokens) if (test(t, c)) out.push(viewOf(c, t));
+    } else if (test(c.token, c)) out.push(c);
+  }
+  return out;
+}
