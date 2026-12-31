@@ -1684,6 +1684,7 @@ export async function computeAreaPlacements(
       return {
         centerType: centers[i].centerType,
         centerId: centers[i].centerId,
+        ...(centers[i].centerTokenId ? { centerTokenId: centers[i].centerTokenId } : {}), // #4486
         affected: withBondedGuardians(contained(rawOpponents), combat, { asEntry: placementEntry }), // #2360
         affectedAllies: withBondedGuardians(contained(rawAllies), combat, { asEntry: placementEntry }),
         ...(measure ? { measure } : {}),

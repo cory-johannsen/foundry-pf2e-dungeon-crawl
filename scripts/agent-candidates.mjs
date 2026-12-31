@@ -428,7 +428,7 @@ export function buildAreaSpellCandidates({ readyAreaSpells, actionsRemaining }) 
       spellId: spell.id, entryId: spell.entryId, cost: spell.cost,
       save: spell.save, basic: spell.basic,
       ...spellFacts(spell), // #2163
-      centerType: best.centerType, centerId: best.centerId,
+      centerType: best.centerType, centerId: best.centerId, ...(best.centerTokenId ? { centerTokenId: best.centerTokenId } : {}), // #4486
       affectedIds: best.affected.map((o) => o.id), ...affectedSegmentsOf(best.affected), // #4383
       affectedAllyIds: (best.affectedAllies ?? []).map((o) => o.id),
       ...placementNoteOf(best, spell.placements, CHOOSER_WHY.areaSpell, spell.label), // #4242
@@ -466,7 +466,7 @@ export function buildTierScalingAreaSpellCandidates({ readyTierScalingAreaSpells
       id: `castAreaTier:${tier.slug}:${best.centerType}${idSuffix}`, type: 'castAreaTier',
       spellId: tier.id, entryId: tier.entryId, cost: tier.cost,
       save: tier.save, basic: tier.basic,
-      centerType: best.centerType, centerId: best.centerId,
+      centerType: best.centerType, centerId: best.centerId, ...(best.centerTokenId ? { centerTokenId: best.centerTokenId } : {}), // #4486
       affectedIds: best.affected.map((o) => o.id), ...affectedSegmentsOf(best.affected), // #4383
       affectedAllyIds: (best.affectedAllies ?? []).map((o) => o.id),
       ...placementNoteOf(best, tier.placements, CHOOSER_WHY.areaSpell, tier.label), // #4242
@@ -719,7 +719,7 @@ export function buildAutoHitAreaSpellCandidates({ readyAutoHitAreaSpells, action
       id: `castAutoHitAreaTier:${tier.slug}:${best.centerType}${idSuffix}`, type: 'castAutoHitAreaTier',
       spellId: tier.id, entryId: tier.entryId, cost: tier.cost,
       save: tier.save, basic: tier.basic, noSave: tier.noSave,
-      centerType: best.centerType, centerId: best.centerId,
+      centerType: best.centerType, centerId: best.centerId, ...(best.centerTokenId ? { centerTokenId: best.centerTokenId } : {}), // #4486
       affectedIds: best.affected.map((o) => o.id), ...affectedSegmentsOf(best.affected), // #4383
       affectedAllyIds: (best.affectedAllies ?? []).map((o) => o.id),
       ...placementNoteOf(best, tier.placements, CHOOSER_WHY.areaSpell, tier.label), // #4242
@@ -973,7 +973,7 @@ export function buildBreathWeaponCandidates({ readyBreathWeapons, actionsRemaini
       damageFormula: ability.damageFormula, damageType: ability.damageType, damage: ability.damage ?? null,
       save: ability.save, dc: ability.dc, rechargeFormula: ability.rechargeFormula ?? null,
       ...(ability.areaType === 'line' ? { areaType: 'line' } : {}), // #4353: only a line is named; a cone is the default and the candidate keeps its old shape
-      centerType: best.centerType, centerId: best.centerId,
+      centerType: best.centerType, centerId: best.centerId, ...(best.centerTokenId ? { centerTokenId: best.centerTokenId } : {}), // #4486
       affectedIds: best.affected.map((o) => o.id), ...affectedSegmentsOf(best.affected), // #4383
       ...placementNoteOf(best, ability.placements, CHOOSER_WHY.breathWeapon, ability.label), // #4242
       summary: `${ability.label} (hits ${best.affected.map((o) => o.name).join(', ')})`

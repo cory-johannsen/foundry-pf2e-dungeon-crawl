@@ -117,7 +117,7 @@ import { isChangeCharactersItem } from "./change-characters-logic.mjs"; // #2130
 import { loadBlindheimTable, blindheimEntryFor, getBlindheimTable, blindheimEntries, executeBlindheimLight, BLINDHEIM_FAMILY } from "./blindheim-light.mjs"; // #2271
 import { MODULE_ID, partyActorIds, stakePickTable, actionItemSlug, actorActionItems, reactionDecisionNote, postReactionChat, attackReactionsInFlight, isUnsafeSelfEffectForNpc, actorAlreadyHasEffectFrom, actorHasCondition, requirementNeedsOpponents, walkedFeet, grantedConditionSlugs, ALLY_BUFF_FAMILIES, ALLY_HEAL_CAP, HEAR_COMMAND_FAMILIES, strikeUsable, WHIRLWIND_TARGET_CAP, MELEE_REACH_SQUARES, tokenCell, FIRE_SELF_FAMILIES, ensureCarryTable, ensureImpaleTable, resolveCombatantName, NPC_STRIKE_MULTI_TARGET, isActiveGmClient, combatantById, applyNpcSelfHeal, rollSkillAgainstDc, postNpcSelfUsage, escHtml, spendTargetedFeatUse, spellDamageTypes, SPELLSTRIKE_HIT, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isExcludedFromAutoPlay, isModuleCombat, lightFlatCheckMisses, combatantOpponents, pf2eDistanceFeet, setAbilityRecharge, getReactionUsed, markReactionUsed, safeFindAttackMessage, findPendingReactionId, updatePendingReaction, selfEffectFrequencyLabel, featGatingTraits, eligibleCorpsesFor, snapTokenToGrid, hasLineOfSight, npcMoveGmNote, applyPounceHidden, strikeDescriptorFor, setStrikeToggle, applyNpcInhabit, applyNpcExtractBones, applyNpcSecureBrain, applyNpcFungalPossession, applyNpcVolcanicPurge, doubleSpellstrikePairNow } from "./combat-leaves.mjs"; // #2388
-import { isAbilityRecharged, executeShieldBlock, rankSingleAllies, resolveAllyHealTargets, getAgentTurnState, swallowRecordOf, chooseOneEntries, weaponRiderEntry, grabSaveVocabularyEntry, drainVocabularyEntry, checkAbilityEntry, markedTargetEntry, castWithAbilityEntry, gatedSelfEntry, nearbyCreatureEntry, fungalPossessionEntry, eventHistoryEntry, writeSwallows, followSwallowed, beginCarryOrRelease, setMoverElevation, applyTeleportExtras, attackedThisTurnIds, applyNpcSelfEffect, applyNpcCorpseTempHp, applyNpcWeaponRider } from "./combat-leaves-2.mjs"; // #2388
+import { spellTargetToken, isAbilityRecharged, executeShieldBlock, rankSingleAllies, resolveAllyHealTargets, getAgentTurnState, swallowRecordOf, chooseOneEntries, weaponRiderEntry, grabSaveVocabularyEntry, drainVocabularyEntry, checkAbilityEntry, markedTargetEntry, castWithAbilityEntry, gatedSelfEntry, nearbyCreatureEntry, fungalPossessionEntry, eventHistoryEntry, writeSwallows, followSwallowed, beginCarryOrRelease, setMoverElevation, applyTeleportExtras, attackedThisTurnIds, applyNpcSelfEffect, applyNpcCorpseTempHp, applyNpcWeaponRider } from "./combat-leaves-2.mjs"; // #2388
 import { detectableOpponents, npcSelfRequirementHolds, resolveAllyBuffTargets, rankCommandChoices, resolveHearCommandTargets, resolveCheckHealTargets, areaHealEntries, brainEntries, swallowCandidate, nearbyCandidate, drainCandidates, grabSaveCandidates, gatedSelfCandidate, withSwallowOffGuard, clearPounceDeferral, applyNpcAllyHeal, applyNpcCollectBrain, applyNpcInfuseCorpse, applyNpcGatedSelf, endSustainedOnTarget } from "./combat-leaves-3.mjs"; // #2388
 import { combatantTargets, resolveOpponentForTurn, executeAcBonusReaction, dyingEntries, puppeteerEntries, repastEntries, fontEntries, nearestOpponent, answerConditionReaction, eventHistoryCandidate, chooseOneCandidate, riderCandidate, markedTargetCandidates, checkAbilityCandidates, castAbilityHost, possessionCandidate, fireAreaCandidate, fireSelfCandidate, attunementState, endSwallowsHeldBy, npcMoveDescriptorFor, finishCarry, planNpcMove, towFailedSaves, npcStrikeOptions, rageDeps, checkRageEnds, applyNpcAllyEffect, applyNpcHearCommandQuickened, applyNpcCorpseStrikeTransform, ownStateOffer, proseDeps, spellstrikeFeatNow, resolveSpellstrikePick } from "./combat-leaves-4.mjs"; // #2388
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
@@ -1344,7 +1344,7 @@ export async function castSpellAndApplySave(
     "flags.pf2e.settings.showDamageDialogs": false,
   });
   try {
-    const targetRef = { document: target.token };
+    const targetRef = { document: spellTargetToken(combatant.combat, combatant.token, target) }; // #4486: a troop target's nearest seen segment
     await castSpellEntry(combatant, entry, spell, { target: targetRef, createMessage: true });
     // #4132: RAW Concealed (DC 5) / Hidden (DC 11): the flat check comes after the cast (the action is spent) and before the save; a miss rolls no save and applies nothing.
     // The result is "success" (the target is unaffected): these executors return SAVE degrees, where "failure" would mean the target failed its save.
@@ -1416,7 +1416,7 @@ async function castAttackSpellAndApplyRollMarked(
     "flags.pf2e.settings.showDamageDialogs": false,
   });
   try {
-    const targetRef = { document: target.token };
+    const targetRef = { document: spellTargetToken(combatant.combat, combatant.token, target) }; // #4486: a troop target's nearest seen segment
     await castSpellEntry(combatant, entry, spell, { target: targetRef, createMessage: true });
     // #4081: RAW Concealed (DC 5) / Hidden (DC 11): the flat check comes before the attack roll; a miss spends the action (the cast above) and the spell fails to affect the target
     if (await lightFlatCheckMisses(combatant.combat ?? combatant.parent ?? null, combatant, target, { attackName: "spell attack" })) return "failure";
@@ -1954,7 +1954,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   let chosen = null;
   try {
     try {
-      await castSpellEntry(combatant, entry, spell, { target: { document: targets[0].token }, createMessage: true });
+      await castSpellEntry(combatant, entry, spell, { target: { document: spellTargetToken(combat, combatant.token, targets[0]) }, createMessage: true });
     } catch (err) {
       await recordSpellstrikeCharge(combat, combatant.id, true);
       console.error(`#1389: casting ${spell.name} for Spellstrike failed:`, err?.message ?? err);
@@ -1964,7 +1964,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
       // The daily use is spent once the first spell is cast; a failed second cast cannot refund the first slot (#1873).
       await spendTargetedFeatUse(featNow.item);
       try {
-        await castSpellEntry(combatant, second.entry, second.spell, { target: { document: targets[0].token }, createMessage: true });
+        await castSpellEntry(combatant, second.entry, second.spell, { target: { document: spellTargetToken(combat, combatant.token, targets[0]) }, createMessage: true });
         castSpells.push({ entry: second.entry, spell: second.spell });
       } catch (err) {
         console.error(`#1873: casting ${second.spell.name} for Double Spellstrike failed:`, err?.message ?? err);

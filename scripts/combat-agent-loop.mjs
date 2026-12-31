@@ -852,7 +852,7 @@ export async function applyAgentDecision(
         candidate.spellId,
         candidate.entryId,
         candidate.save,
-        { centerType: candidate.centerType, centerId: candidate.centerId },
+        { centerType: candidate.centerType, centerId: candidate.centerId, centerTokenId: candidate.centerTokenId }, // #4486
         spellshapeCastOptions(candidate),
       );
   } else if (candidate.type === "castAttack") {
@@ -891,7 +891,7 @@ export async function applyAgentDecision(
         candidate.save,
         candidate.dc,
         candidate.rechargeFormula,
-        { centerType: candidate.centerType, centerId: candidate.centerId },
+        { centerType: candidate.centerType, centerId: candidate.centerId, centerTokenId: candidate.centerTokenId }, // #4486
         candidate.damage,
         candidate.areaType ?? "cone", // #4353
       );
@@ -964,7 +964,7 @@ export async function applyAgentDecision(
         candidate.entryId,
         candidate.save,
         candidate.cost,
-        { centerType: candidate.centerType, centerId: candidate.centerId },
+        { centerType: candidate.centerType, centerId: candidate.centerId, centerTokenId: candidate.centerTokenId }, // #4486
       );
   } else if (candidate.type === "castDualHarm") {
     // The harm-direction effect only ever targets opponents (never an
@@ -1048,7 +1048,7 @@ export async function applyAgentDecision(
         candidate.entryId,
         candidate.save,
         candidate.cost,
-        { centerType: candidate.centerType, centerId: candidate.centerId },
+        { centerType: candidate.centerType, centerId: candidate.centerId, centerTokenId: candidate.centerTokenId }, // #4486
       );
   } else if (candidate.type === "castShield") { const result = await executeShieldCantrip(combat, combatant, candidate, { castSpellEntry, fromUuid: (uuid) => fromUuid(uuid), user: () => game.user, loadBarrierPin: loadBarrierShieldPin, sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }); if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale); executionResult = result; // #4026
   } else if (candidate.type === "castBattleForm") { const result = await executeBattleFormSpell(combat, combatant, candidate, BATTLE_FORM_SPELL_CORE); if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale); executionResult = result; // #3958

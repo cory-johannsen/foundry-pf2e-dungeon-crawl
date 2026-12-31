@@ -80,13 +80,13 @@ import { loadEndedByTable } from "./npc-ended-by.mjs"; // #2382
 import { loadBlindheimTable } from "./blindheim-light.mjs"; // #2271
 import { dropTroopImmune, troopTokens } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { dualAreaTargets } from "./troop-area-fanout.mjs"; // #4393
-import { nearestSquares, anySegmentSees } from "./troop-reach.mjs"; // #4435
+import { nearestSquares, anySegmentSees, segmentTokensOf } from "./troop-reach.mjs"; // #4435, #4486
 import { selfConditionSlugs } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
 import { MODULE_ID, combatantAllies, isSpellInScope, spellRangeSquares, isDualNatureTieredSpellInScope, dualNatureHarmfulTrait, isTargetCountSpellInScope, isAutoHitAreaSpellInScope, resolveAutoHitAreaTiers, minimumVariableCost, isAreaSpellInScope, isTierScalingAreaSpellInScope, isAttackSpellInScope, isDebuffSpellInScope, isChainSpellInScope, isBreathWeaponInScope, actionItemSlug, isMultiStrikeBundleInScope, matchMultiStrikeActionSlug, actorHasAnyConditionOf, IMMOBILIZING_CONDITION_SLUGS, grabLimbOf, MELEE_MANEUVER_SLUGS, sizeOkForManeuver, holdsAnItem, actorHasFeatSlug, strikeUsable, computeReloadVocabularyEntries, MELEE_REACH_SQUARES, npcMeleeReachFeet, ensureCarryTable, ensureImpaleTable, isActiveGmClient, spellDamageTypes, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, noteAgentPhase, chebyshevSquares, pf2eDistanceFeet, nearestHazardousRegionPoint, actionReachSquares, isVariableCostSpellInScope, minimumTierRangeSquares, resolveAreaSpellTiers, isHealSpellInScope, healSpellCost, isBuffSpellInScope, computeConePlacements, computeAreaPlacements, computeManeuverAttackerProfile, getDemoralizeImmunityUntil, immuneToDemoralize, executeReload, hasLineOfSight, executeSpellshapeFeat } from "./combat-leaves.mjs"; // #2388
 import { healSpellRangeSquares, isAbilityRecharged, computeSpellshapeEntries, computeElementalTransformationEntries, getAgentTurnState, setAgentTurnState, swallowRecordOf, carriedNameFor, tokensAdjacent, executeSelfEffectFeat, executeKineticAuraFeat, executeElementalTransformationFeat, withCompulsion, withForcedStrike } from "./combat-leaves-2.mjs"; // #2388
 import { seekableSneakerIds, resolveReactions, collectGrabReactorOptions, computeCompositeVocabularyEntries, featureContextFor, coverInputFor, withSustainCandidates } from "./combat-leaves-3.mjs"; // #2388
-import { nearestOpponent, combatantTargets, hiddenTargets, hiddenOpponentFacts, resolveOpponentForTurn, collectFastSwallowOptions, computeSelfEffectVocabularyEntries, computeNpcSummonEntries, computeTargetedSelfEffectVocabularyEntries, computeGunslingerVocabularyEntries, computeSpellstrikeVocabularyEntries, planStrideToward, computeNpcAbilityVocabulary, computeNpcMoveEntries, computeNpcStrikeEntries, computeNpcProseEntries, executeTargetedSelfEffectFeat } from "./combat-leaves-4.mjs"; // #2388
+import { areaSpellCenters, nearestOpponent, combatantTargets, hiddenTargets, hiddenOpponentFacts, resolveOpponentForTurn, collectFastSwallowOptions, computeSelfEffectVocabularyEntries, computeNpcSummonEntries, computeTargetedSelfEffectVocabularyEntries, computeGunslingerVocabularyEntries, computeSpellstrikeVocabularyEntries, planStrideToward, computeNpcAbilityVocabulary, computeNpcMoveEntries, computeNpcStrikeEntries, computeNpcProseEntries, executeTargetedSelfEffectFeat } from "./combat-leaves-4.mjs"; // #2388
 import { seam } from "./combat-seams.mjs"; // #2728
 import { fatedDuelDeps, PISTOL_CORE } from "./combat-base-reactions.mjs"; // #2728 PR 3
 import { rollNpcAbilitySave, FLYER_CORE, BLAST_PARITY_CORE } from "./combat-ability-reactions.mjs"; // #2728 PR 4
@@ -536,11 +536,7 @@ async function buildPendingAgentTurn(combat, timer) {
                 originToken: combatant.token,
               },
             ]
-          : rawOpponents.map((o) => ({
-              centerType: "opponent",
-              centerId: o.id,
-              originToken: o.token,
-            }));
+          : areaSpellCenters(combat, combatant, spell, rawOpponents, gridDistanceFt, gridSize); // #4486
       const placements = await timer.time("areaPlacements", () =>
         computeAreaPlacements(combat, centers, rawOpponents, rawAllies, radiusFeet),
       );
@@ -581,11 +577,7 @@ async function buildPendingAgentTurn(combat, timer) {
                 originToken: combatant.token,
               },
             ]
-          : rawOpponents.map((o) => ({
-              centerType: "opponent",
-              centerId: o.id,
-              originToken: o.token,
-            }));
+          : areaSpellCenters(combat, combatant, spell, rawOpponents, gridDistanceFt, gridSize); // #4486
       for (const tier of Object.values(tiers)) {
         const placements = await timer.time("areaPlacements", () =>
           computeAreaPlacements(combat, centers, rawOpponents, rawAllies, tier.radiusFeet),
@@ -633,11 +625,7 @@ async function buildPendingAgentTurn(combat, timer) {
                 originToken: combatant.token,
               },
             ]
-          : rawOpponents.map((o) => ({
-              centerType: "opponent",
-              centerId: o.id,
-              originToken: o.token,
-            }));
+          : areaSpellCenters(combat, combatant, spell, rawOpponents, gridDistanceFt, gridSize); // #4486
       for (const tier of Object.values(tiers)) {
         let placements;
         if (isSquare) {
@@ -646,17 +634,17 @@ async function buildPendingAgentTurn(combat, timer) {
             pool
               .filter(
                 (o) =>
-                  chebyshevSquares(centerToken, o.token, gridSize) <=
-                  radiusSquares,
+                  segmentTokensOf(o).some((t) => chebyshevSquares(centerToken, t, gridSize) <= radiusSquares), // #4486: a troop is caught when ANY segment is inside the square
               )
               .map((o) => ({ id: o.id, name: o.name }));
           const withinRadius = withinRadiusOf(rawOpponents);
           const withinRadiusAllies = withinRadiusOf(rawAllies);
-          placements = rawOpponents.map((center) => ({
+          placements = centers.map((center) => ({ // #4486: the centres are the in-range, seen segments (areaSpellCenters), not every foe's primary
             centerType: "opponent",
-            centerId: center.id,
-            affected: withBondedGuardians(withinRadius(center.token), combat, { asEntry: placementEntry }), // #2360
-            affectedAllies: withBondedGuardians(withinRadiusAllies(center.token), combat, { asEntry: placementEntry }),
+            centerId: center.centerId,
+            centerTokenId: center.centerTokenId,
+            affected: withBondedGuardians(withinRadius(center.originToken), combat, { asEntry: placementEntry }), // #2360
+            affectedAllies: withBondedGuardians(withinRadiusAllies(center.originToken), combat, { asEntry: placementEntry }),
           }));
         } else {
           placements = await timer.time("areaPlacements", () =>

@@ -263,6 +263,8 @@ for the self-subject Scuttle Away row.
 #4441 (part 2) adds `rollTargetToken` to `troop-reach.mjs` and an import edge to it from `flurry-of-blows.mjs`, `triangle-shot.mjs` and `defensive-advance.mjs` (none to `dungeon-combat.mjs`): the player-driven Flurry of Blows, Triangle Shot and Defensive Advance pick their Strike's reach from, and roll against, the nearest segment of a troop target.
 #4441 (part 3) adds `nearestPair` to `troop-reach.mjs`; `combat-leaves-4.mjs` exports `npcBurstCenters` (an NPC burst with a stated range is centred on the nearest in-range, seen segment of a troop foe, not its primary), and `npc-two-strike.mjs` and `vicious-swing.mjs` gain import edges to `troop-reach.mjs` (none to `dungeon-combat.mjs`): the two-Strike offer gate and Vicious Swing measure from the nearest segment on each end.
 #4441 (part 3b) adds no module; some thirty existing combat modules (the reaction, ally-buff, command, glide, sequence-step, reload-feat, siegebreaker, spellshape, gunslinger-reaction, NPC ended-by and ongoing executors among them) gain an import edge to `troop-reach.mjs` (none to `dungeon-combat.mjs`) so each "within N feet" / reach test reads the nearest segment on each end; `segmentTokensOf` treats a per-segment view as that one segment.
+#4486 adds no module: `combat-leaves-4.mjs` exports `areaSpellCenters` (an AI-cast area spell's burst is centred on a foe's nearest in-range, seen segment, within the spell's own range), `combat-leaves-2.mjs` exports `spellTargetToken` (the segment a single-target spell is aimed at) and `saveAreaFor` reads a placement's `centerTokenId`; `combat-agent-turn.mjs`, `combat-self-and-casts.mjs`, `agent-candidates.mjs` and `combat-agent-loop.mjs` carry it. No new import edge to `dungeon-combat.mjs`.
+
 
 
 
