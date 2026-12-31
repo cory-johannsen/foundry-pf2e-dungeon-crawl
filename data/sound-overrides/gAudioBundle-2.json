@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "slots": {
+    "creatureDeath": [
+      "src/Creatures Zone/Creature_Alien_Death_01.ogg"
+    ],
+    "doorLock": [
+      "src/Doors/Door_Lock_007.ogg"
+    ],
+    "doorOpen": [
+      "src/Doors/Door_Open_004.ogg",
+      "src/Doors/Pm_Hd_Designed_01_Doors_Old_Wooden_Scary_Horror_Open_Creeking.ogg",
+      "src/Doors/Squeaky_Closet_Door_Open_001.ogg"
+    ],
+    "doorUnlock": [
+      "src/Doors/Pm_Hd_Source_99_Door_Knob_Twist_Turn.ogg"
+    ],
+    "spellHitAcid": [
+      "src/Hydrology Bubbles And Splashes/Mud_Splat_Heavy_03.ogg",
+      "src/Hydrology Bubbles And Splashes/Water_Bubble_19.ogg"
+    ],
+    "spellHitCold": [
+      "src/Elements Glacier Ice/Ice_Impact_Medium_Slide_04.ogg",
+      "src/Elements Ice And Snow/Ice_Freeze_Crack_04.ogg",
+      "src/Ice/Ice Sfx/Ice_Impact_Lite_02.ogg",
+      "src/Ice/Ice Sfx/Ice_Smash_Light_02.ogg",
+      "src/Ice/Ice_Hit26_Rhythmic_Crack_Impact_6.ogg",
+      "src/Ice/Ice_Hit27_Texture_Flap_Filtered_Movement.ogg",
+      "src/Ice/Icy Snow 2 Hd/Ice_Impact_Debris_Heavy_Single_Fienup_015_Sis2.ogg"
+    ],
+    "spellHitElectricity": [
+      "src/Electric Magnetic/Accent_Sound_Design_Electric_Arc_Buzz_Resonant_Fizzle_Surges_Long.ogg",
+      "src/Electric Magnetic/Accent_Sound_Design_Electric_Buzz_Resonant_Frayed_Buzz_Insistent_Medium_Fast.ogg"
+    ],
+    "spellHitFire": [
+      "src/Explosion Sound Pack/Explosion_Far_Distant_02.ogg",
+      "src/Explosion Sound Pack/Explosion_Large_08.ogg",
+      "src/Explosion Sound Pack/Explosion_Large_No_Tail_03.ogg",
+      "src/Explosion Sound Pack/Explosion_Med_Long_Tail_01.ogg"
+    ],
+    "spellHitVoid": [
+      "src/Dark Materials/Gaf_Sfx01_Horror_Designed_Corpseinsect_01.ogg"
+    ],
+    "strikeBlocked": [
+      "src/Heavy Metal Impact Sound Effects/Heavy_Metal_Impact_Metal_Plate_Medium.ogg",
+      "src/Heavy Metal Impact Sound Effects/Heavy_Metal_Impact_Steel_Barrel_01.ogg"
+    ],
+    "strikeCriticalHit": [
+      "src/Gore/Attack_Gore_Flesh_Rip_01.ogg",
+      "src/Gore/Crunch_Rip_024.ogg",
+      "src/Gore/Melee_Deep_Wound_05.ogg",
+      "src/Gore/Melee_Sword_Attack_04.ogg",
+      "src/Gore/Smash_Gore_Juicy_Smash_07.ogg",
+      "src/Gore/Stab_Punch_Hit_136.ogg"
+    ],
+    "strikeHitBludgeoning": [
+      "src/Hand To Hand Combat Body Hits and Vocal Excursions/Body_Hits_Body_Slam_Floor_08.ogg",
+      "src/Hand To Hand Combat Body Hits and Vocal Excursions/Body_Hits_Deep_Punch_02.ogg",
+      "src/Hand To Hand Combat Body Hits and Vocal Excursions/Body_Hits_Face_Slap_Hard_04.ogg"
+    ]
+  },
+  "unmapped": {
+    "castBlessing": "left to the shortlist",
+    "castDetect": "left to the shortlist",
+    "castEarth": "left to the shortlist",
+    "castGeneric": "left to the shortlist",
+    "castIllusion": "left to the shortlist",
+    "castLight": "left to the shortlist",
+    "castPolymorph": "left to the shortlist",
+    "castSummon": "left to the shortlist",
+    "castTeleport": "left to the shortlist",
+    "castWard": "left to the shortlist",
+    "castWater": "left to the shortlist",
+    "castWind": "left to the shortlist",
+    "condition.blinded": "left to the shortlist",
+    "condition.broken": "left to the shortlist",
+    "condition.clumsy": "left to the shortlist",
+    "condition.concealed": "left to the shortlist",
+    "condition.confused": "left to the shortlist",
+    "condition.controlled": "left to the shortlist",
+    "condition.cursebound": "left to the shortlist",
+    "condition.dazzled": "left to the shortlist",
+    "condition.deafened": "left to the shortlist",
+    "condition.doomed": "left to the shortlist",
+    "condition.drained": "left to the shortlist",
+    "condition.dying": "left to the shortlist",
+    "condition.encumbered": "left to the shortlist",
+    "condition.enfeebled": "left to the shortlist",
+    "condition.fascinated": "left to the shortlist",
+    "condition.fatigued": "left to the shortlist",
+    "condition.fleeing": "left to the shortlist",
+    "condition.friendly": "left to the shortlist",
+    "condition.frightened": "left to the shortlist",
+    "condition.grabbed": "left to the shortlist",
+    "condition.helpful": "left to the shortlist",
+    "condition.hidden": "left to the shortlist",
+    "condition.hostile": "left to the shortlist",
+    "condition.immobilized": "left to the shortlist",
+    "condition.indifferent": "left to the shortlist",
+    "condition.invisible": "left to the shortlist",
+    "condition.observed": "left to the shortlist",
+    "condition.off-guard": "left to the shortlist",
+    "condition.paralyzed": "left to the shortlist",
+    "condition.persistent-damage": "left to the shortlist",
+    "condition.petrified": "left to the shortlist",
+    "condition.prone": "left to the shortlist",
+    "condition.quickened": "left to the shortlist",
+    "condition.restrained": "left to the shortlist",
+    "condition.sickened": "left to the shortlist",
+    "condition.slowed": "left to the shortlist",
+    "condition.stunned": "left to the shortlist",
+    "condition.stupefied": "left to the shortlist",
+    "condition.unconscious": "left to the shortlist",
+    "condition.undetected": "left to the shortlist",
+    "condition.unfriendly": "left to the shortlist",
+    "condition.unnoticed": "left to the shortlist",
+    "condition.wounded": "left to the shortlist",
+    "heal": "left to the shortlist",
+    "reactionReactiveStrike": "left to the shortlist",
+    "reactionShieldBlock": "left to the shortlist",
+    "reactionUsed": "left to the shortlist",
+    "spellHit": "left to the shortlist",
+    "spellHitForce": "left to the shortlist",
+    "spellHitMental": "left to the shortlist",
+    "spellHitPoison": "left to the shortlist",
+    "spellHitSonic": "left to the shortlist",
+    "spellHitVitality": "left to the shortlist",
+    "spellMiss": "left to the shortlist",
+    "spellMissAcid": "left to the shortlist",
+    "spellMissCold": "left to the shortlist",
+    "spellMissElectricity": "left to the shortlist",
+    "spellMissFire": "left to the shortlist",
+    "spellMissForce": "left to the shortlist",
+    "spellMissMental": "left to the shortlist",
+    "spellMissPoison": "left to the shortlist",
+    "spellMissSonic": "left to the shortlist",
+    "spellMissVitality": "left to the shortlist",
+    "spellMissVoid": "left to the shortlist",
+    "strikeCriticalMiss": "left to the shortlist",
+    "strikeHitBow": "left to the shortlist",
+    "strikeHitCrossbow": "left to the shortlist",
+    "strikeHitPiercing": "left to the shortlist",
+    "strikeHitSlashing": "left to the shortlist",
+    "strikeHitThrown": "left to the shortlist",
+    "strikeMiss": "left to the shortlist",
+    "strikeSneakAttack": "left to the shortlist",
+    "trapTrigger": "left to the shortlist"
+  }
+}
