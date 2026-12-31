@@ -160,3 +160,44 @@ export function createArtResolver({ manifest, gridSize, loadTexture, log = () =>
     return cache.get(key);
   };
 }
+
+/** Fill colours for the fallback-only kinds in the legend (no builder emits them today). */
+const FALLBACK_COLORS = Object.freeze({ lava: "#c4501a", forest: "#2f6b3a" });
+/** Legend order: every art key, then the fallback-only kinds. */
+export const LEGEND_KEYS = Object.freeze([...ART_KEYS, ...FALLBACK_ONLY]);
+/** The lang strings of each kind (one table, so the legend and the tests name the same keys). */
+export const LEGEND_TEXT = Object.freeze(Object.fromEntries(LEGEND_KEYS.map((k) => [k, Object.freeze({ name: `PF2EDC.TerrainArt.Legend.${k}.Name`, meaning: `PF2EDC.TerrainArt.Legend.${k}.Meaning` })])));
+
+/**
+ * The legend of a scene: the kinds its terrain Drawings carry (their `terrainArt` flags), once each, in `LEGEND_KEYS` order, each
+ * with a swatch: the tile path when the manifest has a tile for it, else the flat colour. A hidden or GM-only Region has no Drawing,
+ * so it is never listed.
+ */
+export function terrainLegendEntries(drawings, { manifest = null } = {}) {
+  const present = new Set();
+  for (const d of listOf(drawings)) {
+    const key = d?.flags?.[MODULE_ID]?.terrainArt?.key ?? d?.getFlag?.(MODULE_ID, "terrainArt")?.key;
+    if (key) present.add(key);
+  }
+  return LEGEND_KEYS.filter((k) => present.has(k)).map((key) => {
+    const entry = manifest?.tiles?.[key];
+    const sizes = Object.keys(entry ?? {}).filter((n) => typeof entry[n] === "string");
+    const swatch = sizes.length && !FALLBACK_ONLY.includes(key)
+      ? { path: `${MODULE_PATH}${entry[sizes.includes("64") ? "64" : sizes[0]]}` }
+      : { color: ART_EDGE_COLORS[key] ?? FALLBACK_COLORS[key] };
+    return { key, swatch };
+  });
+}
+
+/** The scene-control tool that opens the legend (same shape as `marchingOrderSceneTool`; visible to every user). */
+export function terrainLegendSceneTool(localize, open) {
+  return {
+    name: "pf2edc-terrain-legend",
+    title: localize("PF2EDC.TerrainArt.Legend.Title"),
+    icon: "fa-solid fa-map",
+    visible: true,
+    button: true,
+    onChange: () => open(),
+    onClick: open,
+  };
+}

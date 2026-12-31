@@ -4,7 +4,8 @@ import { loadBattleFormSpells } from "./battle-form-spells.mjs"; // #3958
 import { loadShieldCantripPin } from "./shield-cantrip.mjs"; // #4026
 import { loadSoundPackMaps } from "./sound-pack-maps.mjs"; // #4172
 import { registerStatisticRollSocket } from "./roll-statistic-for-actor.mjs"; // #2863
-import { registerTerrainArt, registerTerrainArtSetting, resyncAllScenes } from "./terrain-art-hooks.mjs"; // #4373
+import { registerTerrainArt, registerTerrainArtSetting, resyncAllScenes, openTerrainLegend } from "./terrain-art-hooks.mjs"; // #4373
+import { terrainLegendSceneTool } from "./terrain-art.mjs"; // #4373
 import { PHYSICAL_DICE_SETTING, PHYSICAL_DICE_TIMEOUT_SETTING, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS, registerPhysicalDiceSocket, announcePhysicalDiceState } from "./roll-for-actor.mjs"; // #2863
 import { loadRoutineTable, routineFor } from "./hazard-turn.mjs"; // #2664; #3759
 import { renderHazardSheetHint } from "./hazard-sheet-hint.mjs"; // #3759
@@ -2354,13 +2355,16 @@ Hooks.on("getSceneControlButtons", (controls) => {
   const aiActionLogButton = aiActionLogSceneTool((k) => game.i18n.localize(k));
   // #1209: the GM's active-curses window.
   const cursePanelButton = cursePanelSceneTool((k) => game.i18n.localize(k));
+  // #4373: every user; lists the terrain kinds on the viewed scene.
+  const terrainLegendButton = terrainLegendSceneTool((k) => game.i18n.localize(k), () => openTerrainLegend());
   if (Array.isArray(tokenControl.tools)) {
-    tokenControl.tools.push(agentLoopButton, marchingOrderButton, aiActionLogButton, cursePanelButton);
+    tokenControl.tools.push(agentLoopButton, marchingOrderButton, aiActionLogButton, cursePanelButton, terrainLegendButton);
   } else if (tokenControl.tools && typeof tokenControl.tools === "object") {
     tokenControl.tools["pf2edc-agent-loop-status"] = agentLoopButton;
     tokenControl.tools[marchingOrderButton.name] = marchingOrderButton;
     tokenControl.tools[aiActionLogButton.name] = aiActionLogButton;
     tokenControl.tools[cursePanelButton.name] = cursePanelButton;
+    tokenControl.tools[terrainLegendButton.name] = terrainLegendButton;
   }
 });
 

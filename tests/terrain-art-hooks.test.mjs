@@ -175,7 +175,8 @@ describe("module.mjs wiring (source pins)", async () => {
   const { readFileSync } = await import("node:fs");
   const m = readFileSync("scripts/module.mjs", "utf8");
   it("registers the setting at init and the hooks at ready through safeRegister", () => {
-    expect(m).toContain('import { registerTerrainArt, registerTerrainArtSetting, resyncAllScenes } from "./terrain-art-hooks.mjs"');
+    expect(m).toContain('from "./terrain-art-hooks.mjs"');
+    expect(m).toContain("registerTerrainArt, registerTerrainArtSetting, resyncAllScenes, openTerrainLegend");
     expect(m).toContain("registerTerrainArtSetting((...args) => game.settings.register(...args), () => resyncAllScenes());");
     expect(m).toContain('Hooks.once("ready", () => safeRegister("registerTerrainArt", () => registerTerrainArt()));');
   });

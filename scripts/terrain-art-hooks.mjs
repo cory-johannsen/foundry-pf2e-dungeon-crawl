@@ -2,7 +2,7 @@
 // (terrain-art.mjs builds the data). One set of createRegion / updateRegion / deleteRegion / canvasReady hooks on the active GM
 // client, so none of the three Region builders changes. A scene never builds without a picture and this layer never throws.
 import {
-  FALLBACK_ONLY, terrainArtKey, buildTerrainArtDrawingData, createArtResolver,
+  FALLBACK_ONLY, LEGEND_TEXT, terrainArtKey, buildTerrainArtDrawingData, createArtResolver, terrainLegendEntries,
 } from "./terrain-art.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -149,4 +149,32 @@ export function registerTerrainArt(deps = defaultDeps()) {
 export function resyncAllScenes(deps = activeDeps) {
   if (!deps) return Promise.resolve([]);
   return Promise.all(deps.scenes().map((scene) => queueSceneSync(scene, deps)));
+}
+
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/** The legend dialog body: one row per kind on the scene (swatch, name, meaning); a line saying so when the scene has none. Pure. */
+export function terrainLegendHtml(entries, localize) {
+  if (!entries.length) return `<p>${esc(localize("PF2EDC.TerrainArt.Legend.Empty"))}</p>`;
+  const rows = entries.map(({ key, swatch }) => {
+    const style = swatch.path ? `background-image:url('${esc(swatch.path)}');background-size:cover` : `background:${esc(swatch.color)}`;
+    return `<li style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><span style="width:32px;height:32px;flex:none;border:1px solid #444;${style}"></span><span><strong>${esc(localize(LEGEND_TEXT[key].name))}</strong>: ${esc(localize(LEGEND_TEXT[key].meaning))}</span></li>`;
+  });
+  return `<ul style="list-style:none;padding:0;margin:0">${rows.join("")}</ul>`;
+}
+
+/** Opens the legend for the viewed scene (any user). `deps`: `viewedScene()`, `manifest()`, `localize(k)`, `show(title, html)`. */
+export async function openTerrainLegend(deps = legendDeps()) {
+  const scene = deps.viewedScene();
+  const entries = terrainLegendEntries(scene?.drawings, { manifest: await deps.manifest() });
+  deps.show(deps.localize("PF2EDC.TerrainArt.Legend.Title"), terrainLegendHtml(entries, deps.localize));
+}
+
+function legendDeps() {
+  return {
+    viewedScene: () => canvas?.scene ?? null,
+    manifest: () => fetch(MANIFEST_URL).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    localize: (k) => game.i18n.localize(k),
+    show: (title, html) => foundry.applications.api.DialogV2.prompt({ window: { title }, content: html, ok: { label: game.i18n.localize("PF2EDC.TerrainArt.Legend.Close") } }),
+  };
 }
