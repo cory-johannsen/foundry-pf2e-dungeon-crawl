@@ -13,7 +13,7 @@ describe("combat-strike-executors.mjs rollAndApplyStrikeMarked", () => {
     const o = body.indexOf("strikeOrigin(");
     expect(o).toBeGreaterThan(-1);
     expect(o).toBeLessThan(body.indexOf("withCoverBonus("));
-    expect(body.slice(o, o + 120)).toMatch(/\{ coverInputFor \}/);
+    expect(body.slice(o, o + 320)).toMatch(/\{ coverInputFor, reachingTokens: \(tokens, tgt\) => strikeReachingTokens\(/); // #4435: the reach filter joins coverInputFor
     expect(body.match(/strikeOrigin\(/g)).toHaveLength(1);
   });
   it("measures cover from origin.attacker and rolls origin.strike's variant", () => {
@@ -48,6 +48,6 @@ describe("the new modules", () => {
   it("troop-attacker-segment.mjs is an import-free leaf; troop-strike-origin.mjs imports only troop/cover leaves", () => {
     expect(read("troop-attacker-segment.mjs")).not.toMatch(/^\s*import\s/m);
     const imports = [...read("troop-strike-origin.mjs").matchAll(/^import .* from "(.+)";/gm)].map((m) => m[1]).sort();
-    expect(imports).toEqual(["./cover-calc.mjs", "./troop-attacker-segment.mjs", "./troop-cover.mjs", "./troop-segments.mjs"]);
+    expect(imports).toEqual(["./cover-calc.mjs", "./troop-attacker-segment.mjs", "./troop-cover.mjs", "./troop-reach.mjs", "./troop-segments.mjs"]);
   });
 });

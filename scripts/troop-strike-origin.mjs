@@ -7,28 +7,16 @@
  *
  * `strikeOrigin` never throws and never blocks an attack: any problem returns `{ attacker: combatant, strike }`, today's behaviour.
  * Deps (injected so the Strike executors' import graph is unchanged): `coverInputFor(combat, attacker, target)`, `coverBetween(input)`,
- * `isFlankingFrom(token, target)` (default: pf2e's Token#isFlanking on the segment's placeable).
+ * `isFlankingFrom(token, target)` (default: pf2e's Token#isFlanking on the segment's placeable), `reachingTokens(tokens, target)` (#4435: the segments in reach of the target;
+ * only those may attack; omitted = every segment).
  */
-import { isTroop, troopTokens, troopSegmentActors, segmentViewOf } from "./troop-segments.mjs";
+import { isTroop, segmentViewOf } from "./troop-segments.mjs";
+import { segmentTokensOf } from "./troop-reach.mjs"; // #4435: the one segment enumeration (moved here from this file)
 import { pickAttackerSegment } from "./troop-attacker-segment.mjs";
 import { COVER_PICK } from "./troop-cover.mjs";
 import { coverBetween as realCoverBetween } from "./cover-calc.mjs";
 
 const strikeKey = (a) => a?.item?.slug ?? a?.slug ?? a?.item?.name ?? a?.label ?? a?.name;
-
-/** The segment tokens of a troop: `combatant.tokens` when it holds several (#2530), else the other segments through `actor.otherSegments` (#3047, live). */
-function attackerSegmentTokens(combatant) {
-  const tokens = troopTokens(combatant);
-  if (tokens.length > 1) return tokens;
-  const seen = new Set();
-  const out = [];
-  for (const { token } of troopSegmentActors(combatant)) {
-    if (token?.id == null || seen.has(token.id)) continue;
-    seen.add(token.id);
-    out.push(token);
-  }
-  return out.length > 1 ? out : tokens;
-}
 
 /** The segment actor's own Strike matching `strike` (slug, else item name), or undefined. */
 function matchingStrike(segmentActor, strike) {
@@ -60,9 +48,16 @@ export function strikeOrigin(combat, combatant, target, strike, deps = {}) {
   const unchanged = { attacker: combatant, strike };
   try {
     if (!combatant || !isTroop(combatant.actor)) return unchanged;
-    const tokens = attackerSegmentTokens(combatant);
-    if (tokens.length <= 1) return unchanged;
-    const { coverInputFor, coverBetween = realCoverBetween, isFlankingFrom = defaultIsFlankingFrom(strike) } = deps;
+    const all = segmentTokensOf(combatant);
+    if (all.length <= 1) return unchanged;
+    const { coverInputFor, coverBetween = realCoverBetween, isFlankingFrom = defaultIsFlankingFrom(strike), reachingTokens } = deps;
+    // #4435: only a segment that reaches the target (and sees it) may attack: the caller's filter names them; none (a stale pick) keeps today's behaviour
+    let tokens = all;
+    if (typeof reachingTokens === "function") {
+      const ok = new Set(reachingTokens(all, target).map((t) => t?.id));
+      tokens = all.filter((t) => ok.has(t.id));
+      if (tokens.length === 0) return unchanged;
+    }
     const coverRankFrom = typeof coverInputFor === "function"
       ? (token, tgt) => coverBetween(coverInputFor(combat, segmentViewOf(combatant, token), tgt)).bonus
       : undefined;

@@ -1,0 +1,65 @@
+/**
+ * #4435: a troop's reach, range and line of sight are measured from the nearest segment on each end. Troop Defenses (NPC Core, pf2e 8.7.2): "You can measure flanking, cover, and the
+ * like using the center of any segment" (the dispatcher's reading, owner may overrule: reach, range and line of sight are "the like"). The module read `combatant.token`, the first
+ * segment, for every offer, so a foe adjacent only to a later segment was never offered a Strike. A leaf: imports `troop-segments.mjs` only; the distance and sight tests are injected
+ * (`measure(tokenA, tokenB)` in squares, `seesFrom(tokenA, tokenB)`), so no combat core is imported (#2388). A non-troop is a one-segment list, so every function answers exactly what
+ * the single-token call answered before. Never throws.
+ */
+import { troopTokens, troopSegmentActors } from "./troop-segments.mjs";
+
+/**
+ * Every segment token of `combatant`, its own first: `combatant.tokens` when it holds several (#2530), else the other segments through `actor.otherSegments` (#3047, live: `tokens` held
+ * ONE entry). A non-troop, or a troop with one segment: `[combatant.token]`; no token: `[]`.
+ */
+export function segmentTokensOf(combatant) {
+  try {
+    const tokens = troopTokens(combatant);
+    if (tokens.length > 1) return tokens;
+    const seen = new Set();
+    const out = [];
+    for (const { token } of troopSegmentActors(combatant)) {
+      if (token?.id == null || seen.has(token.id)) continue;
+      seen.add(token.id);
+      out.push(token);
+    }
+    return out.length > 1 ? out : tokens;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The smallest `measure(a, b, gridSize)` over every pair of segments (Infinity when either side has no token). With `seesFrom`, only pairs that SEE each other count when any does, so a
+ * caller that also tests `anySegmentSees` gets one consistent answer: a distance that some seeing pair actually has. With no seeing pair it is the plain minimum.
+ */
+export function nearestSquares(from, to, gridSize, measure, seesFrom = null) {
+  let best = Infinity;
+  let bestSeen = Infinity;
+  for (const a of segmentTokensOf(from)) {
+    for (const b of segmentTokensOf(to)) {
+      const d = measure(a, b, gridSize);
+      if (d < best) best = d;
+      if (seesFrom && d < bestSeen && seesFrom(a, b)) bestSeen = d;
+    }
+  }
+  return bestSeen !== Infinity ? bestSeen : best;
+}
+
+/** True when some segment of `from` sees some segment of `to` (`seesFrom(tokenA, tokenB)`). */
+export function anySegmentSees(from, to, seesFrom) {
+  for (const a of segmentTokensOf(from)) {
+    for (const b of segmentTokensOf(to)) {
+      if (seesFrom(a, b)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The segment tokens of `from` that are within `squares` (+ `epsilon`) of some segment of `to` AND see it: the only segments a reach-limited attack may be made from.
+ * `[]` when none is.
+ */
+export function segmentsInReach(from, to, { squares, gridSize, measure, seesFrom, epsilon = 0 }) {
+  const targets = segmentTokensOf(to);
+  return segmentTokensOf(from).filter((a) => targets.some((b) => measure(a, b, gridSize) <= squares + epsilon && seesFrom(a, b)));
+}

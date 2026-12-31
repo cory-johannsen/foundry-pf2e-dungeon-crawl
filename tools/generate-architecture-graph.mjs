@@ -664,6 +664,7 @@ const GROUPS = [
         "scripts/troop-area-caught.mjs", // #4383
         "scripts/troop-attacker-segment.mjs", // #4384
         "scripts/troop-strike-origin.mjs", // #4384
+        "scripts/troop-reach.mjs", // #4435
         "scripts/warshard-weapon.mjs",
         "scripts/vool-stake-pick.mjs",
         "scripts/npc-ambush.mjs",

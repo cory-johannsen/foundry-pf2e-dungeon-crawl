@@ -4,6 +4,8 @@
  *    scratch combat WITHOUT advancing the turn or round: the handlers get a read-only VIEW of the combat that names the combatant as current (start) or previous (end);
  *  - `runAuraEntry(combatId, { tokenId, toCell: { col, row } })` runs the production aura-entry check as if the token moved to the cell: the entry function gets a VIEW of the token at that
  *    cell and the token's own position as "before"; no token position is written.
+ *    `toCell` is in canvas-origin cells (`col * grid.size` pixels from the canvas origin, NOT the sceneRect): on a padded scene add the sceneRect offset (live, 0.25 padding: sceneRect
+ *    7900,1400, so cell {6,6} did nothing and {85,20} = raw pixels 8500,2000 triggered the save). Production dungeon scenes have padding 0.
  * Every guard runs BEFORE anything else and a refusal throws ("holdAi: ... refusing ..., nothing run"): active GM, the combat exists, a held `zz` scratch combat that is not real play
  * (`assertScratchHeldCombat`), no real character, Party member or player-owned actor anywhere in the combat (a flagged zz clone, `isScratchPlayerActor`, is allowed), the combatant or
  * token is on this combat, a valid phase or a `toCell` of finite integers inside the scene, and one call at a time (a lock shared by both hooks).

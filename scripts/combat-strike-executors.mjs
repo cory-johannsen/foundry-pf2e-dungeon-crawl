@@ -61,7 +61,7 @@ import { strikeOrigin } from "./troop-strike-origin.mjs"; // #4384
 import { segmentLabel, createCopiesOnEachSegment } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { MODULE_ID, combatantAllies, REACH_EPSILON, resolveAutoHitAreaTiers, actionItemSlug, actorActionItems, findAttackMessageForDamage, actorHasCondition, localizeKey, strikeUsable, spendFirearmRound, isMeleeStrikeAction, tokenCell, sameSideAs, beginDamageBy, strikeSoundContext, ensureImpaleTable, computeChargeDistance, strikeDamageType, resolveChargeRider, resolveCombatantName, NPC_STRIKE_HIT_TEXT, strikeTone, SAVE_OUTCOME_TEXT, actorHpPool, isActiveGmClient, applyNpcSelfHeal, writeLargerTempHp, rollSkillAgainstDc, spendTargetedFeatUse, HIT_TONES, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, combatantOpponents, lightFlatCheckMisses, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, resolveAreaSpellTiers, setAbilityRecharge, computeConePlacements, computeAreaPlacements, featGatingTraits, hasLineOfSight, deathHandledRounds, freeDeathCancelOffer, drawCriticalCardForStrike, applyBestiaryEffect, strikeResultText, getNpcAbilityImmunityUntil, agentSelfEffectSource, tinkerFallbackEffectSource, applyStakePickRepair, sequenceApproximateDeps } from "./combat-leaves.mjs"; // #2388
-import { strikeInReach, isAbilityRecharged, unarmedStrikeActionFor, sequenceWeaponMatches, twinFeintStrikePair, getAgentTurnState, saveAreaFor, beginCarryOrRelease, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, inStrikeReach, creaturesInEmanation, areaGeometryNote, shapeGeometryNote, creaturesInShapeAt } from "./combat-leaves-2.mjs"; // #2388
+import { strikeInReach, isAbilityRecharged, unarmedStrikeActionFor, sequenceWeaponMatches, twinFeintStrikePair, getAgentTurnState, saveAreaFor, beginCarryOrRelease, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, inStrikeReach, creaturesInEmanation, areaGeometryNote, shapeGeometryNote, creaturesInShapeAt, strikeReachingTokens } from "./combat-leaves-2.mjs"; // #2388
 import { detectableOpponents, applyDamageWithProtection, resolveCheckHealTargets, coverInputFor, strideStrikeActions, npcStrikeActions } from "./combat-leaves-3.mjs"; // #2388
 import { combatantTargets, resolveOpponentForTurn, applyTargetedByAttackReactions, pushTokenAway, collectDeathReactionOptions, moveSaveSetOpts, finishCarry, planPostureWalk, planNpcTrample, applyPushOnHit } from "./combat-leaves-4.mjs"; // #2388
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
@@ -193,7 +193,7 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
   });
 
   try {
-    const origin = strikeOrigin(combat, combatant, target, strike, { coverInputFor }); // #4384: a troop attacks from the segment that flanks / has the least cover
+    const origin = strikeOrigin(combat, combatant, target, strike, { coverInputFor, reachingTokens: (tokens, tgt) => strikeReachingTokens(combat, strike, tokens, tgt, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5) }); // #4384: a troop attacks from the segment that flanks / has the least cover
     return await withZoneTargetToggle(combat, combatant, target, () => withCoverBonus(combat, origin.attacker, target, async () => {
       const targetRef = { document: target.token };
       const offGuardBefore = hasOffGuard(target.actor); // #1699: read before the roll and its riders
