@@ -15,6 +15,7 @@
  * marked MAP-relevant, so the log shows 2 actions and 2 attacks.
  * handleManualStrikeDamage applies the damage exactly as for a manual Strike.
  */
+import { rollTargetToken } from "./troop-reach.mjs"; // #4441
 import {
   isModuleCombat, isMeleeStrikeAction, chebyshevSquares, actionReachSquares,
 } from "./dungeon-combat.mjs";
@@ -143,7 +144,8 @@ export async function onViciousSwingCard(message, deps = {}) {
 
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const distance = d.chebyshevSquares(mover.token, target.token, gridSize);
+    const nearest = rollTargetToken(mover.token, target, { gridSize, measure: d.chebyshevSquares }); // #4441: the nearest segment of a troop target
+    const distance = d.chebyshevSquares(mover.token, nearest, gridSize);
     const strike = pickMeleeStrike(actor.system?.actions, distance, {
       reachOf: (a) => d.actionReachSquares(a, gridDistanceFt),
       isMelee: d.isMeleeStrikeAction,
@@ -165,7 +167,8 @@ export async function onViciousSwingCard(message, deps = {}) {
     else d.notify("MapUnknown");
     const variant = strike.variants[Math.min(variantIndex, strike.variants.length - 1)];
 
-    const targetRef = { document: target.token };
+    const targetToken = rollTargetToken(mover.token, target, { squares: d.actionReachSquares(strike, gridDistanceFt), gridSize, measure: d.chebyshevSquares });
+    const targetRef = { document: targetToken };
     const sinceMs = d.now();
     // A roll/damage failure must not skip the cost fix: the feat was used.
     await d.withDialogsSuppressed(d.game, async () => {

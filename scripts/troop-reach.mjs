@@ -94,3 +94,22 @@ export function nearestSegmentToken(from, to, { squares = Infinity, gridSize, me
 export function rollTargetToken(from, target, { squares = Infinity, gridSize, measure, seesFrom = () => true, epsilon = 1e-6 } = {}) {
   return nearestSegmentToken(from, target, { squares, gridSize, measure, seesFrom, epsilon }) ?? target?.token ?? null;
 }
+
+/**
+ * #4441: the closest pair `{ from, to, distance }` of segment tokens (one of `from`'s, one of `to`'s) within `squares` (+ `epsilon`) that SEE each other (`seesFrom(a, b)`); an earlier pair wins a tie, so
+ * the primaries win when nothing is nearer. Null when no pair qualifies. For a caller that needs the token a burst is centred on, not only the distance.
+ */
+export function nearestPair(from, to, { squares = Infinity, gridSize, measure, seesFrom = () => true, epsilon = 0 } = {}) {
+  try {
+    let best = null;
+    for (const a of segmentTokensOf(from)) {
+      for (const b of segmentTokensOf(to)) {
+        const d = measure(a, b, gridSize);
+        if (d <= squares + epsilon && (best === null || d < best.distance) && seesFrom(a, b)) best = { from: a, to: b, distance: d };
+      }
+    }
+    return best;
+  } catch {
+    return null;
+  }
+}

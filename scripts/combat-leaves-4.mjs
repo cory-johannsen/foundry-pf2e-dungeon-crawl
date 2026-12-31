@@ -3,7 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
-import { nearestSquares, anySegmentSees } from "./troop-reach.mjs"; // #4441
+import { nearestSquares, anySegmentSees, nearestPair } from "./troop-reach.mjs"; // #4441
 import { rollStatisticForActor } from "./roll-statistic-for-actor.mjs"; // #2863
 import { battleFormGuardRefuses } from "./battle-form.mjs";
 import { barrierShieldActive } from "./barrier-shield.mjs"; // #3984
@@ -2609,15 +2609,7 @@ export async function computeNpcAbilityVocabulary(
         ability,
       );
     } else if (ability.areaType === "burst" && ability.rangeFeet) {
-      const rangeSquares = npcAbilityRangeSquares(ability.rangeFeet);
-      const seesToward = (a, b) => hasLineOfSight(combat, a, b);
-      const centers = rawOpponents
-        .filter(
-          (o) =>
-            nearestSquares(combatant, o, gridSize, chebyshevSquares, seesToward) <= rangeSquares &&
-            anySegmentSees(combatant, o, seesToward), // #4441
-        )
-        .map((o) => ({ centerType: "opponent", centerId: o.id, originToken: o.token }));
+      const centers = npcBurstCenters(combat, combatant, rawOpponents, npcAbilityRangeSquares(ability.rangeFeet), gridSize);
       placements = await placeArea(
         combat,
         centers,
@@ -5391,6 +5383,20 @@ export function collectCoordinatedChargeOptions(combat, user, struck, { ownersFo
     });
   }
   return options;
+}
+
+/**
+ * #4441: the centres a burst with a stated range may be placed on: one per foe with a segment within `rangeSquares` of one of the caster's own segments and a clear line between them, centred on THAT
+ * segment (a troop's primary may be out of range while a later segment is in; the burst must not be centred out of range). A non-troop pair is its own tokens, as before.
+ */
+export function npcBurstCenters(combat, combatant, opponents, rangeSquares, gridSize) {
+  const seesToward = (a, b) => hasLineOfSight(combat, a, b);
+  const centers = [];
+  for (const o of opponents) {
+    const pair = nearestPair(combatant, o, { squares: rangeSquares, gridSize, measure: chebyshevSquares, seesFrom: seesToward });
+    if (pair) centers.push({ centerType: "opponent", centerId: o.id, originToken: pair.to });
+  }
+  return centers;
 }
 
 /** #1389: a Spellstrike's foes in the shape the Requirements predicates read
