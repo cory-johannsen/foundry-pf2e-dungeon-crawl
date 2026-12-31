@@ -2448,6 +2448,7 @@ graph LR
     scripts_scratch_hold_ai_mjs["scratch-hold-ai.mjs"]
     scripts_scratch_rewards_mjs["scratch-rewards.mjs"]
     scripts_scratch_run_candidate_mjs["scratch-run-candidate.mjs"]
+    scripts_scratch_turn_handlers_mjs["scratch-turn-handlers.mjs"]
     scripts_scripted_move_mjs["scripted-move.mjs"]
     scripts_self_effect_denylist_mjs["self-effect-denylist.mjs"]
     scripts_self_effect_summary_mjs["self-effect-summary.mjs"]
@@ -5241,6 +5242,9 @@ graph LR
   scripts_module_mjs --> scripts_safe_register_mjs
   scripts_module_mjs --> scripts_blindheim_light_mjs
   scripts_module_mjs --> scripts_npc_aura_enter_hooks_mjs
+  scripts_module_mjs --> scripts_scratch_turn_handlers_mjs
+  scripts_module_mjs --> scripts_token_destination_mjs
+  scripts_module_mjs --> scripts_troop_combatants_mjs
   scripts_module_mjs --> scripts_wall_of_fire_execute_mjs
   scripts_module_mjs --> scripts_wall_of_fire_mjs
   scripts_module_mjs --> scripts_spell_region_mjs
@@ -5865,6 +5869,8 @@ graph LR
   scripts_scratch_rewards_mjs --> scripts_force_loot_mjs
   scripts_scratch_rewards_mjs --> scripts_treasure_mjs
   scripts_scratch_run_candidate_mjs --> scripts_scratch_hazard_turn_mjs
+  scripts_scratch_turn_handlers_mjs --> scripts_scratch_hazard_turn_mjs
+  scripts_scratch_turn_handlers_mjs --> scripts_scratch_run_candidate_mjs
   scripts_sequence_strike_fields_mjs --> scripts_combat_primitives_mjs
   scripts_sequence_strike_fields_mjs --> scripts_combat_leaves_mjs
   scripts_sequence_strike_fields_mjs --> scripts_firearm_state_mjs
