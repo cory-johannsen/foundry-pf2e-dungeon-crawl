@@ -63,3 +63,26 @@ export function segmentsInReach(from, to, { squares, gridSize, measure, seesFrom
   const targets = segmentTokensOf(to);
   return segmentTokensOf(from).filter((a) => targets.some((b) => measure(a, b, gridSize) <= squares + epsilon && seesFrom(a, b)));
 }
+
+/**
+ * #4450: the segment of the TARGET `to` a Strike from the token `from` is rolled against: the nearest (`measure`, in squares) segment that is within `squares` (+ `epsilon`) and seen by
+ * `from` (`seesFrom(from, segment)`); a tie keeps the earlier segment, so the primary wins when nothing is nearer. pf2e reads the target token for `target:distance`, the range increment, cover
+ * and flanking, so the primary's token would give a later segment's attacker the primary's distance. Null when no segment qualifies (or either side has no token): the caller keeps its own token.
+ */
+export function nearestSegmentToken(from, to, { squares = Infinity, gridSize, measure, seesFrom, epsilon = 0 }) {
+  try {
+    if (!from) return null;
+    let best = null;
+    let bestDistance = Infinity;
+    for (const b of segmentTokensOf(to)) {
+      const d = measure(from, b, gridSize);
+      if (d <= squares + epsilon && d < bestDistance && seesFrom(from, b)) {
+        best = b;
+        bestDistance = d;
+      }
+    }
+    return best;
+  } catch {
+    return null;
+  }
+}
