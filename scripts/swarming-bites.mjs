@@ -24,7 +24,7 @@ import { footprintGapSquares, REACH_EPSILON, actionItemSlug, FEAT_TURN_GATING_TR
 import { applyExposure } from "./afflictions.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 import { grabSaveEntryFor, loadGrabSaveTable } from "./npc-grab-save.mjs";
-import { troopHasCondition } from "./troop-segments.mjs"; // #3480
+import { troopHasCondition, segmentViews, segmentLabel } from "./troop-segments.mjs"; // #3480; #4393
 import { addPersistentDamage } from "./hazard-routine-save.mjs"; // #2993: persistent damage (the #3652 writer)
 import { scaledPersistentFormula, persistentScale } from "./npc-basic-burst.mjs"; // #2993: the basic-save multiplier of a persistent line
 import { applyUntilHealed, untilHealedSource } from "./until-healed.mjs"; // #2993: a condition that lasts until the creature is healed (#2367)
@@ -41,7 +41,7 @@ const DEGREE_KEYS = Object.freeze(["success", "failure", "criticalFailure"]); //
 const AUDIENCES = Object.freeze(["enemies", "all"]);
 const TYPE_RE = /^[a-z]+(-[a-z]+)*$/;
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
+const nameOf = (c) => `${segmentLabel(c)}${c?.name ?? c?.actor?.name ?? c?.id ?? "a creature"}`; // #4393: a troop segment view reads "segment i of n: "
 const SAVE_LABEL = Object.freeze({ reflex: "Reflex", fortitude: "Fortitude", will: "Will" });
 
 const noExtra = (o, allowed, where, p) => {
@@ -248,6 +248,17 @@ export function describeSwarmingBitesOffer(entry, names = []) {
 }
 
 /**
+ * #4393: the creatures of `pool` that share a square with the swarm's token, a troop as ONE view per segment token that does ("make any checks or saves separately for each segment"):
+ * a creature with one token is itself, so the list a non-troop gets is what it always was.
+ */
+function inSpaceSegments(pool, combatant, gridSize) {
+  return Array.from(pool ?? []).filter((c) => c?.actor && c.token && !c.isDefeated && c.id !== combatant.id).flatMap((c) => segmentViews(c).filter((v) => {
+    const { dx, dy } = footprintGapSquares(combatant.token, v.token, gridSize);
+    return dx <= REACH_EPSILON && dy <= REACH_EPSILON;
+  }));
+}
+
+/**
  * The living enemies in the swarm's own space: opponents with an actor and a token, not defeated, whose token shares at least one square with the
  * swarm's token (no line of sight: the creature is in the swarm's space). Allies and defeated creatures never count. A missing or throwing reader
  * is no enemies.
@@ -256,11 +267,7 @@ export function enemiesInOwnSpace(combat, combatant, deps) {
   try {
     if (!combatant?.token || typeof deps?.opponents !== "function") return [];
     const gridSize = combat?.scene?.grid?.size ?? 100;
-    return deps.opponents(combat, combatant).filter((c) => {
-      if (!c?.actor || !c.token || c.isDefeated || c.id === combatant.id) return false;
-      const { dx, dy } = footprintGapSquares(combatant.token, c.token, gridSize);
-      return dx <= REACH_EPSILON && dy <= REACH_EPSILON;
-    });
+    return inSpaceSegments(deps.opponents(combat, combatant), combatant, gridSize);
   } catch (err) {
     console.error(`${MODULE_ID} | #2799: reading the creatures in the swarm's space failed:`, err?.message ?? err);
     return [];
@@ -276,11 +283,7 @@ export function creaturesInOwnSpace(combat, combatant, deps, audience = "enemies
   try {
     if (!combatant?.token) return [];
     const gridSize = combat?.scene?.grid?.size ?? 100;
-    return Array.from(combat?.combatants ?? []).filter((c) => {
-      if (!c?.actor || !c.token || c.isDefeated || c.id === combatant.id) return false;
-      const { dx, dy } = footprintGapSquares(combatant.token, c.token, gridSize);
-      return dx <= REACH_EPSILON && dy <= REACH_EPSILON;
-    });
+    return inSpaceSegments(Array.from(combat?.combatants ?? []), combatant, gridSize);
   } catch (err) {
     console.error(`${MODULE_ID} | #2993: reading the creatures in the swarm's space failed:`, err?.message ?? err);
     return [];
@@ -461,6 +464,7 @@ export async function executeSwarmingBites(combat, combatant, candidate, item, d
   if (entry.gmNote) notes.push(entry.gmNote); // #2993: the unmodelled rider, once per cast
   const results = [];
   const damagedIds = [];
+  const damagedViews = [];
   const damageList = damageListOf(entry);
   const immediate = damageList.filter((d) => !d.persistent); // #2993: the persistent entries are conditions, not part of the roll
   const damageText = immediate.map((d) => `${d.formula} ${d.type}`).join(" + ");
@@ -503,7 +507,7 @@ export async function executeSwarmingBites(combat, combatant, candidate, item, d
       const after = hitPointsOf(victim.actor);
       const lost = before !== null && after !== null ? before - after : 0;
       const damaged = outcome !== "criticalSuccess" && lost > 0;
-      if (damaged) damagedIds.push(victim.id);
+      if (damaged) { if (!damagedIds.includes(victim.id)) damagedIds.push(victim.id); damagedViews.push(victim); } // #4393: one entry per damaged SEGMENT for the follow-up
       totalDealt += lost > 0 && outcome !== "criticalSuccess" ? lost : 0;
       const row = { targetId: victim.id, outcome, text: `${who} ${outcome.replace(/([A-Z])/g, " $1").toLowerCase()}s the save${damaged ? `, takes ${lost} damage` : ", takes no damage"}`, tone: damaged ? "success" : "failure" };
       if (entry.exposure?.on.includes(outcome)) {
@@ -546,9 +550,7 @@ export async function executeSwarmingBites(combat, combatant, candidate, item, d
   // The follow-up (Blood Drain) is a free action triggered by each enemy that took damage from this action: once per damaged enemy, after the bites.
   const drained = [];
   if (entry.followUp && typeof deps.applyBloodDrain === "function") {
-    for (const id of damagedIds) {
-      const victim = victims.find((v) => v.id === id);
-      if (!victim) continue;
+    for (const victim of damagedViews) {
       if (isDeadVictim(victim)) {
         notes.push(`${nameOf(victim)} was reduced to 0 HP by ${item.name}: ${entry.followUp.name} triggers for it; resolve it by hand if it is still alive.`);
         continue;
