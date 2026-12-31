@@ -280,13 +280,14 @@ export async function runRoutine(combat, combatant, row, deps) {
       continue;
     }
     if (step.action === "castSpell") { // #3449: the hazard casts its rolled face's spell through a proxy caster; null (a GM-cast face, no creature, a refused cast) keeps the whole routine a GM card
-      const cast = await runCastStep(combat, combatant, step, { ...deps, creatures: routineTargets(combat, combatant, "allCreatures", deps), report: (reason) => { if (deps.pending) deps.pending.castReason = reason; } }); // #3705: the cause reaches the GM card
+      const cast = await runCastStep(combat, combatant, step, { ...deps, creatures: routineTargets(combat, combatant, "allCreatures", { ...deps, segments: true }), // #4431: one entry per troop segment, each caught segment saves by itself
+       report: (reason) => { if (deps.pending) deps.pending.castReason = reason; } }); // #3705: the cause reaches the GM card
       if (cast === null) return null;
       n += cast;
       continue;
     }
     if (ROOM_STEP_ACTIONS.includes(step.action)) { // #3448: the room's depth and sinking, kept in flags on the hazard across rounds
-      n += await runRoomStep(combat, combatant, step, { ...deps, row, targets: step.targets ? routineTargets(combat, combatant, step.targets, deps) : [], combatTargets: () => routineTargets(combat, combatant, "allCreatures", deps) }); // #3448: combatTargets = every living non-hazard combatant (the lava channel burst's radius is the text's area, not the room)
+      n += await runRoomStep(combat, combatant, step, { ...deps, row, targets: step.targets ? routineTargets(combat, combatant, step.targets, deps) : [], combatTargets: () => routineTargets(combat, combatant, "allCreatures", { ...deps, segments: true }) }); // #4431: the burst saves once per segment within its radius // #3448: combatTargets = every living non-hazard combatant (the lava channel burst's radius is the text's area, not the room)
       continue;
     }
     for (const target of routineTargets(combat, combatant, step.targets, deps)) {

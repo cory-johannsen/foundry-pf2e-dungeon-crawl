@@ -254,6 +254,30 @@ describe("Lava Flume Tube (through hazardTurn)", () => {
     await hazardTurn(mkCombat([lava, straight, diagonal]), lava, mkDeps(NAME, { saveCore: core }));
     expect(core.rollSave.mock.calls.map((c) => c[1].id)).toEqual(["straight"]);
   });
+  describe("a troop in the burst saves once per segment (#4431)", () => {
+    const troop = (id, lead, other) => {
+      const seg = (suffix, [x, y]) => ({ ...mkToken(`tok-${id}-${suffix}`, x, y), actor: { ...mkActor(`${id}-${suffix}`), type: "npc", system: { traits: { value: ["troop"] }, attributes: { immunities: [] } } } });
+      const t1 = seg("1", lead);
+      const t2 = seg("2", other);
+      const c = { id, name: id, actor: t1.actor, token: t1, isDefeated: false, getFlag: () => undefined };
+      Object.defineProperty(c, "tokens", { get: () => [t1, t1, t2], configurable: true });
+      return c;
+    };
+    const one = () => mkHazard(NAME, { flags: { channels: [{ x: 150, y: 150 }, { x: 850, y: 850 }, { x: 850, y: 850 }, { x: 850, y: 850 }], disabledParts: 3 } });
+    it("only a NON-lead segment within 10 ft of the channel: the troop is saved against once, as that segment", async () => {
+      const lava = one();
+      const core = saveCore();
+      await hazardTurn(mkCombat([lava, troop("troop", [800, 800], [100, 100])]), lava, mkDeps(NAME, { saveCore: core }));
+      expect(core.rollSave.mock.calls.map((c) => `${c[1].id}:${c[1].token.id}`)).toEqual(["troop:tok-troop-2"]);
+      expect(core.applyBasicSaveDamage.mock.calls.map((c) => c[2].token.id)).toEqual(["tok-troop-2"]);
+    });
+    it("both segments within 10 ft: two saves, one per segment token", async () => {
+      const lava = one();
+      const core = saveCore();
+      await hazardTurn(mkCombat([lava, troop("troop", [100, 100], [200, 100])]), lava, mkDeps(NAME, { saveCore: core }));
+      expect(core.rollSave.mock.calls.map((c) => c[1].token.id).sort()).toEqual(["tok-troop-1", "tok-troop-2"]);
+    });
+  });
   describe("the burst's radius is the text's area: every creature of the combat within 10 ft of the channel, in the room or not (#3448)", () => {
     // one action only (disabledParts 3): channel 0 at cell (8,1), pixel (850,150), at the room's east edge (the room tile is 0..1000)
     const oneChannel = () => mkHazard(NAME, { flags: { channels: [{ x: 850, y: 150 }, { x: 150, y: 850 }, { x: 150, y: 850 }, { x: 150, y: 850 }], disabledParts: 3 } });

@@ -296,6 +296,42 @@ describe.skipIf(!checkPf2eDataDir().ok)("through the real hazardTurn / runRoutin
   });
 });
 
+// #4431: a troop is ONE combatant on several segment tokens; the Wheel's burst catches each segment inside it and each saves by itself.
+// Live shape (tests/troop-area-spell-per-segment.test.mjs): combatant.tokens = [lead, lead, other], `system.traits.value` an Array holding "troop".
+function mkTroop(id, lead, other) {
+  const seg = (suffix, [gx, gy]) => ({ ...mkToken(`tok-${id}-${suffix}`, gx * GRID, gy * GRID), actor: { id: `a-${id}-${suffix}`, type: "npc", system: { traits: { value: ["troop"] }, attributes: { hp: { value: 50, max: 50 } } } } });
+  const t1 = seg("1", lead);
+  const t2 = seg("2", other);
+  const c = { id, name: id, actor: t1.actor, token: t1, isDefeated: false, getFlag: () => undefined };
+  Object.defineProperty(c, "tokens", { get: () => [t1, t1, t2], configurable: true });
+  return c;
+}
+describe.skipIf(!checkPf2eDataDir().ok)("the Wheel's burst catches each troop segment separately (#4431)", () => {
+  const run = async (list) => {
+    const hz = mkHazard();
+    const combat = mkCombat([hz, ...list]);
+    const d = mkDeps(5);
+    await hazardTurn(combat, hz, { ...d.deps, table: [ROUTINE] });
+    return d.calls;
+  };
+  it("two segments inside the 5-foot burst are two targets (each segment's own view), not the one combatant", async () => {
+    const troop = mkTroop("troop", [3, 0], [3, 1]); // lead is the nearest; the other segment is beside it
+    const calls = await run([troop, mkCreature("far", 9)]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].rest[0].map((t) => `${t.id}:${t.token.id}`).sort()).toEqual(["troop:tok-troop-1", "troop:tok-troop-2"]);
+  });
+  it("a segment alone is nearest: the burst is centred on it and the far lead is not hit", async () => {
+    const troop = mkTroop("troop", [9, 9], [2, 0]);
+    const calls = await run([troop]);
+    expect(calls[0].rest[0].map((t) => t.token.id)).toEqual(["tok-troop-2"]);
+  });
+  it("a plain creature is still the plain combatant (no view)", async () => {
+    const near = mkCreature("near", 3);
+    const calls = await run([near]);
+    expect(calls[0].rest[0]).toEqual([near]);
+  });
+});
+
 describe("rollD6Roll", () => {
   it("rolls and posts a 1d6 and resolves to its total", async () => {
     const saved = globalThis.Roll;
