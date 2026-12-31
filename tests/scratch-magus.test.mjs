@@ -70,6 +70,25 @@ describe("magusFeatureSpecs", () => {
   });
 });
 
+describe("the live class document: feature uuids end in the item id (#4473, live check on 0.134.815)", () => {
+  const IDS = { "Spellstrike": "09il38czzea0q0mt", "Hybrid Study": "Hy8rid0Study0001", "Weapon Expertise": "WeaponExpertise1", "Twofold Will": "TwofoldWill00001", "Double Spellstrike": "DoubleSpellstr001" };
+  const liveItems = Object.fromEntries(Object.values(CLASS_ITEMS).map((e, i) => [`k${i}`, { ...e, uuid: `Compendium.pf2e.classfeatures.Item.${IDS[e.name]}` }]));
+  const liveTable = { ...TABLE, "classes:magus": doc("class", "Magus", { items: liveItems }) };
+  const byId = (id) => Object.entries(IDS).find(([, v]) => v === id)?.[0];
+  const findPackItem = vi.fn(async (pack, slug, id) => {
+    const hit = id ? (byId(id) ? liveTable[`${pack}:${byId(id).toLowerCase().replace(/ /g, "-")}`] : null) : liveTable[`${pack}:${slug}`];
+    return hit ? { uuid: `Compendium.pf2e.${pack}.Item.${id ?? hit._id}`, source: structuredClone(hit) } : null;
+  });
+  it("builds the class features from id-tailed uuids (the old slug-from-tail lookup threw: the classfeatures pack item \"09il38czzea0q0mt\" was not found)", async () => {
+    const w = world({ deps: { findPackItem } });
+    await w.api.buildScratchMagus("S1", { ...OK, level: 10 });
+    const names = itemsOf(w).map((i) => i.name);
+    expect(names.slice(0, 3)).toEqual(["Magus", "Hybrid Study", "Spellstrike"]);
+    expect(names).toEqual(expect.arrayContaining(["Weapon Expertise", "Twofold Will"]));
+    expect(findPackItem).toHaveBeenCalledWith("classfeatures", "spellstrike", "09il38czzea0q0mt");
+  });
+});
+
 describe("the build: the class first, features, one create", () => {
   it("the class is first and every feature at or below the level follows; level 10 has more than level 1; one Actor.create", async () => {
     const w = world();

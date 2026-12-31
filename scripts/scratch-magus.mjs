@@ -8,7 +8,7 @@
  * Every pack item is resolved BEFORE anything is created; an unknown weapon, spell, feat or Hybrid Study, a feat above the level or a feat that is not a magus class feat refuses with what is allowed.
  * A leaf over the core: imports nothing else but `sluggify`. Imported by module.mjs only, never `dungeon-combat.mjs` (#2388).
  */
-import { createScratchClassCore, PACKS, refuse, listOf, MODULE_ID } from "./scratch-class-builder.mjs";
+import { createScratchClassCore, classFeatureSpecs, PACKS, refuse, listOf, MODULE_ID } from "./scratch-class-builder.mjs";
 import { sluggify } from "./choice-resolvers.mjs";
 
 export const MAGUS_MAX_PER_SCENE = 3;
@@ -27,17 +27,7 @@ export const HYBRID_STUDY_FLAG = "hybridStudy";
  * The class features a build of `level` gets: the class document's own `system.items` map (`{ uuid, name, level }`, the uuid name-based: `Compendium.pf2e.classfeatures.Item.Spellstrike`)
  * filtered to `level <= level`, as `{ pack, slug }` in level order (then name). Pure; an entry that does not read as a compendium uuid is skipped.
  */
-export function magusFeatureSpecs(classDoc, level) {
-  const out = [];
-  for (const entry of Object.values(classDoc?.system?.items ?? {})) {
-    if (!(Number(entry?.level) <= level) || typeof entry?.name !== "string") continue;
-    const m = /^Compendium\.pf2e\.([^.]+)\.Item\.(.+)$/.exec(String(entry.uuid ?? ""));
-    if (!m) continue;
-    // the uuid's tail is the pack item's own name; the entry's `name` is a display name (the gunslinger's "Greater Weapon Specialization (Level 15)" is the pack's "Greater Weapon Specialization")
-    out.push({ pack: m[1], slug: sluggify(m[2]), level: Number(entry.level) });
-  }
-  return out.sort((a, b) => a.level - b.level || a.slug.localeCompare(b.slug)).map(({ pack, slug }) => ({ pack, slug }));
-}
+export const magusFeatureSpecs = classFeatureSpecs;
 
 /** The proficiency rank of the entry: trained, expert at 9 (Expert Spellcaster), master at 17 (Master Spellcaster). */
 const spellRankOf = (level) => (level >= 17 ? 3 : level >= 9 ? 2 : 1);
