@@ -2076,7 +2076,8 @@ export function saveAreaFor(combat, caster, shape, ctx) {
     let burstCenter = null;
     if (shape === "burst" && ctx?.centerId) {
       const center = Array.from(combat?.combatants ?? []).find((c) => c.id === ctx.centerId);
-      if (center?.token) burstCenter = tokenCell(center.token, gridSize);
+      const centreToken = ctx.centerTokenId ? segmentTokensOf(center).find((t) => t?.id === ctx.centerTokenId) : null; // #4486: the segment the burst was centred on (a troop's later segment), else the primary
+      if (centreToken ?? center?.token) burstCenter = tokenCell(centreToken ?? center.token, gridSize);
     }
     const origin = areaOriginFor(shape, { burstCenter, casterCell });
     return origin ? { origin, shape } : undefined;
@@ -2663,6 +2664,15 @@ export function strikeTargetToken(combat, action, fromToken, target, gridSize, g
   return nearestSegmentToken(fromToken, target, {
     squares: actionReachSquares(action, gridDistanceFt), gridSize, measure: chebyshevSquares, epsilon: REACH_EPSILON, seesFrom: (a, b) => hasLineOfSight(combat, a, b),
   });
+}
+
+/**
+ * #4486: the segment token a single-target SPELL is aimed at (Spellstrike's cast, a save or attack spell): `fromToken`'s nearest segment of `target` that it sees (a troop's primary may be far or
+ * unseen while a later segment is not), else `target.token` (a non-troop, or nothing seen: today's behaviour). The range gate is the caller's (#4435); this picks only the token pf2e reads AC, cover and flanking from.
+ */
+export function spellTargetToken(combat, fromToken, target) {
+  const gridSize = combat?.scene?.grid?.size ?? 100;
+  return nearestSegmentToken(fromToken, target, { gridSize, measure: chebyshevSquares, seesFrom: (a, b) => hasLineOfSight(combat, a, b) }) ?? target?.token ?? null;
 }
 
 export function tokensAdjacent(a, b, gridSize) {
