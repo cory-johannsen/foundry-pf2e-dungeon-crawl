@@ -44,4 +44,18 @@ describe.skipIf(!data.ok)("the scratch kineticist's items against the real pack 
     expect(feat.system.level.value).toBe(14);
     expect(descriptionHash(feat.system.description.value)).toBe(CONFLAGRATION_HASH);
   });
+  it("every ChoiceSet on a copied item is preset, inactive for this build, or on the named unpreset list (a new one fails here)", () => {
+    const uuidOf = (s) => `Compendium.pf2e.classfeatures.Item.${s}`;
+    const unpreset = [];
+    for (const { pack, slug } of KINETICIST_ITEMS) {
+      const preset = Object.keys(KINETICIST_SELECTIONS[slug]?.(uuidOf) ?? {});
+      for (const r of doc(pack, slug).system.rules.filter((x) => x.key === "ChoiceSet")) {
+        const key = r.flag ?? "kineticGate"; // the gate's first ChoiceSet has no flag name
+        const dualOnly = (r.predicate ?? []).includes("kinetic-gate:initial:dual-gate"); // this build is a single gate
+        if (!preset.includes(key) && !dualOnly) unpreset.push(`${slug}:${key}`);
+      }
+    }
+    // UNVERIFIED LIVE (#4420): the Fire Gate's two impulse picks have no preset; the probe saw no dialog for ONE Actor.create (item rules do not run), the verifier's first build confirms it.
+    expect(unpreset.sort()).toEqual(["fire-gate:impulseOne", "fire-gate:impulseTwo"]);
+  });
 });
