@@ -71,6 +71,7 @@ import { castBreathWeaponAndApplyDamage, SMOKE_CORE } from "./combat-strike-exec
 import { rollAndApplyStrike, applyAttackSpellOutcome, saveOutcomeDeps, castTierScalingAreaSpellAndApplySaves, castAutoHitAreaSpellAndApplyDamage, executeNpcAbilityCandidate } from "./combat-npc-abilities.mjs"; // #2728 PR 9
 import { executeNpcSelfCandidate, applySaveSpellOutcome, castSpellAndApplySave, castAreaSpellAndApplySaves, castAttackSpellAndApplyRoll, executeNpcMoveCandidate, executeCommandMinionCandidate, playMinionCommand, executeNpcStrikeCandidate } from "./combat-self-and-casts.mjs"; // #2728 PR 10
 import { getPendingAgentTurn, skipUnperformedFeat, executeFeatCandidate } from "./combat-agent-turn.mjs"; // #2728 PR 11
+import { withBurstCenter } from "./scratch-burst-center.mjs"; // #4483
 
 /**
  * Waits AGENT_TIMEOUT_MS, then fires the heuristic fallback for `combatant`
@@ -686,7 +687,7 @@ export async function applyAgentDecision(
   if (readPendingSoul(combat, combatantId)) return null;
   const pending = await getPendingAgentTurn(combat);
   if (!pending || pending.combatantId !== combatantId) return null;
-  const candidate = pending.candidates.find((c) => c.id === candidateId);
+  const candidate = withBurstCenter(combat, combatantId, pending.candidates.find((c) => c.id === candidateId)); // #4483: a scratch burst centre override, else the candidate itself
   if (!candidate) return null;
   // #952: what else was offered for this decision (chosen one marked,
   // capped), and how it was made -- `decisionInfo` is

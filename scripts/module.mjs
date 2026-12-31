@@ -362,6 +362,12 @@ import { registerInventiveOffensiveHooks } from "./inventive-offensive.mjs"; // 
 import { runHazardTurn } from "./scratch-hazard-turn.mjs"; // #3458
 import { isScratchPlayerActor, assertScratchHeldCombat } from "./scratch-hazard-turn.mjs"; // #4380; #4459
 import { createForcedRouteApi } from "./scratch-forced-route-api.mjs"; // #4459
+import { setBurstCenter, clearBurstCenter } from "./scratch-burst-center.mjs"; // #4483
+import { createBurstCenterProvider } from "./scratch-burst-centers.mjs"; // #4483
+import { burstPlacementsFor } from "./npc-basic-burst-execute.mjs"; // #4483
+import { loadBasicBurstTable } from "./npc-basic-burst.mjs"; // #4483
+import { BASIC_BURST_CORE } from "./combat-strike-executors.mjs"; // #4483
+import { areaSpellPlacementsForCandidate } from "./scratch-area-placements.mjs"; // #4483
 import { noteForcedRouteTurn, clearRoutesOfCombat } from "./scratch-forced-route.mjs"; // #4459
 import { readHeldTurn } from "./scratch-held-turn.mjs"; // #4192
 import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
@@ -473,6 +479,15 @@ import { handleGrabberUnconscious, handleGrabberLeftCombat, handleGrabberDefeate
 import { handleHoldCleared } from "./scratch-hold-ai.mjs"; // #3082
 
 /** #4459: the guards of the forced-route hooks, read from `game` inside each call (never at load). */
+/** #4483: the legal burst centres of a picked candidate (runCandidate's `centerId`): the production placements, read at call time. */
+const BURST_CENTERS = createBurstCenterProvider({
+  basicBurstPlacements: async (combat, combatant, picked) => {
+    await loadBasicBurstTable();
+    const item = combatant.actor?.items?.get?.(picked.itemId);
+    return item ? await burstPlacementsFor(combat, combatant, item, picked, BASIC_BURST_CORE) : null;
+  },
+  areaPlacements: (combat, combatant, picked) => areaSpellPlacementsForCandidate(combat, combatant, picked),
+});
 const FORCED_ROUTE_DEPS = {
   assertHeld: assertScratchHeldCombat,
   isGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM ?? false,
@@ -910,7 +925,7 @@ Hooks.once("ready", async () => {
       withGoalResolved, levelChain, chainWithOrphans, loadTrapPlacementTable, placementFor, triggerOf, forcedReportOf, startCombat: startCombatFor4184,
       afterDelete: chainCleanups(clearForcedDecisionsOnScene, removeFixtureItemsOnScene, removeScratchClassActorsOnScene), // #4188: a deleted scratch scene drops its forced reaction decisions; #4191: and its fixture item copies
       // #4188: { forceReactionDecision, clearForcedDecisions, forcedDecisions } force a decision-row reaction (Icy Protection) on a scratch combat, no agent service; #4191: { grantFixtureItem } copies a pack feat, action or spell onto a scratch actor
-      extraApi: { ...createForcedDecisionApi(), ...createFixtureItemApi(), ...createHeuristicTurnApi({ play: playHeuristicTurn }), ...createRunCandidateApi({ getPending: (c) => getPendingAgentTurn(c), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt }), ...createScratchTurnApi({ handlers: SCRATCH_TURN_HANDLERS, entry: { run: runAuraEntryChecks, core: AURA_ENTER_CORE, positionOf: tokenPositionOf, combatantForTokenId: troopCombatantForTokenId } }), ...createDisableHazardApi({ attempt: attemptTrapDisableForScene }), ...createScratchKineticistApi(), ...createScratchMagusApi(), ...createScratchGunslingerApi(), ...createForcedRouteApi(FORCED_ROUTE_DEPS) }, // #4459: { forceRoute, clearForcedRoute }; #4420: { buildScratchKineticist, placeScratchFire }; #4473: { buildScratchMagus }; #4474: { buildScratchGunslinger, setScratchFirearmLoaded }; // #4284: { playHeuristicTurn } plays the no-AI-service fallback turn on a held scratch combat
+      extraApi: { ...createForcedDecisionApi(), ...createFixtureItemApi(), ...createHeuristicTurnApi({ play: playHeuristicTurn }), ...createRunCandidateApi({ getPending: (c) => getPendingAgentTurn(c), apply: applyAgentDecision, burstCenters: BURST_CENTERS.burstCenters, setCenter: setBurstCenter, clearCenter: clearBurstCenter, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt }), ...createScratchTurnApi({ handlers: SCRATCH_TURN_HANDLERS, entry: { run: runAuraEntryChecks, core: AURA_ENTER_CORE, positionOf: tokenPositionOf, combatantForTokenId: troopCombatantForTokenId } }), ...createDisableHazardApi({ attempt: attemptTrapDisableForScene }), ...createScratchKineticistApi(), ...createScratchMagusApi(), ...createScratchGunslingerApi(), ...createForcedRouteApi(FORCED_ROUTE_DEPS) }, // #4459: { forceRoute, clearForcedRoute }; #4420: { buildScratchKineticist, placeScratchFire }; #4473: { buildScratchMagus }; #4474: { buildScratchGunslinger, setScratchFirearmLoaded }; // #4284: { playHeuristicTurn } plays the no-AI-service fallback turn on a held scratch combat
     }),
     // #3458: TEST/VERIFICATION entry point: runs the production hazard turn once on a scratch combat held by holdAi (throws elsewhere).
     runHazardTurn: (combatId, opts) => runHazardTurn(combatId, opts),
@@ -2475,4 +2490,7 @@ Hooks.once("ready", () => safeRegister("forcedRouteTurn", () => Hooks.on("update
 })));
 Hooks.once("ready", () => safeRegister("forcedRouteCleanup", () => Hooks.on("deleteCombat", (combat) => { // #4459: and with its combat
   try { clearRoutesOfCombat(combat?.id); } catch (err) { console.warn("pf2e-dungeon-crawl | #4459: forced route cleanup failed:", err?.message ?? err); }
+})));
+Hooks.once("ready", () => safeRegister("burstCenterCleanup", () => Hooks.on("deleteCombat", (combat) => { // #4483: a scratch burst centre override dies with its combat
+  try { clearBurstCenter(combat?.id); } catch (err) { console.warn("pf2e-dungeon-crawl | #4483: burst centre cleanup failed:", err?.message ?? err); }
 })));

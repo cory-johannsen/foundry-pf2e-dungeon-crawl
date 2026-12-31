@@ -50,7 +50,7 @@ export function textLines(html) {
 }
 export const isWhisper = (m) => Array.isArray(m?.whisper) ? m.whisper.length > 0 : listOf(m?.whisper).length > 0;
 
-/** `deps = { isGm, getCombat, getPending, apply, messages, partyMemberIds, registry, answer }`; `messages()` lists chat messages `{ id, content, whisper }` (defaults read `game`). */
+/** `deps = { isGm, getCombat, getPending, apply, messages, partyMemberIds, registry, answer, burstCenters?, setCenter?, clearCenter? }` (#4483: the last three serve `centerId`: a burst candidate runs centred on the named foe, see scratch-burst-centers.mjs); `messages()` lists chat messages `{ id, content, whisper }` (defaults read `game`). */
 export function createRunCandidateApi(deps = {}) {
   let inFlight = false;
   return {
@@ -131,6 +131,17 @@ export function createRunCandidateApi(deps = {}) {
         } else {
           throw refuse(`give a candidateId or a name; the candidates are: ${listing(candidates)}`);
         }
+        // #4483: `centerId` runs a burst candidate centred on the foe the caller names; validated BEFORE anything is set or run.
+        let centered = null;
+        if (opts?.centerId !== undefined) {
+          if (typeof opts.centerId !== "string" || !opts.centerId) throw refuse("centerId must be a combatant id string");
+          if (!deps.burstCenters || !deps.setCenter) throw refuse("centerId is not available here");
+          const found = await deps.burstCenters(combat, combatant, picked);
+          if (!found) throw refuse(`this candidate has no burst centre (${picked.id}); centerId applies to a basic burst or a cast area spell centred on a foe`);
+          centered = found.legal.find((l) => l.id === opts.centerId);
+          if (!centered) throw refuse(`"${opts.centerId}" is not a legal centre for ${picked.id}; the legal centres are: ${found.legal.map((l) => `${l.id} (${l.name})`).join("; ") || "none"}`);
+          deps.setCenter(combat.id, combatant.id, picked.id, centered.patch);
+        }
         const seen = new Set(messagesNow().map((m) => m.id));
         const next = await deps.apply(combat, combatant.id, picked.id, null);
         const created = messagesNow().filter((m) => !seen.has(m.id));
@@ -142,8 +153,10 @@ export function createRunCandidateApi(deps = {}) {
           notes: created.filter(isWhisper).flatMap((m) => textLines(m.content)).slice(0, MAX_NOTES),
           round: combat.round ?? null,
           turn: combat.turn ?? null,
+          ...(centered ? { center: { id: centered.id, name: centered.name }, affectedIds: centered.affectedIds, alliesCaught: centered.alliesCaught } : {}),
         };
       } finally {
+        if (opts?.centerId !== undefined) deps.clearCenter?.(combat.id); // #4483: a one-shot override never outlives the call
         inFlight = false;
       }
     },
