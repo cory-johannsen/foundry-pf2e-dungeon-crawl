@@ -206,3 +206,43 @@ describe("runGigglesAtEndOfTurn wiring (#1972)", () => {
     expect(body.indexOf("runGigglesAtEndOfTurn(combatant")).toBeGreaterThan(body.indexOf("activeGM"));
   });
 });
+
+// #4431: a troop shares the space when ANY segment token does, and each such segment saves by itself.
+// Live shape (tests/troop-area-spell-per-segment.test.mjs): one combatant, `tokens` = [lead, lead, other], segment tokens carry their own actor, `traits.value` an Array with "troop".
+describe("runGiggles saves once per troop segment (#4431)", () => {
+  const troop = (id, lead, other) => {
+    const seg = (suffix, [gx, gy]) => ({ id: `${id}-${suffix}`, ...token(gx, gy), actor: { id: `${id}-${suffix}`, type: "npc", system: { traits: { value: ["troop"] } } } });
+    const t1 = seg("1", lead);
+    const t2 = seg("2", other);
+    const c = { id, name: id, isDefeated: false, actor: t1.actor, token: t1 };
+    Object.defineProperty(c, "tokens", { get: () => [t1, t1, t2], configurable: true });
+    return c;
+  };
+  it("only a NON-lead segment inside the cloud: that segment saves once, as its own view (the lead is outside)", async () => {
+    const t = troop("troop", [0, 0], [6, 6]);
+    const s = setup({ victims: [t] });
+    s.outcomes.troop = "failure";
+    const result = await runGiggles(s.combat, s.dragon, s.deps);
+    expect(s.deps.rollWill).toHaveBeenCalledTimes(1);
+    const victim = s.deps.rollWill.mock.calls[0][2];
+    expect(victim.id).toBe("troop");
+    expect(victim.token.id).toBe("troop-2");
+    expect(victim.actor.id).toBe("troop-2");
+    expect(result).toEqual({ saved: [], giggling: ["troop"] });
+    expect(s.deps.applyOffGuard.mock.calls[0][2].token.id).toBe("troop-2");
+  });
+  it("both segments inside: two saves, one per segment token, and the once-per-turn guard is per segment", async () => {
+    const t = troop("troop", [5, 5], [7, 7]);
+    const s = setup({ victims: [t] });
+    await runGiggles(s.combat, s.dragon, s.deps);
+    expect(s.deps.rollWill.mock.calls.map((c) => c[2].token.id).sort()).toEqual(["troop-1", "troop-2"]);
+    await runGiggles(s.combat, s.dragon, s.deps);
+    expect(s.deps.rollWill).toHaveBeenCalledTimes(2); // the same turn again rolls nobody twice
+  });
+  it("a plain creature is still the plain combatant (no view)", async () => {
+    const a = creature("a", 5, 5);
+    const s = setup({ victims: [a] });
+    await runGiggles(s.combat, s.dragon, s.deps);
+    expect(s.deps.rollWill.mock.calls[0][2]).toBe(a);
+  });
+});

@@ -9,6 +9,7 @@
  */
 import { formGiggles } from "./form-state.mjs";
 import { footprint, overlaps } from "./placement.mjs";
+import { troopTokens, segmentViewOf } from "./troop-segments.mjs"; // #4431
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -43,21 +44,26 @@ export async function runGiggles(combat, combatant, deps) {
     const ids = seen?.key === key ? seen.ids : new Set();
     ROLLED.set(combatant.id, { key, ids });
     const until = deps.endOfNextTurn(combat, combatant.id);
-    for (const victim of Array.from(combat?.combatants ?? [])) {
-      const there = tokenOf(victim);
-      if (victim.id === combatant.id || victim.isDefeated || !there || ids.has(victim.id)) continue;
-      if (!overlaps(mine, footprint(there, grid))) continue;
-      ids.add(victim.id);
-      try {
-        const outcome = await deps.rollWill(combat, combatant, victim, giggles.dc);
-        if (!GIGGLES.has(outcome)) {
-          result.saved.push(victim.id);
-          continue;
+    for (const creature of Array.from(combat?.combatants ?? [])) {
+      if (creature.id === combatant.id || creature.isDefeated || !tokenOf(creature)) continue;
+      // #4431: a troop shares the space when ANY segment token does, and each such segment saves by itself ("make any checks or saves separately for each segment"):
+      // one entry per segment token (a segment view), keyed by combatant and token so the once-per-turn guard is per segment.
+      const tokens = troopTokens(creature);
+      const parts = tokens.length > 1 ? tokens.map((t) => ({ key: `${creature.id}|${t.id}`, there: t, victim: segmentViewOf(creature, t) })) : [{ key: creature.id, there: tokenOf(creature), victim: creature }];
+      for (const { key, there, victim } of parts) {
+        if (ids.has(key) || !overlaps(mine, footprint(there, grid))) continue;
+        ids.add(key);
+        try {
+          const outcome = await deps.rollWill(combat, combatant, victim, giggles.dc);
+          if (!GIGGLES.has(outcome)) {
+            result.saved.push(victim.id);
+            continue;
+          }
+          result.giggling.push(victim.id);
+          await deps.applyOffGuard(combat, combatant, victim, { until });
+        } catch (err) {
+          console.error(`${MODULE_ID} | #1972: Cloud of Giggles save for ${victim.name ?? victim.id} failed:`, err?.message ?? err);
         }
-        result.giggling.push(victim.id);
-        await deps.applyOffGuard(combat, combatant, victim, { until });
-      } catch (err) {
-        console.error(`${MODULE_ID} | #1972: Cloud of Giggles save for ${victim.name ?? victim.id} failed:`, err?.message ?? err);
       }
     }
   } catch (err) {
