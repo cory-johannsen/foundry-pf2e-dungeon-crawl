@@ -28,11 +28,11 @@ export function createForcedRouteApi(deps = {}) {
   }
   return {
     forceRoute(combatId, combatantId, cells) {
-      guard(combatId, combatantId, "force a route");
+      const { combat } = guard(combatId, combatantId, "force a route");
       const ok = Array.isArray(cells) && cells.length >= 1 && cells.length <= MAX_ROUTE_CELLS
         && cells.every((c) => Number.isInteger(c?.col) && Number.isInteger(c?.row) && c.col >= 0 && c.row >= 0);
       if (!ok) throw refuse("force a route", `cells must be 1 to ${MAX_ROUTE_CELLS} entries of { col, row } with whole numbers of at least 0 (got ${JSON.stringify(cells ?? null)})`);
-      setRoute(combatId, combatantId, cells.map((c) => ({ gx: c.col, gy: c.row })));
+      setRoute(combatId, combatantId, cells.map((c) => ({ gx: c.col, gy: c.row })), { seen: combat.combatant?.id === combatantId }); // #4459: set during its own turn: it ends with that turn
       return { ok: true, combatantId, cells: cells.map((c) => ({ col: c.col, row: c.row })) };
     },
     /** A read-only view of the store (the mover's turn change and the combat's deletion drop a route): `{ ok, combatantId, cells: [{ col, row }, ...] | null }`, a copy. Guarded like the others; writes nothing. */

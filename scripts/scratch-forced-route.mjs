@@ -13,9 +13,10 @@
 /** combatId -> Map(combatantId -> { cells, seen }) */
 const rules = new Map();
 
-export function setRoute(combatId, combatantId, cells) {
+/** `seen` is true when the mover is ALREADY the current combatant (a route set during its own turn ends with that turn; `noteForcedRouteTurn` never sees the turn begin). */
+export function setRoute(combatId, combatantId, cells, { seen = false } = {}) {
   const m = rules.get(combatId) ?? new Map();
-  m.set(combatantId, { cells: cells.map((c) => ({ gx: c.gx, gy: c.gy })), seen: false });
+  m.set(combatantId, { cells: cells.map((c) => ({ gx: c.gx, gy: c.gy })), seen: seen === true });
   rules.set(combatId, m);
 }
 
