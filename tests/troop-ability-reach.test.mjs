@@ -82,7 +82,7 @@ describe("the remaining named sites measure through nearestSquares (source pins;
   const read = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
   it("the burst-origin gate, the split/whirlwind reach gate, the gunslinger feat target, the ability-gate printout and the unarmed twin read the nearest segment", () => {
     const l4 = read("combat-leaves-4.mjs");
-    expect(l4).toMatch(/nearestSquares\(combatant, o, gridSize, chebyshevSquares, seesToward\) <= rangeSquares/);
+    expect(l4).toMatch(/const centers = npcBurstCenters\(combat, combatant, rawOpponents, npcAbilityRangeSquares\(ability\.rangeFeet\), gridSize\);/); // #4441 part 3: the centre is the nearest in-range segment (tests/troop-within-feet-sites.test.mjs)
     expect(l4).toMatch(/nearestSquares\(combatant, target, gridSize, chebyshevSquares\) > ownReachFeet \/ gridDistanceFt \+ REACH_EPSILON/);
     expect(l4).not.toMatch(/chebyshevSquares\(combatant\.token, o\.token, gridSize\) <= rangeSquares/);
     const npc = read("combat-npc-abilities.mjs");

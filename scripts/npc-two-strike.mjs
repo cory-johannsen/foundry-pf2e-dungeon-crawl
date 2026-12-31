@@ -13,6 +13,7 @@
  * actionItemSlug(item), featGatingTraits(item), executeTwoUnarmedStrikes(combat, combatant, item, descriptor, target) and
  * applyConditionWithReactions(combat, target, condition, { source }).
  */
+import { nearestSquares, anySegmentSees } from "./troop-reach.mjs"; // #4441
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { effectIsLinked } from "./linked-effect.mjs";
 import { runTwoStrikeSave, SAVE_GATES } from "./npc-two-strike-save.mjs"; // #2379
@@ -174,8 +175,9 @@ function targetsInReach(combat, combatant, core) {
   const gridFeet = combat.scene?.grid?.distance ?? 5;
   return (core.detectableOpponents(combat, combatant) ?? []).filter((foe) => {
     if (!foe?.token || foe.isDefeated) return false;
-    if (!core.hasLineOfSight(combat, combatant.token, foe.token)) return false;
-    return !!core.unarmedStrikeActionFor(combatant.actor, core.chebyshevSquares(combatant.token, foe.token, gridSize), gridFeet);
+    const seesToward = (a, b) => core.hasLineOfSight(combat, a, b);
+    if (!anySegmentSees(combatant, foe, seesToward)) return false; // #4441: the nearest segment on each end
+    return !!core.unarmedStrikeActionFor(combatant.actor, nearestSquares(combatant, foe, gridSize, core.chebyshevSquares, seesToward), gridFeet);
   });
 }
 
