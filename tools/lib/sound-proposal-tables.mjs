@@ -114,4 +114,13 @@ const gAudioBundle3 = {
   spellMissMental: ["src/Mental Strain"],
 };
 
-export const PACK_TABLES = { psfx, "gAudioBundle-1": gAudioBundle1, "gAudioBundle-2": gAudioBundle2, "gAudioBundle-3": gAudioBundle3 };
+// #4407 (Step 1 of 5): gAudioBundle-4, 243 libraries (vehicles, sci-fi, trailers, ambiences, foley, UI). Only folders the verifier's names-only listing shows whose name plainly fits the slot, each already offered by
+// `SHORTLIST` for it: "Scream" (creature death) and "Whooshes" (a strike miss). Left out on purpose, as too generic or not clearly right: "Sorcery" (offered for electricity, acid, void and any spell hit, one library
+// for all), "Trailer Hits And Impacts" (any impact: critical hit, sonic), "Ui Mechanical" (interface clicks, not a trap), "Squeaks And Creaks" (any squeak, not only a door) and "Tools And Wood" (not a lock). The
+// proposer's name patterns still decide per file and the owner reviews every mark.
+const gAudioBundle4 = {
+  creatureDeath: ["src/Scream"],
+  strikeMiss: ["src/Whooshes"],
+};
+
+export const PACK_TABLES = { psfx, "gAudioBundle-1": gAudioBundle1, "gAudioBundle-2": gAudioBundle2, "gAudioBundle-3": gAudioBundle3, "gAudioBundle-4": gAudioBundle4 };
