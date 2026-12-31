@@ -1,5 +1,5 @@
-// #4373: guards the shipped tile manifest. It ships empty with the code PR (every kind keeps the solid fallback) and these checks
-// guard the later art PR: every listed tile exists, is a square webp of the pixel size it is listed under, and names a known kind.
+// #4373: guards the shipped tile manifest. It shipped empty with the code PR (every kind kept the solid fallback); the art PR fills it, and these checks
+// guard it: every listed tile exists, is a square webp of the pixel size it is listed under, and names a known kind.
 import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -31,8 +31,9 @@ describe("assets/terrain/manifest.json", () => {
       }
     }
   });
-  it("ships empty with the code PR: no tile means every kind uses the solid fallback", () => {
-    expect(manifest.tiles).toEqual({});
+  it("the art PR ships a tile at every size for every kind (the owner's picks, #4373)", () => {
+    expect(Object.keys(manifest.tiles).sort()).toEqual([...ART_KEYS].sort());
+    for (const key of ART_KEYS) expect(Object.keys(manifest.tiles[key]).map(Number).sort((a, b) => a - b), key).toEqual([...TILE_SIZES].sort((a, b) => a - b));
   });
 });
 

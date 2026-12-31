@@ -1,1 +1,45 @@
-{ "version": 1, "tiles": {} }
+{
+  "version": 1,
+  "tiles": {
+    "chasm": {
+      "64": "assets/terrain/chasm-64.webp",
+      "100": "assets/terrain/chasm-100.webp"
+    },
+    "climbable": {
+      "64": "assets/terrain/climbable-64.webp",
+      "100": "assets/terrain/climbable-100.webp"
+    },
+    "difficult": {
+      "64": "assets/terrain/difficult-64.webp",
+      "100": "assets/terrain/difficult-100.webp"
+    },
+    "greater-difficult": {
+      "64": "assets/terrain/greater-difficult-64.webp",
+      "100": "assets/terrain/greater-difficult-100.webp"
+    },
+    "low-ceiling": {
+      "64": "assets/terrain/low-ceiling-64.webp",
+      "100": "assets/terrain/low-ceiling-100.webp"
+    },
+    "rubble": {
+      "64": "assets/terrain/rubble-64.webp",
+      "100": "assets/terrain/rubble-100.webp"
+    },
+    "stone": {
+      "64": "assets/terrain/stone-64.webp",
+      "100": "assets/terrain/stone-100.webp"
+    },
+    "uneven": {
+      "64": "assets/terrain/uneven-64.webp",
+      "100": "assets/terrain/uneven-100.webp"
+    },
+    "water-deep": {
+      "64": "assets/terrain/water-deep-64.webp",
+      "100": "assets/terrain/water-deep-100.webp"
+    },
+    "water-shallow": {
+      "64": "assets/terrain/water-shallow-64.webp",
+      "100": "assets/terrain/water-shallow-100.webp"
+    }
+  }
+}
