@@ -167,6 +167,18 @@ export async function basicBurstEntries(combat, combatant, item, row, actionsRem
   }
 }
 
+/**
+ * #4483: the placements `executeBasicBurst` would compute for the burst `candidate` names (the same row, mode and choice resolution, the same `placementsFor`), or null for a stale
+ * mode, an unreviewed item or a cone (a cone has no centre to choose). Read by the scratch burst centre option only; `core` is `executeBasicBurst`'s.
+ */
+export async function burstPlacementsFor(combat, combatant, item, candidate, core) {
+  const row = basicBurstEntryFor(item);
+  const entry = row ? resolveChoices(entryForMode(row, candidate?.modeIndex ?? 0, candidate?.damageActions ?? null), selectionFor(item)) : null;
+  if (!entry || entry.shape === "cone") return null;
+  const { placements } = await placementsFor(combat, combatant, entry, core);
+  return placements;
+}
+
 /** #3652: an item's own selection for a choice key (`flags.pf2e.rulesSelections.<key>`; the description reads the same object as `flags.system`), or undefined. */
 const selectionFor = (item) => (key) => item?.flags?.pf2e?.rulesSelections?.[key] ?? item?.flags?.system?.rulesSelections?.[key];
 

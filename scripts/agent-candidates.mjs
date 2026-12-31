@@ -408,6 +408,18 @@ function bestAreaPlacement(placements) {
 }
 
 /**
+ * #4483: the candidate fields an area placement decides (the centre, who it catches by id and by troop segment, and the allies it catches): what an area-spell
+ * candidate carries from `best`, and what the scratch burst centre option (scratch-burst-centers.mjs) swaps in for another centre. One source so the two cannot drift.
+ */
+export function areaPatchOf(best) {
+  return {
+    centerType: best.centerType, centerId: best.centerId, ...(best.centerTokenId ? { centerTokenId: best.centerTokenId } : {}), // #4486
+    affectedIds: best.affected.map((o) => o.id), ...affectedSegmentsOf(best.affected), // #4383
+    affectedAllyIds: (best.affectedAllies ?? []).map((o) => o.id),
+  };
+}
+
+/**
  * One candidate per ready area spell (burst/emanation, save-based damage —
  * see dungeon-combat.mjs's isAreaSpellInScope), centered at whichever of the
  * caller's precomputed `placements` scores best (`bestAreaPlacement`). Real
@@ -428,9 +440,7 @@ export function buildAreaSpellCandidates({ readyAreaSpells, actionsRemaining }) 
       spellId: spell.id, entryId: spell.entryId, cost: spell.cost,
       save: spell.save, basic: spell.basic,
       ...spellFacts(spell), // #2163
-      centerType: best.centerType, centerId: best.centerId, ...(best.centerTokenId ? { centerTokenId: best.centerTokenId } : {}), // #4486
-      affectedIds: best.affected.map((o) => o.id), ...affectedSegmentsOf(best.affected), // #4383
-      affectedAllyIds: (best.affectedAllies ?? []).map((o) => o.id),
+      ...areaPatchOf(best), // #4483: the placement's own fields, shared with the scratch burst centre option
       ...placementNoteOf(best, spell.placements, CHOOSER_WHY.areaSpell, spell.label), // #4242
       summary: `${spell.label} (hits ${best.affected.map((o) => o.name).join(', ')})`
     });
@@ -466,9 +476,7 @@ export function buildTierScalingAreaSpellCandidates({ readyTierScalingAreaSpells
       id: `castAreaTier:${tier.slug}:${best.centerType}${idSuffix}`, type: 'castAreaTier',
       spellId: tier.id, entryId: tier.entryId, cost: tier.cost,
       save: tier.save, basic: tier.basic,
-      centerType: best.centerType, centerId: best.centerId, ...(best.centerTokenId ? { centerTokenId: best.centerTokenId } : {}), // #4486
-      affectedIds: best.affected.map((o) => o.id), ...affectedSegmentsOf(best.affected), // #4383
-      affectedAllyIds: (best.affectedAllies ?? []).map((o) => o.id),
+      ...areaPatchOf(best), // #4483: the placement's own fields, shared with the scratch burst centre option
       ...placementNoteOf(best, tier.placements, CHOOSER_WHY.areaSpell, tier.label), // #4242
       summary: `${tier.label} (hits ${best.affected.map((o) => o.name).join(', ')})`
     });

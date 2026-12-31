@@ -125,6 +125,9 @@ const GROUPS = [
         "scripts/scratch-gunslinger.mjs", // #4474
         "scripts/scratch-forced-route.mjs", // #4459
         "scripts/scratch-forced-route-api.mjs", // #4459
+        "scripts/scratch-burst-center.mjs", // #4483
+        "scripts/scratch-burst-centers.mjs", // #4483
+        "scripts/scratch-area-placements.mjs", // #4483
         "scripts/scratch-disable-hazard.mjs", // #4316
         "scripts/vocabulary-caps.mjs", // #3082
         "scripts/combat-primitives.mjs",

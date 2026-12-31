@@ -170,7 +170,7 @@ describe("wiring", () => {
   it("module.mjs passes the production getPendingAgentTurn and applyAgentDecision into the testing API's extraApi", () => {
     const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
     expect(src).toMatch(/import \{ createRunCandidateApi \} from "\.\/scratch-run-candidate\.mjs";/);
-    expect(src).toMatch(/\.\.\.createRunCandidateApi\(\{ getPending: \(c\) => getPendingAgentTurn\(c\), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt \}\)/); // #4380: the registry and the GM answer joined the deps
+    expect(src).toMatch(/\.\.\.createRunCandidateApi\(\{ getPending: \(c\) => getPendingAgentTurn\(c\), apply: applyAgentDecision, burstCenters: BURST_CENTERS\.burstCenters, setCenter: setBurstCenter, clearCenter: clearBurstCenter, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt \}\)/); // #4380: the registry and the GM answer joined the deps; #4483: and the burst centre option (a deliberate pin change)
     expect(src).toMatch(/safeRegister\("scratchPlayerResolver", \(\) => setScratchPlayerResolver\(/); // #4380
     expect(src).toMatch(/Hooks\.once\("ready", \(\) => safeRegister\("scratchPlayerResolver"/); // registered at ready, never at load
   });
