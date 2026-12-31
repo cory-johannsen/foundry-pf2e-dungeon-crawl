@@ -32,14 +32,15 @@ import { fallDamage } from "./area-move.mjs";
 import { isHelplessTarget } from "./npc-helpless-target.mjs"; // #1350
 
 const MODULE_ID = "pf2e-dungeon-crawl";
-import { troopHasCondition } from "./troop-segments.mjs"; // #3480
+import { troopHasCondition, segmentViews, segmentLabel } from "./troop-segments.mjs"; // #3480; #4393
+import { fanOutByTokenIds, affectedSegmentsOf } from "./troop-area-fanout.mjs"; // #4393
 
 export { ENDED_BY_FAMILY };
 const NEAREST_TARGETS = 3;
 const ADJACENT_FEET = 5;
 const DEGREE_LABEL = { criticalSuccess: "critically succeeds", success: "succeeds", failure: "fails", criticalFailure: "critically fails" };
 const DEGREES = ["criticalSuccess", "success", "failure", "criticalFailure"];
-const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
+const nameOf = (c) => `${segmentLabel(c)}${c?.name ?? c?.actor?.name ?? c?.id ?? "a creature"}`; // #4393: a troop segment view reads "segment i of n: "
 const list = (v) => (v == null ? [] : Array.isArray(v) ? v : typeof v[Symbol.iterator] === "function" ? [...v] : []);
 const titleCase = (s) => String(s).replace(/(^|-)([a-z])/g, (_m, a, b) => (a ? " " : "") + b.toUpperCase());
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
@@ -232,7 +233,7 @@ async function loseAir(target, rounds, core) {
 }
 
 /** Resolves `item` against one target. Returns `{ line, notes }`. */
-async function resolveTarget(combat, combatant, item, entry, option, target, core, dc) {
+async function resolveTarget(combat, combatant, item, entry, option, target, core, dc, ctx = { recorded: new Set(), granted: {}, effects: [] }) {
   const notes = [];
   const save = savedOf(entry, option);
   const degrees = degreesOf(entry, option);
@@ -251,6 +252,7 @@ async function resolveTarget(combat, combatant, item, entry, option, target, cor
   const before = new Set(list(target.actor?.itemTypes?.condition).map((c) => c.id));
   const applied = await core.applyDegree(combat, combatant, item, target, { none: false, conditions: degree.conditions, penalties: [], immuneSeconds: null }, { dc });
   const grantedIds = conditionIds(target.actor, degree, before);
+  if (target.segmentTokenId != null && grantedIds.length) ctx.granted[target.actor?.id] = grantedIds; // #4393: what each troop segment was given, so freeing the effect reaches every segment
   const extras = [];
   let airEffectId = null;
   if (degree.holdBreath) {
@@ -281,7 +283,8 @@ async function resolveTarget(combat, combatant, item, entry, option, target, cor
     }
   }
   const needsEffect = Boolean(degree.endedBy) || degree.penalties.length > 0;
-  if (needsEffect) {
+  if (needsEffect && !ctx.recorded.has(target.id)) {
+    ctx.recorded.add(target.id); // #4393: ONE record per troop (it is copied onto every segment)
     const record = buildRecord(entry, combatant, item, degree, outcome, grantedIds, airEffectId);
     const words = describeDegree(degree);
     const effect = await core.createEffect(combatant, item, target, penaltyRules(degree), degree.endedBy?.recordSeconds ?? null, {
@@ -289,6 +292,7 @@ async function resolveTarget(combat, combatant, item, entry, option, target, cor
       description: `<p>${esc(entry.name)}: ${esc(words)}.${record.interact ? ` Interact actions so far: ${record.interact.done} of ${record.interact.needed}.` : ""}</p>`,
       flags: { [MODULE_ID]: { agentSelfEffect: true, endedBy: record } },
     });
+    if (effect && target.segmentTokenId != null) ctx.effects.push({ effect, record });
     if (!effect) notes.push(`${nameOf(target)}: the ${entry.name} record could not be created; track it by hand`);
     else if (record.interact && !isAiControlled(target)) {
       // a player's Interact cannot be observed: the GM counts it with a whispered button
@@ -312,16 +316,19 @@ export async function executeEndedBy(combat, combatant, item, candidate, core) {
   if (cost > (candidate?.cost ?? cost) || !usableNow(combat, combatant, item, entry, core) || !requirementHolds(entry, combatant, strike)) return noop;
   const byId = new Map(list(combat.combatants).map((c) => [c.id, c]));
   let targets;
+  let segmentIds = null; // #4393: { combatant id: [caught segment token ids] } for a cone
   if (entry.shape.type === "cone") {
     const aim = byId.get(candidate?.targetId);
     if (!aim || aim.isDefeated) return noop;
     const placement = (await conePlacements(combat, combatant, entry, core)).find((p) => p.centerId === aim.id);
     if (list(placement?.affectedAllies).length) return noop;
     targets = list(placement?.affected).map((o) => byId.get(o.id)).filter(Boolean);
+    segmentIds = affectedSegmentsOf(list(placement?.affected)).affectedSegments ?? null; // #4393
   } else {
     targets = [byId.get(candidate?.targetId)].filter(Boolean);
   }
   targets = targets.filter((t) => !illegalReason(combat, combatant, item, entry, t, core, strike));
+  targets = fanOutByTokenIds(targets, segmentIds, segmentViews); // #4393: one entry per caught segment of a troop, each with its own save
   if (entry.shape.type === "single" && entry.requires !== "lastStrike") {
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridFeet = combat.scene?.grid?.distance ?? 5;
@@ -342,17 +349,25 @@ export async function executeEndedBy(combat, combatant, item, candidate, core) {
 
   const lines = [];
   const notes = [];
+  const ctx = { recorded: new Set(), granted: {}, effects: [] };
   for (const target of targets) {
     try {
       const option = chosenOption(entry, target);
       const save = savedOf(entry, option);
       const dc = save ? save.dc + inlineDcBonus(combatant.actor, core.actionItemSlug(item)) : null;
-      const r = await resolveTarget(combat, combatant, item, entry, option, target, core, dc);
+      const r = await resolveTarget(combat, combatant, item, entry, option, target, core, dc, ctx);
       lines.push(`${option ? `${option.name}: ` : ""}${r.line}`);
       notes.push(...r.notes);
     } catch (err) {
       console.error(`${MODULE_ID} | #2382: ${item.name} against ${nameOf(target)} failed:`, err?.message ?? err);
       notes.push(`${nameOf(target)}: ${item.name} failed (${err?.message ?? err}); resolve it by hand`);
+    }
+  }
+  for (const { effect, record } of ctx.effects) { // #4393: the troop's record names every segment's granted conditions (by that segment's actor id)
+    try {
+      if (Object.keys(ctx.granted).length > 1) await effect.setFlag(MODULE_ID, "endedBy", { ...record, grantedBySegment: { ...ctx.granted } });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #4393: recording ${entry.name}'s per-segment conditions failed:`, err?.message ?? err);
     }
   }
   notes.push(...entry.gmNotes);
