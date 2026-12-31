@@ -2534,6 +2534,7 @@ graph LR
     scripts_triggering_damage_type_mjs["triggering-damage-type.mjs"]
     scripts_troop_area_caught_mjs["troop-area-caught.mjs"]
     scripts_troop_area_fanout_mjs["troop-area-fanout.mjs"]
+    scripts_troop_attacker_segment_mjs["troop-attacker-segment.mjs"]
     scripts_troop_combatants_mjs["troop-combatants.mjs"]
     scripts_troop_cover_mjs["troop-cover.mjs"]
     scripts_troop_defence_hooks_mjs["troop-defence-hooks.mjs"]
@@ -2542,6 +2543,7 @@ graph LR
     scripts_troop_flankable_mjs["troop-flankable.mjs"]
     scripts_troop_movement_mjs["troop-movement.mjs"]
     scripts_troop_segments_mjs["troop-segments.mjs"]
+    scripts_troop_strike_origin_mjs["troop-strike-origin.mjs"]
     scripts_tumble_through_mjs["tumble-through.mjs"]
     scripts_turn_start_feat_trigger_mjs["turn-start-feat-trigger.mjs"]
     scripts_two_element_blast_mjs["two-element-blast.mjs"]
@@ -4048,6 +4050,7 @@ graph LR
   scripts_combat_spell_executors_mjs --> scripts_condition_timers_mjs
   scripts_combat_spell_executors_mjs --> scripts_troop_segments_mjs
   scripts_combat_spell_executors_mjs --> scripts_extra_reaction_mjs
+  scripts_combat_spell_executors_mjs --> scripts_troop_strike_origin_mjs
   scripts_combat_spell_executors_mjs --> scripts_combat_condition_reads_mjs
   scripts_combat_spell_executors_mjs --> scripts_tumble_through_mjs
   scripts_combat_spell_executors_mjs --> scripts_combat_primitives_mjs
@@ -4112,6 +4115,7 @@ graph LR
   scripts_combat_strike_executors_mjs --> scripts_rocketing_strafe_pistol_mjs
   scripts_combat_strike_executors_mjs --> scripts_gunslinger_ally_reactions_mjs
   scripts_combat_strike_executors_mjs --> scripts_npc_check_heal_mjs
+  scripts_combat_strike_executors_mjs --> scripts_troop_strike_origin_mjs
   scripts_combat_strike_executors_mjs --> scripts_troop_segments_mjs
   scripts_combat_strike_executors_mjs --> scripts_combat_primitives_mjs
   scripts_combat_strike_executors_mjs --> scripts_combat_leaves_mjs
@@ -6113,6 +6117,10 @@ graph LR
   scripts_troop_movement_mjs --> scripts_scripted_move_mjs
   scripts_troop_segments_mjs --> scripts_npc_prose_table_mjs
   scripts_troop_segments_mjs --> scripts_linked_effect_create_mjs
+  scripts_troop_strike_origin_mjs --> scripts_troop_segments_mjs
+  scripts_troop_strike_origin_mjs --> scripts_troop_attacker_segment_mjs
+  scripts_troop_strike_origin_mjs --> scripts_troop_cover_mjs
+  scripts_troop_strike_origin_mjs --> scripts_cover_calc_mjs
   scripts_tumble_through_mjs --> scripts_combat_leaves_mjs
   scripts_tumble_through_mjs --> scripts_combat_primitives_mjs
   scripts_tumble_through_mjs --> scripts_module_off_guard_effect_mjs
