@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { castAreaSpellAndApplySaves, castDualAreaAndApply } from "../scripts/dungeon-combat.mjs";
 import { buildAreaSpellCandidates, buildTierScalingAreaSpellCandidates, buildAutoHitAreaSpellCandidates, buildBreathWeaponCandidates, buildDualNatureSpellCandidates, affectedSegmentsOf } from "../scripts/agent-candidates.mjs";
-import { fanOutByTokenIds, segmentTokenIdsInRange } from "../scripts/troop-area-fanout.mjs";
+import { fanOutByTokenIds, segmentTokenIdsInRange, dualAreaTargets } from "../scripts/troop-area-fanout.mjs";
 import { segmentViews } from "../scripts/troop-segments.mjs";
 
 // #4383: the AI area-spell route. A placement records the caught segment tokens of a troop (`segmentTokenIds`), the candidate carries them as `affectedSegments`, and the cast gets
@@ -150,6 +150,21 @@ describe("the 3-action Harm/Heal area (castDualArea) saves once per caught segme
     const loop = readFileSync(new URL("../scripts/combat-agent-loop.mjs", import.meta.url), "utf8");
     expect(loop).toMatch(/const harmTargets = fanOutByTokenIds\(allNearby\.filter\(\(c\) =>\s*candidate\.harmIds\.includes\(c\.id\),\s*\), candidate\.affectedSegments, segmentViews\)/);
     const turn = readFileSync(new URL("../scripts/combat-agent-turn.mjs", import.meta.url), "utf8");
-    expect(turn).toContain("segmentTokenIdsInRange(");
+    expect(turn).toContain("dualAreaTargets({"); // the builder calls the helper the behavioural tests below drive
+  });
+  it("dualAreaTargets: a troop in range by any segment is a harm target naming its in-range segments; the same troop on the heal side is ONE entry with no segments", () => {
+    const c = makeTroop();
+    const troop = { ...c.c, name: "Troop" };
+    const solo = { id: "solo", name: "Solo", token: { id: "x", x: 0, y: 0 } };
+    const far = { id: "far", name: "Far", token: { id: "y", x: 0, y: 0 } };
+    const dist = (_o, t) => ({ t1: 9, t2: 3, x: 2, y: 20 }[t.id]);
+    const args = { nearby: [troop, solo, far], origin: { id: "o" }, radiusSquares: 4, dist, tokensOf: (x) => (x === troop ? [c.t1, c.t2] : [x.token]), canHeal: () => true };
+    const harm = dualAreaTargets({ ...args, polarity: () => "harm" });
+    expect(harm.harmTargets).toEqual([{ id: "troop", name: "Troop", segmentTokenIds: ["t2"] }, { id: "solo", name: "Solo" }]); // the lead segment is 9 out; the other 3 in
+    expect(harm.healTargets).toEqual([]);
+    const heal = dualAreaTargets({ ...args, polarity: () => "heal" });
+    expect(heal.healTargets).toEqual([{ id: "troop", name: "Troop" }, { id: "solo", name: "Solo" }]);
+    expect(heal.harmTargets).toEqual([]);
+    expect(dualAreaTargets({ ...args, polarity: () => "heal", canHeal: (x) => x.id !== "troop" }).healTargets).toEqual([{ id: "solo", name: "Solo" }]);
   });
 });
