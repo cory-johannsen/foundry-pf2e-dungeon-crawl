@@ -1820,7 +1820,9 @@ export function collectOtherDeathReactionVerdicts(combat, subject, trigger) {
   // #1699: who killed the subject, read ONCE per death so every reactor sees
   // the same source (the note is cleared on read).
   const noteKeys = trigger === "died" ? damageSourceKeys() : []; // #4512: which actor ids held a note when the death looked
-  const killerId = trigger === "died" ? (takeDamageSource(subject.actor?.id)?.attackerCombatantId ?? null) : null;
+  const note = trigger === "died" ? takeDamageSource(subject.actor?.id) : null;
+  const stale = note?.keptRound !== undefined && note.keptRound !== (combat.round ?? 0); // #4512: a note kept for a late read is good for its own round only
+  const killerId = stale ? null : (note?.attackerCombatantId ?? null);
   const verdicts = evaluateOtherDeathReactors(combat, subject, trigger, { killerId, triggerTable: getTriggerTable() });
   for (const v of verdicts) if (v.firstFailingGate?.startsWith("error:")) console.warn(`${MODULE_ID} | #1019: skipping ${v.reactor?.name} as an other-death reactor:`, v.firstFailingGate.slice(7));
   return { options: verdicts.filter((v) => v.offered).map((v) => v.option), verdicts, killerId, lookup: { actorId: subject.actor?.id ?? null, tokenActorId: subject.token?.actor?.id ?? null, noteKeys } };
