@@ -6,6 +6,7 @@ import {
 } from "../scripts/scratch-dungeon.mjs";
 import { useStairs } from "../scripts/dungeon-stairs.mjs";
 import { levelChain, chainWithOrphans, withGoalResolved } from "../scripts/dungeon-levels.mjs";
+import { explainRequestRefusal, isAuthorizedRequest, canRelayRoomFeature, WIDENED_ACTIONS } from "../scripts/dungeon-permissions.mjs";
 
 vi.mock("../scripts/ui/dungeon-app.mjs", () => ({ startDungeonRun: vi.fn() }));
 vi.mock("../scripts/dungeon-scene.mjs", () => ({ placePartyNearCell: vi.fn() }));
@@ -317,6 +318,130 @@ describe("descendDungeon (#4177)", () => {
     const before = deps._build.mock.calls.length;
     expect((await api.descendDungeon(top.sceneId)).status).toBe("locked");
     expect(deps._build.mock.calls.length).toBe(before);
+  });
+});
+
+describe("setRunCompleted (#4424)", () => {
+  const members = [{ id: "c1", type: "character", ownership: { p: 3 } }];
+  const player = { id: "p", isGM: false };
+  /** A scratch scene with a run (no `completed` key, as a hosted run starts), plus other runs: one completed, one without the key. */
+  function setup() {
+    const deps = makeDeps();
+    const scene = mkScene("S1", "zz-scratch r1", { scratch: { runId: "r1", createdAt: 1, actorIds: [] } });
+    W.scenes.contents.push(scene);
+    W.runs.S1 = { hostUserId: "h", rooms: {}, levels: null };
+    W.runs.OTHER1 = { hostUserId: "o", completed: true, rooms: { a: 1 } };
+    W.runs.OTHER2 = { hostUserId: "o2", rooms: { b: 2 } };
+    return { deps, api: createScratchDungeonApi(deps) };
+  }
+  it.each([
+    ["not the GM", (w) => { W.isGM = false; }, "S1", true, /GM/],
+    ["an unknown scene id", () => {}, "nope", true, /scratch/],
+    ["a real scene (no scratch flag)", () => { W.scenes.contents.push(mkScene("REAL", "Dungeon Crawl")); W.runs.REAL = { hostUserId: "x" }; }, "REAL", true, /scratch/],
+    ["the flag without the zz-scratch prefix", () => { W.scenes.contents.push(mkScene("F", "Dungeon Crawl", { scratch: { runId: "rf", actorIds: [] } })); W.runs.F = { hostUserId: "x" }; }, "F", true, /scratch/],
+    ["the prefix without the flag", () => { W.scenes.contents.push(mkScene("P", "zz-scratch lookalike")); W.runs.P = { hostUserId: "x" }; }, "P", true, /scratch/],
+    ["a scratch scene with no run", () => { W.scenes.contents.push(mkScene("L", "zz-scratch rl", { scratch: { runId: "rl", actorIds: [] } })); }, "L", true, /no run/],
+    ["completed of \"true\"", () => {}, "S1", "true", /boolean/],
+    ["completed of 1", () => {}, "S1", 1, /boolean/],
+    ["completed undefined", () => {}, "S1", undefined, /boolean/],
+    ["completed null", () => {}, "S1", null, /boolean/],
+  ])("refuses %s and writes nothing", async (_n, arrange, sceneId, completed, re) => {
+    const { deps, api } = setup();
+    arrange();
+    await expect(api.setRunCompleted(sceneId, completed)).rejects.toThrow(re);
+    expect(deps.replaceRunState).not.toHaveBeenCalled();
+    expect(W.runs.S1.completed).toBeUndefined();
+  });
+  it("true on a run with no completed key writes once and reports was:false; false keeps the key; a second false is a no-op in effect", async () => {
+    const { deps, api } = setup();
+    const t = await api.setRunCompleted("S1", true);
+    expect(t).toEqual({ ok: true, sceneId: "S1", completed: true, was: false, otherRunsUntouched: true });
+    expect(deps.replaceRunState).toHaveBeenCalledTimes(1);
+    expect(deps.replaceRunState).toHaveBeenCalledWith("S1", { hostUserId: "h", rooms: {}, levels: null, completed: true });
+    const f = await api.setRunCompleted("S1", false);
+    expect(f).toMatchObject({ completed: false, was: true });
+    expect("completed" in W.runs.S1).toBe(true);
+    expect(W.runs.S1.completed).toBe(false);
+    const again = await api.setRunCompleted("S1", false);
+    expect(again).toMatchObject({ was: false });
+    expect(W.runs.S1).toEqual({ hostUserId: "h", rooms: {}, levels: null, completed: false });
+  });
+  it("clears a run that the real goal path completed (completed: true)", async () => {
+    const { api } = setup();
+    W.runs.S1.completed = true;
+    expect(await api.setRunCompleted("S1", false)).toMatchObject({ was: true, completed: false });
+    expect(W.runs.S1.completed).toBe(false);
+  });
+  it("leaves every other run byte-identical, including a real run and a run with no completed key, and reports it", async () => {
+    const { api } = setup();
+    addRealWorld();
+    const before = JSON.stringify({ REAL: W.runs.REAL, OTHER1: W.runs.OTHER1, OTHER2: W.runs.OTHER2 });
+    const r = await api.setRunCompleted("S1", true);
+    expect(JSON.stringify({ REAL: W.runs.REAL, OTHER1: W.runs.OTHER1, OTHER2: W.runs.OTHER2 })).toBe(before);
+    expect(r.otherRunsUntouched).toBe(true);
+  });
+  it("reports otherRunsUntouched: false when the write clobbers another run's entry", async () => {
+    const { deps, api } = setup();
+    deps.replaceRunState.mockImplementation(async (id, st) => { W.runs[id] = st; W.runs.OTHER2 = { clobbered: true }; });
+    expect((await api.setRunCompleted("S1", true)).otherRunsUntouched).toBe(false);
+  });
+  it("after true a widened action is refused with runComplete and after false it is allowed again", async () => {
+    const { api } = setup();
+    const allowed = (run) => isAuthorizedRequest("roomFeatureInteract", "p", run, { ownsPartyCharacter: canRelayRoomFeature({ ...player, active: true }, members) });
+    expect(WIDENED_ACTIONS.has("roomFeatureInteract")).toBe(true);
+    expect(allowed(W.runs.S1)).toBe(true);
+    await api.setRunCompleted("S1", true);
+    expect(allowed(W.runs.S1)).toBe(false);
+    expect(explainRequestRefusal("roomFeatureInteract", player, W.runs.S1, members)).toBe("runComplete");
+    await api.setRunCompleted("S1", false);
+    expect(allowed(W.runs.S1)).toBe(true);
+    expect(explainRequestRefusal("roomFeatureInteract", player, W.runs.S1, members)).toBeNull();
+  });
+  it("runs inside track(): a second call made while the first awaits replaceRunState starts after it", async () => {
+    const { deps, api } = setup();
+    const order = [];
+    let release;
+    deps.replaceRunState.mockImplementationOnce(async (id, st) => { order.push("w1 start"); await new Promise((r) => { release = r; }); W.runs[id] = st; order.push("w1 end"); });
+    const first = api.setRunCompleted("S1", true);
+    await new Promise((r) => setTimeout(r, 0));
+    const second = api.setRunCompleted("S1", false);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(order).toEqual(["w1 start"]);
+    release();
+    await first;
+    await second;
+    expect(order).toEqual(["w1 start", "w1 end"]);
+    expect(W.runs.S1.completed).toBe(false);
+  });
+  it("a delete of the same run waits for a write in flight (it runs under track)", async () => {
+    const { deps, api } = setup();
+    const top = await api.startDungeon({});
+    let release;
+    deps.replaceRunState.mockImplementationOnce(async (id, st) => { await new Promise((r) => { release = r; }); W.runs[id] = st; });
+    const write = api.setRunCompleted(top.sceneId, true);
+    await new Promise((r) => setTimeout(r, 0));
+    const del = api.deleteScratchDungeon(top.sceneId);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(W.runs[top.sceneId]).toBeDefined(); // the delete has not abandoned the run while the write is pending
+    release();
+    await write;
+    await del;
+    expect(W.runs[top.sceneId]).toBeUndefined();
+  });
+  it("a delete that has begun refuses it (the run is being deleted)", async () => {
+    const { api } = setup();
+    const top = await api.startDungeon({});
+    const del = api.deleteScratchDungeon(top.sceneId);
+    await expect(api.setRunCompleted(top.sceneId, true)).rejects.toThrow(/deleted|not a scratch|no run/);
+    await del;
+  });
+  it("deleting a completed scratch dungeon takes its run entry with it (nothing left marked completed)", async () => {
+    const { api } = setup();
+    const top = await api.startDungeon({});
+    await api.setRunCompleted(top.sceneId, true);
+    expect(W.runs[top.sceneId].completed).toBe(true);
+    await api.deleteScratchDungeon(top.sceneId);
+    expect(W.runs[top.sceneId]).toBeUndefined();
   });
 });
 

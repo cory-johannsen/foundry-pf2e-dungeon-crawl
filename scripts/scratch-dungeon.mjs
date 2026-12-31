@@ -92,6 +92,7 @@ function resolveHostUser(value) {
 
 export function createScratchDungeonApi(deps) {
   const combatStarting = new Set(); // runIds whose scratch combat is being started
+  let completedChain = Promise.resolve(); // #4424: setRunCompleted calls run one after another
   let hostedPending = false; // a hosted build has started and not finished: the one-hosted-run rule counts it like a stored run
   let inFlight = 0; // builds started and not yet finished: counted with the scenes so two racing calls cannot exceed the cap
 
@@ -269,6 +270,34 @@ export function createScratchDungeonApi(deps) {
         status: hadChild ? "exists" : "built",
       };
     });
+  }
+
+  /**
+   * #4424: TEST/VERIFICATION hook: sets or clears `run.completed` on a scratch scene's run, so the verifier can reach the "run is complete" refusal (#4378) without finishing a dungeon.
+   * Guards (nothing is written on a refusal): GM only, a scratch scene (flag AND `zz-scratch` prefix), the scene has a run, and `completed` is a boolean (no coercion). The write is
+   * `replaceRunState(sceneId, { ...state, completed })` for THIS scene only (`dungeonRuns` is one shared world setting that `replaceRunState` reads whole and writes back, so the hook
+   * adds no await between its snapshot and that call); every other scene's entry is compared afterwards and reported as `otherRunsUntouched`. Runs under `track` like
+   * `descendDungeon` (a delete of the same run waits for it) and one call after another; deleting the scratch dungeon abandons the run entry, so nothing stays marked completed.
+   */
+  async function setRunCompleted(sceneId, completed) {
+    assertGM();
+    const scene = game.scenes?.get?.(sceneId);
+    if (!scene || !isScratchScene(scene)) throw new Error(`${String(sceneId)} is not a scratch dungeon scene (it needs the scratch flag AND the ${SCRATCH_PREFIX} name prefix): nothing was changed`);
+    if (typeof completed !== "boolean") throw new Error(`completed must be a boolean (got ${String(completed)}): nothing was changed`);
+    const runId = scratchFlagOf(scene).runId;
+    const turn = completedChain; // `track` only lets a delete wait for a job; it does not order two jobs, so two calls are chained here (a stale read must not overwrite the other's write)
+    let done;
+    completedChain = new Promise((r) => { done = r; });
+    await turn;
+    return track(runId, async () => {
+      const state = deps.getRunState(sceneId);
+      if (!state) throw new Error(`scratch scene ${sceneId} has no run`);
+      const others = (all) => JSON.stringify(Object.entries(all ?? {}).filter(([id]) => id !== sceneId).sort(([a], [b]) => (a < b ? -1 : 1)));
+      const snapshot = others(deps.getAllRunStates());
+      const was = !!state.completed;
+      await deps.replaceRunState(sceneId, { ...state, completed });
+      return { ok: true, sceneId, completed, was, otherRunsUntouched: others(deps.getAllRunStates()) === snapshot };
+    }).finally(() => done());
   }
 
   /** Counts the pinned creatures standing in `roomId`'s encounter, by pin name (a token's actor name, or its compendium id), as `{ name: n }`. */
@@ -494,5 +523,5 @@ export function createScratchDungeonApi(deps) {
     return result;
   }
 
-  return { startDungeon, descendDungeon, retryBuild, startScratchCombat, deleteScratchDungeon, ...(deps.extraApi ?? {}) }; // #4188: module.mjs adds the forced-decision functions here
+  return { startDungeon, descendDungeon, setRunCompleted, retryBuild, startScratchCombat, deleteScratchDungeon, ...(deps.extraApi ?? {}) }; // #4188: module.mjs adds the forced-decision functions here
 }
