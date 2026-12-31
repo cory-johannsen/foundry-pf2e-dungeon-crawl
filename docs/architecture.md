@@ -2279,6 +2279,7 @@ graph LR
     scripts_mount_sink_mjs["mount-sink.mjs"]
     scripts_mount_mjs["mount.mjs"]
     scripts_mountain_stance_mjs["mountain-stance.mjs"]
+    scripts_move_save_route_mjs["move-save-route.mjs"]
     scripts_multi_pick_choices_mjs["multi-pick-choices.mjs"]
     scripts_mundane_item_restore_mjs["mundane-item-restore.mjs"]
     scripts_mythic_points_mjs["mythic-points.mjs"]
@@ -3579,6 +3580,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_combat_leaves_4_mjs --> scripts_hat_toss_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_move_save_mjs
+  scripts_combat_leaves_4_mjs --> scripts_move_save_route_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_optional_end_strike_mjs
   scripts_combat_leaves_4_mjs --> scripts_spells_in_play_turn_mjs
   scripts_combat_leaves_4_mjs --> scripts_technology_control_mjs
