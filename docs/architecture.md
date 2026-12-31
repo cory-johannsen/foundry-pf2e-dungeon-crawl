@@ -2484,6 +2484,8 @@ graph LR
     scripts_scratch_disable_hazard_mjs["scratch-disable-hazard.mjs"]
     scripts_scratch_dungeon_mjs["scratch-dungeon.mjs"]
     scripts_scratch_force_trap_mjs["scratch-force-trap.mjs"]
+    scripts_scratch_forced_route_api_mjs["scratch-forced-route-api.mjs"]
+    scripts_scratch_forced_route_mjs["scratch-forced-route.mjs"]
     scripts_scratch_gunslinger_mjs["scratch-gunslinger.mjs"]
     scripts_scratch_hazard_turn_mjs["scratch-hazard-turn.mjs"]
     scripts_scratch_held_turn_mjs["scratch-held-turn.mjs"]
@@ -3629,6 +3631,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_fire_sources_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_summon_mjs
   scripts_combat_leaves_4_mjs --> scripts_pathfinding_mjs
+  scripts_combat_leaves_4_mjs --> scripts_scratch_forced_route_mjs
   scripts_combat_leaves_4_mjs --> scripts_placement_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_move_strike_route_mjs
   scripts_combat_leaves_4_mjs --> scripts_token_walk_mjs
@@ -5299,6 +5302,8 @@ graph LR
   scripts_module_mjs --> scripts_inventive_offensive_mjs
   scripts_module_mjs --> scripts_scratch_hazard_turn_mjs
   scripts_module_mjs --> scripts_scratch_hazard_turn_mjs
+  scripts_module_mjs --> scripts_scratch_forced_route_api_mjs
+  scripts_module_mjs --> scripts_scratch_forced_route_mjs
   scripts_module_mjs --> scripts_scratch_held_turn_mjs
   scripts_module_mjs --> scripts_sustained_effects_dialog_mjs
   scripts_module_mjs --> scripts_aura_linked_save_mjs
@@ -5981,6 +5986,7 @@ graph LR
   scripts_scratch_class_builder_mjs --> scripts_choice_resolvers_mjs
   scripts_scratch_disable_hazard_mjs --> scripts_scratch_hazard_turn_mjs
   scripts_scratch_force_trap_mjs --> scripts_trap_placement_mjs
+  scripts_scratch_forced_route_api_mjs --> scripts_scratch_forced_route_mjs
   scripts_scratch_gunslinger_mjs --> scripts_scratch_class_builder_mjs
   scripts_scratch_gunslinger_mjs --> scripts_choice_resolvers_mjs
   scripts_scratch_gunslinger_mjs --> scripts_firearm_state_mjs
