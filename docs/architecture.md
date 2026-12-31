@@ -3493,6 +3493,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_forced_move_single_mjs
   scripts_combat_leaves_3_mjs --> scripts_scripted_move_mjs
+  scripts_combat_leaves_4_mjs --> scripts_troop_reach_mjs
   scripts_combat_leaves_4_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_combat_leaves_4_mjs --> scripts_battle_form_mjs
   scripts_combat_leaves_4_mjs --> scripts_barrier_shield_mjs
@@ -3762,6 +3763,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_restricted_quickened_merge_mjs
   scripts_combat_leaves_mjs --> scripts_scripted_move_mjs
   scripts_combat_leaves_mjs --> scripts_frequency_refill_mjs
+  scripts_combat_npc_abilities_mjs --> scripts_troop_reach_mjs
   scripts_combat_npc_abilities_mjs --> scripts_hazard_hp_mjs
   scripts_combat_npc_abilities_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_npc_abilities_mjs --> scripts_vocabulary_caps_mjs
@@ -4094,6 +4096,7 @@ graph LR
   scripts_combat_spell_executors_mjs --> scripts_basic_save_reactions_mjs
   scripts_combat_spell_executors_mjs --> scripts_combat_base_reactions_mjs
   scripts_combat_spell_executors_mjs --> scripts_combat_ability_reactions_mjs
+  scripts_combat_strike_executors_mjs --> scripts_troop_reach_mjs
   scripts_combat_strike_executors_mjs --> scripts_technology_control_combat_mjs
   scripts_combat_strike_executors_mjs --> scripts_breath_multi_damage_mjs
   scripts_combat_strike_executors_mjs --> scripts_mist_escape_mjs
@@ -5356,6 +5359,7 @@ graph LR
   scripts_no_cause_for_alarm_mjs --> scripts_combat_primitives_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_force_hostility_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_troop_combatants_mjs
+  scripts_npc_ability_gates_mjs --> scripts_troop_reach_mjs
   scripts_npc_ability_gates_mjs --> scripts_area_inclusion_mjs
   scripts_npc_ability_gates_mjs --> scripts_combat_leaves_4_mjs
   scripts_npc_ability_gates_mjs --> scripts_combat_leaves_3_mjs
