@@ -53,7 +53,7 @@ import { loadGlideTable } from "./npc-glide.mjs"; // #2316
 import { loadOngoingTable, getOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
 import { postInteractCard } from "./ended-by-gm-card.mjs"; // #2382
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
-import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
+import { createCopiesOnEachSegment, segmentViews } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445; #4393
 import { carriedCondition } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
 import { canTargetState, stateFor } from "./stealth-detection.mjs";
 import { MODULE_ID, partyActorIds, isAgentEligible, stealthDefaults, findSneakers, defaultIsActiveGm, resolvingCombatIds, isDownedCharacter, combatantAllies, REACH_EPSILON, actionItemSlug, actorActionItems, ownAuraRadiusFeet, reactionDecisionNote, postReactionChat, grabEscapeDc, degreeOneWorse, BASIC_SAVE_MULTIPLIER, hasTrait, actorHasAnyConditionOf, IMMOBILIZING_CONDITION_SLUGS, findActiveStanceEffectId, actorHasCondition, auraCenterOf, MELEE_REACH_SQUARES, strikeTone, curseCardDeps, isActiveGmClient, combatantById, applyNpcSelfHeal, writeLargerTempHp, degreeVsDc, postNpcSelfUsage, endOfTargetsNextTurn, startOfTargetsNextTurn, rollDiceTotal, sustainTagMatches, whisperGmContent } from "./combat-primitives.mjs"; // #2388
@@ -971,9 +971,11 @@ export async function executePostMoveSave(combat, combatant, item, descriptor) {
   const results = [];
   const lines = [];
   // #1345: "each adjacent creature" -- allies included, the mover excluded.
-  const adjacent = Array.from(combat.combatants ?? []).filter(
-    (t) => t.id !== combatant.id && !t.isDefeated && t.token && chebyshevSquares(combatant.token, t.token, gridSize) <= MELEE_REACH_SQUARES + REACH_EPSILON,
-  );
+  // #4393: a troop is adjacent SEGMENT by segment (each segment token on its own) and each adjacent segment saves ("make any checks or saves separately for each segment")
+  const adjacent = Array.from(combat.combatants ?? [])
+    .filter((t) => t.id !== combatant.id && !t.isDefeated && t.token)
+    .flatMap((t) => segmentViews(t).filter((v) => chebyshevSquares(combatant.token, v.token, gridSize) <= MELEE_REACH_SQUARES + REACH_EPSILON));
+  const windowActors = new Map(); // combatant id -> { target, actors }: ONE window per combatant, written after the loop so a second segment is not skipped as "immune"
   for (const target of adjacent) {
     try {
       if (target.actor?.isImmuneTo?.(item) === true || worldTime < getNpcAbilityImmunityUntil(combat, item.id, target.id)) {
@@ -987,7 +989,11 @@ export async function executePostMoveSave(combat, combatant, item, descriptor) {
         continue;
       }
       if (descriptor.immuneSeconds) {
-        await setNpcAbilityImmunityUntil(combat, item.id, target.id, worldTime + descriptor.immuneSeconds);
+        if (target.segmentTokenId != null) { // #4393: written once per troop, with every segment that rolled
+          const held = windowActors.get(target.id) ?? { actors: [] };
+          held.actors.push(target.actor);
+          windowActors.set(target.id, held);
+        } else await setNpcAbilityImmunityUntil(combat, item.id, target.id, worldTime + descriptor.immuneSeconds);
       }
       const applied = await applyNpcAbilityDegree(combat, combatant, item, target, descriptor.degrees[outcome]);
       results.push({ targetId: target.id, outcome, text: applied });
@@ -995,6 +1001,13 @@ export async function executePostMoveSave(combat, combatant, item, descriptor) {
       console.error(`${MODULE_ID} | #972: ${item.name} against ${target.name} failed:`, err.message);
       results.push({ targetId: target.id, text: "not resolved" });
       lines.push(`${target.name}: failed (${err.message}) -- resolve by hand`);
+    }
+  }
+  for (const [id, { actors }] of windowActors) {
+    try {
+      await setNpcAbilityImmunityUntil(combat, item.id, id, worldTime + descriptor.immuneSeconds, { actors });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #4393: ${item.name}'s immunity window for ${id} failed:`, err.message);
     }
   }
   return { results, lines, adjacentCount: adjacent.length };
