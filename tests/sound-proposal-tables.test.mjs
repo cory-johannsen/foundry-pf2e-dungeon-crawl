@@ -79,3 +79,32 @@ describe("PACK_TABLES['gAudioBundle-3'] (#4406)", () => {
     expect(table.doorUnlock).toEqual(table.doorLock);
   });
 });
+
+describe("PACK_TABLES['gAudioBundle-4'] (#4407)", () => {
+  const table = PACK_TABLES["gAudioBundle-4"];
+  const offered = (slot) => SHORTLIST[slot] ?? [];
+  it("exists, and every keyword is a folder SHORTLIST already offers for that slot (nothing stretched beyond it)", () => {
+    expect(table).toBeDefined();
+    for (const [slot, words] of Object.entries(table)) for (const w of words) expect(offered(slot), `${slot}: ${w}`).toContain(`modules/gAudioBundle-4/${w}`);
+  });
+  it("maps the two folders whose name plainly fits the slot", () => {
+    expect(table).toEqual({ creatureDeath: ["src/Scream"], strikeMiss: ["src/Whooshes"] });
+  });
+  it("leaves out the generic folders SHORTLIST offers for gAudioBundle-4 on purpose", () => {
+    const all = Object.values(table).flat();
+    for (const generic of ["src/Sorcery", "src/Trailer Hits And Impacts", "src/Ui Mechanical", "src/Squeaks And Creaks", "src/Tools And Wood"]) expect(all, generic).not.toContain(generic);
+    expect(table.trapTrigger).toBeUndefined();
+    expect(table.doorOpen).toBeUndefined();
+    expect(table.doorLock).toBeUndefined();
+    expect(table.strikeCriticalHit).toBeUndefined();
+    expect(table.spellHitVoid).toBeUndefined();
+  });
+  it("a file in a mapped folder is proposed only for that folder's slots, one outside every folder for nothing", () => {
+    expect(proposeFile("gAudioBundle-4", "src/Made Up Elsewhere/example.ogg", table, slotKeys)).toEqual([]);
+    for (const words of Object.values(table)) for (const w of words) {
+      for (const g of proposeFile("gAudioBundle-4", `${w}/example.ogg`, table, slotKeys)) expect(table[g], `${w} -> ${g}`).toContain(w);
+    }
+    expect(proposeFile("gAudioBundle-4", "src/Whooshes/Rope Swing Big.ogg", table, slotKeys)).toContain("strikeMiss");
+    expect(proposeFile("gAudioBundle-4", "src/Scream/Troll Death 01.ogg", table, slotKeys)).toContain("creatureDeath");
+  });
+});
