@@ -232,6 +232,19 @@ async function loseAir(target, rounds, core) {
   return dropped ? `loses ${rounds} round${rounds === 1 ? "" : "s"} of air and runs out` : `loses ${rounds} round${rounds === 1 ? "" : "s"} of air`;
 }
 
+/** #4448: `granted` (segment token id -> condition ids) onto the record of `effect` and onto every other segment's copy of the same record (same key, same source). */
+async function writeGrantedMap(effect, record, granted) {
+  const next = { ...record, grantedBySegment: { ...granted } };
+  await effect.setFlag(MODULE_ID, "endedBy", next);
+  const holder = effect.actor ?? effect.parent ?? null;
+  for (const other of list(holder?.otherSegments)) {
+    for (const copy of list(other?.itemTypes?.effect)) {
+      const rec = endedByOf(copy);
+      if (rec && rec.key === record.key && rec.source?.combatantId === record.source?.combatantId) await copy.setFlag(MODULE_ID, "endedBy", next);
+    }
+  }
+}
+
 /** Resolves `item` against one target. Returns `{ line, notes }`. */
 async function resolveTarget(combat, combatant, item, entry, option, target, core, dc, ctx = { recorded: new Set(), granted: {}, effects: [] }) {
   const notes = [];
@@ -252,7 +265,7 @@ async function resolveTarget(combat, combatant, item, entry, option, target, cor
   const before = new Set(list(target.actor?.itemTypes?.condition).map((c) => c.id));
   const applied = await core.applyDegree(combat, combatant, item, target, { none: false, conditions: degree.conditions, penalties: [], immuneSeconds: null }, { dc });
   const grantedIds = conditionIds(target.actor, degree, before);
-  if (target.segmentTokenId != null && grantedIds.length) ctx.granted[target.actor?.id] = grantedIds; // #4393: what each troop segment was given, so freeing the effect reaches every segment
+  if (target.segmentTokenId != null && grantedIds.length) ctx.granted[target.segmentTokenId] = grantedIds; // #4393/#4448: what each troop segment was given, by SEGMENT TOKEN id (the segments' synthetic actors share the base actor's id), so freeing the effect reaches every segment
   const extras = [];
   let airEffectId = null;
   if (degree.holdBreath) {
@@ -363,9 +376,9 @@ export async function executeEndedBy(combat, combatant, item, candidate, core) {
       notes.push(`${nameOf(target)}: ${item.name} failed (${err?.message ?? err}); resolve it by hand`);
     }
   }
-  for (const { effect, record } of ctx.effects) { // #4393: the troop's record names every segment's granted conditions (by that segment's actor id)
+  for (const { effect, record } of ctx.effects) { // #4393/#4448: EVERY segment's copy of the troop's record names every segment's granted conditions (by segment token id)
     try {
-      if (Object.keys(ctx.granted).length > 1) await effect.setFlag(MODULE_ID, "endedBy", { ...record, grantedBySegment: { ...ctx.granted } });
+      if (Object.keys(ctx.granted).length > 1) await writeGrantedMap(effect, record, ctx.granted);
     } catch (err) {
       console.error(`${MODULE_ID} | #4393: recording ${entry.name}'s per-segment conditions failed:`, err?.message ?? err);
     }

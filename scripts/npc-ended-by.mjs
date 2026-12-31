@@ -242,11 +242,18 @@ export async function freeEndedBy(actor, effect) {
     const present = new Set([...list(actor?.itemTypes?.condition), ...list(actor?.itemTypes?.effect)].map((i) => i?.id));
     const ids = [effect?.id, ...list(rec?.grantedItemIds)].filter((id) => id && present.has(id));
     if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
-    // #4393: a troop's other segments hold the conditions their own saves gave them; the record names them by segment actor id
+    // #4393/#4448: a troop is one creature: freeing it frees EVERY segment of this source. The record names each segment's own granted conditions by SEGMENT TOKEN id (the
+    // segments' synthetic actors share the base actor's id, and the copied record carries the first segment's ids), and each other segment's copy of the effect goes too.
+    const bySegment = rec?.grantedBySegment ?? {};
+    const own = list(bySegment[actor?.token?.id]);
+    const ownHere = new Set(list(actor?.itemTypes?.condition).map((i) => i?.id));
+    const ownGone = own.filter((id) => ownHere.has(id) && !ids.includes(id));
+    if (ownGone.length) await actor.deleteEmbeddedDocuments("Item", ownGone);
     for (const other of list(actor?.otherSegments)) {
-      const mine = list(rec?.grantedBySegment?.[other?.id]);
-      const here = new Set(list(other?.itemTypes?.condition).map((i) => i?.id));
-      const gone = mine.filter((id) => here.has(id));
+      const mine = list(bySegment[other?.token?.id]);
+      const present2 = new Set([...list(other?.itemTypes?.condition), ...list(other?.itemTypes?.effect)].map((i) => i?.id));
+      const copies = list(other?.itemTypes?.effect).filter((e) => { const r = endedByOf(e); return r && r.key === rec?.key && r.source?.combatantId === rec?.source?.combatantId; }).map((e) => e.id);
+      const gone = [...new Set([...mine, ...copies])].filter((id) => id && present2.has(id));
       if (gone.length) await other.deleteEmbeddedDocuments("Item", gone);
     }
     return ids;
