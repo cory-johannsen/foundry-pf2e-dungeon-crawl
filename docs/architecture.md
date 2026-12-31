@@ -3778,6 +3778,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_linked_effect_mjs
   scripts_combat_leaves_mjs --> scripts_stolen_items_mjs
   scripts_combat_leaves_mjs --> scripts_pathfinding_mjs
+  scripts_combat_leaves_mjs --> scripts_troop_reach_mjs
   scripts_combat_leaves_mjs --> scripts_placement_mjs
   scripts_combat_leaves_mjs --> scripts_token_walk_mjs
   scripts_combat_leaves_mjs --> scripts_trigger_rune_mjs
@@ -5156,6 +5157,7 @@ graph LR
   scripts_marshal_stance_riders_mjs --> scripts_feat_action_shapes_mjs
   scripts_marshal_stance_riders_mjs --> scripts_save_speaker_combatant_mjs
   scripts_marshal_stance_riders_mjs --> scripts_troop_combatants_mjs
+  scripts_meteoric_spellstrike_mjs --> scripts_troop_reach_mjs
   scripts_meteoric_spellstrike_mjs --> scripts_combat_primitives_mjs
   scripts_meteoric_spellstrike_mjs --> scripts_cover_items_mjs
   scripts_meteoric_spellstrike_mjs --> scripts_spellstrike_mjs
@@ -5848,6 +5850,7 @@ graph LR
   scripts_npc_self_parse_mjs --> scripts_npc_ally_area_table_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_ally_single_table_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_dying_abilities_mjs
+  scripts_npc_skill_reaction_rolls_mjs --> scripts_combat_leaves_mjs
   scripts_npc_skill_reaction_rolls_mjs --> scripts_troop_reach_mjs
   scripts_npc_skill_reaction_rolls_mjs --> scripts_dungeon_combat_mjs
   scripts_npc_skill_reaction_rolls_mjs --> scripts_dungeon_combat_mjs
@@ -6164,6 +6167,7 @@ graph LR
   scripts_spell_degree_cast_mjs --> scripts_hazard_routine_save_mjs
   scripts_spell_degree_cast_mjs --> scripts_module_roll_marker_mjs
   scripts_spell_degree_cast_mjs --> scripts_troop_segments_mjs
+  scripts_spell_intercept_mjs --> scripts_troop_reach_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_spell_intercept_mjs --> scripts_counteract_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_spells_mjs
