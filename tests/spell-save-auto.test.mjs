@@ -1,6 +1,6 @@
 // #4259: the pure rules: the stamp a player's save-spell card gets, who the acting client rolls for, and the area descriptor. Live shapes: spell.system.defense.save = { statistic, basic }, combatants with actor.saves.
 import { describe, it, expect } from "vitest";
-import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, AI_SAVE_REGION_WAIT_MS, BURST_CENTRE_READING, regionForCard, cellOf, burstOriginCell, waitForRegion } from "../scripts/spell-save-auto.mjs";
+import { tokenIdsInCircle, buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, AI_SAVE_REGION_WAIT_MS, BURST_CENTRE_READING, regionForCard, cellOf, burstOriginCell, waitForRegion } from "../scripts/spell-save-auto.mjs";
 
 const spell = (over = {}) => ({ name: "Made-Up Frost", system: { defense: { save: { statistic: "fortitude", basic: true } }, ...over }, spellcasting: { statistic: { dc: { value: 22 } } } });
 const combat = { id: "cmb", round: 3, scene: { grid: { size: 100 } } };
@@ -154,5 +154,16 @@ describe("burst Region helpers (#4297)", () => {
       await expect(p).resolves.toBeNull();
       expect(h.subs.size).toBe(0);
     });
+  });
+});
+
+describe("tokenIdsInCircle (#4393)", () => {
+  const tok = (id, x, y, w = 1) => ({ id, x, y, width: w, height: w });
+  it("a token is in when any part of its footprint is within the radius, the radius itself counting", () => {
+    expect(tokenIdsInCircle({ x: 0, y: 0, radius: 100 }, [tok("on", 100, 0), tok("out", 101, 0), tok("in", -50, -50), tok("big", 150, 0, 2)])).toEqual(["on", "in"]);
+  });
+  it("no circle, or a non-finite one, is nothing", () => {
+    expect(tokenIdsInCircle(null, [tok("a", 0, 0)])).toEqual([]);
+    expect(tokenIdsInCircle({ x: NaN, y: 0, radius: 5 }, [tok("a", 0, 0)])).toEqual([]);
   });
 });

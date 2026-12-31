@@ -73,7 +73,7 @@ import { damageAmountsOf } from "./triggering-damage-type.mjs"; // #3336
 import { findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3187
 import { isHitOutcome } from "./npc-reactions.mjs";
 import { markSpellReactionForPlayerCast } from "./spell-intercept.mjs";
-import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, damageCardLink, aiDamageTargets, regionForCard, burstOriginCell, waitForRegion, saveKeyOf, AI_SAVE_REGION_WAIT_MS, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG, AI_SAVE_OUTCOMES_FLAG, AI_DAMAGE_APPLIED_FLAG } from "./spell-save-auto.mjs"; // #4259, #4268
+import { buildSpellSaveStamp, aiSaveTargets, areaFor, pickSpellConditions, damageCardLink, aiDamageTargets, regionForCard, burstOriginCell, waitForRegion, saveKeyOf, tokenIdsInCircle, AI_SAVE_REGION_WAIT_MS, SPELL_SAVE_FLAG, AI_SAVES_ROLLED_FLAG, AI_SAVE_OUTCOMES_FLAG, AI_DAMAGE_APPLIED_FLAG } from "./spell-save-auto.mjs"; // #4259, #4268
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #4268
 import { lookupSpellDegreeRow, getSpellDegreeTable, loadSpellDegreeTable, applyRowDegreeTo, degreeItemFor } from "./spell-degree-cast.mjs"; // #4298
 import { parseConditionsByOutcome } from "./agent-candidates.mjs"; // #4298
@@ -544,10 +544,31 @@ async function areaForSave(message, combat, caster, stamp, spell) {
   return undefined;
 }
 
+/** #4393: for a burst, `{ troop combatant id: [segment token ids inside the placed Region's circle] }` (every segment in the area saves, targeted or not); null when the card is not a burst or its Region cannot be read. */
+function burstSegments(message, combat, targets, stamp) {
+  try {
+    if (stamp.areaShape !== "burst") return null;
+    const scene = game.scenes?.get?.(combat.scene?.id) ?? combat.scene;
+    const region = regionForCard(scene?.regions, message.id);
+    const shape = region?.shapes?.[0];
+    if (shape?.type !== "circle") return null;
+    const size = combat.scene?.grid?.size ?? 100;
+    const out = {};
+    for (const t of targets) {
+      if (!Array.isArray(stamp.segments?.[t.id])) continue; // only a troop the stamp recorded
+      const ids = tokenIdsInCircle(shape, troopTokens(t), size);
+      if (ids.length) out[t.id] = ids;
+    }
+    return Object.keys(out).length ? out : null;
+  } catch {
+    return null;
+  }
+}
+
 /** #4393: each target as the segment views its stamp names (a troop with a recorded segment list), else the target itself. */
-function stampedSegments(targets, stamp) {
+function stampedSegments(targets, stamp, inArea = null) {
   return targets.flatMap((t) => {
-    const ids = stamp.segments?.[t.id];
+    const ids = inArea?.[t.id] ?? stamp.segments?.[t.id]; // #4393: the placed burst's own segments win over the ones the player happened to target
     if (!Array.isArray(ids) || !ids.length) return [t];
     const views = segmentViews(t).filter((v) => ids.includes(v.segmentTokenId));
     return views.length ? views : [t];
@@ -560,7 +581,8 @@ async function rollTargetSaves(message, combat, caster, targets, stamp, spell) {
     const area = await areaForSave(message, combat, caster, stamp, spell);
     const rolled = [];
     const outcomes = { ...(message.flags?.[MODULE_ID]?.[AI_SAVE_OUTCOMES_FLAG] ?? {}) };
-    for (const target of stampedSegments(targets, stamp)) {
+    const inArea = burstSegments(message, combat, targets, stamp);
+    for (const target of stampedSegments(targets, stamp, inArea)) {
       try {
         const outcome = await rollSaveWithReactions(combat, caster, target, stamp.save, stamp.dc, { spell, area, intercepted: { cancelledCasting: false, cancelledFor: new Set() } });
         if (typeof outcome === "string") outcomes[saveKeyOf(target.id, target.segmentTokenId)] = outcome; // #4268: the damage card scales per target from this (#4393: per segment of a troop)
