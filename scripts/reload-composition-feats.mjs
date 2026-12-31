@@ -19,6 +19,8 @@
 import { ammoLoaded, handsOf, isRangedFirearm, wieldedWeapons } from "./firearm-state.mjs";
 import { MELEE_REACH_SQUARES, reloadsWithOneInteract, sizeOkForManeuver } from "./combat-primitives.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs";
+import { troopTokens, segmentViewOf } from "./troop-segments.mjs"; // #4431
+import { creaturesBySegment } from "./troop-area-fanout.mjs"; // #4431
 
 export const RELOAD_COMPOSITION_KINDS = new Set(["clearAPath", "raconteursReload", "spinningCrush"]);
 export const SPINNING_CRUSH_PUSH_FEET = 10;
@@ -198,8 +200,11 @@ async function executeSpinningCrush(combat, combatant, weapon, name, core) {
   const dc = core.classDcOf(actor);
   if (!Number.isFinite(dc)) return noop;
   const { size, feet } = gridOf(combat);
-  const victims = [...(combat.combatants ?? [])].filter(
-    (c) => c?.token && !c.isDefeated && c.id !== combatant.id && core.chebyshevSquares(combatant.token, c.token, size) <= MELEE_REACH_SQUARES + 1e-6,
+  // #4431: a troop is tested on every segment token, and each adjacent segment saves by itself
+  const victims = creaturesBySegment(
+    [...(combat.combatants ?? [])].filter((c) => c?.token && !c.isDefeated && c.id !== combatant.id),
+    troopTokens, segmentViewOf,
+    (token) => core.chebyshevSquares(combatant.token, token, size) <= MELEE_REACH_SQUARES + 1e-6,
   );
   if (!victims.length) return noop;
   if (!(await core.spendFirearmRound(weapon))) return noop;

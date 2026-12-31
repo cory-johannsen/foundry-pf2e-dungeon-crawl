@@ -17,6 +17,8 @@ import { ammoLoaded, firearmFunctional, isRangedFirearm, maxRangeFeet, wieldedWe
 import { markerRegionsOf, markerSlugsOf, SCENE_MARKER_BEHAVIOR_TYPE } from "./scene-marker.mjs";
 import { easyDcForLevel } from "./skill-challenge-mechanics.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
+import { troopTokens, segmentViewOf } from "./troop-segments.mjs"; // #4431
+import { creaturesBySegment } from "./troop-area-fanout.mjs"; // #4431
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const TRICK_SHOT_KIND = "trickShot";
@@ -85,10 +87,10 @@ function damageTypeFrom(...raw) {
  * The shooter and allies are included, as the text says "creatures". */
 export function trickShotBurstVictims(combat, object, core) {
   const { size, feet } = gridOf(combat);
-  return listOf(combat?.combatants).filter(
-    (c) => c?.token && !c.isDefeated
-      && core.pf2eDistanceFeet(object.token, c.token, size, feet) <= TRICK_SHOT_BURST_FEET + core.REACH_EPSILON
-      && core.hasLineOfSight(combat, object.token, c.token),
+  // #4431: a troop is tested on every segment token (distance and line of effect), and each segment in the burst saves by itself
+  return creaturesBySegment(
+    listOf(combat?.combatants).filter((c) => c?.token && !c.isDefeated), troopTokens, segmentViewOf,
+    (token) => core.pf2eDistanceFeet(object.token, token, size, feet) <= TRICK_SHOT_BURST_FEET + core.REACH_EPSILON && core.hasLineOfSight(combat, object.token, token),
   );
 }
 

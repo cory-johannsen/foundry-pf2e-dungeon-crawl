@@ -45,6 +45,8 @@ import { isModuleCombat, lightFlatCheckMisses, coverItemTokensForCombat, combata
 import { strikeInReach, collectEscapeMoveOptions, locateCombatantForActor, takeDamagerOf, chooseEnemyOutcome, readInfusedCorpse, targetedStrikeActionFor, twinFeintStrikePair, lungeStrikeFor, getAgentTurnState, setAgentTurnState, collectConditionReactionOptions, removePendingBlast, npcMoveStrikeActions, npcMoveStrikeFrom, computeManeuverMapModifier, applyNpcAbilityCondition } from "./combat-leaves-2.mjs"; // #2388
 import { collectStrikeReactionOptions, collectProximityReactionOptions, collectDamagedOptions, resolveReactions, collectActionInReachSkillOptions, collectEscapeCritFailOptions, resolvePuppeteerSubjects, walkStepsOnTerrain, executeFerocity, executeConditionReaction, npcStrikeActions, forcedMoveDepsFor } from "./combat-leaves-3.mjs"; // #2388
 import { resolveOpponentForTurn, pushTokenAway, pullTokenToward, planEachInReach, planDimensionalAmbush, pickTimedStrike } from "./combat-leaves-4.mjs"; // #2388
+import { troopTokens, segmentViewOf } from "./troop-segments.mjs"; // #4431
+import { creaturesBySegment } from "./troop-area-fanout.mjs"; // #4431
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 import { seam } from "./combat-seams.mjs"; // #2728
 import { enterModuleCondition, leaveModuleCondition, getTimedStrikeSeamState, setTimedStrikeSeamState } from "./combat-state.mjs"; // #2728
@@ -1530,8 +1532,10 @@ export async function explodeFirearm(combat, combatant, weapon) {
   }
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const victims = combat.combatants.filter(
-    (c) => c.token && !c.isDefeated && pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= 20 + REACH_EPSILON,
+  // #4431: a troop is tested on every segment token, and each segment within 20 feet saves by itself
+  const victims = creaturesBySegment(
+    combat.combatants.filter((c) => c.token && !c.isDefeated), troopTokens, segmentViewOf,
+    (token) => pf2eDistanceFeet(combatant.token, token, gridSize, gridDistanceFt) <= 20 + REACH_EPSILON,
   );
   if (!parts) {
     lines.push(`The ${weapon.name}'s damage could not be read: roll its normal damage by hand for ${victims.map((v) => v.name).join(", ")} (basic Reflex save, class DC ${classDcOf(actor) ?? "?"}).`);
