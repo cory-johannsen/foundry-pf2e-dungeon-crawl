@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { runGiggles } from "../scripts/form-giggles.mjs";
 import { endOfTargetsNextTurn } from "../scripts/dungeon-combat.mjs";
@@ -244,5 +244,58 @@ describe("runGiggles saves once per troop segment (#4431)", () => {
     const s = setup({ victims: [a] });
     await runGiggles(s.combat, s.dragon, s.deps);
     expect(s.deps.rollWill.mock.calls[0][2]).toBe(a);
+  });
+});
+
+// #4431: the Off-Guard of a failed segment is on THAT segment's actor, so its expiry entry names the segment and the expiry removes it there.
+describe("a troop segment's giggle Off-Guard expires on that segment (#4431)", () => {
+  const FLAG = "npcAbilityExpiry";
+  const troopWorld = (outcomes) => {
+    const seg = (suffix, gx, gy, outcome) => {
+      const actor = {
+        id: `t-${suffix}`, type: "npc", uuid: `Actor.t-${suffix}`, system: { traits: { value: ["troop"] } },
+        saves: { will: { roll: vi.fn(async () => { globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome } } }, rolls: [] }); return { degreeOfSuccess: outcome === "failure" ? 1 : 2, total: 20 }; }) } },
+        getCondition: vi.fn(() => null), increaseCondition: vi.fn(async (slug) => ({ slug, setFlag: vi.fn(async () => {}) })), decreaseCondition: vi.fn(async () => {}),
+        itemTypes: { reaction: [], action: [] }, items: [],
+      };
+      return { id: `tok-${suffix}`, ...token(gx, gy), actor };
+    };
+    const t1 = seg("1", 20, 20, outcomes[0]);
+    const t2 = seg("2", 6, 6, outcomes[1]);
+    const troop = { id: "troop", name: "troop", isDefeated: false, actor: t1.actor, token: t1, getFlag: () => undefined };
+    Object.defineProperty(troop, "tokens", { get: () => [t1, t1, t2], configurable: true });
+    const d = { id: "dragon", name: "Dragon", isDefeated: false, actor: dragonActor(), token: token(5, 5, 3), getFlag: () => undefined };
+    const store = {};
+    const combat = { id: `tw${++combatNo}`, round: 2, turn: 1, scene: { grid: { size: G } }, combatants: [d, troop], turns: [d, troop], getFlag: (_m, k) => store[k], setFlag: vi.fn(async (_m, k, v) => { store[k] = v; }) };
+    d.combat = combat;
+    return { d, combat, store, troop, t1, t2 };
+  };
+  beforeEach(() => {
+    globalThis.game = { ...(globalThis.game ?? {}), messages: { contents: [] }, i18n: { localize: (k) => k, format: (k) => k }, user: { isGM: true }, settings: { get: () => undefined }, time: { worldTime: 0 } };
+  });
+  it("the non-lead segment fails: Off-Guard lands on its own actor and the entry names the segment; the expiry lifts it from that actor, not the lead's", async () => {
+    const { runGigglesAtEndOfTurn } = await import("../scripts/dungeon-combat.mjs");
+    const { removeTrackedCondition } = await import("../scripts/combat-leaves.mjs");
+    const w = troopWorld(["success", "failure"]);
+    await runGigglesAtEndOfTurn(w.d, w.combat);
+    expect(w.t2.actor.increaseCondition).toHaveBeenCalledWith("off-guard");
+    expect(w.t1.actor.increaseCondition).not.toHaveBeenCalled();
+    expect(w.store[FLAG]).toEqual([expect.objectContaining({ targetId: "troop", segmentTokenId: "tok-2", source: "Cloud of Giggles" })]);
+    await removeTrackedCondition(w.combat, w.store[FLAG][0]);
+    expect(w.t2.actor.decreaseCondition).toHaveBeenCalledWith("off-guard", { forceRemove: true });
+    expect(w.t1.actor.decreaseCondition).not.toHaveBeenCalled();
+  });
+  it("two failed segments keep two entries (one per segment), neither replacing the other", async () => {
+    const { runGigglesAtEndOfTurn } = await import("../scripts/dungeon-combat.mjs");
+    const w = troopWorld(["failure", "failure"]);
+    w.t1.x = 5 * G; w.t1.y = 5 * G;
+    await runGigglesAtEndOfTurn(w.d, w.combat);
+    expect(w.store[FLAG].map((e) => e.segmentTokenId).sort()).toEqual(["tok-1", "tok-2"]);
+  });
+  it("an entry with no segment (a plain creature, or one written before this) still lifts the combatant's own actor", async () => {
+    const { removeTrackedCondition } = await import("../scripts/combat-leaves.mjs");
+    const w = troopWorld(["success", "success"]);
+    await removeTrackedCondition(w.combat, { targetId: "troop", conditionSlug: "off-guard", expiry: {} });
+    expect(w.t1.actor.decreaseCondition).toHaveBeenCalledWith("off-guard", { forceRemove: true });
   });
 });
