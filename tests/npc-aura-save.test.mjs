@@ -306,6 +306,19 @@ describe("runAuraEndTurnSaves (#2145)", () => {
   });
 
   describe("Paralyzing Gaze", () => {
+    it("#4431 (segmentStamp, added late): a troop segment view's round-long Slowed expiry names its segment token", async () => {
+      const s = setup({ aura: "Paralyzing Gaze", outcome: "failure" });
+      const c = s.creature;
+      c.actor.type = "npc";
+      c.actor.system.traits = { value: ["humanoid", "troop"] };
+      c.flags = { pf2e: { troop: "tr" } };
+      const own = c.token;
+      const near2 = { id: "t-c1-near2", x: own.x + 1, y: own.y, width: 1, height: 1 };
+      c.tokens = [own, own, near2];
+      await run(s);
+      expect(s.calls.expiry.map((e) => e.segmentTokenId)).toContain("t-c1");
+      expect(s.calls.expiry.every((e) => e.targetId === "c1")).toBe(true);
+    });
     it("a failure applies Slowed 1 for one round, flagged paralyzingGaze", async () => {
       const s = setup({ aura: "Paralyzing Gaze", outcome: "failure" });
       await run(s);
