@@ -2501,6 +2501,7 @@ graph LR
     scripts_scratch_magus_mjs["scratch-magus.mjs"]
     scripts_scratch_rewards_mjs["scratch-rewards.mjs"]
     scripts_scratch_run_candidate_mjs["scratch-run-candidate.mjs"]
+    scripts_scratch_terrain_art_api_mjs["scratch-terrain-art-api.mjs"]
     scripts_scratch_turn_handlers_mjs["scratch-turn-handlers.mjs"]
     scripts_scripted_move_mjs["scripted-move.mjs"]
     scripts_self_effect_denylist_mjs["self-effect-denylist.mjs"]
@@ -5159,6 +5160,7 @@ graph LR
   scripts_module_mjs --> scripts_sound_pack_maps_mjs
   scripts_module_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_module_mjs --> scripts_terrain_art_hooks_mjs
+  scripts_module_mjs --> scripts_scratch_terrain_art_api_mjs
   scripts_module_mjs --> scripts_terrain_art_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
