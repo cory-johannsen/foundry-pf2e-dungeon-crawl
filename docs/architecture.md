@@ -2521,6 +2521,8 @@ graph LR
     scripts_trigger_timed_live_mjs["trigger-timed-live.mjs"]
     scripts_trigger_timed_self_effects_mjs["trigger-timed-self-effects.mjs"]
     scripts_triggering_damage_type_mjs["triggering-damage-type.mjs"]
+    scripts_troop_area_caught_mjs["troop-area-caught.mjs"]
+    scripts_troop_area_fanout_mjs["troop-area-fanout.mjs"]
     scripts_troop_combatants_mjs["troop-combatants.mjs"]
     scripts_troop_cover_mjs["troop-cover.mjs"]
     scripts_troop_defence_hooks_mjs["troop-defence-hooks.mjs"]
@@ -2708,6 +2710,7 @@ graph LR
   scripts_afflictions_mjs --> scripts_affliction_halt_mjs
   scripts_agent_action_display_mjs --> scripts_agent_candidates_mjs
   scripts_agent_action_display_mjs --> scripts_ui_ai_decision_details_mjs
+  scripts_agent_candidates_mjs --> scripts_troop_area_fanout_mjs
   scripts_agent_candidates_mjs --> scripts_vocabulary_caps_mjs
   scripts_agent_candidates_mjs --> scripts_restricted_quickened_merge_mjs
   scripts_agent_candidates_mjs --> scripts_npc_summon_vocabulary_mjs
@@ -2962,6 +2965,8 @@ graph LR
   scripts_combat_ability_reactions_mjs --> scripts_combat_seams_mjs
   scripts_combat_ability_reactions_mjs --> scripts_combat_base_reactions_mjs
   scripts_combat_ability_reactions_mjs --> scripts_damage_reactions_mjs
+  scripts_combat_agent_loop_mjs --> scripts_troop_area_fanout_mjs
+  scripts_combat_agent_loop_mjs --> scripts_troop_segments_mjs
   scripts_combat_agent_loop_mjs --> scripts_stride_refusal_mjs
   scripts_combat_agent_loop_mjs --> scripts_mist_escape_mjs
   scripts_combat_agent_loop_mjs --> scripts_mist_escape_runtime_mjs
@@ -3789,6 +3794,9 @@ graph LR
   scripts_combat_npc_abilities_mjs --> scripts_combat_primitives_mjs
   scripts_combat_npc_abilities_mjs --> scripts_combat_leaves_mjs
   scripts_combat_npc_abilities_mjs --> scripts_combat_leaves_2_mjs
+  scripts_combat_npc_abilities_mjs --> scripts_troop_segments_mjs
+  scripts_combat_npc_abilities_mjs --> scripts_troop_area_fanout_mjs
+  scripts_combat_npc_abilities_mjs --> scripts_troop_area_caught_mjs
   scripts_combat_npc_abilities_mjs --> scripts_combat_leaves_3_mjs
   scripts_combat_npc_abilities_mjs --> scripts_combat_leaves_4_mjs
   scripts_combat_npc_abilities_mjs --> scripts_troop_combatants_mjs
@@ -5333,6 +5341,8 @@ graph LR
   scripts_npc_ally_single_table_mjs --> scripts_creature_events_mjs
   scripts_npc_ally_single_table_mjs --> scripts_effect_trait_immunity_mjs
   scripts_npc_ambush_mjs --> scripts_condition_uuid_mjs
+  scripts_npc_area_degree_execute_mjs --> scripts_troop_segments_mjs
+  scripts_npc_area_degree_execute_mjs --> scripts_troop_area_fanout_mjs
   scripts_npc_area_degree_execute_mjs --> scripts_npc_area_degree_mjs
   scripts_npc_area_degree_execute_mjs --> scripts_breath_multi_damage_mjs
   scripts_npc_area_degree_execute_mjs --> scripts_inline_dc_bonus_mjs
@@ -5354,9 +5364,11 @@ graph LR
   scripts_npc_aura_enter_mjs --> scripts_troop_combatants_mjs
   scripts_npc_aura_enter_mjs --> scripts_token_destination_mjs
   scripts_npc_aura_linked_abilities_mjs --> scripts_damage_link_options_mjs
+  scripts_npc_aura_save_mjs --> scripts_troop_segments_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_aura_save_mjs --> scripts_area_damage_option_mjs
+  scripts_npc_basic_burst_execute_mjs --> scripts_troop_area_fanout_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_agent_candidates_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_cloak_of_high_tide_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_npc_basic_burst_mjs
@@ -6066,6 +6078,7 @@ graph LR
   scripts_trigger_timed_self_effects_mjs --> scripts_force_hostility_mjs
   scripts_triggering_damage_type_mjs --> scripts_npc_prose_table_mjs
   scripts_triggering_damage_type_mjs --> scripts_linked_effect_mjs
+  scripts_troop_area_caught_mjs --> scripts_combat_leaves_2_mjs
   scripts_troop_cover_mjs --> scripts_troop_segments_mjs
   scripts_troop_defence_hooks_mjs --> scripts_troop_defence_mjs
   scripts_troop_defence_hooks_mjs --> scripts_combat_primitives_mjs
