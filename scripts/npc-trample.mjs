@@ -127,6 +127,23 @@ export function trampleSetAlong(cells, moverSize, eligible) {
 }
 
 /**
+ * #4432: the segment tokens of each troop the mover's cells overlap: `{ <combatant id>: [segment token ids] }`, in path order. Only an `eligible`
+ * entry that names a `segmentTokenId` (one per segment of a multi-segment troop, trampleParties) contributes; a creature with one token is absent.
+ */
+export function trampleSegmentsAlong(cells, moverSize, eligible) {
+  const out = {};
+  for (const cell of cells) {
+    const rect = { gx: cell.gx, gy: cell.gy, gw: moverSize.gw, gh: moverSize.gh };
+    for (const e of eligible) {
+      if (e.segmentTokenId == null || !overlapsRect(rect, e.footprint)) continue;
+      const list = (out[e.id] ??= []);
+      if (!list.includes(e.segmentTokenId)) list.push(e.segmentTokenId);
+    }
+  }
+  return out;
+}
+
+/**
  * Dedupes route options by trample set, ranks them (most creatures first,
  * then the shorter walk, then a stable input order) and caps the list.
  * `routes`: `[{ targetId, trampleIds, length }]`.

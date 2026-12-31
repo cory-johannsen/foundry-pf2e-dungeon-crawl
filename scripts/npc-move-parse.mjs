@@ -43,6 +43,7 @@
 import { parseSaveAbility } from "./npc-ability-parse.mjs";
 import { parseTrample, describeTrample, SIZE_WORDS } from "./npc-trample.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { troopTokens, segmentViewOf } from "./troop-segments.mjs"; // #4432
 import { DAMAGE_LINK_PATTERN, parseOptionList } from "./damage-link-options.mjs";
 
 /**
@@ -598,13 +599,18 @@ function footprintGap(a, b, gridSize) {
 export function affectedCreaturesAlongPath(combat, mover, path, { feet, gridSize, gridDistanceFt = 5 }) {
   if (!Array.isArray(path) || !path.length || !mover?.token) return [];
   const affected = new Map();
-  const candidates = [...(combat?.combatants ?? [])].filter((c) => c && c.id !== mover.id && c.token && !c.isDefeated);
+  // #4432: a troop is tested segment by segment (every segment token, not the lead alone) and each caught segment is its own entry (a
+  // segment view, one per token), so each saves and takes damage separately on the troop's one HP pool. A non-troop is its own entry.
+  const candidates = [...(combat?.combatants ?? [])].filter((c) => c && c.id !== mover.id && c.token && !c.isDefeated).flatMap((c) => {
+    const tokens = troopTokens(c);
+    return tokens.length > 1 ? tokens.map((t) => ({ key: `${c.id}|${t.id}`, creature: segmentViewOf(c, t) })) : [{ key: c.id, creature: c }];
+  });
   for (const cell of path) {
     if (!Number.isFinite(cell?.gx) || !Number.isFinite(cell?.gy)) continue;
     const at = { x: cell.gx * gridSize, y: cell.gy * gridSize, width: mover.token.width ?? 1, height: mover.token.height ?? 1 };
     for (const candidate of candidates) {
-      if (affected.has(candidate.id)) continue;
-      const { dx, dy } = footprintGap(at, candidate.token, gridSize);
+      if (affected.has(candidate.key)) continue;
+      const { dx, dy } = footprintGap(at, candidate.creature.token, gridSize);
       let inRange;
       if (feet === "adjacent") {
         inRange = Math.max(dx, dy) <= 1 + GAP_EPSILON;
@@ -613,7 +619,7 @@ export function affectedCreaturesAlongPath(combat, mover, path, { feet, gridSize
         const straight = Math.max(dx, dy) - diagonal;
         inRange = (straight + diagonal + Math.floor(diagonal / 2)) * gridDistanceFt <= feet + GAP_EPSILON;
       }
-      if (inRange) affected.set(candidate.id, candidate);
+      if (inRange) affected.set(candidate.key, candidate.creature);
     }
   }
   return [...affected.values()];

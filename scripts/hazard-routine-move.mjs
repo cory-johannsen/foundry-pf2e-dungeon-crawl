@@ -1,6 +1,8 @@
 import { directionForRoll, planHazardMove, planHazardMoveToward, nearestDirection } from "./hazard-move.mjs";
 import { validateSaveStep, runSaveStep } from "./hazard-routine-save.mjs";
 import { placeToken } from "./scripted-move.mjs"; // #3820
+import { fanOutByTokenIds } from "./troop-area-fanout.mjs"; // #4432
+import { segmentViews } from "./troop-segments.mjs"; // #4432
 
 // #3447 capability D: a hazard routine's `move` step, `{ action: "move", feet, direction: "randomCardinal" | "towardNearest", saveOnPath? }`.
 // The sibling of hazard-routine-save.mjs: validation, the runner and the two Foundry defaults live here, so hazard-turn.mjs only dispatches.
@@ -85,7 +87,8 @@ export async function runMoveStep(combat, combatant, step, deps = {}) {
     const feet = plan.squares.length * FEET_PER_SQUARE;
     await deps.post?.(`<p>The <strong>${esc(name)}</strong> ${said} and moves ${feet} ft${feet < step.feet && !toward ? ` (${step.feet} ft planned; a wall or another body stopped it)` : ""}.</p>`);
     if (step.saveOnPath && plan.crossed.length) {
-      const targets = plan.crossed.map((id) => creatures.find((c) => c.id === id)).filter(Boolean);
+      // #4432: a troop crossed on a segment token saves once per crossed segment (its own view), not once for the combatant
+      const targets = fanOutByTokenIds(plan.crossed.map((id) => creatures.find((c) => c.id === id)).filter(Boolean), plan.crossedSegments, segmentViews);
       await runSaveStep(combat, combatant, step.saveOnPath, { ...(deps.saveCore ?? {}), post: deps.post, targets });
     }
     return 1;

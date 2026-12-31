@@ -1,5 +1,6 @@
 import { blockedEdgesFromWalls, wallBlocksMovement } from "./pathfinding.mjs";
 import { footprint, overlaps } from "./placement.mjs";
+import { troopTokens } from "./troop-segments.mjs"; // #4432
 
 // #3447 capability D: the pure planner behind a hazard routine's `move` step (scripts/hazard-routine-move.mjs runs it). Nothing here touches
 // Foundry or dungeon-combat.mjs (#2388): the scene, tokens and walls are data. Live shapes: a TokenDocument has numeric x/y in pixels
@@ -20,6 +21,20 @@ export function directionForRoll(n) {
 
 const listOf = (c) => Array.from(c?.contents ?? c ?? []);
 const tokenOf = (c) => c?.token ?? c; // a combatant carries its token; a bare token is its own
+
+/** #4432: what a creature holds, one entry per token: a troop holds a square with EVERY segment token (not the lead alone), `segment` naming the token; anything else holds its own. */
+const heldBy = (c, grid) => {
+  const tokens = c?.token ? troopTokens(c) : [];
+  const id = c.id ?? c.token?.id;
+  return tokens.length > 1 ? tokens.map((t) => ({ id, segment: t.id, fp: footprint(t, grid) })) : [{ id, fp: footprint(tokenOf(c), grid) }];
+};
+/** Records that `under` (held entries) were crossed: ids once in path order, and the segment tokens of a troop in `segments` (`{ <id>: [token ids] }`). */
+const noteCrossed = (under, crossed, segments) => {
+  for (const c of under) {
+    if (!crossed.includes(c.id)) crossed.push(c.id);
+    if (c.segment != null && !(segments[c.id] ??= []).includes(c.segment)) segments[c.id].push(c.segment);
+  }
+};
 
 /** The isBlocked(a, b) predicate for `scene`'s movement-blocking walls (an open door and a `move: NONE` wall do not block), as dungeon-follow.mjs reads them. */
 function wallEdges(scene, walls, gridSize) {
@@ -62,13 +77,14 @@ export function planHazardMove(scene, token, { direction, feet, creatures = [], 
   if (!delta) throw new Error(`unknown move direction "${direction}"`);
   const grid = scene?.grid?.size ?? 100;
   const isBlocked = wallEdges(scene, walls, grid);
-  const held = (list) => listOf(list).map((c) => ({ id: c.id ?? c.token?.id, fp: footprint(tokenOf(c), grid) }));
+  const held = (list) => listOf(list).flatMap((c) => heldBy(c, grid));
   const holdingHazards = held(hazards);
   const holdingCreatures = held(creatures);
   const bounds = sceneSquares(scene, grid);
   const start = footprint(token, grid);
   const walked = [];
   const crossed = [];
+  const crossedSegments = {};
   let at = start;
   for (let i = 0; i < Math.floor((Number(feet) || 0) / FEET_PER_SQUARE); i += 1) {
     if (edgeBlocked(isBlocked, at, delta[0], delta[1])) break;
@@ -77,13 +93,13 @@ export function planHazardMove(scene, token, { direction, feet, creatures = [], 
     if (holdingHazards.some((h) => overlaps(next, h.fp))) break;
     const under = holdingCreatures.filter((c) => overlaps(next, c.fp));
     if (under.length && !throughCreatures) break;
-    for (const c of under) if (!crossed.includes(c.id)) crossed.push(c.id);
+    noteCrossed(under, crossed, crossedSegments);
     walked.push(next);
     at = next;
   }
   while (walked.length && holdingCreatures.some((c) => overlaps(walked[walked.length - 1], c.fp))) walked.pop(); // never end on a creature's square
   const px = (fp) => ({ x: fp.gx * grid, y: fp.gy * grid });
-  return { squares: walked.map(px), final: px(walked.length ? walked[walked.length - 1] : start), crossed };
+  return { squares: walked.map(px), final: px(walked.length ? walked[walked.length - 1] : start), crossed, ...(Object.keys(crossedSegments).length ? { crossedSegments } : {}) };
 }
 
 /**
@@ -120,7 +136,7 @@ export function planHazardMoveToward(scene, token, target, { feet, creatures = [
   const grid = scene?.grid?.size ?? 100;
   const isBlocked = wallEdges(scene, walls, grid);
   const bounds = sceneSquares(scene, grid);
-  const held = (list) => listOf(list).map((c) => ({ id: c.id ?? c.token?.id, fp: footprint(tokenOf(c), grid) }));
+  const held = (list) => listOf(list).flatMap((c) => heldBy(c, grid));
   const holdingHazards = held(hazards);
   const targetId = target?.id ?? target?.token?.id;
   const holdingCreatures = held(creatures);
@@ -128,6 +144,7 @@ export function planHazardMoveToward(scene, token, target, { feet, creatures = [
   const start = footprint(token, grid);
   const walked = [];
   const crossed = [];
+  const crossedSegments = {};
   const centre = (f) => ({ x: f.gx + f.gw / 2, y: f.gy + f.gh / 2 });
   const gap = (a, b) => Math.max(b.gx - (a.gx + a.gw - 1), a.gx - (b.gx + b.gw - 1), b.gy - (a.gy + a.gh - 1), a.gy - (b.gy + b.gh - 1));
   const tryStep = (at, delta) => {
@@ -154,11 +171,11 @@ export function planHazardMoveToward(scene, token, target, { feet, creatures = [
       if (step) break;
     }
     if (!step) break;
-    for (const c of step.under) if (c.id !== targetId && !crossed.includes(c.id)) crossed.push(c.id);
+    noteCrossed(step.under.filter((c) => c.id !== targetId), crossed, crossedSegments);
     walked.push(step.next);
     at = step.next;
   }
   while (walked.length && holdingCreatures.some((c) => overlaps(walked[walked.length - 1], c.fp))) walked.pop();
   const px = (fp) => ({ x: fp.gx * grid, y: fp.gy * grid });
-  return { squares: walked.map(px), final: px(walked.length ? walked[walked.length - 1] : start), crossed };
+  return { squares: walked.map(px), final: px(walked.length ? walked[walked.length - 1] : start), crossed, ...(Object.keys(crossedSegments).length ? { crossedSegments } : {}) };
 }

@@ -2543,13 +2543,17 @@ export function trampleParties(combat, combatant, maxSize, gridSize) {
   const carriedId = carried?.allowance.carry ? carried.grab.target.id : null;
   for (const c of combatantOpponents(combat, combatant)) {
     if (c.id === carriedId) continue;
-    const fp = footprint(c.token, gridSize);
+    // #4432: a troop is on the grid with every segment token: each one is run over or blocks (the lead alone was tested before)
+    const tokens = troopTokens(c);
+    const parts = tokens.length > 1 ? tokens.map((t) => ({ segmentTokenId: t.id, fp: footprint(t, gridSize) })) : [{ fp: footprint(c.token, gridSize) }];
     const hostile = forces || sideCombatant(combat, c).token.disposition !== 0; // #3289
-    if (hostile && sizeAtMost(c.actor?.system?.traits?.size?.value, maxSize)) eligible.push({ id: c.id, footprint: fp });
-    else blockers.push(fp);
+    for (const part of parts) {
+      if (hostile && sizeAtMost(c.actor?.system?.traits?.size?.value, maxSize)) eligible.push({ id: c.id, ...(part.segmentTokenId != null ? { segmentTokenId: part.segmentTokenId } : {}), footprint: part.fp });
+      else blockers.push(part.fp);
+    }
   }
   const partners = new Set([...mountPartnerIds(combatant), ...unitedPartnerIds(combat, combatant)]); // #1069: not its own mount; #3985: nor its united companion
-  for (const c of combatantAllies(combat, combatant)) if (!partners.has(c.id)) blockers.push(footprint(c.token, gridSize));
+  for (const c of combatantAllies(combat, combatant)) if (!partners.has(c.id)) for (const t of troopTokens(c).length ? troopTokens(c) : [c.token]) blockers.push(footprint(t, gridSize)); // #4432: every segment of an allied troop
   return { eligible, blockers };
 }
 

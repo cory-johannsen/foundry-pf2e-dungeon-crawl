@@ -254,7 +254,7 @@ describe("the defaults the runtime wires: the 1d4 roll and the teleport move", (
     expect(src("hazard-turn-runtime.mjs")).toMatch(/rollDirection: rollDirectionRoll,/);
     expect(src("hazard-turn-runtime.mjs")).toMatch(/moveToken: teleportToken,/);
     for (const f of ["hazard-move.mjs", "hazard-routine-move.mjs"]) expect(src(f)).not.toMatch(/^import .*dungeon-combat/m);
-    expect(src("hazard-move.mjs").match(/^import .*$/gm)).toEqual(['import { blockedEdgesFromWalls, wallBlocksMovement } from "./pathfinding.mjs";', 'import { footprint, overlaps } from "./placement.mjs";']);
+    expect(src("hazard-move.mjs").match(/^import .*$/gm)).toEqual(['import { blockedEdgesFromWalls, wallBlocksMovement } from "./pathfinding.mjs";', 'import { footprint, overlaps } from "./placement.mjs";', 'import { troopTokens } from "./troop-segments.mjs"; // #4432']); // #4432: a hazard's path test reads every troop segment token
   });
 });
 
