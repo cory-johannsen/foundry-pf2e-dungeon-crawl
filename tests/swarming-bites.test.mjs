@@ -351,3 +351,44 @@ describe("executeSwarmingBites", () => {
     expect(event).toMatchObject({ name: "Swarming Bites", targetIds: ["a", "b"], damagedIds: ["a"] });
   });
 });
+
+// #4393: a troop enemy is bitten SEGMENT by segment: each segment token sharing a square with the swarm saves and takes the damage on its own (NPC Core p. 231, Troop Defenses).
+describe("Swarming Bites against a troop (#4393)", () => {
+  /** `e` turned into a live-shaped troop: its own token (in the swarm's space), a second segment also in the space, a third one square outside; each segment its own actor. */
+  function troopify(w, id) {
+    const c = w.who(id);
+    const own = c.token;
+    const seg = (sid, gx, gy, actor) => ({ id: sid, x: gx * GRID, y: gy * GRID, width: 1, height: 1, disposition: own.disposition, actor, flags: { pf2e: { troop: { id: "tr", linked: false } } } });
+    c.actor.type = "npc";
+    c.actor.system.traits.value = ["troop"];
+    const a2 = { ...actorOf(`${id}-2`, { type: "npc", traits: ["troop"] }) };
+    const a3 = { ...actorOf(`${id}-3`, { type: "npc", traits: ["troop"] }) };
+    own.flags = { pf2e: { troop: { id: "tr", linked: false } } };
+    const s2 = seg(`${id}-s2`, 1, 1, a2);
+    const s3 = seg(`${id}-s3`, 4, 4, a3);
+    c.flags = { pf2e: { troop: "tr" } };
+    Object.defineProperty(c, "tokens", { get: () => [own, own, s2, s3] });
+    c.actor.otherSegments = [a2, a3];
+    return { own, s2, s3 };
+  }
+  it("the offer and the saves: the two segments in the swarm's space each save, the segment outside does not", async () => {
+    const w = world({ creatures: [{ id: "e", gx: 0, gy: 0 }] });
+    const t = troopify(w, "e");
+    const { deps, calls } = makeDeps(w);
+    const offer = (await swarmingBitesEntries(w.combat, w.swarm, w.item, 3, deps))[0];
+    expect(offer.affectedIds).toEqual(["e", "e"]); // one entry per segment in the space
+    await executeSwarmingBites(w.combat, w.swarm, { itemId: "bites" }, w.item, deps);
+    expect(deps.rollSave.mock.calls.map((c) => c[1].segmentTokenId)).toEqual([t.own.id, t.s2.id]);
+    expect(calls.applied).toHaveLength(2);
+    expect(offer.summary).toMatch(/segment 1 of 3: .*segment 2 of 3: /);
+  });
+  it("the follow-up (Blood Drain) runs once per DAMAGED segment, each on its own segment", async () => {
+    const w = world({ creatures: [{ id: "e", gx: 0, gy: 0 }] });
+    const t = troopify(w, "e");
+    const drained = [];
+    const { deps } = makeDeps(w, { bloodDrain: vi.fn(async (_f, victim) => { drained.push(victim.segmentTokenId); return { performed: true, text: "d", tone: "success" }; }) });
+    const r = await executeSwarmingBites(w.combat, w.swarm, { itemId: "bites" }, w.item, deps);
+    expect(r.performed).toBe(true);
+    expect(drained).toEqual([t.own.id, t.s2.id]); // the Mandragora row has the Blood Drain follow-up
+  });
+});
