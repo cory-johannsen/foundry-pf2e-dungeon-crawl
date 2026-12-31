@@ -14,7 +14,7 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 export const MAX_NOTES = 12;
 
 const activeGm = () => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM ?? false;
-const listOf = (c) => {
+export const listOf = (c) => {
   try {
     return Array.from(c?.contents ?? c ?? []);
   } catch {
@@ -41,14 +41,14 @@ const nameOf = (c) => String(c?.name ?? String(c?.summary ?? "").split(/[:(]/)[0
 const listing = (candidates) => candidates.map((c) => `${c.id} (${nameOf(c)})`).join("; ");
 
 /** The HTML as plain text lines: tags and entities removed, one line per block. */
-function textLines(html) {
+export function textLines(html) {
   return String(html ?? "")
     .replace(/<\/(p|div|li|tr|h\d)>|<br\s*\/?>/gi, "\n")
     .replace(/<[^>]*>/g, "")
     .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, " ")
     .split("\n").map((l) => l.trim()).filter(Boolean);
 }
-const isWhisper = (m) => Array.isArray(m?.whisper) ? m.whisper.length > 0 : listOf(m?.whisper).length > 0;
+export const isWhisper = (m) => Array.isArray(m?.whisper) ? m.whisper.length > 0 : listOf(m?.whisper).length > 0;
 
 /** `deps = { isGm, getCombat, getPending, apply, messages, partyMemberIds, registry, answer }`; `messages()` lists chat messages `{ id, content, whisper }` (defaults read `game`). */
 export function createRunCandidateApi(deps = {}) {

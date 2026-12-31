@@ -70,6 +70,33 @@ export function rememberBeforeMove(tokenDoc, changes) {
   }
 }
 
+/**
+ * #4417: the entry checks themselves (the aura-enter entry, then the heal-aura entry) for a token that is at `tokenDoc`'s position now and was at
+ * `before`. The tail of `checkAuraEntry`, split out so the scratch test hook runs the same code. Throws what the checks throw; the caller catches.
+ */
+export async function runAuraEntryChecks(combat, tokenDoc, before, core) {
+  await loadAuraEnterTable();
+  const deps = makeAuraEnterDeps(combat, core);
+  await runAuraEntry(combat, tokenDoc, before, deps);
+  await loadAuraHealTable();
+  await runAuraHealEnter(combat, tokenDoc, before, deps); // #3815
+}
+
+/** #4417: the turn-end half of the turn events: the aura re-save and hold for `previous`. Split out of `runAuraEnterTurnEvents`. */
+export async function runAuraEnterEndHalf(combat, previous, core, meta) {
+  await loadAuraEnterTable();
+  await runAuraTurnEnd(combat, previous, makeAuraEnterDeps(combat, core), meta);
+}
+
+/** #4417: the turn-start half of the turn events: the hold's pull, then the heal aura, for `current`. Split out of `runAuraEnterTurnEvents`. */
+export async function runAuraEnterStartHalf(combat, current, core) {
+  await loadAuraEnterTable();
+  const deps = makeAuraEnterDeps(combat, core);
+  await runAuraTurnStart(combat, current, deps);
+  await loadAuraHealTable();
+  await runAuraHealTurnStart(combat, current, deps); // #3815
+}
+
 /** `updateToken`: runs the entry check for a token that moved, with its position from `rememberBeforeMove`. Active GM only. Never throws. */
 export async function checkAuraEntry(tokenDoc, changes, core) {
   try {
@@ -80,11 +107,7 @@ export async function checkAuraEntry(tokenDoc, changes, core) {
     const combat = activeCombatFor(tokenDoc.parent);
     if (!combat) return;
     noteArrival(tokenDoc, changes); // #3815, #3859: v14 keeps the document on its old square until the animation lands; the destination is in the payload (first: both entry checks read it)
-    await loadAuraEnterTable();
-    const deps = makeAuraEnterDeps(combat, core);
-    await runAuraEntry(combat, tokenDoc, before, deps);
-    await loadAuraHealTable();
-    await runAuraHealEnter(combat, tokenDoc, before, deps); // #3815
+    await runAuraEntryChecks(combat, tokenDoc, before, core);
   } catch (err) {
     console.error(`${MODULE_ID} | #2545: the aura entry check failed:`, err?.message ?? err);
   }
@@ -110,14 +133,10 @@ export async function runAuraEnterTurnEvents(combat, changes, core) {
   const current = combat.combatant ?? null;
   try {
     if (!core.isActiveGmClient()) return;
-    await loadAuraEnterTable();
-    const deps = makeAuraEnterDeps(combat, core);
     const previousId = combat.previous?.combatantId ?? lastCurrent.get(combat.id) ?? null;
     const previous = previousId ? combat.combatants?.get?.(previousId) ?? null : null;
-    if (previous) await runAuraTurnEnd(combat, previous, deps, { round: combat.previous?.round, turn: combat.previous?.turn });
-    if (current) await runAuraTurnStart(combat, current, deps);
-    await loadAuraHealTable();
-    if (current) await runAuraHealTurnStart(combat, current, deps); // #3815
+    if (previous) await runAuraEnterEndHalf(combat, previous, core, { round: combat.previous?.round, turn: combat.previous?.turn });
+    if (current) await runAuraEnterStartHalf(combat, current, core);
   } catch (err) {
     console.error(`${MODULE_ID} | #2545: aura turn events failed:`, err?.message ?? err);
   } finally {
