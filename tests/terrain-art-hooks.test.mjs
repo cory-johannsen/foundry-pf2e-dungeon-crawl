@@ -1,6 +1,6 @@
 // #4373: the Foundry layer, driven with stub scenes (Region documents with a Collection of behaviours and a Color-less css colour).
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { syncSceneTerrainArt, queueSceneSync, registerTerrainArt, registerTerrainArtSetting, resyncAllScenes, drawingSignature, resetTerrainArtWarnings, TERRAIN_ART_SETTING } from "../scripts/terrain-art-hooks.mjs";
+import { syncSceneTerrainArt, queueSceneSync, registerTerrainArt, registerTerrainArtSetting, resyncAllScenes, drawingSignature, resetTerrainArtWarnings, explainSceneTerrainArt, TERRAIN_ART_SETTING } from "../scripts/terrain-art-hooks.mjs";
 import { createArtResolver, TEXTURE_LOAD_CEILING_MS } from "../scripts/terrain-art.mjs";
 
 const T = "pf2e-dungeon-crawl.terrain";
@@ -243,5 +243,46 @@ describe("#4373 live failure: a rejected pattern create", () => {
     deps.log = vi.fn();
     await expect(syncSceneTerrainArt(scene, deps)).resolves.toEqual({ created: 0, removed: 0 });
     expect(deps.notify).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("#4373 dry run and the per-sync INFO line", () => {
+  const manifest = { version: 1, tiles: { rubble: { 100: "assets/terrain/rubble-100.webp" } } };
+  it("a sync logs one INFO line naming each Region's kind and outcome", async () => {
+    const { scene, deps } = stage({ regions: [mkRegion("R1", "rubble"), mkRegion("R2", "forbidden"), mkRegion("R3", "rubble", { visibility: 1 })], manifest });
+    deps.info = vi.fn();
+    await syncSceneTerrainArt(scene, deps);
+    expect(deps.info).toHaveBeenCalledTimes(1);
+    const line = deps.info.mock.calls[0][0];
+    expect(line).toMatch(/created 1/);
+    expect(line).toMatch(/R1=rubble:drawn/);
+    expect(line).toMatch(/R2=-:skipped: no art kind \(behaviours: pf2e-dungeon-crawl\.terrain kind=forbidden/);
+    expect(line).toMatch(/R3=rubble:skipped: visibility is 1/);
+  });
+  it("a client that is not the active GM logs why it skipped", async () => {
+    const { scene, deps } = stage({ regions: [mkRegion("R1", "rubble")], active: false });
+    deps.info = vi.fn();
+    await syncSceneTerrainArt(scene, deps);
+    expect(deps.info.mock.calls[0][0]).toMatch(/not the active GM/);
+  });
+  it("explainSceneTerrainArt reports per Region what would be drawn and writes nothing", async () => {
+    const { scene, deps } = stage({ regions: [mkRegion("R1", "rubble"), mkRegion("R2", "stone", { hidden: true })], manifest });
+    deps.viewedScene = () => scene;
+    const r = await explainSceneTerrainArt(scene, deps);
+    expect(r.regions.map((x) => x.outcome)).toEqual(["drawn", "skipped: the Region is hidden"]);
+    expect(r.wouldCreate).toBe(1);
+    expect(r.regions[0].art).toMatch(/rubble-100\.webp$/);
+    expect(deps.createDrawings).not.toHaveBeenCalled();
+    expect(deps.deleteDrawings).not.toHaveBeenCalled();
+    expect(r.gates.find((g) => g.name.startsWith("this client is the active GM")).pass).toBe(true);
+  });
+  it("names the first stop: not the active GM, the setting off, every Region skipped", async () => {
+    const a = stage({ regions: [mkRegion("R1", "rubble")], active: false });
+    expect((await explainSceneTerrainArt(a.scene, a.deps)).firstStop).toMatch(/hooks registered|active GM/);
+    const off = stage({ regions: [mkRegion("R1", "rubble")], enabled: false });
+    const o = await explainSceneTerrainArt(off.scene, off.deps);
+    expect(o.gates.find((g) => g.name.includes("setting")).pass).toBe(false);
+    const sk = stage({ regions: [mkRegion("R1", "rubble", { visibility: 0 })] });
+    expect((await explainSceneTerrainArt(sk.scene, sk.deps)).firstStop).toMatch(/every Region was skipped|hooks registered/);
   });
 });
