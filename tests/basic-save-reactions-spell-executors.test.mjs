@@ -81,6 +81,21 @@ describe("group A: combat-spell-executors.mjs", () => {
     expectOfferedOnce(spies, { attacker: w.attacker, target: w.defender, args: { outcome: "failure" } });
     expect(w.defender.actor.saves.fortitude.roll).toHaveBeenCalledTimes(1);
   });
+  it("applyErosionAuraTurnStart: a troop starting its turn in the aura saves once per segment inside the emanation, not once for the troop (#4393)", async () => {
+    const { troopCombatant } = await import("./helpers/troop-fixture.mjs");
+    const w = makeReactionWorld();
+    w.attacker.actor.itemTypes = { action: [{ name: "Erosion Aura", system: { description: { value: EROSION_HTML }, traits: { value: ["aura"] } } }] };
+    const t = troopCombatant("tr", [[1, 0], [2, 0], [40, 0]], { size: 1, disposition: 1 });
+    for (const a of t.actors) { const roll = a.saves.fortitude.roll; a.saves.fortitude.mod = 5; a.saves.fortitude.roll = vi.fn(async (...x) => { globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: "failure" } } } }); return roll(...x); }); }
+    w.combat.combatants = [...Array.from(w.combat.combatants), t.combatant];
+    t.combatant.combat = w.combat;
+    w.combat.scene.tokens = t.tokens;
+    asModuleCombat(w.combat);
+    w.combat.combatant = t.combatant;
+    await applyErosionAuraTurnStart(w.combat);
+    const rolled = t.actors.map((a) => a.saves.fortitude.roll.mock.calls.length);
+    expect(rolled).toEqual([1, 1, 0]); // the two segments in the 120-foot emanation roll, the segment 40 squares away does not
+  });
   it("row 5 applyErosionAuraTurnStart: a same-side creature in the aura is damaged plainly", async () => {
     const w = makeReactionWorld({ sameSide: true });
     w.attacker.actor.itemTypes = { action: [{ name: "Erosion Aura", system: { description: { value: EROSION_HTML }, traits: { value: ["aura"] } } }] };
