@@ -8,6 +8,7 @@ export const AI_SAVE_OUTCOMES_FLAG = "aiSaveOutcomes"; // #4268: { combatantId: 
 export const AI_DAMAGE_APPLIED_FLAG = "aiDamageApplied"; // #4268: combatant ids the module already applied a damage card's roll to (written on the CAST card)
 
 const SAVE_SLUGS = new Set(["fortitude", "reflex", "will"]);
+export const AREA_SHAPES = new Set(["burst", "cone", "line", "emanation"]); // #4438: the shapes whose area (not the targets) decides who saves
 
 /**
  * The stamp `{ combatId, casterId, round, targetIds: [combatant ids], dc, save, basic, areaShape }`, or null when the spell has no `system.defense.save`, the DC is not a number
@@ -18,7 +19,9 @@ export function buildSpellSaveStamp({ combat, caster, targets, spell, dc, segmen
   const slug = typeof save === "string" ? save : save?.statistic;
   if (!SAVE_SLUGS.has(slug) || !Number.isFinite(Number(dc))) return null;
   const ids = Array.from(targets ?? []).map((t) => t?.id).filter(Boolean);
-  if (!ids.length || !combat?.id || !caster?.id) return null;
+  const shape = typeof spell?.system?.area?.type === "string" ? spell.system.area.type : null;
+  // #4438: a spell with an AREA is stamped with NO targets too: a hostile troop inside the area saves whether or not the player targeted it (the live cast of a cone, a line and an emanation with nothing targeted had no stamp at all)
+  if ((!ids.length && !AREA_SHAPES.has(shape)) || !combat?.id || !caster?.id) return null;
   return {
     combatId: combat.id,
     casterId: caster.id,
@@ -27,7 +30,7 @@ export function buildSpellSaveStamp({ combat, caster, targets, spell, dc, segmen
     dc: Number(dc),
     save: slug,
     basic: typeof save === "object" ? save.basic === true : false,
-    areaShape: typeof spell.system?.area?.type === "string" ? spell.system.area.type : null,
+    areaShape: shape,
     ...(segments && Object.keys(segments).length ? { segments } : {}), // #4393: { troopCombatantId: [targeted segment token ids] }, only for a troop target
   };
 }
