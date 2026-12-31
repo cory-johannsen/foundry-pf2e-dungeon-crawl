@@ -1193,6 +1193,8 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
   }
   // #3356: an auditory effect's recipient must not be Deafened (troop-aware, #3445); unreadable conditions -> false.
   if (filter?.type === "notDeafened") return allyActor?.conditions != null && !actorIsDeafened(allyActor);
+  // #4549: Flight Commander of Dis, "unholy allies with fly Speeds": the live movement speeds (moverSpeedsOf), a fly Speed above 0; unreadable -> false.
+  if (filter?.type === "hasFlySpeed") return Number(moverSpeedsOf(allyActor)?.fly ?? 0) > 0;
   // #1949: "can perceive her" is PF2e's any-sense rule (a precise or imprecise sense): no line of effect is needed (a hearing-only ally
   // perceives), a Deafened-only or Blinded-only ally still perceives, one both Blinded and Deafened has no sense the module models, and
   // the module's detection state of the user for that ally (stateFor, the matrix detectableOpponents reads; absent = observed) is
@@ -2206,7 +2208,7 @@ export function checkAbilityEntry(item, { entry, targets }) {
   return {
     itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "checkVsDc", cost: entry.cost, traits: featGatingTraits(item),
     hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
-    targetId: targets[0].id, affectedIds: targets.map((t) => t.id),
+    targetId: targets[0].id, affectedIds: targets.map((t) => t.id), entryKey: entry.key, // #4549: which row (an ally and a foe row share an item)
     checkKind: entry.check?.kind ?? null, targetMode: entry.targets?.mode, effectOnTarget: entry.effectOnTarget, // #3491: what the troop filter reads
     summary: describeCheckEntry(entry, names),
   };

@@ -27,11 +27,11 @@ const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@Template\[[^\]
 afterEach(() => setAllyAreaTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 24 built texts, the 3 same-name items that are other abilities and the 4 texts without an entry", () => {
-    expect(slice.entries).toHaveLength(24); // #1945: + Song of the Skies; #3044: + No Quarter! (Naiad Commander) and Reminder of Doom; #3142: + Call Dancers; #2835: + the two Stoke the Fervent texts; #1946: + Stay in the Fight! and the three Prepare Fangs texts
+  it("holds the 26 built texts, the 3 same-name items that are other abilities and the 4 texts without an entry", () => {
+    expect(slice.entries).toHaveLength(26); // #4549: + Bark Orders (Chief Sootscale) and Flight Commander of Dis (Munagola); #1945: + Song of the Skies; #3044: + No Quarter! (Naiad Commander) and Reminder of Doom; #3142: + Call Dancers; #2835: + the two Stoke the Fervent texts; #1946: + Stay in the Fight! and the three Prepare Fangs texts
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
-    expect(counts).toEqual({ "Battle Cry": 4, "Call Dancers": 1, "Call to Blood": 1, "Chaotic Spawning": 1, "Commanding Shout": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "No Quarter!": 1, "Song of the Skies": 1, "Prepare Fangs": 3, "Reminder of Doom": 1, "Scraping Clamor": 1, "Stay in the Fight!": 1, "Stoke the Fervent": 3 });
+    expect(counts).toEqual({ "Battle Cry": 4, "Call Dancers": 1, "Call to Blood": 1, "Chaotic Spawning": 1, "Commanding Shout": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "No Quarter!": 1, "Song of the Skies": 1, "Prepare Fangs": 3, "Reminder of Doom": 1, "Scraping Clamor": 1, "Stay in the Fight!": 1, "Stoke the Fervent": 3, "Bark Orders": 1, "Flight Commander of Dis": 1 });
     expect(slice.unaffected.map((f) => f.name)).toEqual(["Battle Cry", "Battle Cry", "Battle Cry"]);
     expect(slice.unaffected.flatMap((f) => f.actors)).toHaveLength(4);
     const left = {};
@@ -107,6 +107,8 @@ describe("radius, subject and filters equal the item's own text", () => {
     "1f22575e032650": { name: "Reminder of Doom", feet: 60, self: true, filters: [{ type: "hears", understand: true }], effect: "IrXb05caCTkP792e", cost: 1 }, // #3044: expiry turn-end
     "022a655e3de3a4": { name: "Song of the Skies", feet: 60, self: false, filters: [{ type: "notDeafened" }], effect: undefined, cost: 1 }, // #1945: effectUuids (the fly effect and Unfettered Movement) and a moduleEffect
     "0141a581c5d7db": { name: "Call Dancers", feet: "scene", self: false, filters: [{ type: "nameMatches", value: ["Dancing Night Parade", "vf59nmtYaF0se9Ui"] }, { type: "notDeafened" }], effect: undefined, cost: 2 }, // #3142
+    "1e2f748626ee49": { name: "Bark Orders", feet: 30, self: false, filters: [{ type: "ancestryOrTrait", value: "kobold" }, { type: "notDeafened" }], effect: "Hv4NO0HADyAAdS4F", cost: 1 }, // #4549: Chief Sootscale
+    "05e7c28521ab32": { name: "Flight Commander of Dis", feet: 30, self: true, filters: [{ type: "ancestryOrTrait", value: "unholy" }, { type: "notDeafened" }, { type: "hasFlySpeed" }], effect: "GEsoUTaZGcM0tCiZ", cost: 1 }, // #4549: Munagola
   };
   it("each entry states the radius, subject, filters, effect and cost its own text names", () => {
     expect(Object.keys(want).sort()).toEqual(entries.map((e) => e.descriptionHash).sort());
@@ -137,6 +139,7 @@ describe("radius, subject and filters equal the item's own text", () => {
     named["0cb5e6addc24ed"] = /wielded by the oppressor and allies within 30 feet/; // #1946
     named["0a1c3f8f11d632"] = /wielded by the usurper and allies within 30 feet/; // #1946
     named["1f22575e032650"] = /The mystic and their allies within 60 feet/; // #3044: the mystic is named
+    named["05e7c28521ab32"] = /granting themself and unholy allies with fly Speeds within 30 feet/; // #4549: the Munagola is named
     named["1671f2e6bcf89d"] = /sending itself and its allies/; // #2835: only the opening sentence names the user (see the entry's OWNER REVIEW 1)
     for (const e of entries) {
       const t = plain(byHash(e.descriptionHash));
@@ -149,6 +152,12 @@ describe("radius, subject and filters equal the item's own text", () => {
       if (e.descriptionHash === "0141a581c5d7db") {
         // #3142: "restoring 30 Hit Points to the dancing night parade": the parade only, never Laruhao herself
         expect(t).toMatch(/restoring .*Hit Points to the dancing night parade/);
+        expect(e.includeSelf).toBe(false);
+        continue;
+      }
+      if (e.descriptionHash === "1e2f748626ee49") {
+        // #4549: "all kobold allies within 30 feet of him": the other kobolds, never Chief Sootscale himself
+        expect(t).toMatch(/pushes other kobolds under his command .* all kobold allies within 30 feet of him/);
         expect(e.includeSelf).toBe(false);
         continue;
       }
@@ -483,7 +492,7 @@ describe("hasAuraEffect filter validation and schema (#1946)", () => {
   it("the schema lists exactly the filter types the validator accepts", () => {
     const schemaTypes = schema.definitions.filter.oneOf.map((v) => v.properties.type.const).sort();
     const accepted = [];
-    for (const type of ["ancestryOrTrait", "levelAtMost", "hears", "alignmentTrait", "traitGroup", "living", "nameMatches", "notDeafened", "hasAuraEffect", "bogusType"]) {
+    for (const type of ["ancestryOrTrait", "levelAtMost", "hears", "alignmentTrait", "traitGroup", "living", "nameMatches", "notDeafened", "hasAuraEffect", "hasFlySpeed", "bogusType"]) {
       const msg = run({ ...good, filters: [{ type }] }).problems.join();
       if (!/is not one of/.test(msg)) accepted.push(type);
     }

@@ -1703,7 +1703,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   // nothing is rolled or spent on a refusal).
   if (candidate.family === "checkVsDc") {
     const lives = await checkAbilityCandidates(combat, combatant, item);
-    const live = lives.find((l) => l.entry.targets.mode !== "one" || l.targets[0]?.id === candidate.targetId);
+    const live = lives.find((l) => (!candidate.entryKey || l.entry.key === candidate.entryKey) && (l.entry.targets.mode !== "one" || l.targets[0]?.id === candidate.targetId)); // #4549: the row too, when the candidate names one (an ally and a foe row share an item)
     if (!live) return { performed: false };
     const result = await applyNpcCheckVsDc(combat, combatant, item, live);
     if (!result.performed) return result;

@@ -44,7 +44,7 @@ import { syncWhileAdjacentNow } from "./troop-defence-hooks.mjs"; // #3224
 import { withForcedStrikeFlag, withRolledDuration, withBadge, withExpiry } from "./forced-strike.mjs"; // #2835
 import { spotlightKeyOf, removePreviousSpotlight, withSpotlightSource, spotlightLossText } from "./spotlight-designation.mjs"; // #2271
 import { loadMarkedTable, markedEntryFor, legalFoes, markEffectsToRemove } from "./npc-marked-target.mjs";
-import { loadCheckTable, checkEntryFor, legalCheckTargets, targetCap, immuneToTraits } from "./npc-check-abilities.mjs";
+import { loadCheckTable, checkEntriesFor, legalCheckTargets, targetCap, immuneToTraits } from "./npc-check-abilities.mjs";
 import { selfCheckCandidate } from "./npc-check-self.mjs"; // #3215
 import { healApplyArgs } from "./heal-args.mjs"; // #3228, #3277
 import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, findAttunement, currentAttunement, chooseAttunement, switchAttunement } from "./npc-fire-abilities.mjs";
@@ -2840,8 +2840,13 @@ export async function markedTargetCandidates(combat, combatant, item) {
  * check carries. Foes are ranked nearest first, then the lowest HP fraction. Re-resolved live by the executor.
  */
 export async function checkAbilityCandidates(combat, combatant, item) {
-  const entry = checkEntryFor(item, await loadCheckTable());
-  if (!entry) return [];
+  // #4549: an item may carry an ally row and a foe row (Witty Repartee); each row resolves its own targets, the ally row first.
+  const out = [];
+  for (const entry of checkEntriesFor(item, await loadCheckTable())) out.push(...(await checkCandidatesForEntry(combat, combatant, item, entry)));
+  return out;
+}
+
+async function checkCandidatesForEntry(combat, combatant, item, entry) {
   const actor = combatant.actor;
   if (typeof actor?.getActiveTokens !== "function" || actor.getActiveTokens().length === 0) return [];
   const uses = item.system?.frequency?.value;
@@ -2859,7 +2864,8 @@ export async function checkAbilityCandidates(combat, combatant, item) {
   const byId = new Map();
   // #3491 (live FAIL: Goblin Song offered against a troop): a `one` / `two` row whose effect lands on the target covers fewer than 5 creatures, so a troop (any segment) is not a legal target (NPC Core, Troop Defenses); the pick takes the next legal foe. `area` (every foe in range) keeps it.
   const troopImmune = entry.effectOnTarget === true && entry.targets.mode !== "area";
-  const foes = combatantTargets(combat, combatant).filter((c) => c.actor && c.token && !(troopImmune && isTroop(c.actor))).map((c) => {
+  const pool = entry.side === "ally" ? combatantAllies(combat, combatant).filter((c) => c !== combatant) : combatantTargets(combat, combatant); // #4549: an ally row reads the caster's allies, never the caster
+  const foes = pool.filter((c) => c.actor && c.token && !(troopImmune && isTroop(c.actor))).map((c) => {
     const hp = c.actor.system?.attributes?.hp;
     byId.set(c.id, { c, fraction: hp?.max > 0 ? hp.value / hp.max : 1 });
     const distanceFeet = nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441

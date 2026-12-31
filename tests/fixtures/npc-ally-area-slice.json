@@ -771,6 +771,68 @@
      }
     }
    }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Bark Orders",
+   "descriptionHash": "1e2f748626ee49",
+   "actors": [
+    "Chief Sootscale"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Bark Orders",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Chief Sootscale pushes other kobolds under his command to fight harder and more bravely. Until the start of his next turn, all kobold allies within @Template[emanation|distance:30]{30 feet} of him gain a +1 status bonus on attack rolls and saving throws against fear effects.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bark Orders]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "cheliax-infernal-inheritance",
+   "name": "Flight Commander of Dis",
+   "descriptionHash": "05e7c28521ab32",
+   "actors": [
+    "Munagola"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Flight Commander of Dis",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "linguistic"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The munagola directs aerial maneuvers, granting themself and unholy allies with fly Speeds within 30 feet a +20-foot status bonus to their fly Speeds for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Flight Commander of Dis]</p>"
+     }
+    }
+   }
   }
  ],
  "unaffected": [
@@ -1444,6 +1506,54 @@
      "suppress": true
     }
    ]
+  },
+  "Hv4NO0HADyAAdS4F": {
+   "name": "Effect: Bark Orders",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "attack",
+     "type": "status",
+     "value": 1
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "fear"
+     ],
+     "selector": "saving-throw",
+     "type": "status",
+     "value": 1
+    }
+   ]
+  },
+  "GEsoUTaZGcM0tCiZ": {
+   "name": "Effect: Flight Commander of Dis",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "self:trait:unholy"
+     ],
+     "selector": [
+      "fly-speed"
+     ],
+     "type": "status",
+     "value": 20
+    }
+   ]
   }
  },
  "actors": {
@@ -1783,6 +1893,33 @@
    "languages": [],
    "level": 19,
    "hp": 450
+  },
+  "Chief Sootscale (kingmaker-bestiary)": {
+   "traits": [
+    "evil",
+    "humanoid",
+    "kobold",
+    "lawful"
+   ],
+   "languages": [
+    "common",
+    "draconic"
+   ],
+   "level": 2
+  },
+  "Munagola (cheliax-infernal-inheritance)": {
+   "traits": [
+    "devil",
+    "fiend",
+    "unholy"
+   ],
+   "languages": [
+    "common",
+    "diabolic",
+    "draconic",
+    "empyrean"
+   ],
+   "level": 11
   }
  },
  "ravenousBites": [

@@ -1,8 +1,8 @@
 {
-  "offeredCount": 241,
-  "notOfferedCount": 503,
+  "offeredCount": 243,
+  "notOfferedCount": 501,
   "familyCounts": {
-    "allyEffectArea": 28,
+    "allyEffectArea": 30,
     "allyEffectSingle": 27,
     "allyHeal": 5,
     "areaHeal": 4,
@@ -23,14 +23,14 @@
   },
   "shapeCounts": {
     "conditionalRider": 18,
-    "handledElsewhere": 238,
+    "handledElsewhere": 239,
     "multiStep": 1,
     "notSelfBuff": 98,
     "requirementPredicate": 47,
     "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
     "strikeRider": 44,
-    "unmodeledTarget": 52
+    "unmodeledTarget": 49
   },
   "remainder": {
     "ranked": [
@@ -245,7 +245,7 @@
         "creatureCount": 2,
         "shape": "handledElsewhere",
         "blockedBy": null,
-        "ticket": 1743
+        "neverOffered": "an appearance change plus a benefit to one observer chosen when it is first observed: the module has no model of being observed, of choosing a single observer or of appearances, so offering the change alone would break whole-or-nothing (#4549)"
       },
       {
         "ability": "Chthonic Mucus",
@@ -581,13 +581,6 @@
         "creatureCount": 1,
         "shape": "handledElsewhere",
         "blockedBy": null
-      },
-      {
-        "ability": "Bark Orders",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
       },
       {
         "ability": "Bite of the Asp Stance",
@@ -1158,13 +1151,6 @@
         "shape": "handledElsewhere",
         "blockedBy": null,
         "ticket": 1761
-      },
-      {
-        "ability": "Flight Commander of Dis",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
       },
       {
         "ability": "Flurry of Blows",
@@ -2263,8 +2249,8 @@
       {
         "ability": "Witty Repartee",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1761
       },
       {
@@ -2318,7 +2304,6 @@
     "Avenge the Fallen": {
       "neverOffered": "requires a guarded creature that is Dying or died since the guard's last turn (a guarding relationship)"
     },
-    "Bark Orders": 1758,
     "Black Cat Curse": {
       "neverOffered": "a persisting curse (roll twice, take the lower, on attacks and saves) that ends on a later success or an hourly new Will save, with a 24-hour immunity"
     },
@@ -2346,7 +2331,9 @@
     "Catchy Slogan": 1762,
     "Challenge Foe": 1760,
     "Change Characters": 1743,
-    "Change Shape": 1743,
+    "Change Shape": {
+      "neverOffered": "an appearance change plus a benefit to one observer chosen when it is first observed: the module has no model of being observed, of choosing a single observer or of appearances, so offering the change alone would break whole-or-nothing (#4549)"
+    },
     "Chemical Fertilizer": {
       "neverOffered": "its trigger is a creature Activating or being hit by an item with the alchemical trait, and the module holds no alchemical-item activation or alchemical trait on an item hit"
     },
@@ -2423,7 +2410,6 @@
       "neverOffered": "the target is 'someone' and the temporary HP last until the false priest rebukes them, a rebuke the module has no action for, with a badge value the table cannot supply"
     },
     "Fiery Rhetoric": 1761,
-    "Flight Commander of Dis": 1758,
     "Fold Form": 1743,
     "Forest Step": 1743,
     "Fox's Wager": {
@@ -4051,8 +4037,11 @@
       "ability": "Witty Repartee",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "checkVsDc"
+      ]
     },
     {
       "creature": "Mari Lwyd",
@@ -4549,10 +4538,8 @@
     {
       "creature": "Chief Sootscale",
       "ability": "Bark Orders",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 30 ft (): effect"
     },
     {
       "creature": "Drelev Guard",
@@ -4832,10 +4819,8 @@
     {
       "creature": "Munagola",
       "ability": "Flight Commander of Dis",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 30 ft (): effect"
     },
     {
       "creature": "Oprak Firestorm Battalion",

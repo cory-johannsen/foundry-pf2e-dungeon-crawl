@@ -73,11 +73,9 @@ const CORPSE_NEVER_OFFERED_ABILITIES = Object.freeze(["Feast", "Subsume", "Soul 
 
 export const UNMODELED_TARGET_GROUPS = Object.freeze({
   // #3044: No Quarter! and Reminder of Doom are modeled (the ally-area table, expiry turn-end); Call to Action, Recount Epic and
-  // Living Shields are reviewed and never offered (SCREEN_ABILITY_TICKETS below, the ally-area table's LEFT_OUT reasons). What is left is Bark Orders (#1949).
-  A: Object.freeze({ owner: 1758, abilities: Object.freeze([
-    "Bark Orders",
-    "Flight Commander of Dis", // #3225: new in pf2e 8.7.2 (Munagola): fly Speed bonus for itself and unholy allies within 30 feet, an ally-area effect
-  ]) }),
+  // Living Shields are reviewed and never offered (SCREEN_ABILITY_TICKETS below, the ally-area table's LEFT_OUT reasons).
+  // #4549: group A is gone: Bark Orders (Chief Sootscale) and Flight Commander of Dis (Munagola) are modeled (the ally-area table: kobold / unholy
+  // filters, notDeafened, hasFlySpeed); their abilityTickets echo stays in the golden.
   // #3042: Bodyguard's Defense (the 1-action text), Activate Defenses and Mend Soul are modeled, and fourteen abilities are reviewed and recorded never offered
   // (NEVER_OFFERED_UNMODELED_TARGET below: an explicit `neverOffered` reason each, in no group); I Am the Law! is modeled (#1949: the reviewed reaction-grant table, handledElsewhere).
   // #3224: group B is gone: the Ninth Army Bodyguard's Defense is modeled (the single-ally table: whileAdjacent, userSeesAndHearsTarget); its abilityTickets echo stays in the golden.
@@ -85,10 +83,8 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     // #3043: the other eleven (Hunt Prey, Hunt Will, Lawbringer, Engaging Duel, Sight Prey, Evoke Fault, Pinpoint Weakness, Conduct the Experiment, Medical Malpractice, Sage's Analysis, Accelerating Inquest; the last four are check-table entries since #3266-#3268)
     // are reviewed against their 8.7.2 text and never offered (NEVER_OFFERED_MARKED_TARGET below: one explicit `neverOffered` reason each, in no group).
     // #3043: Stalk Prey (Hungersome Wolf, Strix Hunter) joins them (two texts, LEFT_OUT in scripts/npc-marked-target.mjs), so group C is gone.
-  D: Object.freeze({ owner: 1761, abilities: Object.freeze([
-    // #3046: Hunted Fear, Cite Precedent, Fickle Prophecy, Kharnas's Blessing and Hypnotic Stare are reviewed and never offered (SCREEN_ABILITY_TICKETS below), so they left this group.
-    "Witty Repartee", // #3225: new in pf2e 8.7.2 (Kaztili): a Performance check against Will, then a +1 bonus or -1 penalty to the target
-  ]) }),
+  // #3046: Hunted Fear, Cite Precedent, Fickle Prophecy, Kharnas's Blessing and Hypnotic Stare are reviewed and never offered (SCREEN_ABILITY_TICKETS below).
+  // #4549: group D is gone: Witty Repartee (Kaztili) is modeled (the check-vs-DC table: an ally row and a foe row, `side`); it is handledElsewhere (checkVsDc).
   // #3045: group E1 (Feast, Subsume, Soul Gorge, Soul Lock, Soak Cap) is gone: they are reviewed and never offered (LEFT_OUT_CORPSE_ABILITIES, one SCREEN_ABILITY_TICKETS neverOffered entry each), as #3142 did for Body Shield.
   // #2369: group E2 (Drain Blood, Fulthrethu's) is modeled (the grab-save table, fulthrethuDrain); its abilityTickets echo stays in the golden.
   // #1966: Catchy Slogan is modeled (the prose table's buffHazards op); its abilityTickets echo stays in the golden.
@@ -101,8 +97,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   // was reviewed and never offered (#3271 models it: the own-state table row plus scripts/chant-rider.mjs, so its neverOffered entry is gone). #2270: Commanding Shout is modeled.
   // #1946: Stay in the Fight! and Prepare Fangs are modeled (the ally-area table: hasAuraEffect filter, badge); their abilityTickets echo stays in the golden.
   // #3094: group K (Cleansing Earth) is gone: it is a reviewed prose entry now (the createZone and applyEffectToAllies ops); its abilityTickets echo stays in the golden.
-  // #3225: Change Shape (the Sublime Breath, new in pf2e 8.7.2) is an observer-keyed disguise like the other Change Shape texts (#1743).
-  L: Object.freeze({ owner: 1743, abilities: Object.freeze(["Change Shape"]) }),
+  // #4549: group L is gone: the Sublime Breath's Change Shape (new in pf2e 8.7.2) is reviewed and never offered (SCREEN_ABILITY_TICKETS below, "Change Shape").
   // #2149: group H (Icy Protection) is gone: it is a reviewed bodyguard effect now (the trigger table's `bodyguard` entries).
   // #1743: group I (Forest Step) is gone: it is a reviewed teleport with extras now (the movement parser's).
   // #2049: group J (Surgical Rend) is gone: both the Interlocutor's and the Voricose's are modeled strike overrides now.
@@ -213,7 +208,9 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // #1589: the selfEffectOutsideGrammar screen (spec
   // docs/superpowers/specs/2026-12-07-self-effect-outside-grammar-screen-design.md).
   "Death Gasp": 1743,
-  "Change Shape": 1743,
+  // #4549: the Sublime Breath's text is an appearance change plus a benefit to a single observer chosen when it is first observed; the module has no model of being observed,
+  // of choosing a single observer or of appearances, and offering the change alone would break whole-or-nothing. (The other Change Shape texts are handledElsewhere rows.)
+  "Change Shape": Object.freeze({ neverOffered: "an appearance change plus a benefit to one observer chosen when it is first observed: the module has no model of being observed, of choosing a single observer or of appearances, so offering the change alone would break whole-or-nothing (#4549)" }),
   "Fold Form": 1743,
   "Shed Armor": 1743,
   "Metabolize Mutagen": 1743,

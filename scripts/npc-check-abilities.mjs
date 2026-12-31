@@ -117,7 +117,7 @@ function listProblems(list, where) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "check", "targets", "effectOnTarget", "extraTraits", "outcomes", "onUse", "immunity", "oncePerCreaturePerDay", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "check", "targets", "effectOnTarget", "side", "extraTraits", "outcomes", "onUse", "immunity", "oncePerCreaturePerDay", "reviewer", "fixture"], "entry", p);
   if (!/^check-vs-dc\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be check-vs-dc|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -160,6 +160,11 @@ function entryProblems(e) {
       for (const k of ["hear", "understand", "living", "sees"]) if (t[k] !== undefined && typeof t[k] !== "boolean") p.push(`targets: ${k} must be a boolean`);
       if (t.understand === true && t.hear !== true) p.push("targets: understand needs hear");
     }
+  }
+  // #4549: `side` says whose creatures a one/two entry draws its targets from: the caster's foes (the default) or its allies (never the caster).
+  if (e.side !== undefined) {
+    if (e.side !== "foe" && e.side !== "ally") p.push('side must be "foe" or "ally"');
+    else if (!(e.targets?.mode === "one" || e.targets?.mode === "two")) p.push("side needs targets.mode one or two");
   }
   if (e.extraTraits !== undefined && !(Array.isArray(e.extraTraits) && e.extraTraits.every((x) => Object.keys(IMMUNITY_TRAITS).includes(x)))) p.push(`extraTraits must list traits among ${Object.keys(IMMUNITY_TRAITS).join("/")}`);
   if (c === null) {
@@ -219,7 +224,7 @@ export function validateCheckTable(raw, options = {}) {
       }
     }
     if (bad.length) return problems.push(...bad.map((m) => `${where}: ${m}`));
-    const pin = `${e.name}|${e.descriptionHash}`;
+    const pin = `${e.name}|${e.descriptionHash}|${e.side ?? "foe"}`; // #4549: one item may carry an ally row and a foe row
     if (keys.has(e.key)) return problems.push(`${where}: duplicate key`);
     if (pins.has(pin)) return problems.push(`${where}: duplicate name and descriptionHash`);
     keys.add(e.key);
@@ -263,11 +268,16 @@ export function setCheckTable(entries) {
   TABLE_CACHE = entries;
 }
 
-/** The entry whose name and description hash both match `item`, or null. */
+/** The entry whose name and description hash both match `item`, or null. With two rows (#4549) it is the first of `checkEntriesFor`. */
 export function checkEntryFor(item, table = getCheckTable()) {
-  if (!item || !Array.isArray(table) || !table.length) return null;
+  return checkEntriesFor(item, table)[0] ?? null;
+}
+
+/** #4549: every entry whose name and description hash match `item`, the ally row before the foe row (an item may carry one of each). */
+export function checkEntriesFor(item, table = getCheckTable()) {
+  if (!item || !Array.isArray(table) || !table.length) return [];
   const hash = descriptionHash(item?.system?.description?.value);
-  return table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
+  return table.filter((e) => e.name === item.name && e.descriptionHash === hash).sort((a, b) => (b.side === "ally") - (a.side === "ally"));
 }
 
 const finite = (n) => typeof n === "number" && Number.isFinite(n);

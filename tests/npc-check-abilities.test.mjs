@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import {
-  validateCheckTable, checkEntryFor, setCheckTable, legalCheckTargets, targetCap, skipImmune, degreesForTargets,
+  validateCheckTable, checkEntryFor, checkEntriesFor, setCheckTable, legalCheckTargets, targetCap, skipImmune, degreesForTargets,
   outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry, LEFT_OUT,
 } from "../scripts/npc-check-abilities.mjs";
 
@@ -52,7 +52,8 @@ describe("the shipped table", () => {
     for (const e of entries) {
       const f = slice.entries.find((x) => x.name === e.name && x.descriptionHash === e.descriptionHash);
       expect(f, e.key).toBeTruthy();
-      expect(checkEntryFor(f.item), e.key).toBe(e);
+      if (e.side === undefined) expect(checkEntryFor(f.item), e.key).toBe(e);
+      else expect(checkEntriesFor(f.item), e.key).toContain(e); // #4549: an item with an ally and a foe row (Witty Repartee) resolves to both rows; checkEntryFor is the first
       expect(e.cost, e.key).toBe(f.item.system.actions.value);
       const changed = textOf(f).replace(/\b(the|check|target|creature|for|against|attempts?|takes?|on)\b/, "XXX");
       expect(changed, e.key).not.toBe(textOf(f));
