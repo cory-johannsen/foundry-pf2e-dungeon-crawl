@@ -414,3 +414,53 @@ describe("explainNpcAbilityGates (the api entry)", () => {
     expect(await explainNpcAbilityGates({})).toMatchObject({ error: expect.stringMatching(/no combat/i) });
   });
 });
+
+describe("actionsRemaining what-if (#4472)", () => {
+  const withBoard = (actionsRemaining = 3) => {
+    const b = board({ items: [actionItem({ id: "i1", name: "Terrifying Display", description: EMANATION })], actionsRemaining });
+    globalThis.game.combats = { get: () => b.combat, contents: [b.combat], has: () => true };
+    return b;
+  };
+  const row = (res) => res.abilities.find((a) => a.ability === "Terrifying Display");
+  it("a 2-action ability is offered at 3 and 2 actions and refused with a cost reason at 1 and 0 (0 counts as passed), on a board whose real turn state is 3", async () => {
+    withBoard(3);
+    const out = {};
+    for (const n of [3, 2, 1, 0]) out[n] = await explainNpcAbilityGates({ combatantId: "me", actionsRemaining: n });
+    expect([3, 2, 1, 0].map((n) => row(out[n]).offered)).toEqual([true, true, false, false]);
+    expect(row(out[1]).reasons[0]).toMatch(/^cost: costs 2, 1 action\(s\) left/);
+    expect(row(out[0]).reasons[0]).toMatch(/^cost: costs 2, 0 action\(s\) left/);
+    expect([3, 2, 1, 0].map((n) => out[n].actionsRemaining)).toEqual([3, 2, 1, 0]);
+  });
+  it.each([-1, 4, 1.5, "2", null, NaN])("a bad value %s returns an error naming actionsRemaining and runs nothing", async (bad) => {
+    const b = withBoard(3);
+    const turnSpy = vi.spyOn(b.combat, "getFlag");
+    const res = await explainNpcAbilityGates({ combatantId: "me", actionsRemaining: bad });
+    expect(res).toEqual({ error: expect.stringMatching(/actionsRemaining/) });
+    expect(turnSpy).not.toHaveBeenCalled();
+  });
+  it("a bad value on a missing combat returns the value error first", async () => {
+    globalThis.game.combat = null;
+    globalThis.game.combats = { get: () => null, contents: [], has: () => false };
+    expect(await explainNpcAbilityGates({ actionsRemaining: 9 })).toEqual({ error: expect.stringMatching(/actionsRemaining/) });
+  });
+  it("omitted: the result is the turn state's value and equals a call that passes the same number", async () => {
+    withBoard(1);
+    const plain = await explainNpcAbilityGates({ combatantId: "me" });
+    const same = await explainNpcAbilityGates({ combatantId: "me", actionsRemaining: 1 });
+    expect(plain.actionsRemaining).toBe(1);
+    expect(same).toEqual(plain);
+    expect(row(plain).reasons[0]).toMatch(/^cost: costs 2, 1 action\(s\) left/);
+  });
+  it("is a what-if only: the real turn state stays at 3 and nothing is written", async () => {
+    const b = withBoard(3);
+    const spies = [];
+    for (const c of b.combat.combatants) for (const k of ["update", "setFlag", "unsetFlag"]) { c[k] = vi.fn(); spies.push(c[k]); }
+    b.combat.setFlag = vi.fn(); b.combat.update = vi.fn(); spies.push(b.combat.setFlag, b.combat.update);
+    globalThis.ChatMessage = { create: vi.fn() }; spies.push(globalThis.ChatMessage.create);
+    const res = await explainNpcAbilityGates({ combatantId: "me", actionsRemaining: 1 });
+    expect(res.actionsRemaining).toBe(1);
+    expect((await explainNpcAbilityGates({ combatantId: "me" })).actionsRemaining).toBe(3);
+    for (const s of spies) expect(s).not.toHaveBeenCalled();
+    expect(JSON.parse(JSON.stringify(res))).toEqual(res);
+  });
+});

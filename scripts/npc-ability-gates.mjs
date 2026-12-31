@@ -395,9 +395,14 @@ async function loadTables() {
  * The api entry: `explainNpcAbilityGates({ combatId?, combatantId?, actorName? })`. The combat is `combatId`, else the active
  * combat; the combatant is `combatantId`, else the one whose name or actor name is `actorName`, else the current turn's.
  * Returns plain JSON (no documents): `{ combat, combatant, actionsRemaining, scene, viewedScene, opponents, abilities, notes }`, or
- * `{ error }` naming what could not be resolved. Writes nothing.
+ * `{ error }` naming what could not be resolved. Writes nothing. `actionsRemaining` (optional, an integer 0 to 3) is a what-if for the
+ * printout only (#4472): the gates read it in place of the turn state's value; it is never written back.
  */
-export async function explainNpcAbilityGates({ combatId, combatantId, actorName } = {}) {
+export async function explainNpcAbilityGates({ combatId, combatantId, actorName, actionsRemaining } = {}) {
+  // #4472: an optional what-if, an integer 0 to 3 (0 counts as passed); anything else is refused before anything is read
+  if (actionsRemaining !== undefined && !(Number.isInteger(actionsRemaining) && actionsRemaining >= 0 && actionsRemaining <= 3)) {
+    return { error: `actionsRemaining must be an integer from 0 to 3; got ${typeof actionsRemaining === "string" ? JSON.stringify(actionsRemaining) : String(actionsRemaining)}` };
+  }
   const game = globalThis.game;
   const combat = (combatId ? game?.combats?.get?.(combatId) : null) ?? game?.combat ?? null;
   if (!combat) return { error: "no combat: pass combatId, or start one" };
@@ -412,11 +417,11 @@ export async function explainNpcAbilityGates({ combatId, combatantId, actorName 
   const turnState = getAgentTurnState(combat, combatant.id);
   const gridSize = combat.scene?.grid?.size ?? 100;
   const targetable = new Set(filterDuelOpponents(combat, combatant, combatantTargets(combat, combatant)).map((c) => c.id));
-  const abilities = await explainCombatantAbilityGates(combat, combatant);
+  const abilities = await explainCombatantAbilityGates(combat, combatant, actionsRemaining === undefined ? {} : { actionsRemaining });
   return {
     combat: { id: combat.id, round: combat.round ?? null },
     combatant: { id: combatant.id, name: combatant.name ?? null, actor: combatant.actor?.name ?? null, elevation: combatant.token?.elevation ?? 0 },
-    actionsRemaining: turnState.actionsRemaining,
+    actionsRemaining: actionsRemaining ?? turnState.actionsRemaining,
     scene: combat.scene?.id ?? null,
     viewedScene: game?.scenes?.viewed?.id ?? null,
     opponents: combatantOpponents(combat, combatant).map((c) => ({ id: c.id, name: c.name ?? null, targetable: targetable.has(c.id), elevation: c.token?.elevation ?? 0, distanceSquares: nearestSquares(combatant, c, gridSize, chebyshevSquares), hasLineOfSight: hasLineOfSight(combat, combatant.token, c.token) })), // #4441
