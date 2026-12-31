@@ -90,7 +90,7 @@ import { REMOVED_FROM_PLAY_FLAG } from "./feat-action-sequences.mjs";
 import { ANTAGONIZE_FEAT_SLUG, readAntagonizeMap, frightenedFloorFor } from "./antagonize.mjs";
 import { reactionItemsFor, withinFeet, isAdjacentSquares, reactionGmNoteHtml, reactionDefById, reactionCandidateId } from "./npc-reactions.mjs";
 import { counteractRank, rollCounteract, parseCounteractStats } from "./counteract.mjs";
-import { isAdjacent, isLivingActor, subjectMatches, parseHealingFormula, lifesenseRangeFeet, sceneIsShadowPlane } from "./npc-reactions-death.mjs";
+import { isAdjacent, isLivingActor, subjectMatches, firstFailingSubjectClause, parseHealingFormula, lifesenseRangeFeet, sceneIsShadowPlane } from "./npc-reactions-death.mjs";
 import { seedMapCarry, consumeMapCarry } from "./npc-opportune-dodge.mjs";
 import { isHarmfulCondition } from "./npc-reactions-saves.mjs";
 import { frequencySpendUpdate, isFrequencyAvailable, dailyUseRecordUpdate } from "./frequency-refill.mjs"; // #2289, #4034
@@ -1811,29 +1811,43 @@ export async function persistDeathHandled(combat, combatantId) {
  * against measured facts, then its kind's own eligibility is checked.
  */
 export function collectOtherDeathReactionOptions(combat, subject, trigger) {
-  const options = [];
-  if (!subject?.token) return options;
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const subjectAlive = isLivingActor(subject.actor);
+  if (!subject?.token) return [];
   // #1699: who killed the subject, read ONCE per death so every reactor sees
   // the same source (the note is cleared on read).
   const killerId = trigger === "died" ? (takeDamageSource(subject.actor?.id)?.attackerCombatantId ?? null) : null;
+  const verdicts = evaluateOtherDeathReactors(combat, subject, trigger, { killerId, triggerTable: getTriggerTable() });
+  for (const v of verdicts) if (v.firstFailingGate?.startsWith("error:")) console.warn(`${MODULE_ID} | #1019: skipping ${v.reactor?.name} as an other-death reactor:`, v.firstFailingGate.slice(7));
+  return verdicts.filter((v) => v.offered).map((v) => v.option);
+}
+
+/**
+ * #4514: the per-reactor evaluation behind `collectOtherDeathReactionOptions`, one verdict per row with its first failing gate and the facts
+ * measured: `{ reactor, ability, defId, offered, firstFailingGate, facts, option? }`. The collector offers exactly the offered verdicts' `option`s, so
+ * the explainer and the real offer are one code path. Reads only: the killer is a PARAMETER (`killerId`; `killerKnown: false` reports it as
+ * unknown), never read from the note. A reactor-level failure (defeated, no token or actor, not agent-controlled, no row for this trigger) is one verdict with
+ * `ability: null`; a reactor that throws is one `error:` verdict and the others still evaluate.
+ */
+export function evaluateOtherDeathReactors(combat, subject, trigger, { killerId = null, killerKnown = true, triggerTable = getTriggerTable() } = {}) {
+  const verdicts = [];
+  if (!subject?.token) return verdicts;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const subjectAlive = isLivingActor(subject.actor);
   const levelOf = (c) => Number(c.actor?.system?.details?.level?.value ?? c.actor?.level);
-  const triggerTable = getTriggerTable();
+  const reactorVerdict = (reactor, gate, facts = {}) => ({ reactor, ability: null, defId: null, offered: false, firstFailingGate: gate, facts });
   for (const reactor of combat.combatants) {
     try {
-      if (reactor.isDefeated || !reactor.token || !reactor.actor) continue;
-      if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
+      if (reactor.isDefeated) { verdicts.push(reactorVerdict(reactor, "defeated")); continue; }
+      if (!reactor.token || !reactor.actor) { verdicts.push(reactorVerdict(reactor, "no token or actor")); continue; }
+      const agentControlled = Boolean(reactor.getFlag?.(MODULE_ID, "agentControlled"));
+      if (!agentControlled) { verdicts.push(reactorVerdict(reactor, "not agentControlled", { agentControlled })); continue; }
       // #1699: a spent reaction only rules out the non-free rows.
       const reactionSpent = getReactionUsed(combat, reactor.id, combat.round);
       // #1156: a `self` row answers only its own creature's event; every
       // other row never answers the subject itself (as before).
       const isSelf = reactor.id === subject.id;
-      const found = reactionItemsFor(reactor.actor).filter(
-        ({ def }) => def.subject && def.triggers.includes(trigger) && (def.subject.relation === "self") === isSelf,
-      );
-      if (!found.length) continue;
+      const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.subject && def.triggers.includes(trigger));
+      if (!rows.length) { verdicts.push(reactorVerdict(reactor, "no row for this trigger", { agentControlled })); continue; }
       const distanceFt = nearestSquares(reactor, subject, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
       const lifesense = lifesenseRangeFeet(reactor.actor);
       const sameSide = sameSideAs(combat, reactor, subject);
@@ -1845,45 +1859,57 @@ export function collectOtherDeathReactionOptions(combat, subject, trigger) {
         distanceFt,
         canSee: hasLineOfSight(combat, reactor.token, subject.token),
         canSense: lifesense != null && subjectAlive && distanceFt <= lifesense,
-        killedByReactor: killerId != null && killerId === reactor.id,
+        killedByReactor: killerKnown ? killerId != null && killerId === reactor.id : "unknown",
         subjectLevel: levelOf(subject),
         reactorLevel: levelOf(reactor),
         wasLiving: subjectAlive,
+        agentControlled,
       };
-      for (const { def, item } of found) {
-        if (reactionSpent && !def.free) continue;
-        if (!subjectMatches(def.subject, facts)) continue;
+      const verdict = (def, item, offered, firstFailingGate, option) => ({ reactor, ability: item?.name ?? null, defId: def.id, offered, firstFailingGate, facts, ...(option ? { option } : {}) });
+      for (const { def, item } of rows) {
+        if ((def.subject.relation === "self") !== isSelf) { verdicts.push(verdict(def, item, false, "self relation")); continue; }
+        if (reactionSpent && !def.free) { verdicts.push(verdict(def, item, false, "reaction spent")); continue; }
+        // an unknown killer is judged on every other clause first, then reported as unknown (never as a plain pass or fail)
+        const clause = firstFailingSubjectClause(def.subject, { ...facts, killedByReactor: facts.killedByReactor === "unknown" ? true : facts.killedByReactor });
+        if (clause) { verdicts.push(verdict(def, item, false, `subject:${clause}`)); continue; }
+        if (facts.killedByReactor === "unknown" && def.subject.killedByReactor) { verdicts.push(verdict(def, item, false, "subject:killedByReactor (killer unknown)")); continue; }
         const ctx = { item, subject };
+        let fail = null;
         if (def.kind === "healOnDeath") {
-          if (!parseHealingFormula(item)) continue;
+          if (!parseHealingFormula(item)) fail = "kind:healOnDeath no healing formula";
         } else if (def.kind === "saveAlly") {
           const heal = findPreparedHeal(reactor.actor);
-          if (!heal || subject.actor?.system?.traits?.value?.includes("undead")) continue;
-          const speedFt = moverSpeedsOf(reactor.actor).land ?? 0; // #1972: none in a fly-only form
-          if (distanceFt > speedFt + 30) continue;
-          ctx.heal = heal;
+          if (!heal) fail = "kind:saveAlly no prepared Heal";
+          else if (subject.actor?.system?.traits?.value?.includes("undead")) fail = "kind:saveAlly subject is undead";
+          else {
+            const speedFt = moverSpeedsOf(reactor.actor).land ?? 0; // #1972: none in a fly-only form
+            if (distanceFt > speedFt + 30) fail = "kind:saveAlly out of reach";
+            else ctx.heal = heal;
+          }
         } else if (def.kind === "preserveDowned") {
-          if (subject.actor?.getFlag?.(MODULE_ID, "preservePrey")?.round === combat.round) continue;
+          if (subject.actor?.getFlag?.(MODULE_ID, "preservePrey")?.round === combat.round) fail = "kind:preserveDowned already preserved this round";
         } else if (def.kind === "resurrect") {
-          if (!reawakenEligible({ subject, sameSide })) continue;
+          if (!reawakenEligible({ subject, sameSide })) fail = "kind:resurrect not eligible";
         } else if (def.kind === "planarLeap") {
-          if (!sceneIsShadowPlane(combat.scene)) continue;
+          if (!sceneIsShadowPlane(combat.scene)) fail = "kind:planarLeap scene is not the Shadow Plane";
         } else if (def.kind === "scuttleAway") {
           // #1156: a creature at 0 HP cannot move.
-          if ((subject.actor?.system?.attributes?.hp?.value ?? 0) <= 0) continue;
+          if ((subject.actor?.system?.attributes?.hp?.value ?? 0) <= 0) fail = "kind:scuttleAway subject at 0 HP";
         } else if (def.kind === "healOnKill" || def.kind === "killAura") {
           // #1699: only an item whose text still matches its reviewed entry.
           const entry = matchTriggerEntry(triggerTable, item);
-          if (!entry || entry.trigger !== trigger) continue;
-          ctx.entry = entry;
-        } else continue;
-        options.push({ reactor, def, ctx });
+          if (!entry) fail = `kind:${def.kind} table hash mismatch`;
+          else if (entry.trigger !== trigger) fail = `kind:${def.kind} table trigger differs`;
+          else ctx.entry = entry;
+        } else fail = "kind:unsupported";
+        if (fail) { verdicts.push(verdict(def, item, false, fail)); continue; }
+        verdicts.push(verdict(def, item, true, null, { reactor, def, ctx }));
       }
     } catch (err) {
-      console.warn(`${MODULE_ID} | #1019: skipping ${reactor?.name} as an other-death reactor:`, err?.message ?? err);
+      verdicts.push(reactorVerdict(reactor, `error: ${err?.message ?? err}`));
     }
   }
-  return options;
+  return verdicts;
 }
 
 /** Spends a reaction's own economy beyond the round slot: a frequency use

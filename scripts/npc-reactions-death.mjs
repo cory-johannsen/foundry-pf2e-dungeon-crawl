@@ -198,22 +198,27 @@ export function isLivingActor(actor) {
  * `killedByReactor`, `subjectLevel`, `reactorLevel`, `wasLiving`.
  */
 export function subjectMatches(filter, facts) {
-  if (!filter) return false;
+  return firstFailingSubjectClause(filter, facts) === null; // #4514: one implementation, so the explainer and the offer cannot drift
+}
+
+/** #4514: the first clause of `filter` the `facts` fail, in the order the offer checks them, or null when every clause holds. */
+export function firstFailingSubjectClause(filter, facts) {
+  if (!filter) return "no subject filter";
   // #1156: `self` answers only the reactor's own event (facts.isSelf).
-  if (filter.relation === "self" && !facts.isSelf) return false;
-  if (filter.relation === "ally" && !facts.sameSide) return false;
-  if (filter.relation === "enemy" && facts.sameSide) return false;
-  if (filter.alive && !facts.subjectAlive) return false;
+  if (filter.relation === "self" && !facts.isSelf) return "relation";
+  if (filter.relation === "ally" && !facts.sameSide) return "relation";
+  if (filter.relation === "enemy" && facts.sameSide) return "relation";
+  if (filter.alive && !facts.subjectAlive) return "alive";
   // #1699: the reactor's own kill, the victim's level, and whether it was living.
-  if (filter.killedByReactor && !facts.killedByReactor) return false;
-  if (typeof filter.levelAtLeast === "number" && !(facts.subjectLevel >= filter.levelAtLeast)) return false;
-  if (filter.levelAtLeastReactor && !(facts.subjectLevel >= facts.reactorLevel)) return false;
-  if (filter.wasLiving && !facts.wasLiving) return false;
-  if (filter.within === "adjacent" && !(facts.squares <= 1)) return false;
-  if (filter.within?.feet != null && !(facts.distanceFt <= filter.within.feet)) return false;
-  if (filter.perception === "see" && !facts.canSee) return false;
-  if (filter.perception === "sense" && !facts.canSense) return false;
-  return true;
+  if (filter.killedByReactor && !facts.killedByReactor) return "killedByReactor";
+  if (typeof filter.levelAtLeast === "number" && !(facts.subjectLevel >= filter.levelAtLeast)) return "levelAtLeast";
+  if (filter.levelAtLeastReactor && !(facts.subjectLevel >= facts.reactorLevel)) return "levelAtLeastReactor";
+  if (filter.wasLiving && !facts.wasLiving) return "wasLiving";
+  if (filter.within === "adjacent" && !(facts.squares <= 1)) return "within";
+  if (filter.within?.feet != null && !(facts.distanceFt <= filter.within.feet)) return "within";
+  if (filter.perception === "see" && !facts.canSee) return "perception";
+  if (filter.perception === "sense" && !facts.canSense) return "perception";
+  return null;
 }
 
 /** The healing formula of an item's `@Damage[2d8[healing]]` enricher, or
