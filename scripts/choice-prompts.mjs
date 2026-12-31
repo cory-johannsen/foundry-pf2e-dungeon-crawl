@@ -16,21 +16,44 @@
  * routing to players was invented.
  */
 import { seatDialog } from './agent-seat.mjs';
+import { countdownHtml, startDeadlineTicker } from './dialog-deadline.mjs'; // #4376
 
 const ABILITIES = [
   ['str', 'Strength'], ['dex', 'Dexterity'], ['con', 'Constitution'],
   ['int', 'Intelligence'], ['wis', 'Wisdom'], ['cha', 'Charisma']
 ];
 
+/**
+ * #4376: the countdown line a player's choice dialog shows when the asking GM sent a deadline (`askPlayer`'s one deadline, so the
+ * figure and the GM's timeout agree). No deadline (a GM answering locally), no line. At zero the line reads "the GM decides".
+ */
+export function choiceCountdown(deadline) {
+  if (!Number.isFinite(deadline)) return '';
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  return `<p>${countdownHtml({
+    deadline,
+    label: game.i18n.localize('PF2EDC.Countdown.Label'),
+    zeroLabel: game.i18n.localize('PF2EDC.Countdown.ZeroChoice'),
+    esc
+  })}</p>`;
+}
 
-export async function promptChooseAbility(card, delta) {
+/** #4376: starts the shared ticker once the dialog is on screen, after the dialog's own `render` work. */
+function renderWithCountdown(deadline, own) {
+  return (event, dialog) => {
+    own?.(event, dialog);
+    if (Number.isFinite(deadline)) startDeadlineTicker();
+  };
+}
+
+export async function promptChooseAbility(card, delta, { deadline } = {}) {
   const options = ABILITIES
     .map(([k, label]) => `<option value="${k}">${label}</option>`).join('');
   return seatDialog({
     window: { title: card.name },
     content: `
       <form>
-        <p>${game.i18n.format('PF2EDC.GM.ChooseAbility.Prompt', { delta })}</p>
+        ${choiceCountdown(deadline)}<p>${game.i18n.format('PF2EDC.GM.ChooseAbility.Prompt', { delta })}</p>
         <div class="form-group">
           <label>${game.i18n.localize('PF2EDC.GM.ChooseAbility.Label')}</label>
           <select name="ability" style="width:100%;">${options}</select>
@@ -45,7 +68,8 @@ export async function promptChooseAbility(card, delta) {
       },
       { action: 'cancel', label: game.i18n.localize('PF2EDC.GM.Cancel') }
     ],
-    rejectClose: false
+    rejectClose: false,
+    ...(Number.isFinite(deadline) ? { render: renderWithCountdown(deadline) } : {})
   }, { autoResult: ABILITIES[0][0] });
 }
 
@@ -53,7 +77,7 @@ export async function promptChooseAbility(card, delta) {
  * A card that says "choose one" — which element, which hoard, XP or draws.
  * The options come from the handler, so a new choice needs no new dialog.
  */
-export async function promptChooseOption(card, prompt, options) {
+export async function promptChooseOption(card, prompt, options, { deadline } = {}) {
   const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
   const html = options
     .map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
@@ -61,7 +85,7 @@ export async function promptChooseOption(card, prompt, options) {
     window: { title: card.name },
     content: `
       <form>
-        <p>${esc(prompt)}</p>
+        ${choiceCountdown(deadline)}<p>${esc(prompt)}</p>
         <div class="form-group">
           <select name="choice" style="width:100%;">${html}</select>
         </div>
@@ -75,7 +99,8 @@ export async function promptChooseOption(card, prompt, options) {
       },
       { action: 'cancel', label: game.i18n.localize('PF2EDC.GM.Cancel') }
     ],
-    rejectClose: false
+    rejectClose: false,
+    ...(Number.isFinite(deadline) ? { render: renderWithCountdown(deadline) } : {})
   }, { autoResult: options[0]?.value ?? null });
 }
 
@@ -90,7 +115,7 @@ export async function promptChooseOption(card, prompt, options) {
  * The Apply button stays disabled until exactly the right number is ticked, so
  * an under- or over-filled answer cannot be submitted at all.
  */
-export async function promptChooseMany(card, prompt, options, count) {
+export async function promptChooseMany(card, prompt, options, count, { deadline } = {}) {
   const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
   const boxes = options.map((o) => `
     <label style="display:block;padding:1px 0;">
@@ -102,7 +127,7 @@ export async function promptChooseMany(card, prompt, options, count) {
     position: { width: 420 },
     content: `
       <form>
-        <p>${esc(prompt)}</p>
+        ${choiceCountdown(deadline)}<p>${esc(prompt)}</p>
         <p class="hint" data-counter>Chosen 0 of ${count}.</p>
         <div style="max-height:320px;overflow-y:auto;border:1px solid var(--color-border-light-2);padding:4px;">
           ${boxes}
@@ -119,7 +144,7 @@ export async function promptChooseMany(card, prompt, options, count) {
       { action: 'cancel', label: game.i18n.localize('PF2EDC.GM.Cancel') }
     ],
     rejectClose: false,
-    render: (_event, dialog) => {
+    render: renderWithCountdown(deadline, (_event, dialog) => {
       const root = dialog.element ?? dialog;
       const apply = root.querySelector('button[data-action="pick"]');
       const counter = root.querySelector('[data-counter]');
@@ -134,7 +159,7 @@ export async function promptChooseMany(card, prompt, options, count) {
       };
       root.querySelectorAll('[name="pick"]').forEach((b) => b.addEventListener('change', sync));
       sync();
-    }
+    })
   }, { autoResult: options.slice(0, count).map((o) => o.value) });
 }
 
@@ -146,7 +171,7 @@ export async function promptChooseMany(card, prompt, options, count) {
  * between. Each panel carries the card's art and the outcome the planner
  * worked out for it, so the choice is made on consequences rather than titles.
  */
-export async function promptKeepOne(card, prompt, options) {
+export async function promptKeepOne(card, prompt, options, { deadline } = {}) {
   const esc = (s) => foundry.utils.escapeHTML?.(String(s ?? '')) ?? String(s ?? '');
   const panels = options.map((o) => `
     <label class="pf2edc-keep__panel" style="
@@ -164,7 +189,7 @@ export async function promptKeepOne(card, prompt, options) {
     position: { width: 620 },
     content: `
       <form>
-        <p>${esc(prompt)}</p>
+        ${choiceCountdown(deadline)}<p>${esc(prompt)}</p>
         <div style="display:flex; gap:0.6rem; align-items:stretch;">${panels}</div>
       </form>`,
     buttons: [
@@ -178,7 +203,7 @@ export async function promptKeepOne(card, prompt, options) {
       { action: 'cancel', label: game.i18n.localize('PF2EDC.GM.Cancel') }
     ],
     rejectClose: false,
-    render: (_event, dialog) => {
+    render: renderWithCountdown(deadline, (_event, dialog) => {
       const root = dialog.element ?? dialog;
       const apply = root.querySelector('button[data-action="pick"]');
       const sync = () => {
@@ -191,6 +216,6 @@ export async function promptKeepOne(card, prompt, options) {
       };
       root.querySelectorAll('[name="keep"]').forEach((r) => r.addEventListener('change', sync));
       sync();
-    }
+    })
   }, { autoResult: null });
 }
