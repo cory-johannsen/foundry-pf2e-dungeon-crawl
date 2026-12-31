@@ -6048,6 +6048,8 @@ graph LR
   scripts_scratch_area_placements_mjs --> scripts_combat_primitives_mjs
   scripts_scratch_area_placements_mjs --> scripts_combat_leaves_mjs
   scripts_scratch_area_placements_mjs --> scripts_combat_leaves_4_mjs
+  scripts_scratch_area_placements_mjs --> scripts_combat_leaves_3_mjs
+  scripts_scratch_area_placements_mjs --> scripts_agent_candidates_mjs
   scripts_scratch_area_placements_mjs --> scripts_fated_duel_guards_mjs
   scripts_scratch_burst_centers_mjs --> scripts_agent_candidates_mjs
   scripts_scratch_class_builder_mjs --> scripts_scratch_dungeon_mjs
