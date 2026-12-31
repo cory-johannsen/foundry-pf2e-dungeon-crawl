@@ -1,11 +1,11 @@
-// #4370: the pf2e 8.7.2 behaviours scripts/pf2e-turn-events.mjs relies on, pinned over pf2e's own source so an upgrade that moves them fails loudly. The pf2e checkout at ~/pf2e-data is a
-// sparse one (packs only) locally and in CI, so these SKIP unless the source is present: set PF2E_SRC_DIR (or check out `src/module/encounter` into ~/pf2e-data/src) to run them.
+// #4370: the pf2e 8.7.2 behaviours scripts/pf2e-turn-events.mjs relies on, pinned over pf2e's own source so an upgrade that moves them fails loudly. The pf2e checkout (the helper's root) is a
+// sparse one (packs only) locally and in CI, so these SKIP unless the source is present: set PF2E_SRC_DIR (or check out `src/module/encounter` into the checkout's src) to run them.
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
-import os from "node:os";
+import { resolvePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import path from "node:path";
 
-const SRC = process.env.PF2E_SRC_DIR || path.join(os.homedir(), "pf2e-data", "src");
+const SRC = process.env.PF2E_SRC_DIR || path.join(resolvePf2eDataDir().root, "src");
 const doc = path.join(SRC, "module/encounter/document.ts");
 const cmb = path.join(SRC, "module/encounter/combatant.ts");
 const present = existsSync(doc) && existsSync(cmb);
