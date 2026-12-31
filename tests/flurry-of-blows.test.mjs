@@ -36,7 +36,7 @@ function world({ strike = makeStrike(), extraStrikes = [], agent = false, curren
   }));
   const targetCombatant = enemyCombatants[0];
   const mover = {
-    id: "c1", tokenId: "t1", isDefeated: defeated,
+    id: "c1", tokenId: "t1", token: { id: "t1" }, isDefeated: defeated, // #4441: a live combatant always has its token; the distance now reads it through the troop segments
     getFlag: (scope, key) => (scope === MODULE_ID && key === "agentControlled" ? agent : undefined),
     flags: { [TRACKER_NAMESPACE]: { log } },
     actor: { system: { actions: [strike, ...extraStrikes] } },
