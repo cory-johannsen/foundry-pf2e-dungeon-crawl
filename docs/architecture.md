@@ -4140,6 +4140,7 @@ graph LR
   scripts_combat_strike_executors_mjs --> scripts_npc_check_heal_mjs
   scripts_combat_strike_executors_mjs --> scripts_troop_strike_origin_mjs
   scripts_combat_strike_executors_mjs --> scripts_troop_segments_mjs
+  scripts_combat_strike_executors_mjs --> scripts_troop_area_fanout_mjs
   scripts_combat_strike_executors_mjs --> scripts_combat_primitives_mjs
   scripts_combat_strike_executors_mjs --> scripts_combat_leaves_mjs
   scripts_combat_strike_executors_mjs --> scripts_combat_leaves_2_mjs
@@ -4856,6 +4857,7 @@ graph LR
   scripts_hazard_immunity_mjs --> scripts_effect_trait_immunity_mjs
   scripts_hazard_move_mjs --> scripts_pathfinding_mjs
   scripts_hazard_move_mjs --> scripts_placement_mjs
+  scripts_hazard_move_mjs --> scripts_troop_segments_mjs
   scripts_hazard_part_hud_mjs --> scripts_hazard_turn_mjs
   scripts_hazard_part_hud_mjs --> scripts_hazard_parts_mjs
   scripts_hazard_part_hud_mjs --> scripts_hazard_part_placement_mjs
@@ -4901,6 +4903,8 @@ graph LR
   scripts_hazard_routine_move_mjs --> scripts_hazard_move_mjs
   scripts_hazard_routine_move_mjs --> scripts_hazard_routine_save_mjs
   scripts_hazard_routine_move_mjs --> scripts_scripted_move_mjs
+  scripts_hazard_routine_move_mjs --> scripts_troop_area_fanout_mjs
+  scripts_hazard_routine_move_mjs --> scripts_troop_segments_mjs
   scripts_hazard_routine_room_mjs --> scripts_hazard_routine_save_mjs
   scripts_hazard_routine_room_mjs --> scripts_hazard_area_mjs
   scripts_hazard_routine_room_mjs --> scripts_hazard_room_state_mjs
@@ -5552,6 +5556,7 @@ graph LR
   scripts_npc_move_parse_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_move_parse_mjs --> scripts_troop_segments_mjs
   scripts_npc_move_parse_mjs --> scripts_damage_link_options_mjs
   scripts_npc_move_save_execute_mjs --> scripts_npc_move_save_mjs
   scripts_npc_move_save_execute_mjs --> scripts_npc_trample_mjs
@@ -5770,6 +5775,7 @@ graph LR
   scripts_player_misfire_button_mjs --> scripts_instant_backup_mjs
   scripts_player_reactions_mjs --> scripts_dialog_deadline_mjs
   scripts_pleroma_spheres_mjs --> scripts_npc_prose_table_mjs
+  scripts_pleroma_spheres_mjs --> scripts_troop_segments_mjs
   scripts_pleroma_spheres_mjs --> scripts_combat_primitives_mjs
   scripts_pleroma_spheres_mjs --> scripts_placement_mjs
   scripts_pleroma_spheres_mjs --> scripts_spell_region_mjs
