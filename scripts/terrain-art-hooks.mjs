@@ -23,6 +23,17 @@ export function drawingSignature(d) {
   return JSON.stringify([r1(data.x), r1(data.y), s.type, r1(s.width), r1(s.height), (s.points ?? []).map(r1), data.fillType, data.texture ?? null, data.fillType === 1 ? data.fillColor : null]);
 }
 
+const warned = new Set();
+/** One on-screen warning per scene (`deps.notify(message)`), so a failed create is seen without the console. Never throws. */
+function warnOnce(scene, deps, err) {
+  const id = scene?.id ?? "none";
+  if (warned.has(id)) return;
+  warned.add(id);
+  try { deps.notify?.(`Terrain art could not be drawn for scene "${scene?.name ?? id}": ${String(err?.message ?? err)}`); } catch { /* the warning must never break the sync */ }
+}
+/** Test hook: forget which scenes were warned about. */
+export function resetTerrainArtWarnings() { warned.clear(); }
+
 /**
  * Brings the scene's terrain Drawings in line with its Regions. Idempotent: it builds the wanted Drawings from the Regions (none when
  * disabled), leaves a Region whose existing Drawings already match, replaces those that differ and removes Drawings whose Region is
@@ -39,6 +50,7 @@ export async function syncSceneTerrainArt(scene, deps, { excludeRegionId = null 
       if (flag) (existing.get(flag.regionId) ?? existing.set(flag.regionId, []).get(flag.regionId)).push(d);
     }
     const wanted = new Map();
+    const regionsById = new Map();
     if (deps.enabled()) {
       const resolver = await deps.resolverFor(scene);
       for (const region of listOf(scene.regions)) {
@@ -48,7 +60,7 @@ export async function syncSceneTerrainArt(scene, deps, { excludeRegionId = null 
         if (!key) continue;
         const art = FALLBACK_ONLY.includes(key) ? null : await resolver(key);
         const data = buildTerrainArtDrawingData(region, { regionId, art });
-        if (data.length) wanted.set(regionId, data);
+        if (data.length) { wanted.set(regionId, data); regionsById.set(regionId, region); }
       }
     }
     const stale = [];
@@ -68,11 +80,23 @@ export async function syncSceneTerrainArt(scene, deps, { excludeRegionId = null 
       result.removed = stale.length;
     }
     if (toCreate.length) {
-      await deps.createDrawings(scene, toCreate);
-      result.created = toCreate.length;
+      try {
+        await deps.createDrawings(scene, toCreate);
+        result.created = toCreate.length;
+      } catch (err) {
+        // #4373 live: a rejected pattern create left the scene with no art and only a console line. Say so on screen once per scene,
+        // then draw the solid fallback so the Region is still marked.
+        warnOnce(scene, deps, err);
+        if (!toCreate.some((d) => d.fillType === 2)) throw err;
+        const solid = [...wanted.keys()].filter((id) => toCreate.some((d) => d.flags?.[MODULE_ID]?.terrainArt?.regionId === id))
+          .flatMap((id) => buildTerrainArtDrawingData(regionsById.get(id), { regionId: id, art: null }));
+        await deps.createDrawings(scene, solid);
+        result.created = solid.length;
+      }
     }
   } catch (err) {
     (deps.log ?? console.error)(`${MODULE_ID} | #4373: terrain art for scene ${scene?.id} could not be synced`, err);
+    warnOnce(scene, deps, err);
   }
   return result;
 }
@@ -126,6 +150,7 @@ function defaultDeps() {
     createDrawings: (scene, data) => scene.createEmbeddedDocuments("Drawing", data),
     deleteDrawings: (scene, ids) => scene.deleteEmbeddedDocuments("Drawing", ids),
     log: (...args) => console.error(...args),
+    notify: (message) => ui.notifications?.warn(message, { console: false }),
   };
 }
 

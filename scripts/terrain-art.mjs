@@ -30,6 +30,9 @@ export const TILE_SIZES = Object.freeze([64, 100]);
 /** A plan call: Foundry's own Region fill is faint; the live gate compares and the owner may overrule. */
 export const FALLBACK_FILL_ALPHA = 0.4;
 const CIRCLE_POINTS = 32;
+/** #4373: the longest the resolver waits for ONE tile's `loadTexture` promise to settle (resolve or reject). A load that never settles
+ *  would otherwise hold the scene's whole sync queue and nothing would be drawn; past this the kind takes the solid fallback. */
+export const TEXTURE_LOAD_CEILING_MS = 10000;
 
 const listOf = (collection) => Array.from(collection?.contents ?? collection ?? []);
 const systemOf = (b) => b?.system ?? {};
@@ -148,7 +151,9 @@ export function createArtResolver({ manifest, gridSize, loadTexture, log = () =>
     const size = sizes.includes(gridSize) ? gridSize : sizes.reduce((a, b) => (Math.abs(b - gridSize) < Math.abs(a - gridSize) ? b : a));
     const path = `${MODULE_PATH}${entry[size]}`;
     try {
-      await loadTexture(path);
+      let timer;
+      const ceiling = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`texture load did not settle in ${TEXTURE_LOAD_CEILING_MS} ms`)), TEXTURE_LOAD_CEILING_MS); });
+      try { await Promise.race([Promise.resolve().then(() => loadTexture(path)), ceiling]); } finally { clearTimeout(timer); }
       return { path };
     } catch (err) {
       log({ key, path, reason: String(err?.message ?? err) });
