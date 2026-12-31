@@ -654,6 +654,7 @@ const GROUPS = [
         "scripts/reaction-prompt-diagnostics.mjs", // #4214
         "scripts/stale-run-entries.mjs", // #4214
         "scripts/offered-options-log.mjs",
+        "scripts/death-not-offered-log.mjs", // #4512
         "scripts/gm-ai-control.mjs",
         "scripts/regurgitate-hud.mjs", // #2354
         "scripts/enemy-choice.mjs",

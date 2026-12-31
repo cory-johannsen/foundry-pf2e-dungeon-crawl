@@ -18,7 +18,7 @@ import { getRunState } from "./dungeon-runner.mjs";
 import { MANEUVER_DEFS, buildNpcSelfVocabulary } from "./agent-candidates.mjs";
 import { raiseDyingCapped } from "./npc-regeneration.mjs"; // #1671, #1931
 import { loadTriggerTable, splitFreeOptions } from "./npc-trigger-abilities.mjs"; // #1699, #1759
-import { logNotOffered } from "./offered-options-log.mjs"; // #4512
+import { logOtherDeathNotOffered } from "./death-not-offered-log.mjs"; // #4512
 import { appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs"; // #4512
 import { endAttachesOnDefeat } from "./attach-rider.mjs"; // #2738
 import { applyNpcRecallCheck } from "./npc-check-recall.mjs"; // #3266
@@ -636,27 +636,13 @@ export async function emitChariotDestroyed({ actor, token = null, combat = null,
 
 /** Runs the other-creature options for `trigger` about `subject` once per
  * round; returns the executed results. Never throws. */
-/** #4512: for each reactor row that passed the relation gate but failed another, one GM-only agent-log line naming the first failing gate and the killer the death saw (#2143 parity). Never throws. */
-async function logOtherDeathNotOffered(combat, subject, trigger, verdicts, killerId) {
-  try {
-    const skip = new Set(["self relation", "subject:relation"]);
-    for (const v of verdicts ?? []) {
-      if (v.offered || !v.ability || !v.firstFailingGate || skip.has(v.firstFailingGate) || String(v.firstFailingGate).startsWith("error:")) continue;
-      const killer = trigger === "died" ? `; killer ${killerId ?? "unknown"}` : "";
-      await logNotOffered({ combat, reactor: v.reactor, trigger, labels: [`${v.ability} (${subject.name} ${trigger}${killer}; failed at ${v.firstFailingGate})`] }, { append: appendAgentActionRecord, render: renderAgentTurnCard });
-    }
-  } catch (err) {
-    console.warn(`${MODULE_ID} | #4512: logging the not-offered death rows failed:`, err?.message ?? err);
-  }
-}
-
 async function runOtherDeathReactions(combat, subject, trigger) {
   try {
     const key = `${combat.id}:${subject.id}:${combat.round}:${trigger}`;
     if (otherDeathHandled.has(key)) return [];
     if (trigger === "died") await loadTriggerTable(); // #1699: the hash-pinned table the died rows check
     const { options, verdicts, killerId } = collectOtherDeathReactionVerdicts(combat, subject, trigger);
-    await logOtherDeathNotOffered(combat, subject, trigger, verdicts, killerId); // #4512: a row the creature has that did not pass its gates is said so in the AI log
+    await logOtherDeathNotOffered(combat, subject, trigger, verdicts, killerId, { append: appendAgentActionRecord, render: renderAgentTurnCard }); // #4512: a row the creature has that did not pass its gates is said so in the AI log
     if (!options.length) return [];
     otherDeathHandled.add(key);
     const execute = (chosen, decision) => executeOtherDeathReaction(combat, chosen, decision);
