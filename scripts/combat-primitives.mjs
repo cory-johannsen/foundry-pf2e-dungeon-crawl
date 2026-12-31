@@ -2233,6 +2233,9 @@ export function nextTurnStartOf(combat, combatantId) {
  * damage seam and any second defeat path never run the same event twice. */
 export const otherDeathHandled = new Set();
 
+/** #4514: read-only: whether `key` (`combatId:subjectId:round:trigger`) was already resolved. */
+export const isOtherDeathHandled = (key) => otherDeathHandled.has(key);
+
 /** Whether `a` and `b` are on the same side (forces when the combat has
  * them, token disposition otherwise) -- combatantAllies' own rule, minus its
  * defeated filter (a dead subject is still the reactor's ally). */

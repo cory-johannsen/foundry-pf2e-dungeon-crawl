@@ -321,7 +321,7 @@ const hpOf = (c) => c?.actor?.system?.attributes?.hp?.value ?? 0;
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? "a creature";
 
 /** An item frequency that table-kind `item` says is used up (value 0). Items without a numeric value never block. */
-function frequencySpent(item, entry) {
+export function frequencySpent(item, entry) {
   const f = item?.system?.frequency;
   return entry?.frequencyKind === "item" && Boolean(f) && typeof f.value === "number" && f.value <= 0;
 }
