@@ -211,7 +211,7 @@ async function executeSpinningCrush(combat, combatant, weapon, name, core) {
   const results = [];
   const notes = [...shared.lines];
   for (const r of shared.results) {
-    const victim = victims.find((v) => v.id === r.targetId);
+    const victim = r.target ?? victims.find((v) => v.id === r.targetId); // #4393: the segment that rolled, not the first view of its troop
     let text = `${victim?.name ?? r.targetId}: ${r.text}`;
     if ((r.outcome === "failure" || r.outcome === "criticalFailure") && victim && !victim.isDefeated) {
       try {

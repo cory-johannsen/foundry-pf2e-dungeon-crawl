@@ -1,6 +1,6 @@
 import { CONDITION_IDS } from "./condition-uuid.mjs";
 import { adjustForcedActions, actionsAvailable, overloadDamage, noteDancingImmune } from "./forced-actions.mjs"; // #3450; #3763
-import { actorIsDeafened } from "./troop-segments.mjs"; // #3450: hearing is the Deafened read, troop-aware
+import { actorIsDeafened, segmentLabel } from "./troop-segments.mjs"; // #3450; #4393 segmentLabel: hearing is the Deafened read, troop-aware
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385, #3452: the option comes from the ability's own pack text
 import { immuneToAny, immuneByProblems } from "./hazard-immunity.mjs"; // #3682
 import { pinnedAbilityItem } from "./hazard-reset.mjs"; // #3452: the ability's text pin
@@ -254,7 +254,7 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
     const now = deps.worldTime?.() ?? globalThis.game?.time?.worldTime ?? 0;
     const immuneLines = [];
     if (deps.whisper && (step.hearing || step.immuneBy)) { // #3763: a dancer that has gained the dance's immunity (or been Deafened) keeps dancing; the GM is told once
-      for (const t of deps.targets ?? []) {
+      for (const t of [...new Map((deps.targets ?? []).map((x) => [(x.realCombatant ?? x).id, x])).values()]) { // #4393: once per creature, not once per troop segment
         try {
           const type = (step.immuneBy ? immuneToAny(t.actor, step.immuneBy, { traits: step.traits ?? [] }) : null) ?? (step.hearing && actorIsDeafened(t.actor) ? "auditory (Deafened)" : null);
           if (type) await noteDancingImmune(t, type, (html) => deps.whisper(html));
@@ -318,7 +318,7 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
         const riders = await applyRiders(target, row, deps, item.name); // #3447
         riders.push(...(await applyDancingCount(target, row, outcome, step, combatant, deps, sharedOverload, item.name))); // #3450
         handled += 1;
-        lines.push(`${target.name}: ${outcome} (${[applied, ...riders].filter((x) => x && x !== "no effect").join(", ") || "no effect"})`);
+        lines.push(`${segmentLabel(target)}${target.name}: ${outcome} (${[applied, ...riders].filter((x) => x && x !== "no effect").join(", ") || "no effect"})`);
       } catch (err) {
         console.warn(`${MODULE_ID} | #3251: ${item.name} against ${target.name} failed:`, err?.message ?? err);
       }

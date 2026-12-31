@@ -4,6 +4,7 @@
  * fire whorl through the save helpers dungeon-combat.mjs hands in). The rules are in conflagration-walk.mjs (pure); this is the
  * Foundry layer. Never imports dungeon-combat.mjs: the save and damage helpers arrive as `deps`.
  */
+import { segmentViews, segmentLabel } from "./troop-segments.mjs"; // #4393
 import { parseTargetedFeat } from "./feat-action-shapes.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 import {
@@ -130,8 +131,8 @@ export function computeConflagrationUnlockEntries(actor, turnState) {
 /** The combatants a 5-foot emanation centred on `center` (a token-like `{ x, y, width, height }`) reaches: adjacent, alive, with a clear line, never `self`. */
 function whorlTargets(combat, self, center, gridSize, walls) {
   const centerCell = tokenCell(center, gridSize);
-  return [...(combat.combatants ?? [])].filter((c) => {
-    if (!c || c.id === self.id || c.isDefeated || !c.token) return false;
+  return [...(combat.combatants ?? [])].filter((c) => c && c.id !== self.id).flatMap((c) => segmentViews(c)).filter((c) => { // #4393: a troop is one target PER SEGMENT, each tested by its own token
+    if (!c || c.isDefeated || !c.token) return false;
     const gap = footprintGapSquares(center, c.token, gridSize);
     if (Math.max(gap.dx, gap.dy) > WHORL_FEET / (combat.scene?.grid?.distance ?? 5)) return false;
     return sightLineClear(centerCell, tokenCell(c.token, gridSize), walls);
@@ -151,11 +152,11 @@ async function runWhorl(combat, combatant, item, center, { dc, deps, gridSize, w
     try {
       const outcome = await deps.rollNpcAbilitySave(combatant, target, item, { save: "reflex", dc, traits, rollOptions: [], area: { origin: tokenCell(center, gridSize), shape: "emanation" } });
       if (!outcome) {
-        lines.push(`${target.name}: no save result, apply the fire damage by hand`);
+        lines.push(`${segmentLabel(target)}${target.name}: no save result, apply the fire damage by hand`);
         continue;
       }
       await deps.applyBasicSaveDamage(roll, outcome, target, combatant, { rollOptions: areaDamageOptionsFor({ area: "emanation" }) }); // #3385: the whorl is an emanation
-      lines.push(`${target.name}: ${SAVE_WORDS[outcome] ?? outcome}`);
+      lines.push(`${segmentLabel(target)}${target.name}: ${SAVE_WORDS[outcome] ?? outcome}`);
     } catch (err) {
       console.error(`${MODULE_ID} | #2168: the whorl against ${target?.name} failed:`, err?.message ?? err);
       lines.push(`${target?.name}: the whorl failed, apply it by hand`);

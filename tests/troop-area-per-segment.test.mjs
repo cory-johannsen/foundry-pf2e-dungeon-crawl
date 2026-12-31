@@ -189,3 +189,28 @@ describe("an area ability against a troop saves once per caught segment (#4383)"
     expect(s.pcs[1].actor.saves.will.roll).toHaveBeenCalledTimes(1);
   });
 });
+
+// ---- #4393: a CONE npcAbility, through the real turn builder (the placement records the caught segments, the candidate carries them) ----
+describe("an npcAbility cone saves once per caught segment (#4393)", () => {
+  const CONE = CHORUS.replace("Each creature in an @Template[emanation|distance:30]", "Each creature in a @Template[cone|distance:30]{30-foot cone}");
+  const cone = async (troop) => {
+    const item = abilityItem({ name: "Frightful Cone", description: CONE });
+    const s = setup({ item, outcomes: { pc1: "failure", pc2: "failure" }, pick: { type: "npcAbility", slug: "frightful-cone", targetId: null, rationale: "r" } });
+    if (troop) makeTroop(s.pcs[0], [[1, 0], [1, 3]]);
+    const { getPendingAgentTurn, applyAgentDecision } = await import("../scripts/dungeon-combat.mjs");
+    const cand = (await getPendingAgentTurn(s.combat)).candidates.find((c) => c.id === "npcAbility:ab1");
+    await applyAgentDecision(s.combat, "hag", "npcAbility:ab1", "r");
+    return { s, cand };
+  };
+  it("the offered candidate carries the troop's caught segment tokens, and the cone rolls one Will save per segment", async () => {
+    const { s, cand } = await cone(true);
+    expect(cand.affectedSegments.pc1).toHaveLength(2);
+    expect(callsOf(s.pcs[0])).toEqual([1, 1]);
+    expect(s.pcs[1].actor.saves.will.roll).toHaveBeenCalledTimes(1);
+  });
+  it("no troop: no segment record and one save each", async () => {
+    const { s, cand } = await cone(false);
+    expect("affectedSegments" in cand).toBe(false);
+    expect(s.pcs[0].actor.saves.will.roll).toHaveBeenCalledTimes(1);
+  });
+});

@@ -10,6 +10,7 @@ import { creatureAllowed, inAura, auraOn } from "./npc-aura-save.mjs";
 import { immunitySourceKey, withImmunityEntry } from "./npc-ability-immunity-record.mjs";
 import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 import { positionOf } from "./token-destination.mjs"; // #3859
+import { segmentViews, segmentLabel } from "./troop-segments.mjs"; // #4393
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -167,7 +168,10 @@ const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").
 const actionItemsOf = (actor) => Array.from(actor?.itemTypes?.action ?? Array.from(actor?.items ?? []).filter((i) => i?.type === "action"));
 
 /** The record key for a bearer and a creature. */
-export const insideKey = (bearerId, creatureId) => `${bearerId}:${creatureId}`;
+export const insideKey = (bearerId, creatureId, segmentTokenId = null) => `${bearerId}:${creatureId}${segmentTokenId != null ? `:${segmentTokenId}` : ""}`; // #4393: a troop is inside segment by segment
+
+/** #4393: a creature's name on a card, with its segment when it is one of a troop's ("segment 1 of 3"). */
+const cardName = (creature) => { const seg = segmentLabel(creature).replace(/: $/, ""); return seg ? `${creature.name} (${seg})` : creature.name; };
 
 /** Whether a creature is newly inside: outside before the move, inside after it (both judged by position). Unknown is not newly. */
 export function newlyInside({ before, after }) {
@@ -248,7 +252,7 @@ function withHeld(list, record) {
 async function rollEntry(combat, bearer, creature, item, entry, deps) {
   const outcome = await deps.rollNpcAbilitySave(bearer, creature, item, { save: entry.save.stat, dc: entry.save.dc, traits: [...(item.system?.traits?.value ?? [])], rollOptions: [] });
   if (!outcome) {
-    await deps.whisperGm(`<p>${esc(creature.name)}: ${esc(item.name)} ${entry.save.stat} DC ${entry.save.dc}: no save result -- apply the aura's effect by hand.</p>`);
+    await deps.whisperGm(`<p>${esc(cardName(creature))}: ${esc(item.name)} ${entry.save.stat} DC ${entry.save.dc}: no save result -- apply the aura's effect by hand.</p>`);
     return;
   }
   let applied = "";
@@ -261,7 +265,7 @@ async function rollEntry(combat, bearer, creature, item, entry, deps) {
     if (outcome === "criticalFailure") await writeFlag(combat, HELD_FLAG, withHeld(combat.getFlag?.(MODULE_ID, HELD_FLAG), { creatureId: creature.id, bearerId: bearer.id, entryKey: entry.key }));
     pull = await postPull(combat, bearer, creature, PULL_KINDS[degree.pull]);
   }
-  const card = { bearer: bearer.name, aura: item.name, creature: creature.name, outcome, save: entry.save.stat, dc: entry.save.dc, applied, pull, terrain: entry.difficultTerrainNote ? TERRAIN_NOTE : null };
+  const card = { bearer: bearer.name, aura: item.name, creature: cardName(creature), outcome, save: entry.save.stat, dc: entry.save.dc, applied, pull, terrain: entry.difficultTerrainNote ? TERRAIN_NOTE : null };
   await deps.chatLine({ ...card, html: renderEntryCard(card) });
 }
 
@@ -309,11 +313,14 @@ export async function runAuraEntry(combat, movedToken, before, deps) {
       // A moving bearer's centre before the move is its own token at the old position; a displaced halo point does not move with it.
       const centerBefore = mover === bearer && rawNow === bearer.token ? placed(bearer.token) : centerNow;
       const within = (center, tok) => inAura(deps.distanceFeet(center, tok), sized);
-      const creatures = mover === bearer ? all.filter((c) => c !== bearer) : [mover];
+      // #4393: a troop is judged (and saves) segment by segment, each by its own token ("make any checks or saves separately for each segment"): a moving segment alone when the troop is the mover, every segment when the bearer moves
+      const creatures = mover === bearer
+        ? all.filter((c) => c !== bearer).flatMap((c) => segmentViews(c))
+        : segmentViews(mover).filter((v) => v.segmentTokenId == null || v.segmentTokenId === movedToken.id);
       for (const creature of creatures) {
         try {
           if (creature.id === bearer.id || creature.isDefeated || !creature.token || !creatureAllowed(entry, creature.actor)) continue;
-          const key = insideKey(bearer.id, creature.id);
+          const key = insideKey(bearer.id, creature.id, creature.segmentTokenId);
           const after = within(centerNow, arrived(creature.token));
           if (!after) {
             if (inside.delete(key)) await persist();
@@ -321,7 +328,7 @@ export async function runAuraEntry(combat, movedToken, before, deps) {
             continue;
           }
           if (inside.has(key)) continue;
-          const wasInside = within(centerBefore, creature === mover ? placed(creature.token) : creature.token);
+          const wasInside = within(centerBefore, creature.token.id === movedToken.id ? placed(creature.token) : creature.token); // #4393: the moved token itself (a segment view's token), not the combatant
           // Recorded before the roll, so a failure part-way never rolls the same entry twice.
           inside.add(key);
           await persist();

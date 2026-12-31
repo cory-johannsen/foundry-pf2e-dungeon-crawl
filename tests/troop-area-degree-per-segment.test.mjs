@@ -5,6 +5,12 @@ import { thrashSetup, pending, thrashPick } from "./helpers/area-degree-fixture.
 
 // #4383: Zogototaru's Thrash (a reviewed area-degree cone) caught a TROOP: one Reflex save per caught segment, each through its own segment actor. Real turn builder + real
 // placement geometry (the cone's template test runs for each segment token); the troop is made the live way (flags.pf2e.troop, CombatantPF2e#tokens, per-segment actors).
+// #4393: records what the executor returned, to pin the damaged-id de-duplication (a troop's two segments are ONE combatant, listed once).
+const seen = [];
+vi.mock("../scripts/npc-area-degree-execute.mjs", async (orig) => {
+  const m = await orig();
+  return { ...m, executeAreaDegree: async (...args) => { const r = await m.executeAreaDegree(...args); seen.push(r); return r; } };
+});
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
 const TABLES = { "npc-area-degree-abilities": load("data/npc-area-degree-abilities.json") };
 let api;
@@ -51,5 +57,6 @@ describe("Thrash against a troop saves once per caught segment (#4383)", () => {
     expect(text).toMatch(/segment 1 of 2: e1 [a-z ]+ the reflex save/);
     expect(text).toMatch(/segment 2 of 2: e1 fails the reflex save \(.*clumsy 1\)/);
     expect(text.match(/e2 /g)).toHaveLength(1);
+    expect(seen.at(-1).damagedIds.filter((id) => id === "e1")).toHaveLength(1); // #4393: one entry for the troop's two segments (the #4391 survivor D3)
   });
 });
