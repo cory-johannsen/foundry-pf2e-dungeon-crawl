@@ -1910,6 +1910,7 @@ export function buildNpcAbilityVocabulary({ readyAreaAbilities = [], readySingle
   const base = (ability) => ({
     type: 'npcAbility', itemId: ability.itemId, slug: ability.slug, name: ability.name,
     mode: ability.mode, cost: ability.cost,
+    ...(ability.shapeKey ? { shapeKey: ability.shapeKey } : {}), // #4521: the alternate shape of a "choice of" ability
   });
   const entries = [];
   for (const ability of readyAreaAbilities) {
@@ -1964,7 +1965,7 @@ export function buildNpcAbilityCandidates({ npcAbilityVocabulary = [], picks = n
     const match = npcAbilityVocabulary.find((v) => v.slug === pick.slug && v.targetId === targetId);
     if (!match) continue;
     if (pick.itemId !== undefined && pick.itemId !== match.itemId) continue;
-    const id = match.targetId ? `npcAbility:${match.itemId}:${match.targetId}` : `npcAbility:${match.itemId}`;
+    const id = (match.targetId ? `npcAbility:${match.itemId}:${match.targetId}` : `npcAbility:${match.itemId}`) + (match.shapeKey ? `:${match.shapeKey}` : ""); // #4521
     if (seen.has(id)) continue;
     let label = match.name;
     if (match.targetId) {
@@ -1977,6 +1978,7 @@ export function buildNpcAbilityCandidates({ npcAbilityVocabulary = [], picks = n
     candidates.push({
       id, type: 'npcAbility', itemId: match.itemId, slug: match.slug, name: match.name, mode: match.mode,
       targetId: match.targetId, affectedIds: match.affectedIds, cost: match.cost,
+      ...(match.shapeKey ? { shapeKey: match.shapeKey } : {}), // #4521: the executor runs the shape this names
       ...(match.centerType ? { centerType: match.centerType, centerId: match.centerId ?? null } : {}), // #4306: the area's centre and #4242's placement note ride on the candidate (the area executor and the AI log read them)
       ...(match.placementNote ? { placementNote: match.placementNote } : {}),
       ...(match.affectedSegments ? { affectedSegments: match.affectedSegments } : {}), // #4393
