@@ -81,6 +81,7 @@ import { getCreatureLog, clearCreatureEvents, struckAndHitThisTurn } from "./cre
 import { strikeThenSaveTargets } from "./npc-strike-save-execute.mjs"; // #2379
 import { hatTossRangeSquares } from "./hat-toss.mjs"; // #2758
 import { moveSaveDescriptor, setFor as moveSaveSetFor } from "./npc-move-save.mjs"; // #2380
+import { routeThroughMost } from "./move-save-route.mjs"; // #4461
 import { requiredEndStrike, isOptionalEndStrike, optionalEndStrikePlan } from "./npc-optional-end-strike.mjs"; // #2809
 import { takeSpellControl } from "./spells-in-play-turn.mjs"; // #2346
 import { controlPairs as technologyControlPairs, TECHNOLOGY_CONTROL_FLAG } from "./technology-control.mjs"; // #2340
@@ -3857,7 +3858,13 @@ export function planNpcMove(combat, combatant, descriptor, posture, target, opts
       if (!npcMoveStrikeFrom(combat, combatant, target, end, actions, gridSize)) return { ok: false, reason: "out-of-reach" };
       return { ok: true, kind: "move", budget, walk: chainWalk };
     }
-    const walk = planPostureWalk(combat, combatant, posture, target, budget.squares, { straightLine: plan.straightLine, mode: budget.mode, passThroughHostiles: plan.passThroughEnemies === true ? true : plan.passThroughMaxSize ?? false });
+    const walkOpts = { straightLine: plan.straightLine, mode: budget.mode, passThroughHostiles: plan.passThroughEnemies === true ? true : plan.passThroughMaxSize ?? false };
+    let walk = planPostureWalk(combat, combatant, posture, target, budget.squares, walkOpts);
+    if (plan.moveSave?.entry?.set === "path" && !plan.straightLine && walk.status === "ok") {
+      // #4461: "each creature it passes through" saves: of the planner's own route and the straight line through the target, take the one that enters more creatures
+      const countOf = (w) => moveSaveSetFor(plan.moveSave.entry, combat, combatant, [w.start, ...w.waypoint.steps], moveSaveSetOpts(gridSize, gridDistanceFt)).length;
+      walk = routeThroughMost([walk, planPostureWalk(combat, combatant, posture, target, budget.squares, { ...walkOpts, straightLine: true })], countOf) ?? walk;
+    }
     if (plan.hoardDive) return planHoardDiveMove(combat, combatant, posture, target, budget, walk, { movementBlockedEdges, buildMoverCellCost, otherCombatantFootprints }, MELEE_REACH_SQUARES); // #2217: the Stride must pass through the hoard Region
     if (plan.strideStrikes && (walk.status === "ok" || walk.status === "blocked")) {
       const extended = extendMoveStrikeWalk(combat, combatant, plan.strideStrikes, target, budget, walk, gridSize, gridDistanceFt); // #1898

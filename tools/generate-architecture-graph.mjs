@@ -191,6 +191,7 @@ const GROUPS = [
         "scripts/npc-move-parse.mjs",
         "scripts/npc-move-trailing.mjs",
         "scripts/npc-move-strike-route.mjs",
+        "scripts/move-save-route.mjs",
         "scripts/npc-trample.mjs",
         "scripts/npc-carry.mjs",
         "scripts/npc-carry-rider.mjs",
