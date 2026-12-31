@@ -8,7 +8,7 @@
  *
  * A leaf over the core: imports `firearm-state.mjs` (pure) and `sluggify`. Imported by module.mjs only, never `dungeon-combat.mjs` (#2388).
  */
-import { createScratchClassCore, PACKS, refuse, listOf, MODULE_ID } from "./scratch-class-builder.mjs";
+import { createScratchClassCore, classFeatureSpecs, PACKS, refuse, listOf, MODULE_ID } from "./scratch-class-builder.mjs";
 import { sluggify } from "./choice-resolvers.mjs";
 import { isLoadable, loadedRounds, ammoCapacity } from "./firearm-state.mjs";
 
@@ -32,17 +32,7 @@ export function recordFirearm(actorId, weaponId, info) {
 export const isRecordedFirearm = (actorId, weaponId) => recorded.get(actorId)?.has(weaponId) === true;
 
 /** The class features a build of `level` gets: the class document's `system.items` map filtered to `level <= level`, as `{ pack, slug }` in level order. Pure. */
-export function gunslingerFeatureSpecs(classDoc, level) {
-  const out = [];
-  for (const entry of Object.values(classDoc?.system?.items ?? {})) {
-    if (!(Number(entry?.level) <= level) || typeof entry?.name !== "string") continue;
-    const m = /^Compendium\.pf2e\.([^.]+)\.Item\.(.+)$/.exec(String(entry.uuid ?? ""));
-    if (!m) continue;
-    // the uuid's tail is the pack item's own name; the entry's `name` is a display name (the gunslinger's "Greater Weapon Specialization (Level 15)" is the pack's "Greater Weapon Specialization")
-    out.push({ pack: m[1], slug: sluggify(m[2]), level: Number(entry.level) });
-  }
-  return out.sort((a, b) => a.level - b.level || a.slug.localeCompare(b.slug)).map(({ pack, slug }) => ({ pack, slug }));
-}
+export const gunslingerFeatureSpecs = classFeatureSpecs;
 
 async function defaultGunslingerFeatSlugs() {
   try {

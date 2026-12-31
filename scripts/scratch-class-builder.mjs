@@ -31,14 +31,34 @@ export const listOf = (c) => {
 const activeGm = () => globalThis.game?.user?.isGM ?? false;
 
 /** The pack document with this slug (its name, slugified): `{ uuid, source }` or null (also null when two documents share the slug). */
-async function defaultFindPackItem(packKey, slug) {
+async function defaultFindPackItem(packKey, slug, id = null) {
   const pack = globalThis.game?.packs?.get?.(PACKS[packKey]);
   if (!pack) return null;
   const index = await pack.getIndex();
-  const hits = listOf(index).filter((e) => sluggify(e.name) === slug);
+  // #4473: a live class document's feature uuids end in the item's own id (the compiled pack), not its name; an id wins over the slug
+  const hits = id ? listOf(index).filter((e) => e._id === id) : listOf(index).filter((e) => sluggify(e.name) === slug);
   if (hits.length !== 1) return null;
   const doc = await pack.getDocument(hits[0]._id);
   return doc ? { uuid: doc.uuid, source: doc.toObject() } : null;
+}
+
+const ID_TAIL = /^[A-Za-z0-9]{16}$/;
+
+/**
+ * The class features a build of `level` gets: the class document's `system.items` map filtered to `level <= level`, as `{ pack, slug }` (plus `id` when the uuid tail is an item id) in level order. Pure.
+ * LIVE shape (#4473): the installed pf2e's compiled packs write each entry's uuid with the item ID as its tail (`Compendium.pf2e.classfeatures.Item.09il38czzea0q0mt`), while the on-disk
+ * 8.7.2 JSON writes the NAME (`...Item.Spellstrike`); a name tail is the slug source, an id tail is resolved BY ID and the slug comes from the entry's display name (a trailing "(Level N)" dropped).
+ */
+export function classFeatureSpecs(classDoc, level) {
+  const out = [];
+  for (const entry of Object.values(classDoc?.system?.items ?? {})) {
+    if (!(Number(entry?.level) <= level) || typeof entry?.name !== "string") continue;
+    const m = /^Compendium\.pf2e\.([^.]+)\.Item\.(.+)$/.exec(String(entry.uuid ?? ""));
+    if (!m) continue;
+    const byId = ID_TAIL.test(m[2]);
+    out.push({ pack: m[1], slug: sluggify(byId ? entry.name.replace(/\s*\(Level \d+\)\s*$/, "") : m[2]), ...(byId ? { id: m[2] } : {}), level: Number(entry.level) });
+  }
+  return out.sort((a, b) => a.level - b.level || a.slug.localeCompare(b.slug)).map(({ level: _l, ...spec }) => spec);
 }
 
 const defaultCreateActor = (data) => globalThis.Actor.create(data);
@@ -98,8 +118,8 @@ export function createScratchClassCore(deps = {}) {
   /** Resolves every `{ pack, slug }` BEFORE anything is created: a Map `"pack:slug"` -> `{ uuid, source }`; a missing or ambiguous item refuses. */
   async function resolveItems(specs) {
     const found = new Map();
-    for (const { pack, slug } of specs) {
-      const hit = await findPackItem(pack, slug);
+    for (const { pack, slug, id } of specs) {
+      const hit = await (id ? findPackItem(pack, slug, id) : findPackItem(pack, slug));
       if (!hit?.source || !hit?.uuid) throw refuse(`the ${pack} pack item "${slug}" was not found (or is ambiguous)`);
       found.set(`${pack}:${slug}`, hit);
     }
