@@ -437,7 +437,13 @@ async function castAreaSpellAndApplySavesMarked(
     const outcomes = [];
     const area = saveAreaFor(combatant.combat, combatant, spell.system?.area?.type, areaCtx); // #1452
     // #4485: ONE damage roll for the cast (owner ruling): the spell's own card, rolled once for the first target; each target's save, scaling and IWR stay its own
-    const sharedRoll = onceRoll(() => spell.rollDamage?.({ target: { document: targets[0]?.token }, createMessage: true }));
+    const sharedRoll = onceRoll(async () => {
+      let damageRoll = await spell.rollDamage?.({
+        target: { document: targets[0]?.token },
+        createMessage: true,
+      });
+      return damageRoll;
+    });
     for (const target of targets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
