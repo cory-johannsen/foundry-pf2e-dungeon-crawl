@@ -142,7 +142,7 @@ function overrideFiles(dir) {
 }
 
 /** `path -> seconds or null`, each file's header read once (names only; nothing is played). */
-function durationReader(packsDir) {
+export function durationReader(packsDir) {
   const cache = new Map();
   return (p) => {
     if (!cache.has(p)) {
