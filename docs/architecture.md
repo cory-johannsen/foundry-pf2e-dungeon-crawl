@@ -2024,6 +2024,7 @@ graph LR
     scripts_arcane_cascade_type_mjs["arcane-cascade-type.mjs"]
     scripts_arcane_consumption_item_mjs["arcane-consumption-item.mjs"]
     scripts_arcane_shroud_mjs["arcane-shroud.mjs"]
+    scripts_area_damage_once_mjs["area-damage-once.mjs"]
     scripts_area_damage_option_mjs["area-damage-option.mjs"]
     scripts_area_effect_option_mjs["area-effect-option.mjs"]
     scripts_area_geometry_note_mjs["area-geometry-note.mjs"]
@@ -3804,6 +3805,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_restricted_quickened_merge_mjs
   scripts_combat_leaves_mjs --> scripts_scripted_move_mjs
   scripts_combat_leaves_mjs --> scripts_frequency_refill_mjs
+  scripts_combat_npc_abilities_mjs --> scripts_area_damage_once_mjs
   scripts_combat_npc_abilities_mjs --> scripts_troop_reach_mjs
   scripts_combat_npc_abilities_mjs --> scripts_hazard_hp_mjs
   scripts_combat_npc_abilities_mjs --> scripts_module_roll_marker_mjs
@@ -4076,6 +4078,7 @@ graph LR
   scripts_combat_self_and_casts_mjs --> scripts_combat_strike_executors_mjs
   scripts_combat_self_and_casts_mjs --> scripts_combat_npc_abilities_mjs
   scripts_combat_spell_executors_mjs --> scripts_troop_reach_mjs
+  scripts_combat_spell_executors_mjs --> scripts_area_damage_once_mjs
   scripts_combat_spell_executors_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_combat_spell_executors_mjs --> scripts_technology_control_combat_mjs
   scripts_combat_spell_executors_mjs --> scripts_offered_options_log_mjs
@@ -4140,6 +4143,7 @@ graph LR
   scripts_combat_spell_executors_mjs --> scripts_basic_save_reactions_mjs
   scripts_combat_spell_executors_mjs --> scripts_combat_base_reactions_mjs
   scripts_combat_spell_executors_mjs --> scripts_combat_ability_reactions_mjs
+  scripts_combat_strike_executors_mjs --> scripts_area_damage_once_mjs
   scripts_combat_strike_executors_mjs --> scripts_troop_reach_mjs
   scripts_combat_strike_executors_mjs --> scripts_technology_control_combat_mjs
   scripts_combat_strike_executors_mjs --> scripts_breath_multi_damage_mjs
@@ -5463,6 +5467,7 @@ graph LR
   scripts_npc_ally_single_table_mjs --> scripts_creature_events_mjs
   scripts_npc_ally_single_table_mjs --> scripts_effect_trait_immunity_mjs
   scripts_npc_ambush_mjs --> scripts_condition_uuid_mjs
+  scripts_npc_area_degree_execute_mjs --> scripts_area_damage_once_mjs
   scripts_npc_area_degree_execute_mjs --> scripts_troop_segments_mjs
   scripts_npc_area_degree_execute_mjs --> scripts_troop_area_fanout_mjs
   scripts_npc_area_degree_execute_mjs --> scripts_npc_area_degree_mjs
@@ -6368,6 +6373,7 @@ graph LR
   scripts_united_companions_mjs --> scripts_mount_mjs
   scripts_united_companions_mjs --> scripts_clear_flag_mjs
   scripts_united_companions_mjs --> scripts_npc_prose_table_mjs
+  scripts_unleash_psyche_mjs --> scripts_area_damage_once_mjs
   scripts_unleash_psyche_mjs --> scripts_combat_scoped_effect_mjs
   scripts_unsettling_movement_hooks_mjs --> scripts_unsettling_movement_mjs
   scripts_unsettling_movement_hooks_mjs --> scripts_combat_primitives_mjs
