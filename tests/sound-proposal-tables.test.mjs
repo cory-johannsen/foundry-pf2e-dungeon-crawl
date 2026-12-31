@@ -60,3 +60,22 @@ describe("PACK_TABLES['gAudioBundle-2'] (#4405)", () => {
     for (const el of ["Fire", "Cold", "Electricity", "Acid", "Void"]) expect(table[`spellMiss${el}`]).toEqual(table[`spellHit${el}`]);
   });
 });
+
+describe("PACK_TABLES['gAudioBundle-3'] (#4406)", () => {
+  const table = PACK_TABLES["gAudioBundle-3"];
+  const offered = (slot) => SHORTLIST[slot] ?? [];
+  it("exists, and every keyword is a folder SHORTLIST already offers for that slot (nothing stretched beyond it)", () => {
+    expect(table).toBeDefined();
+    for (const [slot, words] of Object.entries(table)) for (const w of words) expect(offered(slot), `${slot}: ${w}`).toContain(`modules/gAudioBundle-3/${w}`);
+  });
+  it("leaves out the generic libraries on purpose", () => {
+    const all = Object.values(table).flat();
+    for (const generic of ["src/Magic Spells, Buffs And Attacks", "src/Power Accents", "src/Organic Lifeform Textures", "src/Melee", "src/Nocked"]) expect(all, generic).not.toContain(generic);
+    expect(table.spellHitFire).toBeUndefined();
+    expect(table.strikeHitCrossbow).toBeUndefined();
+  });
+  it("maps a slot's hit and miss variants together", () => {
+    expect(table.spellMissMental).toEqual(table.spellHitMental);
+    expect(table.doorUnlock).toEqual(table.doorLock);
+  });
+});
