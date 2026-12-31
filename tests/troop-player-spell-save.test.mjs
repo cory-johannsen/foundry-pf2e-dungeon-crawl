@@ -143,6 +143,14 @@ describe("a player's save spell against an AI troop (#4393)", () => {
     await mod.rollAiSpellSaves(card({}, stamp({ areaShape: "emanation", segments: { tr: ["t-tr-0"] } })));
     expect(savedSegs()).toEqual(["t-tr-0", "t-tr-1"]);
   });
+  it("an emanation catches a segment only when FULLY within (far-edge rule, NPC Core p. 231; #4431, added late): a 2x2 segment half inside does not save", async () => {
+    caster.token = { id: "tok-c", x: 0, y: 0, width: 1, height: 1 };
+    spell.system.area = { type: "emanation", value: 10 };
+    troop.tokens[1].width = 2; troop.tokens[1].height = 2; // squares 2-3: near edge in the 10 ft, far edge out
+    combat.scene = { id: "sc", grid: { size: 100, distance: 5 }, tokens: troop.tokens };
+    await mod.rollAiSpellSaves(card({}, stamp({ areaShape: "emanation", segments: { tr: ["t-tr-0"] } })));
+    expect(savedSegs()).toEqual(["t-tr-0"]);
+  });
   it("a cone: the segments inside the placed Region's cone save", async () => {
     const m = card({}, stamp({ areaShape: "cone", segments: { tr: ["t-tr-0"] } }));
     regionOn(m, { type: "cone", x: 50, y: 50, radius: 200, angle: 90, rotation: 0 });

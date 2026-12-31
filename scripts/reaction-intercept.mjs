@@ -573,7 +573,7 @@ async function areaSegments(message, combat, caster, targets, stamp, spell) {
     const inArea = {};
     const extra = [];
     for (const t of candidates) {
-      const ids = tokenIdsInShape(shape, troopTokens(t), size);
+      const ids = tokenIdsInShape(shape, troopTokens(t), size, { fullyWithin: stamp.areaShape === "emanation" }); // #4431: an emanation catches a segment only when fully within
       if (!ids.length) continue;
       inArea[t.id] = ids;
       if (!have.has(t.id)) extra.push(t);

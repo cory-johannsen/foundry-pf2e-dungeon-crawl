@@ -651,6 +651,7 @@ const GROUPS = [
         "scripts/npc-reactions-other-death.mjs",
         "scripts/ostovite-chariot.mjs",
         "scripts/troop-segments.mjs",
+        "scripts/troop-far-edge.mjs", // #4431
         "scripts/area-geometry-note.mjs", // #4190
         "scripts/area-inclusion.mjs", // #4256
         "scripts/linked-effect-create.mjs", // #3272

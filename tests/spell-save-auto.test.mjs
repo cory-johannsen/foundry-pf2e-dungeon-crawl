@@ -180,6 +180,12 @@ describe("tokenIdsInShape / emanationAround (#4438)", () => {
     expect(tokenIdsInShape(line, [tok("a", 1), tok("far", 3), tok("side", 1, 3)])).toEqual(["a"]);
     expect(tokenIdsInShape({ ...line, rotation: 90 }, [tok("a", 1), tok("down", 0, 2)])).toEqual(["down"]);
   });
+  it("fullyWithin (#4431, added late): an emanation catches a token only when its whole footprint is inside", () => {
+    const shape = emanationAround({ x: 0, y: 0, width: 1, height: 1 }, 10, 5, 100); // -200..300 px
+    const toks = [{ id: "in", x: 100, y: 0, width: 2, height: 1 }, { id: "half", x: 200, y: 0, width: 2, height: 1 }, { id: "out", x: 400, y: 0, width: 1, height: 1 }];
+    expect(tokenIdsInShape(shape, toks, 100)).toEqual(["in", "half"]);
+    expect(tokenIdsInShape(shape, toks, 100, { fullyWithin: true })).toEqual(["in"]); // "half" spans 200-400 px, past the 300 px edge
+  });
   it("an emanation grows the base footprint by the radius; a square that only touches the edge is out", () => {
     const e = emanationAround({ x: 0, y: 0, width: 1, height: 1 }, 10, 5, 100);
     expect(e).toEqual({ type: "emanation", radius: 200, base: { x: 0, y: 0, width: 1, height: 1 } });

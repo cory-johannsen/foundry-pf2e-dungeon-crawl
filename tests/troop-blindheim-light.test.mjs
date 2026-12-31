@@ -42,6 +42,12 @@ describe("the Blindheim's Spotlight against a troop (#4431)", () => {
     await executeBlindheimLight(w.combat, w.blind, item, { effect: "switchOn" }, w.core);
     expect(savedSegs(w).sort()).toEqual([w.t.tokens[0].id, w.t.tokens[1].id].sort());
   });
+  it("a 2x2 segment half inside the bright light (near edge in, far edge out) does not save (far-edge rule, NPC Core p. 231; added late)", async () => {
+    const w = world([[5, 0], [6, 0]]);
+    w.t.tokens.forEach((k) => { k.width = 2; k.height = 2; });
+    await executeBlindheimLight(w.combat, w.blind, item, { effect: "switchOn" }, w.core);
+    expect(savedSegs(w)).toEqual([w.t.tokens[0].id]);
+  });
   it("the effect is applied to each failing segment's own actor, and each segment's immunity window is keyed by its own token", async () => {
     const w = world([[2, 0], [3, 0]]);
     await executeBlindheimLight(w.combat, w.blind, item, { effect: "switchOn" }, w.core);
