@@ -2393,6 +2393,7 @@ graph LR
     scripts_npc_ongoing_execute_mjs["npc-ongoing-execute.mjs"]
     scripts_npc_optional_end_strike_mjs["npc-optional-end-strike.mjs"]
     scripts_npc_own_event_mjs["npc-own-event.mjs"]
+    scripts_npc_own_offer_families_mjs["npc-own-offer-families.mjs"]
     scripts_npc_own_state_apply_mjs["npc-own-state-apply.mjs"]
     scripts_npc_own_state_mjs["npc-own-state.mjs"]
     scripts_npc_powerful_dive_execute_mjs["npc-powerful-dive-execute.mjs"]
@@ -5479,6 +5480,7 @@ graph LR
   scripts_npc_ability_gates_mjs --> scripts_npc_fire_abilities_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_move_save_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_timed_self_state_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_own_offer_families_mjs
   scripts_npc_ability_overrides_mjs --> scripts_npc_save_overrides_table_mjs
   scripts_npc_ability_parse_mjs --> scripts_agent_candidates_mjs
   scripts_npc_ability_parse_mjs --> scripts_liquid_items_mjs
@@ -5709,6 +5711,42 @@ graph LR
   scripts_npc_own_event_mjs --> scripts_chant_rider_mjs
   scripts_npc_own_event_mjs --> scripts_strike_exposure_rider_mjs
   scripts_npc_own_event_mjs --> scripts_troop_segments_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_inhabit_body_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_swallow_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_fire_abilities_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_combat_primitives_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_event_history_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_fungal_possession_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_choose_one_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_spell_weapon_riders_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_nearby_creature_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_drain_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_cost_scaled_area_save_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_blood_engorged_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_suspend_soul_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_pleroma_spheres_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_swarming_bites_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_army_grab_table_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_bond_lifecycle_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_grab_save_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_marked_target_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_check_abilities_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_cast_with_ability_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_glide_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_two_strike_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_word_of_advice_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_ally_reaction_grants_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_infested_shadow_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_consume_soul_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_sound_mimicry_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_false_foe_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_ended_by_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_area_degree_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_basic_burst_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_change_characters_logic_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_blindheim_light_mjs
+  scripts_npc_own_offer_families_mjs --> scripts_npc_gated_self_mjs
   scripts_npc_own_state_apply_mjs --> scripts_npc_own_state_mjs
   scripts_npc_own_state_apply_mjs --> scripts_corpses_mjs
   scripts_npc_own_state_mjs --> scripts_firearm_state_mjs
