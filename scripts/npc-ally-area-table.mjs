@@ -114,8 +114,12 @@ function filterProblems(f) {
       noExtra(f, ["type", "slug"], "filter hasAuraEffect", p);
       if (!isStr(f.slug)) p.push("filter hasAuraEffect: slug required");
       return p;
+    case "hasFlySpeed":
+      // #4549: the creature has a fly Speed (moverSpeedsOf(actor).fly > 0; see allyMatchesBuffFilter). Unreadable speeds exclude it.
+      noExtra(f, ["type"], "filter hasFlySpeed", p);
+      return p;
     default:
-      return [`filter type ${JSON.stringify(f.type)} is not one of ancestryOrTrait/levelAtMost/hears/alignmentTrait/traitGroup/living/nameMatches/notDeafened/hasAuraEffect`];
+      return [`filter type ${JSON.stringify(f.type)} is not one of ancestryOrTrait/levelAtMost/hears/alignmentTrait/traitGroup/living/nameMatches/notDeafened/hasAuraEffect/hasFlySpeed`];
   }
 }
 

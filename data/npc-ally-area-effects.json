@@ -581,6 +581,57 @@
         "cost": 1,
         "descriptionHash": "022a655e3de3a4"
       }
+    },
+    {
+      "key": "ally-area|bark-orders-chief-sootscale",
+      "name": "Bark Orders",
+      "descriptionHash": "1e2f748626ee49",
+      "cost": 1,
+      "distanceFeet": 30,
+      "includeSelf": false,
+      "filters": [
+        {
+          "type": "ancestryOrTrait",
+          "value": "kobold"
+        },
+        {
+          "type": "notDeafened"
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Hv4NO0HADyAAdS4F",
+      "reviewer": "#4549 worker, read against the real pf2e 8.7.2 item text (kingmaker-bestiary/chief-sootscale.json, 1 action, auditory): 'Chief Sootscale pushes other kobolds under his command to fight harder and more bravely. Until the start of his next turn, all kobold allies within 30 feet of him gain a +1 status bonus on attack rolls and saving throws against fear effects.' Other kobolds, so the Sootscale is not affected (includeSelf false); kobold allies only (ancestryOrTrait kobold); auditory, so a Deafened ally is unaffected (notDeafened, the auditory trait rule). Effect: Effect: Bark Orders (Hv4NO0HADyAAdS4F) is FlatModifier attack status +1 and FlatModifier saving-throw status +1 with predicate fear, 1 round turn-start, so bonus, predicate and duration match the text. The Hold Sergeant's and Laslunn's Bark Orders are different texts (own descriptionHash) and are untouched.",
+      "fixture": {
+        "name": "Bark Orders",
+        "cost": 1,
+        "descriptionHash": "1e2f748626ee49"
+      }
+    },
+    {
+      "key": "ally-area|flight-commander-of-dis",
+      "name": "Flight Commander of Dis",
+      "descriptionHash": "05e7c28521ab32",
+      "cost": 1,
+      "distanceFeet": 30,
+      "includeSelf": true,
+      "filters": [
+        {
+          "type": "ancestryOrTrait",
+          "value": "unholy"
+        },
+        {
+          "type": "notDeafened"
+        },
+        {
+          "type": "hasFlySpeed"
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.GEsoUTaZGcM0tCiZ",
+      "reviewer": "#4549 worker, read against the real pf2e 8.7.2 item text (lost-omens-bestiary/cheliax-infernal-inheritance/munagola.json, 1 action; auditory, linguistic): 'The munagola directs aerial maneuvers, granting themself and unholy allies with fly Speeds within 30 feet a +20-foot status bonus to their fly Speeds for 1 round.' The munagola is named, so includeSelf is true and the acting creature is always included whatever the filters say; allies need the unholy trait (ancestryOrTrait unholy) and a fly Speed (hasFlySpeed, moverSpeedsOf(...).fly above 0); auditory, so a Deafened ally is unaffected (notDeafened). Effect: Effect: Flight Commander of Dis (GEsoUTaZGcM0tCiZ) is FlatModifier fly-speed status +20 with predicate self:trait:unholy, 1 round turn-start, so bonus and duration match, and the predicate keeps the bonus off a non-unholy creature. The text is linguistic as well; the module's auditory rule (a Deafened ally is unaffected) is the one applied, as for Song of the Skies, and no shared language is checked.",
+      "fixture": {
+        "name": "Flight Commander of Dis",
+        "cost": 1,
+        "descriptionHash": "05e7c28521ab32"
+      }
     }
   ]
 }
