@@ -5458,6 +5458,7 @@ graph LR
   scripts_npc_aura_enter_mjs --> scripts_troop_segments_mjs
   scripts_npc_aura_linked_abilities_mjs --> scripts_damage_link_options_mjs
   scripts_npc_aura_save_mjs --> scripts_troop_segments_mjs
+  scripts_npc_aura_save_mjs --> scripts_troop_area_fanout_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_aura_save_mjs --> scripts_area_damage_option_mjs
@@ -6020,6 +6021,8 @@ graph LR
   scripts_sound_mimicry_controls_mjs --> scripts_creature_events_mjs
   scripts_sound_mimicry_controls_mjs --> scripts_immunity_effect_mjs
   scripts_sound_mimicry_mjs --> scripts_npc_prose_table_mjs
+  scripts_sound_mimicry_mjs --> scripts_troop_segments_mjs
+  scripts_sound_mimicry_mjs --> scripts_troop_far_edge_mjs
   scripts_sound_mimicry_mjs --> scripts_creature_events_mjs
   scripts_sound_mimicry_mjs --> scripts_npc_ongoing_execute_mjs
   scripts_sound_mimicry_mjs --> scripts_fascinated_ends_mjs
