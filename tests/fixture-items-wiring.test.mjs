@@ -39,8 +39,8 @@ describe("module.mjs wiring (source pins)", () => {
     const i = src.indexOf("testing: createScratchDungeonApi(");
     expect(i).toBeGreaterThan(-1);
     const body = src.slice(i, i + 1900);
-    expect(body).toMatch(/afterDelete: chainCleanups\(clearForcedDecisionsOnScene, removeFixtureItemsOnScene\),/);
-    expect(body).toMatch(/extraApi: \{ \.\.\.createForcedDecisionApi\(\), \.\.\.createFixtureItemApi\(\), \.\.\.createHeuristicTurnApi\(\{ play: playHeuristicTurn \}\), \.\.\.createRunCandidateApi\(\{ getPending: \(c\) => getPendingAgentTurn\(c\), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt \}\), \.\.\.createScratchTurnApi\(\{[^\n]*?\} \}\), \.\.\.createDisableHazardApi\(\{ attempt: attemptTrapDisableForScene \}\) \},/); // #4284: the heuristic-turn API joins the spread
+    expect(body).toMatch(/afterDelete: chainCleanups\(clearForcedDecisionsOnScene, removeFixtureItemsOnScene, removeScratchKineticistsOnScene\),/);
+    expect(body).toMatch(/extraApi: \{ \.\.\.createForcedDecisionApi\(\), \.\.\.createFixtureItemApi\(\), \.\.\.createHeuristicTurnApi\(\{ play: playHeuristicTurn \}\), \.\.\.createRunCandidateApi\(\{ getPending: \(c\) => getPendingAgentTurn\(c\), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt \}\), \.\.\.createScratchTurnApi\(\{[^\n]*?\} \}\), \.\.\.createDisableHazardApi\(\{ attempt: attemptTrapDisableForScene \}\), \.\.\.createScratchKineticistApi\(\) \},/); // #4284: the heuristic-turn API joins the spread
   });
   it("the deleteCombat cleanup is registered through safeRegister at ready and cannot reject", () => {
     expect(src).toMatch(/Hooks\.once\("ready", \(\) => safeRegister\("fixtureItemsCleanup", \(\) => Hooks\.on\("deleteCombat", \(combat\) => \{ removeFixtureItems\(combat\?\.id\)\.catch\(\(\) => \{\}\); \}\)\)\);/);

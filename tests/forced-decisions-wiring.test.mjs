@@ -75,9 +75,9 @@ describe("module.mjs wiring (source pins)", () => {
   it("testing is still built by createScratchDungeonApi and gets afterDelete and the forced-decision API as extraApi", () => {
     const i = src.indexOf("testing: createScratchDungeonApi(");
     expect(i).toBeGreaterThan(-1);
-    const body = src.slice(i, i + 1400);
-    expect(body).toMatch(/afterDelete: chainCleanups\(clearForcedDecisionsOnScene, removeFixtureItemsOnScene\),/); // #4191 chains the fixture cleanup after #4188's
-    expect(body).toMatch(/extraApi: \{ \.\.\.createForcedDecisionApi\(\), \.\.\.createFixtureItemApi\(\), \.\.\.createHeuristicTurnApi\(\{ play: playHeuristicTurn \}\), \.\.\.createRunCandidateApi\(\{ getPending: \(c\) => getPendingAgentTurn\(c\), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt \}\), \.\.\.createScratchTurnApi\(\{[^\n]*?\} \}\), \.\.\.createDisableHazardApi\(\{ attempt: attemptTrapDisableForScene \}\) \},/); // #4284: the heuristic-turn API joins the spread
+    const body = src.slice(i, i + 1900);
+    expect(body).toMatch(/afterDelete: chainCleanups\(clearForcedDecisionsOnScene, removeFixtureItemsOnScene, removeScratchKineticistsOnScene\),/); // #4191 chains the fixture cleanup after #4188's
+    expect(body).toMatch(/extraApi: \{ \.\.\.createForcedDecisionApi\(\), \.\.\.createFixtureItemApi\(\), \.\.\.createHeuristicTurnApi\(\{ play: playHeuristicTurn \}\), \.\.\.createRunCandidateApi\(\{ getPending: \(c\) => getPendingAgentTurn\(c\), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt \}\), \.\.\.createScratchTurnApi\(\{[^\n]*?\} \}\), \.\.\.createDisableHazardApi\(\{ attempt: attemptTrapDisableForScene \}\), \.\.\.createScratchKineticistApi\(\) \},/); // #4284: the heuristic-turn API joins the spread
   });
   it("the deleteCombat cleanup is registered through safeRegister at ready and guards its own throw", () => {
     expect(src).toMatch(/Hooks\.once\("ready", \(\) => safeRegister\("forcedDecisionsCleanup", \(\) => Hooks\.on\("deleteCombat", \(combat\) => \{ try \{ clearForcedDecisions\(combat\?\.id\); \} catch/);

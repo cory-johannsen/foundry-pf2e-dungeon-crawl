@@ -213,6 +213,14 @@ describe("removeScratchKineticistsOnScene", () => {
     await removeScratchKineticistsOnScene("S1");
     expect(impostor.delete).not.toHaveBeenCalled();
   });
+  it("leaves an actor renamed away from zz alone even with the flag still set", async () => {
+    const w = world();
+    await w.api.buildScratchKineticist("S1", { name: "zz Kine" });
+    const renamed = { id: w.state.created[0].id, name: "Aragorn", getFlag: () => "run1", delete: vi.fn() };
+    globalThis.game.actors = { get: () => renamed };
+    await removeScratchKineticistsOnScene("S1");
+    expect(renamed.delete).not.toHaveBeenCalled();
+  });
   it("a throwing delete does not stop the others and does not throw", async () => {
     const w = world();
     await w.api.buildScratchKineticist("S1", { name: "zz A" });
