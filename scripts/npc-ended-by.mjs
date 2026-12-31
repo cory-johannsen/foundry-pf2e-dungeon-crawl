@@ -242,6 +242,13 @@ export async function freeEndedBy(actor, effect) {
     const present = new Set([...list(actor?.itemTypes?.condition), ...list(actor?.itemTypes?.effect)].map((i) => i?.id));
     const ids = [effect?.id, ...list(rec?.grantedItemIds)].filter((id) => id && present.has(id));
     if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+    // #4393: a troop's other segments hold the conditions their own saves gave them; the record names them by segment actor id
+    for (const other of list(actor?.otherSegments)) {
+      const mine = list(rec?.grantedBySegment?.[other?.id]);
+      const here = new Set(list(other?.itemTypes?.condition).map((i) => i?.id));
+      const gone = mine.filter((id) => here.has(id));
+      if (gone.length) await other.deleteEmbeddedDocuments("Item", gone);
+    }
     return ids;
   } catch (err) {
     console.error(`${MODULE_ID} | #2382: ending ${effect?.name ?? "an ended-by effect"} failed:`, err?.message ?? err);
