@@ -1003,9 +1003,9 @@ export async function applyAgentDecision(
       ...detectableOpponents(combat, combatant),
       ...combatantAllies(combat, combatant),
     ];
-    const harmTargets = allNearby.filter((c) =>
+    const harmTargets = fanOutByTokenIds(allNearby.filter((c) =>
       candidate.harmIds.includes(c.id),
-    );
+    ), candidate.affectedSegments, segmentViews); // #4393: one save per caught troop segment on the harm side
     const healTargets = allNearby.filter((c) =>
       candidate.healIds.includes(c.id),
     );

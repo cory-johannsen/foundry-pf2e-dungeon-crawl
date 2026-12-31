@@ -64,3 +64,14 @@ export function affectedSegmentsOf(affected) {
   for (const o of affected ?? []) if (Array.isArray(o?.segmentTokenIds) && o.segmentTokenIds.length) map[o.id] = [...o.segmentTokenIds];
   return Object.keys(map).length ? { affectedSegments: map } : {};
 }
+
+/**
+ * #4393: the segment token ids of a TROOP that lie within `radiusSquares` of `origin` (`dist(origin, token)` in squares, `tokensOf(combatant)` the troop's tokens,
+ * troop-segments.mjs `troopTokens`), in token order. `[]` for a creature with one token (nothing to fan out) or no segment in range. For a route that picks its
+ * victims by radius from the caster's own token, where the lead segment alone was the test.
+ */
+export function segmentTokenIdsInRange(combatant, origin, radiusSquares, dist, tokensOf) {
+  const tokens = Array.from(tokensOf(combatant) ?? []);
+  if (tokens.length <= 1) return [];
+  return tokens.filter((t) => dist(origin, t) <= radiusSquares).map((t) => t.id);
+}

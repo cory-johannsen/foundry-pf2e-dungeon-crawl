@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { castAreaSpellAndApplySaves } from "../scripts/dungeon-combat.mjs";
-import { buildAreaSpellCandidates, buildTierScalingAreaSpellCandidates, buildAutoHitAreaSpellCandidates, buildBreathWeaponCandidates, affectedSegmentsOf } from "../scripts/agent-candidates.mjs";
-import { fanOutByTokenIds } from "../scripts/troop-area-fanout.mjs";
+import { castAreaSpellAndApplySaves, castDualAreaAndApply } from "../scripts/dungeon-combat.mjs";
+import { buildAreaSpellCandidates, buildTierScalingAreaSpellCandidates, buildAutoHitAreaSpellCandidates, buildBreathWeaponCandidates, buildDualNatureSpellCandidates, affectedSegmentsOf } from "../scripts/agent-candidates.mjs";
+import { fanOutByTokenIds, segmentTokenIdsInRange } from "../scripts/troop-area-fanout.mjs";
 import { segmentViews } from "../scripts/troop-segments.mjs";
 
 // #4383: the AI area-spell route. A placement records the caught segment tokens of a troop (`segmentTokenIds`), the candidate carries them as `affectedSegments`, and the cast gets
@@ -119,6 +119,37 @@ describe("the candidate carries the caught segments (#4383)", () => {
   it("the four AI area routes (castArea, castAreaTier, castAutoHitAreaTier, breathWeapon) fan their targets out from the candidate's record (source pin)", () => {
     const src = readFileSync(new URL("../scripts/combat-agent-loop.mjs", import.meta.url), "utf8");
     expect((src.match(/fanOutByTokenIds\(withBondedGuardians\(/g) ?? []).length).toBe(4);
-    expect((src.match(/candidate\.affectedSegments, segmentViews\)/g) ?? []).length).toBe(4);
+    expect((src.match(/candidate\.affectedSegments, segmentViews\)/g) ?? []).length).toBe(5); // the four routes + the castDualArea harm side (#4393)
+  });
+});
+
+describe("the 3-action Harm/Heal area (castDualArea) saves once per caught segment (#4393)", () => {
+  const dualSpell = (harmTargets) => ({ id: "sp1", slug: "harm", label: "Harm", entryId: "en", harmfulTrait: "living", save: "reflex", basic: true, singleTargetTiers: [], areaTier: { cost: 3, harmTargets, healTargets: [] } });
+  it("the candidate carries the caught segments of a troop on the harm side, and nothing without one", () => {
+    const [c] = buildDualNatureSpellCandidates({ readyDualNatureSpells: [dualSpell([{ id: "troop", name: "T", segmentTokenIds: ["t1", "t2"] }])], actionsRemaining: 3 });
+    expect(c.affectedSegments).toEqual({ troop: ["t1", "t2"] });
+    const [plain] = buildDualNatureSpellCandidates({ readyDualNatureSpells: [dualSpell([{ id: "a", name: "A" }])], actionsRemaining: 3 });
+    expect("affectedSegments" in plain).toBe(false);
+  });
+  it("the executor saves per harm-target view: one Reflex save on each segment's own actor", async () => {
+    const c = makeTroop(["failure", "success"]);
+    const combat = { combatants: [c.c], scene: { id: "s", grid: { size: G, distance: 5 }, tokens: [c.t1, c.t2], walls: { contents: [] } }, getFlag: () => undefined };
+    const out = await castDualAreaAndApply(caster(combat), fanOutByTokenIds([c.c], { troop: ["t1", "t2"] }, segmentViews), [], "sp", "en", "reflex");
+    expect(c.own.saves.reflex.roll).toHaveBeenCalledTimes(1);
+    expect(c.second.saves.reflex.roll).toHaveBeenCalledTimes(1);
+    expect(out.map((o) => o.outcome)).toEqual(["failure", "success"]);
+  });
+  it("segmentTokenIdsInRange: the troop's segments within the radius, in token order, whatever the lead token's distance; none for a non-troop", () => {
+    const c = makeTroop();
+    const dist = (_o, t) => (t.id === "t1" ? 9 : 3); // the lead segment is out of range, the other is in
+    expect(segmentTokenIdsInRange(c.c, { id: "o" }, 4, dist, (x) => [c.t1, c.t2])).toEqual(["t2"]);
+    expect(segmentTokenIdsInRange(c.c, { id: "o" }, 4, (_o, t) => (t.id === "t1" ? 4 : 5), () => [c.t1, c.t2])).toEqual(["t1"]); // the radius itself is in range
+    expect(segmentTokenIdsInRange({ id: "solo", token: { id: "x" } }, { id: "o" }, 4, dist, (x) => [x.token])).toEqual([]);
+  });
+  it("the dual-area dispatch fans the harm side out from the candidate's record, and the builder records the in-range segments (source pins)", () => {
+    const loop = readFileSync(new URL("../scripts/combat-agent-loop.mjs", import.meta.url), "utf8");
+    expect(loop).toMatch(/const harmTargets = fanOutByTokenIds\(allNearby\.filter\(\(c\) =>\s*candidate\.harmIds\.includes\(c\.id\),\s*\), candidate\.affectedSegments, segmentViews\)/);
+    const turn = readFileSync(new URL("../scripts/combat-agent-turn.mjs", import.meta.url), "utf8");
+    expect(turn).toContain("segmentTokenIdsInRange(");
   });
 });
