@@ -25,17 +25,23 @@ function troopFoe(s, id, secondGx, secondGy = 1) {
   lead.id ??= `${id}-seg1`;
   lead.width = 1; lead.height = 1;
   lead.flags = { pf2e: { troop: { id: "tr", linked: false } } };
-  const actor2 = { ...c.actor, id: "a2", uuid: "Actor.a2", itemTypes: { ...c.actor.itemTypes, effect: [], condition: [] } };
+  const actor2 = { ...c.actor, id: c.actor.id, uuid: "Actor.a2", token: null, itemTypes: { ...c.actor.itemTypes, effect: [], condition: [] } };
   const conds = new Map();
   actor2.getCondition = (slug) => conds.get(slug) ?? null;
   actor2.increaseCondition = vi.fn(async (slug, { value = 1 } = {}) => { conds.set(slug, { id: `c2-${slug}`, slug, value }); actor2.itemTypes.condition = [...conds.values()]; });
   actor2.saves = { reflex: { dc: { value: 20 }, roll: vi.fn(async () => { globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: "failure" } } } }); s.saved.push({ target: id, stat: "reflex", dc: null, seg: 2 }); return { total: 20, dice: [{ total: 10 }], degreeOfSuccess: 1 }; }) } };
-  actor2.createEmbeddedDocuments = vi.fn(async () => []);
+  actor2.createEmbeddedDocuments = vi.fn(async (_t, docs) => docs.map((d, i) => { // the copy lands on this segment's actor as a live effect document (#4448)
+    const doc = { ...d, id: `e2-${i}`, type: "effect", flags: structuredClone(d.flags ?? {}), getFlag(m, k) { return this.flags?.[m]?.[k]; }, async setFlag(m, k, v) { this.flags[m] = { ...(this.flags[m] ?? {}), [k]: v }; } };
+    actor2.itemTypes.effect = [...actor2.itemTypes.effect, doc];
+    return doc;
+  }));
   actor2.deleteEmbeddedDocuments = vi.fn(async () => []);
+  c.actor.token = { id: lead.id };
   const second = { ...lead, id: `${id}-seg2`, x: secondGx * 100, y: secondGy * 100, actor: actor2, flags: { pf2e: { troop: { id: "tr", linked: false } } } };
   c.actor.system.traits = { ...c.actor.system.traits, value: ["troop"] };
   actor2.system = c.actor.system;
   c.actor.type = "npc"; actor2.type = "npc";
+  actor2.token = { id: second.id };
   c.actor.otherSegments = [actor2]; actor2.otherSegments = [c.actor];
   c.flags = { pf2e: { troop: "tr" } };
   Object.defineProperty(c, "tokens", { get: () => [lead, lead, second] });
@@ -68,5 +74,23 @@ describe("Web Burst against a troop (#4393)", () => {
     await freeEndedBy(holder, effect);
     expect(holder.getCondition("immobilized")).toBeNull();
     expect(t.actor2.getCondition("immobilized")).toBeNull();
+  });
+  it("#4448, live shape: both segments' effect copies and conditions are freed by ONE Escape rolled on EITHER segment (the segments share the base actor id)", async () => {
+    for (const from of ["lead", "second"]) {
+      const s = endedBoard({ ability: "web", live: true, foes: [{ id: "foe", gx: 3, type: "npc" }], degrees: { foe: "failure" }, picks: [{ type: "npcSelf", slug: "web-burst", targetId: "foe", rationale: "r" }] });
+      const t = troopFoe(s, "foe", 4);
+      t.actor2.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { t.actor2.itemTypes.condition = t.actor2.itemTypes.condition.filter((c) => !ids.includes(c.id)); t.actor2.itemTypes.effect = t.actor2.itemTypes.effect.filter((e) => !ids.includes(e.id)); if (!t.actor2.itemTypes.condition.length) t.actor2.getCondition = () => null; return ids; });
+      await api.getPendingAgentTurn(s.combat);
+      await api.applyAgentDecision(s.combat, "src", `npcSelf:${s.item.id}:foe`, "r");
+      const holder = from === "lead" ? s.byId("foe").actor : t.actor2;
+      const effect = holder.itemTypes.effect.find((e) => endedByOf(e));
+      expect(endedByOf(t.actor2.itemTypes.effect.find((e) => endedByOf(e)))).toBeTruthy(); // the other segment holds its own copy
+      const other = { id: "other-src", type: "effect", flags: { "pf2e-dungeon-crawl": { endedBy: { key: "ended-by|some-other-ability|x", source: { combatantId: "someone" }, escape: { dc: 20 } } } } }; // another source's hold on the segment
+      t.actor2.itemTypes.effect = [...t.actor2.itemTypes.effect, other];
+      await freeEndedBy(holder, effect);
+      expect(s.byId("foe").actor.getCondition("immobilized")).toBeNull();
+      expect(t.actor2.getCondition("immobilized")).toBeNull();
+      expect(t.actor2.itemTypes.effect.filter((e) => endedByOf(e)).map((e) => e.id)).toEqual(["other-src"]); // another source's effect is NOT freed // its copy of the effect is gone too
+    }
   });
 });
