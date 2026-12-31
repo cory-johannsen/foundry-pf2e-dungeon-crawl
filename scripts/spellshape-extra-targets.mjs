@@ -3,6 +3,7 @@
  * New code lives here, not in dungeon-combat.mjs (#2388): the executors take their core (the cast, outcome and damage helpers
  * that still live in dungeon-combat.mjs) as a parameter, so this module imports nothing from it.
  */
+import { nearestSquares, anySegmentSees } from "./troop-reach.mjs"; // #4441
 import { hasSpellSlotRemaining } from "./agent-candidates.mjs";
 import { withModuleRoll } from "./module-roll-marker.mjs";
 import { readyRange } from "./spellshape-pending.mjs";
@@ -79,7 +80,7 @@ function defaultInRangeAndSight(combat, combatant, target, candidate) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const range = readyRange(spell?.system?.range?.value, gridDistanceFt, null);
   if (!range) return false;
-  return chebyshevSquares(combatant.token, target.token, combat.scene?.grid?.size ?? 100) <= range.rangeSquares && hasLineOfSight(combat, combatant.token, target.token);
+  return nearestSquares(combatant, target, combat.scene?.grid?.size ?? 100, chebyshevSquares) <= range.rangeSquares && anySegmentSees(combatant, target, (a, b) => hasLineOfSight(combat, a, b)); // #4441
 }
 
 /**

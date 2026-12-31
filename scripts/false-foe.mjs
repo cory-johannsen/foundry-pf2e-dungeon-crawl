@@ -22,6 +22,7 @@
  * applyDegree(combat, combatant, item, target, degree, { dc }), createEffect(combatant, item, target, rules, seconds, { name, description, flags }),
  * worldTime?().
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { ongoingEntryFor, getOngoingTable } from "./npc-ongoing-effects.mjs";
 import { carriedRecord, durationWords } from "./npc-ongoing-execute.mjs";
 
@@ -58,7 +59,7 @@ export function chooseFoe(combat, target, japalisura, core) {
   const hp = (c) => (Number.isFinite(c.actor?.system?.attributes?.hp?.value) ? c.actor.system.attributes.hp.value : Infinity);
   const ranked = list(core.combatantAllies(combat, target))
     .filter((c) => c?.token && c.actor && !c.isDefeated && c.id !== japalisura?.id && c.id !== target?.id)
-    .map((c) => ({ c, d: core.pf2eDistanceFeet(target.token, c.token, gridSize, gridFeet) }))
+    .map((c) => ({ c, d: nearestSquares(target, c, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) })) // #4441
     .sort((a, b) => a.d - b.d || hp(a.c) - hp(b.c) || String(a.c.id).localeCompare(String(b.c.id)));
   return ranked[0]?.c.id ?? null;
 }
@@ -67,7 +68,7 @@ export function chooseFoe(combat, target, japalisura, core) {
 function legalTarget(combat, combatant, item, entry, target, core, now) {
   if (!target?.actor || !target.token || target.isDefeated || target.id === combatant.id) return null;
   const [gridSize, gridFeet] = gridOf(combat);
-  if (core.pf2eDistanceFeet(combatant.token, target.token, gridSize, gridFeet) > entry.shape.rangeFeet) return null;
+  if (nearestSquares(combatant, target, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) > entry.shape.rangeFeet) return null; // #4441
   if (core.getNpcAbilityImmunityUntil(combat, item.id, target.id) > now || core.isImmuneToAbility?.(target.actor, item)) return null;
   if (carriedRecord(target.actor, entry, combatant.id)) return null;
   const chosenId = chooseFoe(combat, target, combatant, core);
@@ -85,7 +86,7 @@ export async function falseFoeEntries(combat, combatant, item, entry, actionsRem
     const byId = new Map(list(combat.combatants).map((c) => [c.id, c]));
     const [gridSize, gridFeet] = gridOf(combat);
     return list(core.detectableOpponents(combat, combatant))
-      .map((c) => ({ c, legal: legalTarget(combat, combatant, item, entry, c, core, now), d: core.pf2eDistanceFeet(combatant.token, c.token, gridSize, gridFeet) }))
+      .map((c) => ({ c, legal: legalTarget(combat, combatant, item, entry, c, core, now), d: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) })) // #4441
       .filter(({ legal }) => legal)
       .sort((a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)))
       .slice(0, 3)

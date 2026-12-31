@@ -16,6 +16,7 @@
  * in by the dispatch line in executeGunslingerFeat. None of the three texts has a misfire clause, so none is gated on the owner-pinned
  * misfire rule (as Ostentatious Reload and Warning Shot).
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { ammoLoaded, handsOf, isRangedFirearm, wieldedWeapons } from "./firearm-state.mjs";
 import { MELEE_REACH_SQUARES, reloadsWithOneInteract, sizeOkForManeuver } from "./combat-primitives.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs";
@@ -153,7 +154,7 @@ export async function executeReloadCompositionFeat(combat, combatant, candidate,
   const { size, feet } = gridOf(combat);
 
   if (kind === "clearAPath") {
-    if (core.chebyshevSquares(combatant.token, target.token, size) > MELEE_REACH_SQUARES + 1e-6) return noop;
+    if (nearestSquares(combatant, target, size, core.chebyshevSquares) > MELEE_REACH_SQUARES + 1e-6) return noop; // #4441
     if (!sizeOkForManeuver(actor, target.actor, 1)) return noop;
     const turn = core.getAgentTurnState(combat, combatant.id);
     const modifiers = [];
@@ -174,7 +175,7 @@ export async function executeReloadCompositionFeat(combat, combatant, candidate,
   }
 
   // raconteursReload: the Interact first, then the Demoralize.
-  if (core.pf2eDistanceFeet(combatant.token, target.token, size, feet) > DEMORALIZE_RANGE_FEET + 1e-6) return noop;
+  if (nearestSquares(combatant, target, size, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, feet)) > DEMORALIZE_RANGE_FEET + 1e-6) return noop; // #4441
   const reloaded = await core.reloadOneInteract(actor, weapon.id);
   if (!reloaded) return noop;
   const result = combatant.isDefeated ? null : await core.demoralize(combat, combatant, target);

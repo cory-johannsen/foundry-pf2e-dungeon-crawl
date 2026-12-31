@@ -466,7 +466,7 @@ export function reachCastOutOfRange(combat, combatant, target, candidate) {
   const range = readyRange(spell?.system?.range?.value, gridDistanceFt, mod);
   if (!range) return true;
   const [widened] = widenSpellRanges([range], mod, gridDistanceFt);
-  return chebyshevSquares(combatant.token, target.token, combat.scene?.grid?.size ?? 100) > widened.rangeSquares;
+  return nearestSquares(combatant, target, combat.scene?.grid?.size ?? 100, chebyshevSquares) > widened.rangeSquares; // #4441
 }
 
 /** The range (in squares) of a #132-scoped heal spell — reuses #122's
@@ -544,7 +544,7 @@ export function collectEscapeMoveOptions(combat, subject, event, gridSize, gridD
       if (!canTargetState(stateFor(matrix, subject.id, reactor.id))) continue;
       const found = reactionItemsFor(reactor.actor).find(({ def }) => def.kind === "escapeMove" && def.triggers.includes(event.trigger));
       if (!found) continue;
-      if (!isAdjacentSquares(chebyshevSquares(reactor.token, subject.token, gridSize))) continue;
+      if (!isAdjacentSquares(nearestSquares(reactor, subject, gridSize, chebyshevSquares))) continue; // #4441
       if (!hasLineOfSight(combat, reactor.token, subject.token)) continue;
       options.push({ reactor, def: found.def, ctx: { item: found.item, subject } });
     }
@@ -1258,7 +1258,7 @@ export function rankSingleAllies(combat, combatant, allies, params) {
   return allies
     .map((ally) => {
       const hp = ally.actor?.system?.attributes?.hp;
-      return { ally, distance: pf2eDistanceFeet(combatant.token, ally.token, gridSize, gridDistanceFt), fraction: hp && hp.max > 0 ? hp.value / hp.max : 1 };
+      return { ally, distance: nearestSquares(combatant, ally, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)), fraction: hp && hp.max > 0 ? hp.value / hp.max : 1 }; // #4441
     })
     .sort((a, b) => (byWounds ? a.fraction - b.fraction : 0) || a.distance - b.distance || String(a.ally.id).localeCompare(String(b.ally.id)))
     .map((r) => r.ally);
@@ -1284,7 +1284,7 @@ export function resolveAllyHealTargets(combat, combatant, descriptor, item, effe
   return pool
     .map((c) => {
       const hp = c.actor?.system?.attributes?.hp;
-      const distance = c === combatant ? 0 : pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt);
+      const distance = c === combatant ? 0 : nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
       return { c, distance, fraction: hp && hp.max > 0 ? hp.value / hp.max : 1 };
     })
     .filter(({ c, distance, fraction }) => {
@@ -1412,7 +1412,7 @@ export function resolveDyingTargets(combat, combatant, descriptor, { cap = DYING
     const dying = conditionValue(c.actor, "dying");
     if (!(dying > 0)) continue;
     if (descriptor.family === "dyingDrain" || descriptor.family === "dyingFeed") {
-      if (chebyshevSquares(combatant.token, c.token, gridSize) > Math.floor(descriptor.params.adjacentFeet / (combat.scene?.grid?.distance ?? 5))) continue;
+      if (nearestSquares(combatant, c, gridSize, chebyshevSquares) > Math.floor(descriptor.params.adjacentFeet / (combat.scene?.grid?.distance ?? 5))) continue; // #4441
     } else {
       if (actorLevelOf(c.actor) > descriptor.params.levelCap) continue;
       if (!hasLineOfSight(combat, combatant.token, c.token)) continue;
@@ -1834,14 +1834,14 @@ export function collectOtherDeathReactionOptions(combat, subject, trigger) {
         ({ def }) => def.subject && def.triggers.includes(trigger) && (def.subject.relation === "self") === isSelf,
       );
       if (!found.length) continue;
-      const distanceFt = pf2eDistanceFeet(reactor.token, subject.token, gridSize, gridDistanceFt);
+      const distanceFt = nearestSquares(reactor, subject, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
       const lifesense = lifesenseRangeFeet(reactor.actor);
       const sameSide = sameSideAs(combat, reactor, subject);
       const facts = {
         isSelf,
         sameSide,
         subjectAlive,
-        squares: chebyshevSquares(reactor.token, subject.token, gridSize),
+        squares: nearestSquares(reactor, subject, gridSize, chebyshevSquares), // #4441
         distanceFt,
         canSee: hasLineOfSight(combat, reactor.token, subject.token),
         canSense: lifesense != null && subjectAlive && distanceFt <= lifesense,
@@ -2148,7 +2148,7 @@ export function markedAllyFacts(combat, combatant, entry) {
   const rangeFeet = entry.audienceRangeFeet ?? 30;
   const caster = combatant.actor;
   return combatantAllies(combat, combatant).filter((c) => c.actor && c.token).map((c) => {
-    const distanceFeet = pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt);
+    const distanceFeet = nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
     const base = {
       distanceFeet, rangeFeet, userSilenced: actorIsSilenced(caster), userLanguages: caster?.system?.details?.languages?.value ?? null,
       allyDeafened: c.actor.conditions == null ? null : actorIsDeafened(c.actor),
@@ -2666,7 +2666,7 @@ export function strikeTargetToken(combat, action, fromToken, target, gridSize, g
 }
 
 export function tokensAdjacent(a, b, gridSize) {
-  return chebyshevSquares(a.token, b.token, gridSize) <= MELEE_REACH_SQUARES;
+  return nearestSquares(a, b, gridSize, chebyshevSquares) <= MELEE_REACH_SQUARES; // #4441
 }
 
 /**
@@ -3543,7 +3543,7 @@ export function adjacentRecordedEffects(combat, combatant) {
   const rows = [];
   for (const other of Array.from(combat?.combatants ?? [])) {
     if (other.id === combatant.id || other.isDefeated || !other.token || !other.actor) continue;
-    if (chebyshevSquares(combatant.token, other.token, gridSize) > 1 + REACH_EPSILON) continue;
+    if (nearestSquares(combatant, other, gridSize, chebyshevSquares) > 1 + REACH_EPSILON) continue; // #4441
     for (const r of recordedEffectsOn(other.actor, { sideIds, requireSource: true })) rows.push({ ...r, holderCombatantId: other.id, holderName: other.name ?? other.actor?.name ?? null });
   }
   return rows;
@@ -3611,7 +3611,7 @@ export async function executeTargetEffectFeat(combat, combatant, item, descripto
   if (typeof actor.getActiveTokens !== "function" || actor.getActiveTokens().length === 0) return { performed: false };
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  if (!(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= params.rangeFeet)) return { performed: false };
+  if (!(nearestSquares(combatant, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= params.rangeFeet)) return { performed: false }; // #4441
   const sense = params.senseChoice ? senseTraitAgainst(target.actor) : null;
   if (params.senseChoice && !sense) return { performed: false };
 
@@ -3787,7 +3787,7 @@ export function sustainTargetInArea(combat, source, target, entry) {
   if (!shape.areaType) return true;
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  return pf2eDistanceFeet(source.token, target.token, gridSize, gridDistanceFt) <= (shape.distanceFeet ?? 0);
+  return nearestSquares(source, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= (shape.distanceFeet ?? 0); // #4441
 }
 
 export function sustainAlliesInView(combat, source, entry) {
@@ -3798,7 +3798,7 @@ export function sustainAlliesInView(combat, source, entry) {
     .map((c) => ({
       tokenId: c.tokenId ?? c.token?.id ?? c.token?.document?.id ?? null,
       name: c.name,
-      distance: chebyshevSquares(source.token, c.token, gridSize),
+      distance: nearestSquares(source, c, gridSize, chebyshevSquares), // #4441
       trusted: trusted.has(c.tokenId ?? c.token?.id),
     }))
     .filter((c) => c.tokenId);
@@ -3833,7 +3833,7 @@ export function withCompulsion(list, combat, combatant) {
       compulsion,
       isAgentControlled: (c) => c.getFlag?.(MODULE_ID, "agentControlled") === true,
       isAdjacent: () =>
-        !!source && pf2eDistanceFeet(combatant.token, source.token, combat.scene?.grid?.size ?? 100, gridDistanceFt) <= gridDistanceFt,
+        !!source && nearestSquares(combatant, source, combat.scene?.grid?.size ?? 100, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= gridDistanceFt, // #4441
       report: (text) => {
         const key = `${combat.id}:${combat.round}:${combatant.id}`;
         if (compulsionReported.has(key)) return;

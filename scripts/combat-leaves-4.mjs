@@ -2700,7 +2700,7 @@ export async function eventHistoryCandidate(combat, combatant, item) {
     }
     const foe = combatantOpponents(combat, combatant)
       .filter((c) => !c.isDefeated && c.actor && c.token && !hasAbilityImmunity(c.actor, slug) && !hasDistractingHalfling(c.actor, actor.id))
-      .map((c) => ({ c, d: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) }))
+      .map((c) => ({ c, d: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) })) // #4441
       .filter(({ d }) => d <= speed)
       .sort((a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)))[0]?.c;
     if (!foe) {
@@ -2715,7 +2715,7 @@ export async function eventHistoryCandidate(combat, combatant, item) {
     const descriptor = { family: "allyEffectSingle", params: { rangeFeet: entry.rider.rangeFeet, targetFilter: "creature" } };
     const ally = resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug)
       .filter((c) => !entry.rider.excludeTraits.some((t) => Array.from(c.actor?.system?.traits?.value ?? []).includes(t)))
-      .map((c) => ({ c, d: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) }))
+      .map((c) => ({ c, d: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) })) // #4441
       .sort((a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)))[0]?.c;
     if (!ally) return null;
     targetId = ally.id;
@@ -2814,7 +2814,7 @@ export async function markedTargetCandidates(combat, combatant, item) {
       id: c.id, defeated: c.isDefeated === true,
       hasLineOfSight: casterSees && hasLineOfSight(combat, combatant.token, c.token),
       canHear: casterHears,
-      distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+      distanceFeet: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)), // #4441
       willMod: c.actor.saves?.will?.mod, living: !traits.includes("undead") && !traits.includes("construct"),
     };
   });
@@ -2861,7 +2861,7 @@ export async function checkAbilityCandidates(combat, combatant, item) {
   const foes = combatantTargets(combat, combatant).filter((c) => c.actor && c.token && !(troopImmune && isTroop(c.actor))).map((c) => {
     const hp = c.actor.system?.attributes?.hp;
     byId.set(c.id, { c, fraction: hp?.max > 0 ? hp.value / hp.max : 1 });
-    const distanceFeet = pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt);
+    const distanceFeet = nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
     const hearing = {
       distanceFeet, rangeFeet, userSilenced: silenced, userLanguages: actor.system?.details?.languages?.value ?? null,
       allyDeafened: c.actor.conditions == null ? null : actorIsDeafened(c.actor),
@@ -2931,7 +2931,7 @@ export async function fireAreaCandidate(combat, combatant, item) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const foes = foesInFireRange({
     foes: withBondedGuardians(detectableOpponents(combat, combatant), combat), // #2857: a host in the area brings its hidden guardian; its own persistent fire decides
-    distanceFeetOf: (c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+    distanceFeetOf: (c) => nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)), // #4441
     rangeFeet: entry.rangeFeet,
     persistentType: entry.persistentType,
   });
@@ -3000,7 +3000,7 @@ export async function fireSelfCandidate(combat, combatant, item) {
     if (!read) return null;
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const targets = withBondedGuardians(detectableOpponents(combat, combatant), combat).filter((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= read.distanceFeet); // #2857: the Eruption's save and damage reach the hidden guardian; the push does not (applyNpcEruptionPush)
+    const targets = withBondedGuardians(detectableOpponents(combat, combatant), combat).filter((c) => nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= read.distanceFeet); // #2857: the Eruption's save and damage reach the hidden guardian; the push does not (applyNpcEruptionPush) // #4441
     if (!targets.length) return null;
     return {
       entry, cost, targets, targetId: null,
@@ -3023,7 +3023,7 @@ export function attunementTargetCounts(combat, combatant, table) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const actor = combatant.actor;
   const items = actorActionItems(actor);
-  const distances = detectableOpponents(combat, combatant).map((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt));
+  const distances = detectableOpponents(combat, combatant).map((c) => nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt))); // #4441
   const within = (feet) => distances.filter((d) => d <= feet).length;
   const reachOf = (limb) => {
     const strike = Array.from(actor?.system?.actions ?? []).find((a) => a?.slug === limb);
@@ -4566,7 +4566,7 @@ export function pickTimedStrike(combat, combatant) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const strikes = (combatant.actor?.system?.actions ?? []).filter((a) => strikeUsable(a));
   const opponents = detectableOpponents(combat, combatant)
-    .map((c) => ({ c, d: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) }))
+    .map((c) => ({ c, d: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) })) // #4441
     .sort((a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)));
   for (const { c } of opponents) {
     const action = strikes.find((a) => strikeInReach(combatant, c, a, gridSize, gridDistanceFt).inReach);
@@ -4864,7 +4864,7 @@ export function ownStateOpponents(combat, combatant) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   return detectableOpponents(combat, combatant).map((c) => ({
     actor: c.actor,
-    distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+    distanceFeet: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)), // #4441
   }));
 }
 
@@ -5171,7 +5171,7 @@ export async function executeTargetedSelfEffectFeat(combat, combatant, candidate
   if (config.rangeFeet != null) {
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    if (!(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= config.rangeFeet)) return { performed: false };
+    if (!(nearestSquares(combatant, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= config.rangeFeet)) return { performed: false }; // #4441
   }
   if (config.targetNotMindless && (target.actor?.system?.traits?.value ?? []).includes("mindless")) return { performed: false };
   if (config.needsHearing && actorIsDeafened(actor)) return { performed: false };
@@ -5379,9 +5379,9 @@ export function collectCoordinatedChargeOptions(combat, user, struck, { ownersFo
     if (isDownedCharacter(ally)) continue;
     if (!isReactionActor(ally, { allowPlayers: true, sourceIsAi: isAiSource(user), ...(ownersFor ? { ownersOf: ownersFor } : {}) })) continue;
     if (getReactionUsed(combat, ally.id, combat.round)) continue;
-    if (!(pf2eDistanceFeet(ally.token, user.token, gridSize, gridDistanceFt) <= 60)) continue;
+    if (!(nearestSquares(ally, user, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= 60)) continue; // #4441
     if (!hasLineOfSight(combat, ally.token, user.token)) continue;
-    const plan = planStrideToward(combat, ally, struck, chebyshevSquares(ally.token, struck.token, gridSize));
+    const plan = planStrideToward(combat, ally, struck, nearestSquares(ally, struck, gridSize, chebyshevSquares)); // #4441
     if (typeof plan === "string" || !strideEndsCloser(plan, ally, struck)) continue;
     options.push({
       reactor: ally,

@@ -31,6 +31,7 @@
  * degree, { dc }), createEffect(combatant, item, target, rules, seconds, { name, description, flags }), curseApplied(effect, target),
  * computeConePlacements(combat, token, opponents, distanceFeet, allies), combatantAllies(combat, combatant), fromUuid(uuid).
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { ongoingEntryFor, ongoingOf, stackStep, extendStep, OFFERED_GROUPS } from "./npc-ongoing-effects.mjs";
 import { farEdgeFeet } from "./troop-far-edge.mjs"; // #4431
 import { buildCurseRecord } from "./curse.mjs";
@@ -158,7 +159,7 @@ function singleTargets(combat, combatant, item, entry, core) {
   return core
     .detectableOpponents(combat, combatant)
     .filter((c) => !illegalReason(combat, combatant, item, entry, c, core, now))
-    .map((c) => ({ c, d: core.pf2eDistanceFeet(combatant.token, c.token, gridSize, gridFeet) }))
+    .map((c) => ({ c, d: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) })) // #4441
     .filter(({ d }) => d <= entry.shape.rangeFeet)
     .sort((a, b) => Number(carrying(a.c, entry, combatant)) - Number(carrying(b.c, entry, combatant)) || a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)))
     .map(({ c }) => c);
@@ -481,7 +482,7 @@ export async function executeOngoing(combat, combatant, item, candidate, core) {
   if (entry.shape.type === "single") {
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridFeet = combat.scene?.grid?.distance ?? 5;
-    targets = targets.filter((t) => core.pf2eDistanceFeet(combatant.token, t.token, gridSize, gridFeet) <= entry.shape.rangeFeet);
+    targets = targets.filter((t) => nearestSquares(combatant, t, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) <= entry.shape.rangeFeet); // #4441
   }
   if (!targets.length) return noop;
 

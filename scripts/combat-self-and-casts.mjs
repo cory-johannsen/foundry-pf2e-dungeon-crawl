@@ -8,6 +8,7 @@
  * (#2388) and reaches the seam functions only as `seam.*`.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { withUnsettlingMovement } from "./unsettling-movement.mjs"; // #2016
 import { makeUnsettlingDeps } from "./unsettling-movement-hooks.mjs"; // #2016
@@ -354,7 +355,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   const opponentsInFeet = () =>
     (opponents ??= detectableOpponents(combat, combatant).map((c) => ({
       actor: c.actor,
-      distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+      distanceFeet: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)), // #4441
     })));
   const entries = [];
   for (const item of actorActionItems(actor)) {
@@ -2130,7 +2131,7 @@ export async function runSustainedTurnStart(combat) {
     if (!source) return;
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const distanceFeet = pf2eDistanceFeet(combatant.token, source.token, gridSize, gridDistanceFt);
+    const distanceFeet = nearestSquares(combatant, source, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
     const esc = (v) => foundry.utils?.escapeHTML?.(String(v)) ?? String(v);
     const speed = combatant.actor?.system?.attributes?.speed?.total ?? combatant.actor?.system?.movement?.speeds?.land?.value ?? 25;
     if (compulsionRangeEnds({ distanceFeet, stayWithin: found.compulsion.stayWithin, reachFeet: speed * 3 })) {

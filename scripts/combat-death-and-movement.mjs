@@ -8,6 +8,7 @@
  * (#2388) and reaches the other seam functions only as `seam.*`.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { hazardHasNoHp } from "./hazard-hp.mjs"; // #4228
 import { collapseMergedCorpselight } from "./corpselight-hooks.mjs"; // #2301
 import { isMistEscapeActive } from "./mist-escape.mjs"; // #2127
@@ -856,7 +857,7 @@ async function executeStrideStrikeChain(combat, combatant, planned, plan, result
         // A creature already hit takes the shared damage once however often it is hit again.
         const fresh = candidates.filter((c) => !hitIds.includes(c.id));
         const pool = fresh.length ? fresh : candidates;
-        pool.sort((a, b) => chebyshevSquares(combatant.token, a.token, gridSize) - chebyshevSquares(combatant.token, b.token, gridSize));
+        pool.sort((a, b) => nearestSquares(combatant, a, gridSize, chebyshevSquares) - nearestSquares(combatant, b, gridSize, chebyshevSquares)); // #4441
         return pool[0] ?? null;
       },
       strideTo: async (opponent) => {
@@ -1070,7 +1071,7 @@ async function applyNpcTelepathicStride(combat, combatant, item, descriptor, dep
   for (const target of targets) {
     try {
       const opponent = standingOpponents(combat, target)
-        .map((o) => ({ o, d: pf2eDistanceFeet(target.token, o.token, gridSize, gridDistanceFt) }))
+        .map((o) => ({ o, d: nearestSquares(target, o, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) })) // #4441
         .sort((a, b) => a.d - b.d || String(a.o.id).localeCompare(String(b.o.id)))[0]?.o;
       const mode = bestMoveMode(target.actor?.system?.movement?.speeds);
       if (!opponent || !mode) {
@@ -1220,10 +1221,10 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
   return {
     stride: async (step, { target }) => {
       if (gone(target)) return { started: false, text: "no target to Stride toward" };
-      const before = chebyshevSquares(combatant.token, target.token, gridSize);
+      const before = nearestSquares(combatant, target, gridSize, chebyshevSquares); // #4441
       const moved = await stepToward(combat, combatant, target, before, { maxFeet: step.maxFeet ?? null });
       if (moved === "no-speed" || moved === "no-route" || moved === "blocked") return { started: false, text: `cannot Stride (${moved})` };
-      const after = chebyshevSquares(combatant.token, target.token, gridSize);
+      const after = nearestSquares(combatant, target, gridSize, chebyshevSquares); // #4441
       const text = moved === "already-there" ? "already adjacent" : "strides";
       if (gone(target) || moved === "disrupted") return { started: true, stop: true, text: `${text}; movement disrupted` };
       if (step.endAdjacent === true && after > MELEE_REACH_SQUARES) return { started: true, stop: true, text: `${text}, ends out of reach` };
@@ -1236,10 +1237,10 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
       // Feint: "You are within melee reach of the target you attempt to Feint." #1877: a step that carries its own
       // `rangeFeet` (Pistol Twirl: the weapon's first range increment) Feints at that range instead, and the range
       // test below is then the only distance rule. No existing Feint step sets `rangeFeet`.
-      if (step.action === "feint" && step.rangeFeet === undefined && chebyshevSquares(combatant.token, target.token, gridSize) > MELEE_REACH_SQUARES) {
+      if (step.action === "feint" && step.rangeFeet === undefined && nearestSquares(combatant, target, gridSize, chebyshevSquares) > MELEE_REACH_SQUARES) { // #4441
         return { started: false, text: "not within melee reach to Feint" };
       }
-      if (step.rangeFeet !== undefined && !(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= step.rangeFeet)) {
+      if (step.rangeFeet !== undefined && !(nearestSquares(combatant, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= step.rangeFeet)) { // #4441
         return { started: false, text: "out of range" };
       }
       const skills = [step.skill, step.alternateSkill].filter(Boolean);
@@ -1278,7 +1279,7 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
 
     strike: async (step, { target, state, steps, index }) => {
       // #3163: the Strike-sequence feats' step fields (a named weapon, a skipped step, a bonus, a held MAP); a plain step is unchanged.
-      const fields = sequenceStrikeFields(step, { actor, state, steps, index, turn: getAgentTurnState(combat, combatant.id), distanceSquares: chebyshevSquares(combatant.token, target.token, gridSize), gridDistanceFt });
+      const fields = sequenceStrikeFields(step, { actor, state, steps, index, turn: getAgentTurnState(combat, combatant.id), distanceSquares: nearestSquares(combatant, target, gridSize, chebyshevSquares), gridDistanceFt }); // #4441
       if (fields.skip) return { started: true, silent: true, text: fields.skip };
       if (fields.abort) return { started: false, text: fields.abort };
       const result = await executeTargetedStrikeFeat(combat, combatant, item, sequenceStrikeDescriptor(step), target, {
@@ -1299,7 +1300,7 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
       if (immuneTo(target, []) || worldTime() < getNpcAbilityImmunityUntil(combat, item.id, target.id)) {
         return { started: false, text: "target is temporarily immune" };
       }
-      if (step.rangeFeet !== undefined && !(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= step.rangeFeet)) {
+      if (step.rangeFeet !== undefined && !(nearestSquares(combatant, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= step.rangeFeet)) { // #4441
         return { started: false, text: "out of range" };
       }
       const stepDc = step.dc !== undefined ? resolveFeatDC(actor, step.dc) : dc;
@@ -1319,7 +1320,7 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
 
     applyEffect: async (step, { target }) => {
       if (gone(target)) return { started: false, text: "no target" };
-      if (step.rangeFeet !== undefined && !(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= step.rangeFeet)) {
+      if (step.rangeFeet !== undefined && !(nearestSquares(combatant, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= step.rangeFeet)) { // #4441
         return { started: false, text: "out of range" };
       }
       const conditions = step.conditions.map((c) => ({ ...c, durationSeconds: step.durationSeconds }));
@@ -1345,7 +1346,7 @@ export async function executeCoordinatedChargeReaction(combat, chosen, struck = 
   const gridSize = combat.scene?.grid?.size ?? 100;
   let moved;
   try {
-    moved = await stepToward(combat, reactor, struck, chebyshevSquares(reactor.token, struck.token, gridSize), { requireCloser: true });
+    moved = await stepToward(combat, reactor, struck, nearestSquares(reactor, struck, gridSize, chebyshevSquares), { requireCloser: true }); // #4441
   } catch (err) {
     console.error(`${MODULE_ID} | #1859: ${reactor.name}'s Coordinated Charge Stride failed:`, err?.message ?? err);
     return { performed: false };

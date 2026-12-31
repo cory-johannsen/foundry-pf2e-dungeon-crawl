@@ -11,6 +11,7 @@
  * module-built effect stamped for #3599's incoming-attack lifecycle, so it ends after the next attack that targets him. Never imports
  * dungeon-combat.mjs (#2388): the walker comes in as `core.walk` (`ALLY_MOVE_CORE`).
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { reactionItemsFor } from "./npc-reactions.mjs";
 import { subjectMatches } from "./npc-reactions-death.mjs";
 import { resolveReactions } from "./combat-leaves-3.mjs";
@@ -102,7 +103,7 @@ export function allyMoveEndOptions(combat, mover, deps = {}) {
         if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
         if (!sameSideAs(combat, reactor, mover)) continue;
         if (getReactionUsed(combat, reactor.id, combat.round)) continue;
-        const squares = chebyshevSquares(reactor.token, mover.token, gridSize); // the row's `within: "adjacent"` subject filter enforces it
+        const squares = nearestSquares(reactor, mover, gridSize, chebyshevSquares); // the row's `within: "adjacent"` subject filter enforces it
         const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("allyMoveEnd") && def.kind === "stepThenSelfEffect");
         for (const { def, item } of rows) {
           const facts = { isSelf: false, sameSide: true, subjectAlive: true, squares };

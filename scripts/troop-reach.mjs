@@ -13,6 +13,7 @@ import { troopTokens, troopSegmentActors } from "./troop-segments.mjs";
  */
 export function segmentTokensOf(combatant) {
   try {
+    if (combatant?.segmentTokenId != null) return combatant.token ? [combatant.token] : []; // a per-segment VIEW (`segmentViews`) IS one segment: never widened to its troop (#4441 part 3b)
     const tokens = troopTokens(combatant);
     if (tokens.length > 1) return tokens;
     const seen = new Set();

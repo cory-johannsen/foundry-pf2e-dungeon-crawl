@@ -6,6 +6,7 @@
  * (#2388) and reaches the eight recursive-group seams only as `seam.*`; their registration stays in dungeon-combat.mjs.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { rollStatisticForActor } from "./roll-statistic-for-actor.mjs"; // #2863
 import { withControlExtras } from "./technology-control-combat.mjs"; // #2340
 import { logNotOffered } from "./offered-options-log.mjs"; // #2143
@@ -157,7 +158,7 @@ const ownEventDeps = () => ({
   resolveReactions,
   execute: executeOwnEventReaction,
   loadTriggerTable: async () => { await loadTriggerTable(); await loadRageTable(); await loadRiderTable(); await loadChooseOneTable(); await loadStrikeSaveTable(); }, // #2379, #1669: the frenzy rows read the rage table; #1700: Divine Weapon the rider table; #1701: the choose-one table
-  distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
+  distanceFeet: (combat, a, b) => nearestSquares(a, b, combat.scene?.grid?.size ?? 100, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, combat.scene?.grid?.distance ?? 5)), // #4441
   logNotOffered: (combat, reactor, trigger, labels) => logNotOffered({ combat, reactor, trigger, labels }, { append: appendAgentActionRecord, render: renderAgentTurnCard }), // #2143
   ...(ownEventDepsOverride ?? {}),
 });

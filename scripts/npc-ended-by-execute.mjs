@@ -22,6 +22,7 @@
  * getAgentTurnState(combat, id), lastActionSatisfies(lastAction, predicates), rollTotal(formula) -> number, applyFall(combat, target, fall),
  * loseAirDeps() -> { startSuffocating, announce }, interactCard(effect, target) (posts the GM's whispered Interact card).
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { ENDED_BY_FAMILY, endedByEntryFor, endedByOf, endedByEffects, freeEndedBy, interactStep, ASSUMED_RANGE_FEET } from "./npc-ended-by.mjs";
 import { inlineDcBonus } from "./inline-dc-bonus.mjs";
 import { findSaveOutcomeEffects, createRemainingAir } from "./save-outcome-effects.mjs";
@@ -115,7 +116,7 @@ function foesInRange(combat, combatant, item, entry, core, strike) {
   const pool = entry.requires === "lastStrike" ? list(combat.combatants).filter((c) => c?.id === strike?.targetId) : core.detectableOpponents(combat, combatant);
   return pool
     .filter((c) => !illegalReason(combat, combatant, item, entry, c, core, strike))
-    .map((c) => ({ c, d: core.pf2eDistanceFeet(combatant.token, c.token, gridSize, gridFeet) }))
+    .map((c) => ({ c, d: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) })) // #4441
     .filter(({ d }) => (entry.requires === "lastStrike" ? true : range !== null && d <= range))
     .sort((a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)))
     .map(({ c }) => c);
@@ -346,7 +347,7 @@ export async function executeEndedBy(combat, combatant, item, candidate, core) {
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridFeet = combat.scene?.grid?.distance ?? 5;
     const range = rangeOf(entry);
-    targets = targets.filter((t) => range !== null && core.pf2eDistanceFeet(combatant.token, t.token, gridSize, gridFeet) <= range);
+    targets = targets.filter((t) => range !== null && nearestSquares(combatant, t, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) <= range); // #4441
   }
   if (!targets.length) return noop;
 
@@ -438,7 +439,7 @@ export function endedByInteractCandidates(combat, combatant, core) {
   const holders = [combatant, ...list(combat.combatants).filter((c) => c?.id !== combatant.id && c.actor && c.token && !c.isDefeated && allyIds.has(c.id))];
   for (const holder of holders) {
     const own = holder.id === combatant.id;
-    if (!own && core.pf2eDistanceFeet(combatant.token, holder.token, gridSize, gridFeet) > ADJACENT_FEET) continue;
+    if (!own && nearestSquares(combatant, holder, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridFeet)) > ADJACENT_FEET) continue; // #4441
     for (const effect of endedByEffects(holder.actor)) {
       const rec = endedByOf(effect);
       if (!rec.interact || (rec.interact.done ?? 0) >= rec.interact.needed) continue;

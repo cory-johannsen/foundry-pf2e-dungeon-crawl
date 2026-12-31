@@ -1487,7 +1487,7 @@ export async function applyDevastatingEmanation(combat, combatant, target, { spe
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
     const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll") ?? CONFIG.Dice.rolls[0];
     const victims = combatantOpponents(combat, combatant).filter(
-      (o) => o.id !== target.id && o.token && pf2eDistanceFeet(target.token, o.token, gridSize, gridDistanceFt) <= 5 && hasLineOfSight(combat, target.token, o.token),
+      (o) => o.id !== target.id && o.token && nearestSquares(target, o, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= 5 && hasLineOfSight(combat, target.token, o.token), // #4441
     );
     for (const victim of victims) {
       try {

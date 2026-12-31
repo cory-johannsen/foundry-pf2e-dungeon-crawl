@@ -19,6 +19,7 @@
  * in by the dispatch lines. Every executor re-reads its requirements and returns `{ performed: false }`, spending nothing, when one
  * no longer holds.
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { tokenSquareCentres } from "./area-inclusion.mjs"; // #4256
 import { bestConeFacing, conePolygonPx, pointInPolygon } from "./prose-zones.mjs";
 import { tokenCenter } from "./combat-primitives.mjs";
@@ -179,7 +180,7 @@ async function executeRunningRecharge(combat, combatant, candidate, now, core) {
   const maxFeet = halfSpeedFeet(combatant.actor);
   const target = core.resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!(maxFeet > 0) || !target || target.isDefeated) return noop;
-  const squares = core.chebyshevSquares(combatant.token, target.token, gridOf(combat).size);
+  const squares = nearestSquares(combatant, target, gridOf(combat).size, core.chebyshevSquares);
   const moved = await core.stepToward(combat, combatant, target, squares, { maxFeet });
   if (!MOVED.has(moved)) return noop;
   await core.recordSpellstrikeCharge(combat, combatant.id, true);
@@ -201,7 +202,7 @@ async function executeRechargingFlurry(combat, combatant, candidate, now, core) 
   const target = core.resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target || target.isDefeated || !core.hasLineOfSight(combat, combatant.token, target.token)) return noop;
   const { size, feet } = gridOf(combat);
-  const squares = core.chebyshevSquares(combatant.token, target.token, size);
+  const squares = nearestSquares(combatant, target, size, core.chebyshevSquares); // #4441
   if (squares > Math.min(core.actionReachSquares(a, feet), core.actionReachSquares(b, feet)) + EPS) return noop;
   const { mapIncrement } = core.getAgentTurnState(combat, combatant.id);
   const strikeRecords = [];

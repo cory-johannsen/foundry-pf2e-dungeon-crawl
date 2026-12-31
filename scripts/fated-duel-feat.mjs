@@ -11,6 +11,7 @@
  * opponent, { modifiers }) -> { status: "rolled" | "immune" | "noResult", outcome?, text? }; now() -> world time; post(html); randomId(); pwol() ->
  * proficiency without level; makeModifier({ slug, label, modifier, type }) -> a pf2e Modifier; reactionDeps (resolveReactions' injected decision seams).
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { FATED_DUEL, FATED_DUEL_SLUG, FATED_DUEL_ACCEPT_DEF, DUEL_RANGE_FEET, WEEKLY_FLAG, MODULE_ID, isFatedDuel, weeklyAvailable, makeDuel, duelOf, fatedDuelOption, readDuels, writeDuels } from "./fated-duel.mjs";
 import { canSpendMythic, spendMythic, gainMythic } from "./mythic-points.mjs";
 import { featActionCost } from "./combat-primitives.mjs";
@@ -40,7 +41,7 @@ function gridOf(combat) {
 
 const feetBetween = (combat, a, b) => {
   const grid = gridOf(combat);
-  return pf2eDistanceFeet(a.token, b.token, grid.size, grid.distance);
+  return nearestSquares(a, b, grid.size, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, grid.distance)); // #4441
 };
 
 /**

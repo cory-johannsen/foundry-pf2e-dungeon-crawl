@@ -287,7 +287,7 @@ async function executeFireThenUse(combat, combatant, item, thenUse) {
   try {
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const targets = withBondedGuardians(detectableOpponents(combat, combatant), combat).filter((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= read.distanceFeet); // #2857: the hidden guardian takes the Eruption with its host
+    const targets = withBondedGuardians(detectableOpponents(combat, combatant), combat).filter((c) => nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= read.distanceFeet); // #2857: the hidden guardian takes the Eruption with its host // #4441
     const damageType = breathDamageType(eruption, combatant.actor, read.damageType);
     const outcomes = targets.length
       ? await castBreathWeaponAndApplyDamage(combat, combatant, targets, eruption.id, read.formula, damageType, read.save, read.dc, null)
@@ -1109,7 +1109,7 @@ async function executeSpellstrikeSupportMarked(combat, combatant, candidate) {
   if (!hasLineOfSight(combat, combatant.token, target.token)) return noop;
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  if (!(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= CASCADING_RAY_RANGE_FEET)) return noop;
+  if (!(nearestSquares(combatant, target, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= CASCADING_RAY_RANGE_FEET)) return noop; // #4441
   const entry = actor.spellcasting?.contents?.find((e) => e.id === last.entryId);
   const spell = entry?.spells?.contents?.find((s) => s.id === last.spellId);
   const energy = (last.damageTypes ?? []).find((t) => CASCADING_RAY_ENERGY.has(t));

@@ -9,6 +9,7 @@
  * executeGunslingerFeat. The cover readers are pure over the plain input `coverBetween` takes (cover-calc.mjs), which the
  * real coverInputFor builds from the live scene.
  */
+import { nearestSquares } from "./troop-reach.mjs"; // #4441
 import { ammoLoaded, firearmFunctional, isRangedFirearm, maxRangeFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { COVER_BONUS, coverBetween } from "./cover-calc.mjs";
 import { degreeOfSuccess, isHitOutcome } from "./npc-reactions.mjs";
@@ -104,7 +105,7 @@ export async function executePenetratingFire(combat, combatant, candidate, now, 
   if (!far || far === near || far.id === near.id || far.isDefeated || !core.hasLineOfSight(combat, combatant.token, far.token)) return noop;
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const farFeet = core.pf2eDistanceFeet(combatant.token, far.token, gridSize, gridDistanceFt);
+  const farFeet = nearestSquares(combatant, far, gridSize, (tA, tB, gz) => core.pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)); // #4441
   const range = maxRangeFeet(weapon);
   if (range === null || nearFeet > range + core.REACH_EPSILON || farFeet > range + core.REACH_EPSILON || !(nearFeet < farFeet)) return noop;
   const farInput = core.coverInputFor(combat, combatant, far);
