@@ -3119,6 +3119,7 @@ graph LR
   scripts_combat_agent_turn_mjs --> scripts_npc_ended_by_mjs
   scripts_combat_agent_turn_mjs --> scripts_blindheim_light_mjs
   scripts_combat_agent_turn_mjs --> scripts_troop_segments_mjs
+  scripts_combat_agent_turn_mjs --> scripts_troop_area_fanout_mjs
   scripts_combat_agent_turn_mjs --> scripts_combat_condition_reads_mjs
   scripts_combat_agent_turn_mjs --> scripts_combat_primitives_mjs
   scripts_combat_agent_turn_mjs --> scripts_combat_leaves_mjs
@@ -5548,6 +5549,7 @@ graph LR
   scripts_npc_ongoing_execute_mjs --> scripts_curse_mjs
   scripts_npc_ongoing_execute_mjs --> scripts_inline_dc_bonus_mjs
   scripts_npc_ongoing_execute_mjs --> scripts_troop_segments_mjs
+  scripts_npc_ongoing_execute_mjs --> scripts_troop_area_fanout_mjs
   scripts_npc_ongoing_execute_mjs --> scripts_fascinated_ends_mjs
   scripts_npc_opportune_dodge_mjs --> scripts_npc_move_trailing_mjs
   scripts_npc_opportune_dodge_mjs --> scripts_clear_flag_mjs
