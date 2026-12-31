@@ -87,20 +87,21 @@ jobs:
 
       # Tests that read the pf2e compendium data (summon oracle, audit fixtures, ...) need a
       # checkout of foundryvtt/pf2e at the pinned tag at ~/pf2e-data. Only the pack JSON and
-      # the version files are fetched.
+      # the version files are fetched, plus src/module/encounter (the pf2e turn-event source pins, #4370). The
+      # cache key carries a -srcN suffix: bump it whenever the sparse path list changes, or a cache hit skips the fetch.
       - name: Restore pf2e data
         id: pf2e-cache
         if: steps.classify.outputs.docs_only != 'true'
         uses: actions/cache/restore@v4
         with:
           path: ~/pf2e-data
-          key: pf2e-data-${{ env.PF2E_TAG }}
+          key: pf2e-data-${{ env.PF2E_TAG }}-src1
 
       - name: Fetch pf2e data
         if: steps.classify.outputs.docs_only != 'true' && steps.pf2e-cache.outputs.cache-hit != 'true'
         run: |
           git clone --depth 1 --branch "$PF2E_TAG" --filter=blob:none --sparse https://github.com/foundryvtt/pf2e "$HOME/pf2e-data"
-          git -C "$HOME/pf2e-data" sparse-checkout set --no-cone /packs/pf2e /package.json /system.json /system.pf2e.json
+          git -C "$HOME/pf2e-data" sparse-checkout set --no-cone /packs/pf2e /package.json /system.json /system.pf2e.json /src/module/encounter
 
       # Saved right after the fetch (not at job end) so a failing test run still keeps the data.
       - name: Save pf2e data
@@ -108,7 +109,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/pf2e-data
-          key: pf2e-data-${{ env.PF2E_TAG }}
+          key: pf2e-data-${{ env.PF2E_TAG }}-src1
 
       - run: npm test
         if: steps.classify.outputs.docs_only != 'true'
