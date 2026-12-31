@@ -12,6 +12,7 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { readActorImmunity } from "./npc-ability-immunity-record.mjs";
 import { segmentViews, segmentLabel } from "./troop-segments.mjs"; // #4431
+import { inEmanationReach } from "./troop-far-edge.mjs"; // #4431
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const UNSETTLING_SLUG = "unsettling-movement";
@@ -106,7 +107,7 @@ export function unsettlingTargets(combat, vermlek, entry, deps) {
   // #4431: a troop is judged SEGMENT by segment, each by its own token and actor ("make any checks or saves separately for each segment", NPC Core p. 231)
   return Array.from(combat?.combatants ?? []).filter((c) => c.id !== vermlek.id && !c.isDefeated && c.actor).flatMap((c) => segmentViews(c)).filter((c) => {
     if (!c.actor) return false;
-    if (deps.distanceFeet(vermlek.token, c.token) > entry.radiusFeet) return false;
+    if (!inEmanationReach(deps.distanceFeet, vermlek.token, c, entry.radiusFeet, deps.gridSize ?? 100)) return false; // #4431: a troop segment must be fully within
     const sight = deps.visibility(c.token, vermlek.token);
     if (sight !== "clear" && sight !== "concealed") return false;
     if (deps.blinded(c.actor)) return false;

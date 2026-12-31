@@ -18,6 +18,7 @@ import { bestUnarmedStrike } from "./unarmed-escape.mjs"; // #2968
 import { escapeMapModifiers } from "./escape-map.mjs"; // #3161
 import { isHiddenBondedGuardian } from "./bond.mjs"; // #2857
 import { segmentViews } from "./troop-segments.mjs"; // #4431
+import { inEmanationReach } from "./troop-far-edge.mjs"; // #4431
 
 const SIZE_ORDER = Object.freeze(["tiny", "small", "medium", "large", "huge", "gargantuan"]);
 const SIZE_ALIASES = Object.freeze({
@@ -70,7 +71,7 @@ export function affectedSetInAura(combat, source, opts = {}) {
     // #4431: a troop is judged (and saves, and is moved) SEGMENT by SEGMENT, each by its own token ("make any checks or saves separately for each segment", NPC Core p. 231)
     for (const other of segmentViews(combatant)) {
       if (!other.token) continue;
-      if (distanceFeet(center, other.token) > radiusFeet) continue;
+      if (!inEmanationReach(distanceFeet, center, other, radiusFeet, opts.gridSize ?? 100)) continue; // #4431: a troop segment must be fully within the aura
       if (!includeAllies && isAlly(source, other)) continue;
       const label = other.name ?? other.id;
       if (excludeTraits.length) {

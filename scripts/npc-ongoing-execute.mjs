@@ -32,6 +32,7 @@
  * computeConePlacements(combat, token, opponents, distanceFeet, allies), combatantAllies(combat, combatant), fromUuid(uuid).
  */
 import { ongoingEntryFor, ongoingOf, stackStep, extendStep, OFFERED_GROUPS } from "./npc-ongoing-effects.mjs";
+import { farEdgeFeet } from "./troop-far-edge.mjs"; // #4431
 import { buildCurseRecord } from "./curse.mjs";
 import { inlineDcBonus } from "./inline-dc-bonus.mjs";
 import { createCopiesOnEachSegment, troopTokens, segmentViews, segmentLabel } from "./troop-segments.mjs"; // #3479; #4393
@@ -138,7 +139,8 @@ function emanationReach(combat, combatant, item, entry, core, now) {
     .filter((c) => c?.token && c.actor && c.id !== combatant.id && !c.isDefeated)
     .map((c) => {
       const toks = troopTokens(c);
-      const within = toks.map((t) => ({ t, d: core.pf2eDistanceFeet(combatant.token, t, gridSize, gridFeet) })).filter(({ d }) => d <= entry.shape.rangeFeet);
+      const measure = (a, b) => core.pf2eDistanceFeet(a, b, gridSize, gridFeet);
+      const within = toks.map((t) => ({ t, d: toks.length > 1 ? farEdgeFeet(measure, combatant.token, t, gridSize) : measure(combatant.token, t) })).filter(({ d }) => d <= entry.shape.rangeFeet); // #4431: a troop segment must be FULLY within the emanation (its far edge)
       if (toks.length > 1 && within.length) segments[c.id] = within.map(({ t }) => t.id);
       return { c, d: toks.length > 1 ? Math.min(...within.map(({ d }) => d), Infinity) : core.pf2eDistanceFeet(combatant.token, c.token, gridSize, gridFeet) };
     })

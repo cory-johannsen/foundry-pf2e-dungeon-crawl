@@ -21,6 +21,7 @@ import { takeAssessment } from "./strategic-assessment.mjs";
 import { initAgentTurnState, maneuverHasAttackTrait, liveExtraActions, nextFailureRun, buildStrikeCandidates } from "./agent-candidates.mjs";
 import { roundTurnReached } from "./aura-linked-save.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
+import { inEmanationReach } from "./troop-far-edge.mjs"; // #4431
 import { actorIsDeafened, createCopiesOnEachSegment, createOnEachSegment, deleteOnEachSegment, deleteSegmentCopies, segmentLabel, segmentViews, snapshotSegmentCopies, troopHasCondition, troopTokens } from "./troop-segments.mjs"; // #2530, #3445
 import { cellLabel, geometryLines } from "./area-geometry-note.mjs"; // #4190
 import { groupTroopTokens, combatantCreationData } from "./troop-combatants.mjs"; // #3495
@@ -1365,7 +1366,7 @@ export function resolveAreaSegmentRecipients(combat, combatant, radiusFeet) {
   for (const c of Array.from(combat.combatants ?? [])) {
     if (c.id === combatant.id || c.isDefeated || !c.token || !c.actor) continue;
     for (const v of segmentViews(c)) {
-      if (!v.token || !v.actor || pf2eDistanceFeet(center, v.token, gridSize, gridDistanceFt) > radiusFeet) continue;
+      if (!v.token || !v.actor || !inEmanationReach((a, b) => pf2eDistanceFeet(a, b, gridSize, gridDistanceFt), center, v, radiusFeet, gridSize)) continue; // #4431: a segment must be FULLY within the emanation (NPC Core p. 231)
       (allyIds.has(c.id) ? allies : enemies).push(v);
     }
   }
