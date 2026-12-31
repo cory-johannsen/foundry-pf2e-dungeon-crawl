@@ -13,6 +13,7 @@ import { sceneWallBlockedEdges, sceneBounds, isActiveGmClient, whisperGmContent 
 import { noteArrival, positionOf } from "./token-destination.mjs";
 import { footprint, overlaps } from "./placement.mjs";
 import { placeToken } from "./scripted-move.mjs"; // #3820
+import { isForced } from "./troop-forced-moves.mjs"; // #4431
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -336,6 +337,7 @@ export async function followTroop(tokenDoc, changes, options, deps = {}) {
     let moved = 0;
     for (const m of plan.moves) {
       const follower = tokens.find((t) => t.id === m.id);
+      if (isForced(m.id)) continue; // #4431: a segment a forced move (Hurricane Blast) is pushing on its own is not dragged a second time
       try {
         await placeToken(follower, { x: m.gx * size, y: m.gy * size }, { fromTroopFollow: true });
         moved += 1;
