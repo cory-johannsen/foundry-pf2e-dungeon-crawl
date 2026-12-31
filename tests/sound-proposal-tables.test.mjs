@@ -41,3 +41,22 @@ describe("PACK_TABLES['gAudioBundle-1'] (#4404)", () => {
     }
   });
 });
+
+describe("PACK_TABLES['gAudioBundle-2'] (#4405)", () => {
+  const table = PACK_TABLES["gAudioBundle-2"];
+  const offered = (slot) => SHORTLIST[slot] ?? [];
+  it("exists, and every keyword is a folder SHORTLIST already offers for that slot (nothing stretched beyond it)", () => {
+    expect(table).toBeDefined();
+    for (const [slot, words] of Object.entries(table)) for (const w of words) expect(offered(slot), `${slot}: ${w}`).toContain(`modules/gAudioBundle-2/${w}`);
+  });
+  it("leaves out the generic libraries on purpose", () => {
+    const all = Object.values(table).flat();
+    for (const generic of ["src/Impacts", "src/Elemental", "src/Energy", "src/Ethereal Breaths"]) expect(all, generic).not.toContain(generic);
+    expect(table.strikeHitPiercing).toBeUndefined();
+    expect(table.spellHitMental).toBeUndefined();
+    expect(table.spellHit).toBeUndefined();
+  });
+  it("maps a slot's hit and miss variants together for the elements it names", () => {
+    for (const el of ["Fire", "Cold", "Electricity", "Acid", "Void"]) expect(table[`spellMiss${el}`]).toEqual(table[`spellHit${el}`]);
+  });
+});
