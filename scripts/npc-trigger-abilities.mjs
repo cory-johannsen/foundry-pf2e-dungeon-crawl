@@ -389,7 +389,12 @@ export async function executeHealOnKill(args, deps) {
 /** Thus Always to Tyrants: allies in the emanation get the effect (+1 choice); enemies there save and a failure takes the -1 choice. */
 export async function executeKillAura(args, deps) {
   const { combat, reactor, subject, item, entry } = args;
-  if (!live(reactor) || frequencySpent(item, entry) || (hpOf(subject) > 0 && !subject?.isDefeated)) return NOT_PERFORMED;
+  if (!live(reactor)) return NOT_PERFORMED;
+  if (frequencySpent(item, entry)) {
+    try { await deps.whisperGm?.(`<p>${item.name}: already used (once per hour); the aura did not run.</p>`); } catch { /* the note never blocks */ } // #4512
+    return NOT_PERFORMED;
+  }
+  if (hpOf(subject) > 0 && !subject?.isDefeated) return NOT_PERFORMED;
   const feet = emanationFeet(item);
   if (!feet) {
     // #4512: never a silent nothing: the GM is told why the aura did not run
