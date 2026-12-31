@@ -64,7 +64,7 @@ const readable = (t) => !!t && [t.x, t.y].every(Number.isFinite) && [t.width, t.
 
 /** The gap in squares between two token footprints (x/y pixels, width/height squares): the larger axis gap plus half the smaller (PF2e's 1-2-1 diagonals). */
 export function footprintGap(a, b, grid = 100) {
-  const gap = (p, ps, q, qs) => Math.max(0, Math.max(p - (q + qs), q - (p + ps)));
+  const gap = (p, ps, q, qs) => Math.max(0, Math.max(p - (q + Math.max(qs, 1)), q - (p + Math.max(ps, 1)))); // #4545: a Tiny token still fills its square
   const gx = gap(a.x / grid, a.width ?? 1, b.x / grid, b.width ?? 1);
   const gy = gap(a.y / grid, a.height ?? 1, b.y / grid, b.height ?? 1);
   return Math.max(gx, gy) + Math.floor(Math.min(gx, gy) / 2 + EPS);
