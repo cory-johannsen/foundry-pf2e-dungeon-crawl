@@ -37,6 +37,7 @@ beforeEach(() => {
     setTimeout: vi.fn((fn, ms) => { timers.push({ fn, ms }); return timers.length; }),
     clearTimeout: vi.fn(),
     randomId: () => "s1",
+    now: () => 1_000_000,
     postChat: vi.fn((c) => chat.push(c)),
     noAnswerLine: (u, a) => `${u.name} did not answer; ${a.name}'s roll was made digitally`,
   };
@@ -51,7 +52,7 @@ describe("the request carries only UUIDs and plain data", () => {
     expect(sent).toEqual([{
       type: "statisticRollRequest", id: "s1", userId: PLAYER.id, actorUuid: "Actor.seraph", statistic: "save:reflex", moduleRolled: false,
       dc: 20, skipDialog: true, extraRollOptions: ["area-effect"], modifiers: [{ slug: "map", label: "Map", modifier: -5, type: "untyped" }],
-      originUuid: "Actor.hazard", itemUuid: "Actor.hazard.Item.x", tokenUuid: "Scene.s.Token.t",
+      originUuid: "Actor.hazard", itemUuid: "Actor.hazard.Item.x", tokenUuid: "Scene.s.Token.t", deadline: 1_060_000, // #4376
     }]);
     expect(() => JSON.stringify(sent[0])).not.toThrow();
     expect(JSON.parse(JSON.stringify(sent[0]))).toEqual(sent[0]);
@@ -249,6 +250,22 @@ describe("the player's client", () => {
     expect(stat.roll).toHaveBeenCalledTimes(1);
     expect(stat.roll).toHaveBeenCalledWith({ createMessage: true, skipDialog: true, dc: { value: 20 }, extraRollOptions: ["area-effect"], modifiers: [{ built: { slug: "map" } }], origin: { id: "hazard" }, token: { id: "t-object" } });
     expect(out).toEqual([{ type: "statisticRollResponse", id: "s1", userId: PLAYER.id, result: { total: 21, degreeOfSuccess: 2, natural: 14, messageId: "m1" } }]);
+  });
+  it("#4376: shows the banner for a request with a deadline for the whole roll and removes it after; none without", async () => {
+    const calls = [];
+    const hide = vi.fn(() => calls.push("hide"));
+    pdeps.showBanner = vi.fn((o) => { calls.push(`show:${o.deadline}`); return hide; });
+    stat.roll = vi.fn(async () => { calls.push("roll"); return rolled; });
+    await handleStatisticRequest(request({ deadline: 1_060_000 }), pdeps);
+    expect(calls).toEqual(["show:1060000", "roll", "hide"]);
+    pdeps.showBanner.mockClear();
+    await handleStatisticRequest(request(), pdeps);
+    expect(pdeps.showBanner).not.toHaveBeenCalled();
+    stat.roll = vi.fn(async () => { throw new Error("closed"); });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    hide.mockClear();
+    await handleStatisticRequest(request({ deadline: 1_060_000 }), pdeps);
+    expect(hide).toHaveBeenCalledTimes(1);
   });
   const MANUAL_TERMS = [{ constructor: { name: "Die" }, faces: 20, method: "manual", _id: "x", results: [{ result: 13, active: true }] }, { constructor: { name: "OperatorTerm" }, method: null, operator: "+" }, { constructor: { name: "Die" }, faces: 6, method: "manual", results: [{ result: 4, active: true }] }];
   const DIGITAL_TERMS = [{ constructor: { name: "Die" }, faces: 20, method: null, results: [{ result: 14, active: true }] }, { constructor: { name: "OperatorTerm" }, method: null }];

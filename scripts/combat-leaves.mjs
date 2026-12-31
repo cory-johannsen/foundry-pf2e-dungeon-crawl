@@ -1225,7 +1225,7 @@ export async function requestEnemyChoiceCard({ combat, reaction, reactor, enemy,
       reactorName: enemy.name,
       triggerText: reaction,
       options: options.map((o) => ({ id: o.id, label: o.label, effect: "" })),
-      timeoutSeconds: Math.round(timeoutMs / 1000),
+      deadline: prompt.deadline, // #4376
       esc,
       format: () =>
         game.i18n.format("PF2EDC.Dungeon.Combat.EnemyChoiceCard", {
@@ -1237,7 +1237,8 @@ export async function requestEnemyChoiceCard({ combat, reaction, reactor, enemy,
         // The buttons are the options themselves ("Repent"), not "Use ...".
         use: "{reaction}",
         decline: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptDecline"),
-        timeoutNote: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptTimeoutNote"),
+        countdown: game.i18n.localize("PF2EDC.Countdown.Label"),
+        zero: game.i18n.localize("PF2EDC.Countdown.ZeroReaction"),
       },
     });
     const whisper = [...new Set([...ownerIds, ...ChatMessage.getWhisperRecipients("GM").map((u) => u.id)])];

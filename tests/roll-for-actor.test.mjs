@@ -29,6 +29,7 @@ beforeEach(() => {
     setTimeout: vi.fn((fn, ms) => { timers.push({ fn, ms }); return timers.length; }),
     clearTimeout: vi.fn(),
     randomId: () => "r1",
+    now: () => 1_000_000,
     evaluateDigital: vi.fn(async (r) => r.evaluate()),
     rebuild: vi.fn((json) => ({ ...json, options: { ...json.options } })),
     postChat: vi.fn((c) => chat.push(c)),
@@ -77,7 +78,7 @@ describe("a physical roll", () => {
   it("sends the unevaluated roll to the owner and returns the rebuilt roll marked as hand-rolled", async () => {
     const roll = makeRoll();
     const p = rollForActor(pc(), roll, { flavor: "Reflex save" }, deps);
-    expect(sent).toEqual([{ type: "physicalDice-request", id: "r1", userId: PLAYER.id, roll: sentJson, flavor: "Reflex save" }]);
+    expect(sent).toEqual([{ type: "physicalDice-request", id: "r1", userId: PLAYER.id, roll: sentJson, flavor: "Reflex save", deadline: 1_060_000 }]); // #4376: the request carries the wait's deadline
     expect(roll.evaluate).not.toHaveBeenCalled();
     expect(pendingPhysicalRolls()).toEqual([{ id: "r1", userId: PLAYER.id, userName: "Fighter", actorName: "Seraph" }]);
     reply();
@@ -87,6 +88,13 @@ describe("a physical roll", () => {
     expect(roll.evaluate).not.toHaveBeenCalled();
     expect(pendingPhysicalRolls()).toEqual([]);
     expect(deps.clearTimeout).toHaveBeenCalledTimes(1);
+  });
+  it("#4376: the request's deadline is now plus the wait, from the same seconds as the timer", async () => {
+    const p = rollForActor(pc(), makeRoll(), { timeoutSeconds: 25 }, deps);
+    expect(sent[0].deadline).toBe(1_025_000);
+    expect(timers[0].ms).toBe(25_000);
+    reply();
+    await p;
   });
   it("uses the world timeout setting (minimum 10 seconds) unless the caller overrides it", async () => {
     deps.timeoutSeconds = () => 3;

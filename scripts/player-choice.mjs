@@ -1,5 +1,6 @@
 import { promptChooseAbility, promptChooseOption, promptChooseMany,
          promptKeepOne } from './choice-prompts.mjs';
+import { makeDeadline } from './dialog-deadline.mjs'; // #4376
 
 const MODULE_ID = 'pf2e-dungeon-crawl';
 // Shared with deck-of-many-more-things's own player-choice prompts (gm-resolution.mjs/keep-one.mjs
@@ -28,6 +29,7 @@ export function askPlayer({ user, card, kind, prompt, options = [], delta = 1, c
                             timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   if (!user?.id) return Promise.resolve(null);
   const id = foundry.utils.randomID();
+  const deadline = makeDeadline(timeoutMs); // #4376: the player's countdown and this timeout are one instant
 
   return new Promise((resolve) => {
     const done = (value) => {
@@ -39,7 +41,7 @@ export function askPlayer({ user, card, kind, prompt, options = [], delta = 1, c
     const timer = setTimeout(() => {
       ui.notifications.warn(game.i18n.format('PF2EDC.Choice.NoAnswer', { user: user.name }));
       done(null);
-    }, timeoutMs);
+    }, Math.max(0, deadline - Date.now()));
     pending.set(id, { done, timer });
 
     game.socket.emit(SOCKET, {
@@ -48,7 +50,7 @@ export function askPlayer({ user, card, kind, prompt, options = [], delta = 1, c
       userId: user.id,
       cardName: card.name,
       rulesText: card.rules?.summary ?? '',
-      kind, prompt, options, delta, count
+      kind, prompt, options, delta, count, deadline
     });
     ui.notifications.info(game.i18n.format('PF2EDC.Choice.Waiting',
       { user: user.name, card: card.name }));
@@ -69,12 +71,13 @@ export function registerChoiceSocket() {
 
     const card = { name: msg.cardName, rules: { summary: msg.rulesText } };
     let choice;
-    if (msg.kind === 'choose_ability') choice = await promptChooseAbility(card, msg.delta);
+    const shown = { deadline: Number.isFinite(msg.deadline) ? msg.deadline : undefined }; // #4376: absent from an older GM client
+    if (msg.kind === 'choose_ability') choice = await promptChooseAbility(card, msg.delta, shown);
     else if (msg.kind === 'choose_many') {
-      choice = await promptChooseMany(card, msg.prompt, msg.options, msg.count);
+      choice = await promptChooseMany(card, msg.prompt, msg.options, msg.count, shown);
     } else if (msg.kind === 'keep_one') {
-      choice = await promptKeepOne(card, msg.prompt, msg.options);
-    } else choice = await promptChooseOption(card, msg.prompt, msg.options);
+      choice = await promptKeepOne(card, msg.prompt, msg.options, shown);
+    } else choice = await promptChooseOption(card, msg.prompt, msg.options, shown);
 
     game.socket.emit(SOCKET, {
       type: 'choice-response',

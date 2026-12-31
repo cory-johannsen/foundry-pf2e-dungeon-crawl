@@ -43,6 +43,8 @@ export function scratchPlayerIdsFor(reactor) {
   }
 }
 
+import { makeDeadline, countdownHtml, tickDeadlines, startDeadlineTicker } from "./dialog-deadline.mjs"; // #4376
+
 export const DEFAULT_PLAYER_REACTION_TIMEOUT_S = 30;
 export const MIN_PLAYER_REACTION_TIMEOUT_S = 5;
 
@@ -68,6 +70,7 @@ export function createPromptRegistry({
   setTimeout: setT = (...a) => globalThis.setTimeout(...a),
   clearTimeout: clearT = (...a) => globalThis.clearTimeout(...a),
   randomId = () => Math.random().toString(36).slice(2, 12),
+  now = () => Date.now(), // #4376: the clock the deadline is made from
 } = {}) {
   const pending = new Map();
 
@@ -87,10 +90,12 @@ export function createPromptRegistry({
       const promise = new Promise((r) => {
         resolve = r;
       });
-      const rec = { promptId, combatId, reactorId, ownerIds: [...ownerIds], optionIds: [...optionIds], optionLabels: { ...labels }, resolve, timer: null };
-      rec.timer = setT(() => settle(promptId, { choiceId: null, source: "timeout" }), timeoutMs);
+      // #4376: one deadline; the timer and the card's countdown both come from it, never from a second duration.
+      const deadline = makeDeadline(timeoutMs, now());
+      const rec = { promptId, combatId, reactorId, ownerIds: [...ownerIds], optionIds: [...optionIds], optionLabels: { ...labels }, resolve, timer: null, deadline };
+      rec.timer = setT(() => settle(promptId, { choiceId: null, source: "timeout" }), Math.max(0, deadline - now()));
       pending.set(promptId, rec);
-      return { promptId, promise };
+      return { promptId, promise, deadline };
     },
     answer(promptId, choiceId, user) {
       const rec = pending.get(promptId);
@@ -132,14 +137,16 @@ export function reactionPromptHtml({
   reactorName,
   triggerText,
   options = [],
-  timeoutSeconds,
+  deadline,
   esc = (s) => String(s ?? ""),
   format = null,
   labels = {},
 } = {}) {
   const useTpl = labels.use ?? "Use {reaction}";
   const decline = labels.decline ?? "Decline";
-  const note = (labels.timeoutNote ?? "Auto-declines in {seconds} s.").replace("{seconds}", String(timeoutSeconds));
+  const note = Number.isFinite(deadline)
+    ? `<p class="pf2edc-prompt-note">${countdownHtml({ deadline, label: labels.countdown ?? "Time left", zeroLabel: labels.zero ?? "Time's up: counts as Decline", esc })}</p>`
+    : "";
   const head = format ? format(reactorName, triggerText) : `${reactorName} may react: ${triggerText}`;
   const rows = options
     .map(
@@ -152,8 +159,20 @@ export function reactionPromptHtml({
   return (
     `<div class="pf2edc-reaction-prompt"><p>${esc(head)}</p>${rows}` +
     `<div class="pf2edc-prompt-option"><button type="button" data-pf2edc-prompt-choice="decline">${esc(decline)}</button></div>` +
-    `<p class="pf2edc-prompt-note"><em>${esc(note)}</em></p></div>`
+    `${note}</div>`
   );
+}
+
+/** #4376: a prompt card that is rendered (or re-rendered, or scrolled back to) shows the true remaining time at once and starts the
+ * shared ticker. A settled card has no countdown element, so this does nothing for it. The ticker starts on the next tick: the hook
+ * can fire before the card is in the page. */
+export function armReactionCountdown(message, html, { setTimeout: setT = (...a) => globalThis.setTimeout(...a), start = startDeadlineTicker } = {}) {
+  const card = message?.flags?.[MODULE_ID]?.reactionPrompt;
+  if (!card || card.resolved) return false;
+  const root = html?.[0] ?? html;
+  if (root?.querySelectorAll) tickDeadlines(root);
+  setT(() => start(), 0); // not-timed: a zero-delay defer, not a prompt's wait
+  return true;
 }
 
 /** Click-action info for a prompt card, or null when `message` is not one. */
