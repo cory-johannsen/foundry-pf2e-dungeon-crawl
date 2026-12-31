@@ -120,3 +120,24 @@ describe("renderIndex / parseIndex", () => {
     expect(mergeTags({}, parseIndex(md).tags)).toEqual(t);
   });
 });
+
+describe("the proposed mark (#4403)", () => {
+  const proposals = { "fake-pack": { "Folder A/alpha one.ogg": ["doorOpen", "heal"] } };
+  it("renders after the tags and parseIndex never returns it as a tag", () => {
+    const md = renderIndex({ slotKeys: KEYS, packs, tags, proposals });
+    expect(md).toContain("- alpha one.ogg — tags: doorOpen, hit · proposed: doorOpen, heal");
+    expect(parseIndex(md).tags["fake-pack"]["Folder A/alpha one.ogg"]).toEqual(["doorOpen", "hit"]);
+    expect(parseIndex(md).problems).toEqual([]);
+  });
+  it("a typed `tags: doorOpen · proposed: heal` parses to doorOpen only", () => {
+    const md = ["## fake-pack", "", "### Folder A", "", "- alpha one.ogg — tags: doorOpen · proposed: heal", ""].join("\n");
+    expect(parseIndex(md).tags["fake-pack"]["Folder A/alpha one.ogg"]).toEqual(["doorOpen"]);
+  });
+  it("a proposed mark with empty tags parses to no tags", () => {
+    const md = ["## fake-pack", "", "### Folder A", "", "- alpha one.ogg — tags:  · proposed: heal", ""].join("\n");
+    expect(parseIndex(md).tags["fake-pack"]["Folder A/alpha one.ogg"]).toEqual([]);
+  });
+  it("no proposals renders no mark", () => {
+    expect(renderIndex({ slotKeys: KEYS, packs, tags })).not.toMatch(/^- .* — tags:.*proposed:/m);
+  });
+});
