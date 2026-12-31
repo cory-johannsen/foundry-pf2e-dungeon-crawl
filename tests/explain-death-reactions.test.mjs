@@ -88,7 +88,7 @@ describe("explainDeathReactions names the failing gate and the executor stage (#
     s.getFlag = () => false;
     expect(text(await explainDeathReactions({ combatId: combat.id, subjectId: "vic", killerId: "sent", trigger: "died" }, deps()))).toMatch(/sent: not offered at not agentControlled/);
   });
-  it("executor rows: the handled key, a spent frequency, a reactor defeated since", async () => {
+  it("executor rows: the handled key and a spent frequency", async () => {
     const item = freeItem("Thus Always to Tyrants");
     item.system.frequency = { max: 1, per: "PT1H", value: 0 };
     const s = sentinel({ items: [item] }), v = victim();
@@ -108,6 +108,14 @@ describe("explainDeathReactions names the failing gate and the executor stage (#
     expect(text(res)).toMatch(/killer unknown/);
     const rz = await explainDeathReactions({ combatId: combat.id, subjectId: "vic", killerId: "sent", trigger: "reducedToZero" }, deps());
     expect(Object.keys(rz.triggers)).toEqual(["reducedToZero"]);
+  });
+  it("passes the evaluator killerKnown false only for an unnamed died killer; reducedToZero is always judged with the killer as known", async () => {
+    const s = sentinel(), v = victim({ hp: 5 });
+    const combat = makeCombat([hero(), s, v]);
+    const calls = [];
+    const d = { ...deps(), evaluate: (...a) => (calls.push([a[2], a[3].killerKnown]), evaluateOtherDeathReactors(...a)) };
+    await explainDeathReactions({ combatId: combat.id, subjectId: "vic" }, d);
+    expect(calls).toEqual([["died", false], ["reducedToZero", true]]);
   });
   it("writes nothing and leaves a pending killer note intact", async () => {
     const s = sentinel(), v = victim();

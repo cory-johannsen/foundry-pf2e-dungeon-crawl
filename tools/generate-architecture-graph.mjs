@@ -382,6 +382,7 @@ const GROUPS = [
         "scripts/flyer-takeoff.mjs", // #2917
         "scripts/flyer-fall.mjs", // #3256
         "scripts/npc-ability-gates.mjs", // #2970
+        "scripts/explain-death-reactions.mjs", // #4514
         "scripts/npc-degree-effect-item.mjs", // #2449
         "scripts/npc-flames-gates.mjs", // #2346
         "scripts/demoralize-on-hit.mjs", // #2691

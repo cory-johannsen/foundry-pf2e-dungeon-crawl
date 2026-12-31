@@ -2,7 +2,7 @@
  * #4514: `module.api.explainDeathReactions({ combatId?, subjectId, killerId?, trigger? })`: why each OTHER creature's reaction to a subject's
  * death (`died`) or drop to 0 HP (`reducedToZero`) was or was not offered, from the same evaluator the real offer uses
  * (`evaluateOtherDeathReactors`, combat-leaves-2.mjs), plus the three silencers that act AFTER the offer (the per-round handled key, a spent item
- * frequency, a reactor defeated since). Read-only: no flag, chat, roll or write, and the killer is a PARAMETER (the in-memory killer note is never
+ * frequency). Read-only: no flag, chat, roll or write, and the killer is a PARAMETER (the in-memory killer note is never
  * read, so a pending one survives the call). A leaf: it imports nothing; the production functions arrive through `deps`, supplied by module.mjs.
  */
 const TRIGGERS = ["died", "reducedToZero"];
@@ -50,7 +50,6 @@ export async function explainDeathReactions(opts = {}, deps) {
         for (const v of verdicts.filter((x) => x.offered)) {
           const entry = TABLE_KINDS.includes(v.option?.def?.kind) ? v.option.ctx.entry : null;
           if (entry && deps.frequencySpent(v.option.ctx.item, entry)) executor.push(`executor: ${v.ability} frequency spent (item frequency value 0); the live run performs nothing, with no card`);
-          if (v.reactor?.isDefeated) executor.push(`executor: ${v.reactor.name ?? v.reactor.id} is defeated; the live run performs nothing`);
         }
       }
       out.triggers[t] = { rows, executor };
