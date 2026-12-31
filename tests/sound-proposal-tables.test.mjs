@@ -1,0 +1,43 @@
+import { describe, it, expect } from "vitest";
+import { PACK_TABLES } from "../tools/lib/sound-proposal-tables.mjs";
+import { SLOT_DEFAULTS, SHORTLIST } from "../scripts/sound-slots.mjs";
+import { proposeFile } from "../tools/lib/sound-proposals.mjs";
+
+// #4404 Step 1: every PACK_TABLES entry (any pack) names real slot keys and non-empty keywords; the gAudioBundle-1 table stays on folders the shortlist already offers.
+const slotKeys = Object.keys(SLOT_DEFAULTS);
+
+describe("PACK_TABLES (every pack)", () => {
+  it("each table is a non-empty object of real slot keys with non-empty keyword arrays", () => {
+    expect(Object.keys(PACK_TABLES).length).toBeGreaterThan(0);
+    for (const [id, table] of Object.entries(PACK_TABLES)) {
+      expect(Object.keys(table).length, id).toBeGreaterThan(0);
+      for (const [slot, words] of Object.entries(table)) {
+        expect(slotKeys, `${id}: ${slot}`).toContain(slot);
+        expect(Array.isArray(words) && words.length > 0, `${id}: ${slot}`).toBe(true);
+        for (const w of words) expect(typeof w === "string" && w.trim().length > 0, `${id}: ${slot}: ${w}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe("PACK_TABLES['gAudioBundle-1'] (#4404)", () => {
+  const table = PACK_TABLES["gAudioBundle-1"];
+  it("exists, and every keyword is a folder SHORTLIST already offers for that slot", () => {
+    expect(table).toBeDefined();
+    for (const [slot, words] of Object.entries(table)) for (const w of words) expect(SHORTLIST[slot] ?? [], `${slot}: ${w}`).toContain(`modules/gAudioBundle-1/${w}`);
+  });
+  it("maps every gAudioBundle-1 folder the shortlist offers (none dropped, none stretched beyond it)", () => {
+    const offered = {};
+    for (const [slot, folders] of Object.entries(SHORTLIST)) for (const f of folders) if (f.startsWith("modules/gAudioBundle-1/")) (offered[slot] ??= []).push(f.slice("modules/gAudioBundle-1/".length));
+    expect(table).toEqual(offered);
+  });
+  it("a file outside every table folder is proposed for nothing (names only)", () => {
+    expect(proposeFile("gAudioBundle-1", "src/Made Up Elsewhere/example.ogg", table, slotKeys)).toEqual([]);
+  });
+  it("a file in a table folder is proposed only for slots of that folder", () => {
+    for (const words of Object.values(table)) for (const w of words) {
+      const got = proposeFile("gAudioBundle-1", `${w}/example.ogg`, table, slotKeys);
+      for (const g of got) expect(table[g], `${w} -> ${g}`).toContain(w);
+    }
+  });
+});
