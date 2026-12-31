@@ -76,8 +76,8 @@ describe("module.mjs wiring (source pins)", () => {
     const i = src.indexOf("testing: createScratchDungeonApi(");
     expect(i).toBeGreaterThan(-1);
     const body = src.slice(i, i + 1900);
-    expect(body).toMatch(/afterDelete: chainCleanups\(clearForcedDecisionsOnScene, removeFixtureItemsOnScene, removeScratchKineticistsOnScene\),/); // #4191 chains the fixture cleanup after #4188's
-    expect(body).toMatch(/extraApi: \{ \.\.\.createForcedDecisionApi\(\), \.\.\.createFixtureItemApi\(\), \.\.\.createHeuristicTurnApi\(\{ play: playHeuristicTurn \}\), \.\.\.createRunCandidateApi\(\{ getPending: \(c\) => getPendingAgentTurn\(c\), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt \}\), \.\.\.createScratchTurnApi\(\{[^\n]*?\} \}\), \.\.\.createDisableHazardApi\(\{ attempt: attemptTrapDisableForScene \}\), \.\.\.createScratchKineticistApi\(\) \},/); // #4284: the heuristic-turn API joins the spread
+    expect(body).toMatch(/afterDelete: chainCleanups\(clearForcedDecisionsOnScene, removeFixtureItemsOnScene, removeScratchClassActorsOnScene\),/); // #4191 chains the fixture cleanup after #4188's
+    expect(body).toMatch(/extraApi: \{ \.\.\.createForcedDecisionApi\(\), \.\.\.createFixtureItemApi\(\), \.\.\.createHeuristicTurnApi\(\{ play: playHeuristicTurn \}\), \.\.\.createRunCandidateApi\(\{ getPending: \(c\) => getPendingAgentTurn\(c\), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt \}\), \.\.\.createScratchTurnApi\(\{[^\n]*?\} \}\), \.\.\.createDisableHazardApi\(\{ attempt: attemptTrapDisableForScene \}\), \.\.\.createScratchKineticistApi\(\), \.\.\.createScratchMagusApi\(\) \},/); // #4284: the heuristic-turn API joins the spread
   });
   it("the deleteCombat cleanup is registered through safeRegister at ready and guards its own throw", () => {
     expect(src).toMatch(/Hooks\.once\("ready", \(\) => safeRegister\("forcedDecisionsCleanup", \(\) => Hooks\.on\("deleteCombat", \(combat\) => \{ try \{ clearForcedDecisions\(combat\?\.id\); \} catch/);

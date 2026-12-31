@@ -114,7 +114,9 @@ import { createHeuristicTurnApi } from "./scratch-heuristic-turn.mjs"; // #4284
 import { createRunCandidateApi } from "./scratch-run-candidate.mjs"; // #4306
 import { createDisableHazardApi } from "./scratch-disable-hazard.mjs"; // #4316
 import { createFixtureItemApi, removeFixtureItems, removeFixtureItemsOnScene, chainCleanups } from "./fixture-items.mjs"; // #4191
-import { createScratchKineticistApi, removeScratchKineticistsOnScene } from "./scratch-kineticist.mjs"; // #4420
+import { createScratchKineticistApi } from "./scratch-kineticist.mjs"; // #4420
+import { createScratchMagusApi } from "./scratch-magus.mjs"; // #4473
+import { removeScratchClassActorsOnScene } from "./scratch-class-builder.mjs"; // #4473: the one cleanup every scratch class builder shares
 import { warnStaleRunEntriesLive } from "./stale-run-entries.mjs"; // #4214
 import { withGoalResolved, levelChain, chainWithOrphans } from "./dungeon-levels.mjs"; // #4177
 import { loadTrapPlacementTable, placementFor, triggerOf } from "./trap-placement.mjs"; // #4177
@@ -891,9 +893,9 @@ Hooks.once("ready", async () => {
     testing: createScratchDungeonApi({
       startDungeonRun, useStairs, defaultStairsDeps, buildRoom: buildPopulateAndUnlockGraphNode, getRunState, replaceRunState, getAllRunStates, abandonRun,
       withGoalResolved, levelChain, chainWithOrphans, loadTrapPlacementTable, placementFor, triggerOf, forcedReportOf, startCombat: startCombatFor4184,
-      afterDelete: chainCleanups(clearForcedDecisionsOnScene, removeFixtureItemsOnScene, removeScratchKineticistsOnScene), // #4188: a deleted scratch scene drops its forced reaction decisions; #4191: and its fixture item copies
+      afterDelete: chainCleanups(clearForcedDecisionsOnScene, removeFixtureItemsOnScene, removeScratchClassActorsOnScene), // #4188: a deleted scratch scene drops its forced reaction decisions; #4191: and its fixture item copies
       // #4188: { forceReactionDecision, clearForcedDecisions, forcedDecisions } force a decision-row reaction (Icy Protection) on a scratch combat, no agent service; #4191: { grantFixtureItem } copies a pack feat, action or spell onto a scratch actor
-      extraApi: { ...createForcedDecisionApi(), ...createFixtureItemApi(), ...createHeuristicTurnApi({ play: playHeuristicTurn }), ...createRunCandidateApi({ getPending: (c) => getPendingAgentTurn(c), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt }), ...createScratchTurnApi({ handlers: SCRATCH_TURN_HANDLERS, entry: { run: runAuraEntryChecks, core: AURA_ENTER_CORE, positionOf: tokenPositionOf, combatantForTokenId: troopCombatantForTokenId } }), ...createDisableHazardApi({ attempt: attemptTrapDisableForScene }), ...createScratchKineticistApi() }, // #4420: { buildScratchKineticist, placeScratchFire }; // #4284: { playHeuristicTurn } plays the no-AI-service fallback turn on a held scratch combat
+      extraApi: { ...createForcedDecisionApi(), ...createFixtureItemApi(), ...createHeuristicTurnApi({ play: playHeuristicTurn }), ...createRunCandidateApi({ getPending: (c) => getPendingAgentTurn(c), apply: applyAgentDecision, registry: playerReactionRegistry, answer: answerPlayerReactionPrompt }), ...createScratchTurnApi({ handlers: SCRATCH_TURN_HANDLERS, entry: { run: runAuraEntryChecks, core: AURA_ENTER_CORE, positionOf: tokenPositionOf, combatantForTokenId: troopCombatantForTokenId } }), ...createDisableHazardApi({ attempt: attemptTrapDisableForScene }), ...createScratchKineticistApi(), ...createScratchMagusApi() }, // #4420: { buildScratchKineticist, placeScratchFire }; #4473: { buildScratchMagus }; // #4284: { playHeuristicTurn } plays the no-AI-service fallback turn on a held scratch combat
     }),
     // #3458: TEST/VERIFICATION entry point: runs the production hazard turn once on a scratch combat held by holdAi (throws elsewhere).
     runHazardTurn: (combatId, opts) => runHazardTurn(combatId, opts),
