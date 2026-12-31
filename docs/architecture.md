@@ -2482,6 +2482,9 @@ graph LR
     scripts_save_speaker_combatant_mjs["save-speaker-combatant.mjs"]
     scripts_scene_marker_region_behavior_mjs["scene-marker-region-behavior.mjs"]
     scripts_scene_marker_mjs["scene-marker.mjs"]
+    scripts_scratch_area_placements_mjs["scratch-area-placements.mjs"]
+    scripts_scratch_burst_center_mjs["scratch-burst-center.mjs"]
+    scripts_scratch_burst_centers_mjs["scratch-burst-centers.mjs"]
     scripts_scratch_class_builder_mjs["scratch-class-builder.mjs"]
     scripts_scratch_disable_hazard_mjs["scratch-disable-hazard.mjs"]
     scripts_scratch_dungeon_mjs["scratch-dungeon.mjs"]
@@ -3109,6 +3112,7 @@ graph LR
   scripts_combat_agent_loop_mjs --> scripts_combat_npc_abilities_mjs
   scripts_combat_agent_loop_mjs --> scripts_combat_self_and_casts_mjs
   scripts_combat_agent_loop_mjs --> scripts_combat_agent_turn_mjs
+  scripts_combat_agent_loop_mjs --> scripts_scratch_burst_center_mjs
   scripts_combat_agent_turn_mjs --> scripts_technology_control_combat_mjs
   scripts_combat_agent_turn_mjs --> scripts_stride_refusal_mjs
   scripts_combat_agent_turn_mjs --> scripts_mist_escape_mjs
@@ -5305,6 +5309,12 @@ graph LR
   scripts_module_mjs --> scripts_scratch_hazard_turn_mjs
   scripts_module_mjs --> scripts_scratch_hazard_turn_mjs
   scripts_module_mjs --> scripts_scratch_forced_route_api_mjs
+  scripts_module_mjs --> scripts_scratch_burst_center_mjs
+  scripts_module_mjs --> scripts_scratch_burst_centers_mjs
+  scripts_module_mjs --> scripts_npc_basic_burst_execute_mjs
+  scripts_module_mjs --> scripts_npc_basic_burst_mjs
+  scripts_module_mjs --> scripts_combat_strike_executors_mjs
+  scripts_module_mjs --> scripts_scratch_area_placements_mjs
   scripts_module_mjs --> scripts_scratch_forced_route_mjs
   scripts_module_mjs --> scripts_scratch_held_turn_mjs
   scripts_module_mjs --> scripts_sustained_effects_dialog_mjs
@@ -5984,6 +5994,11 @@ graph LR
   scripts_save_outcome_hooks_mjs --> scripts_troop_segments_mjs
   scripts_save_speaker_combatant_mjs --> scripts_troop_combatants_mjs
   scripts_scene_marker_region_behavior_mjs --> scripts_scene_marker_mjs
+  scripts_scratch_area_placements_mjs --> scripts_combat_primitives_mjs
+  scripts_scratch_area_placements_mjs --> scripts_combat_leaves_mjs
+  scripts_scratch_area_placements_mjs --> scripts_combat_leaves_4_mjs
+  scripts_scratch_area_placements_mjs --> scripts_fated_duel_guards_mjs
+  scripts_scratch_burst_centers_mjs --> scripts_agent_candidates_mjs
   scripts_scratch_class_builder_mjs --> scripts_scratch_dungeon_mjs
   scripts_scratch_class_builder_mjs --> scripts_choice_resolvers_mjs
   scripts_scratch_disable_hazard_mjs --> scripts_scratch_hazard_turn_mjs
