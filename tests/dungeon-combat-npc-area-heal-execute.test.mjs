@@ -223,3 +223,40 @@ describe('applyNpcAreaHeal -- Repulsion (#1057)', () => {
     expect(combat.getFlag(MODULE_ID, 'abilityRecharge').drg['halo-pulse']).toBeDefined();
   });
 });
+
+// #4431 (written after the implementation: added late): Repulsion's save and push are per troop SEGMENT inside the aura (fully within, NPC Core p. 231).
+describe('applyNpcAreaHeal -- Repulsion against a troop (#4431)', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  function troopSetup(gx2, size2 = 1) {
+    const base = pushSetup([]);
+    const lead = withSave(withHp(makeCombatant({ id: 'tr', gx: 3, gy: 1, disposition: 1 }), 30), 'failure');
+    const other = withSave(withHp(makeCombatant({ id: 'tr-b', gx: gx2, gy: 1, disposition: 1 }), 30), 'failure');
+    lead.token.id = 't-tr-1'; lead.token.actor = lead.actor;
+    other.token.id = 't-tr-2'; other.token.actor = other.actor; other.token.width = size2; other.token.height = size2;
+    for (const a of [lead.actor, other.actor]) a.system.traits.value = ['troop'];
+    lead.actor.id = 'a-base'; other.actor.id = 'a-base'; // the live shape: segments' synthetic actors share the base actor id
+    for (const k of [lead.token, other.token]) k.flags = { pf2e: { troop: { id: 'troop-tr', linked: false } } };
+    lead.flags = { pf2e: { troop: 'troop-tr' } };
+    lead.tokens = [lead.token, lead.token, other.token];
+    lead.actor.otherSegments = [other.actor]; other.actor.otherSegments = [lead.actor];
+    const combat = makeCombat(base.drg, [lead], { picks: [] });
+    combat.turns = [base.drg, lead];
+    return { drg: base.drg, lead, other, combat };
+  }
+  it('each segment inside the aura saves on its own and the failing ones are pushed on their own tokens', async () => {
+    const t = troopSetup(6);
+    await runPush(t.combat, t.drg);
+    expect(t.lead.actor.saves.fortitude.roll).toHaveBeenCalledTimes(1);
+    expect(t.other.actor.saves.fortitude.roll).toHaveBeenCalledTimes(1);
+    expect(t.lead.token.x / 100).toBeGreaterThan(3);
+    expect(t.other.token.x / 100).toBeGreaterThan(6); // the second segment was pushed on its own token
+  });
+  it('a 2x2 segment half inside the aura (near edge in, far edge out) does not save and is not pushed', async () => {
+    const t = troopSetup(9, 2);
+    await runPush(t.combat, t.drg);
+    expect(t.lead.actor.saves.fortitude.roll).toHaveBeenCalledTimes(1);
+    expect(t.other.actor.saves.fortitude.roll).not.toHaveBeenCalled();
+    expect(t.other.token.x / 100).toBe(9);
+  });
+});

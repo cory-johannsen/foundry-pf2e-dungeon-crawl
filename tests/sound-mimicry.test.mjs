@@ -234,6 +234,25 @@ describe.each([[false], [true]])("Luring Cry (live shape %s)", (live) => {
     changed.cry.system.description.value += "<p>Extra.</p>";
     expect(await changed.offerLc()).toBeNull();
   });
+  // #4431 (added late, after the implementation): a deceived troop's segments each save, and an emanation catches a segment only when fully within (NPC Core p. 231)
+  it("a deceived troop: each segment fully within 60 feet rolls its own save; a 2x2 segment half inside does not", async () => {
+    const s = setup({ live, listeners: [{ id: "t1", gx: 1, will: 15 }], degrees: { t1: "failure" } });
+    await mimic(s);
+    const c1 = s.b.byId("t1");
+    const mk = (id) => ({ id, uuid: `Actor.${id}`, name: "Troop", type: "npc", system: { traits: { value: ["troop"] } }, itemTypes: { effect: [], condition: [] }, saves: c1.actor.saves, getCondition: () => null, increaseCondition: vi.fn(async () => {}), createEmbeddedDocuments: vi.fn(async () => []), deleteEmbeddedDocuments: vi.fn(async () => []) });
+    c1.actor.type = "npc";
+    c1.actor.system.traits = { value: ["troop"] };
+    const flags = { pf2e: { troop: { id: "tr", linked: false } } };
+    c1.token.id = "seg-1"; c1.token.flags = flags;
+    const inside = { id: "seg-2", x: 600, y: 100, width: 2, height: 2, actor: mk("a2"), flags }; // squares 6-7: far edge 35 ft, within 60
+    const half = { id: "seg-3", x: 1200, y: 100, width: 2, height: 2, actor: mk("a3"), flags }; // squares 11-12 would be in; moved to 12-13 below: near edge 60 ft in, far edge 65 ft out
+    c1.flags = { pf2e: { troop: "tr" } };
+    Object.defineProperty(c1, "tokens", { get: () => [c1.token, c1.token, inside, half], configurable: true });
+    const [c] = await s.offerLc();
+    await s.lc(c);
+    const rolled = s.b.calls.saves.map((x) => x.target);
+    expect(rolled.length).toBe(2); // the lead (1x1 at 1) and seg-2 (squares 6-7); seg-3 (squares 12-13, far edge 65 ft) is only half inside 60 ft
+  });
   it("only the deceived creatures roll, at Will DC 19; a failure makes Fascinated and Off-Guard with a compulsion toward the Leucrotta, a success grants 24-hour immunity", async () => {
     const s = setup({ live, degrees: { t1: "failure", t2: "success" } });
     const { } = await mimic(s);

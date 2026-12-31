@@ -32,6 +32,8 @@
  * seconds, { name, description, flags }), worldTime?().
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { segmentViews, segmentLabel } from "./troop-segments.mjs"; // #4431
+import { inEmanationReach } from "./troop-far-edge.mjs"; // #4431
 import { getCreatureLog, lastActionWas } from "./creature-events.mjs";
 import { carriedRecord, durationWords } from "./npc-ongoing-execute.mjs";
 import { fascinatedCardLine } from "./fascinated-ends.mjs"; // #3297
@@ -55,7 +57,7 @@ const noExtra = (o, keys, where, problems) => {
   if (extra.length) problems.push(`${where}: unknown field ${extra.join(", ")}`);
 };
 const list = (v) => (v == null ? [] : Array.isArray(v) ? v : typeof v[Symbol.iterator] === "function" ? [...v] : []);
-const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
+const nameOf = (c) => `${c?.segmentTokenId != null ? segmentLabel(c) : ""}${c?.name ?? c?.actor?.name ?? c?.id ?? "a creature"}`; // #4431: a troop segment is named by its label
 const worldNow = (core) => (typeof core.worldTime === "function" ? core.worldTime() : (globalThis.game?.time?.worldTime ?? 0));
 const TAG = `${MODULE_ID} | #3295:`;
 
@@ -334,7 +336,8 @@ function luringTargets(combat, combatant, item, entry, core) {
   const ids = new Set(record.deceivedIds);
   return list(combat.combatants)
     .filter((c) => ids.has(c?.id) && c.token && c.actor && !c.isDefeated && c.id !== combatant.id)
-    .filter((c) => core.pf2eDistanceFeet(combatant.token, c.token, gridSize, gridFeet) <= entry.rangeFeet)
+    .flatMap((c) => segmentViews(c)) // #4431: a deceived troop's segments each save, and only those fully within the emanation (NPC Core p. 231)
+    .filter((c) => c.token && c.actor && inEmanationReach((a, b) => core.pf2eDistanceFeet(a, b, gridSize, gridFeet), combatant.token, c, entry.rangeFeet, gridSize))
     .filter((c) => !(core.getNpcAbilityImmunityUntil(combat, item.id, c.id) > now) && !core.isImmuneToAbility?.(c.actor, item) && !carriedRecord(c.actor, entry, combatant.id))
     .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 }

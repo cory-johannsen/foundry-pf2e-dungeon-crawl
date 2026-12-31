@@ -6,6 +6,7 @@
  * rolls and applies is added below it and takes every Foundry-bound step through a deps bag.
  */
 import { segmentViews, segmentLabel } from "./troop-segments.mjs"; // #4383
+import { segmentStamp } from "./troop-area-fanout.mjs"; // #4431
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
@@ -175,6 +176,7 @@ async function applyDegreeConditions(combat, bearer, creature, item, entry, degr
     else if (Number.isFinite(cond.durationSeconds)) {
       await deps.recordExpiry(combat, {
         targetId: creature.id,
+        ...segmentStamp(creature), // #4431: the expiry lifts the condition from THIS segment's actor
         conditionSlug: cond.slug,
         expiry: { untilRoundTurn: { round: (combat.round ?? 0) + Math.ceil(cond.durationSeconds / 6), turn: combat.turn ?? 0 } },
         expiresAtWorldTime: null,
