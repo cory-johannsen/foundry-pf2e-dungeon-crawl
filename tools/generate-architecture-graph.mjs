@@ -122,6 +122,7 @@ const GROUPS = [
         "scripts/scratch-kineticist.mjs", // #4420
         "scripts/scratch-class-builder.mjs", // #4473
         "scripts/scratch-magus.mjs", // #4473
+        "scripts/scratch-gunslinger.mjs", // #4474
         "scripts/scratch-disable-hazard.mjs", // #4316
         "scripts/vocabulary-caps.mjs", // #3082
         "scripts/combat-primitives.mjs",
