@@ -2402,6 +2402,7 @@ graph LR
     scripts_penetrating_fire_mjs["penetrating-fire.mjs"]
     scripts_persistent_now_mjs["persistent-now.mjs"]
     scripts_persistent_siphon_mjs["persistent-siphon.mjs"]
+    scripts_pf2e_turn_events_mjs["pf2e-turn-events.mjs"]
     scripts_player_initiative_hooks_mjs["player-initiative-hooks.mjs"]
     scripts_player_initiative_mjs["player-initiative.mjs"]
     scripts_player_misfire_button_mjs["player-misfire-button.mjs"]
@@ -5033,6 +5034,7 @@ graph LR
   scripts_module_off_guard_effect_mjs --> scripts_incoming_attack_lifecycle_mjs
   scripts_module_off_guard_effect_mjs --> scripts_troop_segments_mjs
   scripts_module_mjs --> scripts_hook_chains_mjs
+  scripts_module_mjs --> scripts_pf2e_turn_events_mjs
   scripts_module_mjs --> scripts_spell_never_offered_mjs
   scripts_module_mjs --> scripts_battle_form_spells_mjs
   scripts_module_mjs --> scripts_shield_cantrip_mjs
