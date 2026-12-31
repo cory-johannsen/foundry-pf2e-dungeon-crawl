@@ -4,6 +4,9 @@ import { applyAgentDecision } from "../scripts/dungeon-combat.mjs";
 import { computeReadyNpcAbilities } from "../scripts/combat-leaves-3.mjs";
 import { computeNpcAbilityVocabulary } from "../scripts/combat-leaves-4.mjs";
 import { buildNpcAbilityCandidates } from "../scripts/agent-candidates.mjs";
+import { npcAbilityBurstPlacements } from "../scripts/scratch-area-placements.mjs";
+import { createBurstCenterProvider } from "../scripts/scratch-burst-centers.mjs";
+import { setBurstCenter, clearBurstCenter } from "../scripts/scratch-burst-center.mjs";
 
 // #4521: Zoaem's Behold! ("the zoaem's choice of a @Template[emanation|distance:10] or a @Template[burst|distance:5] within 60 feet", the pack's real text via the committed slice) is offered
 // as TWO entries, one per shape, sharing the item's one use ("once per hour": ONE `system.frequency.value`). Live shapes: the item's derived `frequency.value`, a caster whose `itemTypes.action`
@@ -207,5 +210,64 @@ describe("running an entry applies ITS shape and spends the one use (#4521)", ()
     const text2 = ChatMessage.create.mock.calls.map((c) => c[0].content).join("\n");
     expect(text2).toMatch(/10 ft emanation from/);
     expect(text2).not.toMatch(/5 ft burst/);
+  });
+});
+
+describe("the alternate burst's centre is chosen like #4483's (#4521)", () => {
+  const alt = (zoaem) => ({ type: "npcAbility", itemId: "ab1", slug: "behold--alternate", shapeKey: "alternate", cost: 2, centerType: "opponent" });
+  it("one placement per foe within the 60 ft range, each catching what its 5 ft burst holds; a foe at 70 ft has none", async () => {
+    const s = setup({ foes: { a: 2, b: 6, c: 14 } });
+    const placements = await npcAbilityBurstPlacements(s.combat, s.zoaem, alt());
+    expect(placements.map((p) => [p.centerId, p.affected.map((o) => o.id)])).toEqual([["a", ["a"]], ["b", ["b"]]]);
+  });
+  it("an ally within the burst is listed as caught", async () => {
+    const s = setup({ foes: { b: 6 } });
+    s.combat.combatants.push(makeCombatant({ id: "ally", gx: 7, disposition: -1 }));
+    const [p] = await npcAbilityBurstPlacements(s.combat, s.zoaem, alt());
+    expect(p.affectedAllies.map((o) => o.id)).toEqual(["ally"]);
+  });
+  it("the placements are the ALTERNATE's own radius, even when the primary is a burst too (a 5 ft primary, a 10 ft alternate)", async () => {
+    const item = liveItem(realItem("Zoaem", "Behold!"));
+    item.system.description.value = item.system.description.value.replace("@Template[emanation|distance:10]", "@Template[burst|distance:5]").replace("@Template[burst|distance:5] within", "@Template[burst|distance:10] within");
+    const s = setup({ item, foes: { a: 2, d: 4 } });
+    const placements = await npcAbilityBurstPlacements(s.combat, s.zoaem, alt());
+    expect(placements.find((p) => p.centerId === "a").affected.map((o) => o.id).sort()).toEqual(["a", "d"]); // 10 ft = two squares: the 5 ft primary would hold only "a"
+  });
+  it("a creature the entry's immunity list names is dropped from what the burst catches; an 'each enemy' ability reports no allies", async () => {
+    const s = setup({ foes: { a: 2, d: 4 } });
+    s.pcs[0].actor.isImmuneTo = vi.fn(() => true);
+    const [pa] = await npcAbilityBurstPlacements(s.combat, s.zoaem, alt());
+    expect(pa.centerId).toBe("a");
+    expect(pa.affected.map((o) => o.id)).not.toContain("a");
+    const item = liveItem(realItem("Zoaem", "Behold!"));
+    item.system.description.value = item.system.description.value.replace("Each creature", "Each enemy");
+    const t = setup({ item, foes: { b: 6 } });
+    t.combat.combatants.push(makeCombatant({ id: "ally", gx: 7, disposition: -1 }));
+    const [pb] = await npcAbilityBurstPlacements(t.combat, t.zoaem, alt());
+    expect(pb.affectedAllies).toEqual([]);
+  });
+  it("module.mjs hands the provider this reader, in a lambda (no load-time game read)", () => {
+    const mod = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+    expect(mod).toMatch(/import \{ areaSpellPlacementsForCandidate, npcAbilityBurstPlacements \} from "\.\/scratch-area-placements\.mjs"/);
+    expect(mod).toMatch(/npcBurstPlacements: \(combat, combatant, picked\) => npcAbilityBurstPlacements\(combat, combatant, picked\)/);
+  });
+  it("null when the item, or its alternate shape, is gone (a spent frequency; a one-template ability)", async () => {
+    const spent = setup({ item: liveItem(realItem("Zoaem", "Behold!"), { uses: 0 }) });
+    expect(await npcAbilityBurstPlacements(spent.combat, spent.zoaem, alt())).toBeNull();
+    const none = setup();
+    expect(await npcAbilityBurstPlacements(none.combat, none.zoaem, { ...alt(), itemId: "nope" })).toBeNull();
+  });
+  it("END TO END: the chosen centre runs through the real executor: the burst on the FAR foe saves that foe and not the near one", async () => {
+    const s = setup({ foes: { a: 2, b: 6 }, picks: [{ type: "npcAbility", slug: "behold--alternate", targetId: null, rationale: "r" }] });
+    const provider = createBurstCenterProvider({ npcBurstPlacements: npcAbilityBurstPlacements });
+    const found = await provider.burstCenters(s.combat, s.zoaem, alt());
+    const onB = found.legal.find((l) => l.id === "b");
+    expect(found.legal.map((l) => l.id)).toEqual(["a", "b"]);
+    setBurstCenter(s.combat.id, "zoaem", "npcAbility:ab1:alternate", onB.patch);
+    try { await applyAgentDecision(s.combat, "zoaem", "npcAbility:ab1:alternate", "r"); } finally { clearBurstCenter(s.combat.id); }
+    const [a, b] = s.pcs;
+    expect(b.actor.saves.will.roll).toHaveBeenCalledTimes(1);
+    expect(a.actor.saves.will.roll).not.toHaveBeenCalled();
+    expect(s.item.system.frequency.value).toBe(0);
   });
 });

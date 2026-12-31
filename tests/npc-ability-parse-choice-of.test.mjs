@@ -30,6 +30,16 @@ describe("the alternate template of a 'choice of' ability (#4521)", () => {
     const d = parseSaveAbility(withText(real("Zoaem", "Behold!"), (t) => t.replace("@Template[burst|distance:5]", "@Template[emanation|distance:20]{20 feet}")));
     expect(d.alternateShape).toEqual({ areaType: "emanation", distanceFeet: 20 });
   });
+  it("a cone alternate is not recorded (it needs a template shape)", () => {
+    const d = parseSaveAbility(withText(real("Zoaem", "Behold!"), (t) => t.replace("@Template[burst|distance:5]", "@Template[cone|distance:15]")));
+    expect(d.alternateShape).toBeUndefined();
+    expect(d.shape).toEqual({ areaType: "emanation", distanceFeet: 10 });
+  });
+  it("the first template of the wording must be the one `shape` holds: an earlier, unrelated template means no alternate", () => {
+    const d = parseSaveAbility(withText(real("Zoaem", "Behold!"), (t) => t.replace("mesmerizing", "mesmerizing (a @Template[emanation|distance:30] aura) ")));
+    expect(d.shape).toEqual({ areaType: "emanation", distanceFeet: 30 });
+    expect(d.alternateShape).toBeUndefined();
+  });
   it("descriptorForShape: 'alternate' swaps the shape on a copy; otherwise the same object", () => {
     const d = parseSaveAbility(real("Zoaem", "Behold!"));
     const alt = descriptorForShape(d, "alternate");

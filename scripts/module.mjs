@@ -368,7 +368,7 @@ import { createBurstCenterProvider } from "./scratch-burst-centers.mjs"; // #448
 import { burstPlacementsFor } from "./npc-basic-burst-execute.mjs"; // #4483
 import { loadBasicBurstTable } from "./npc-basic-burst.mjs"; // #4483
 import { BASIC_BURST_CORE } from "./combat-strike-executors.mjs"; // #4483
-import { areaSpellPlacementsForCandidate } from "./scratch-area-placements.mjs"; // #4483
+import { areaSpellPlacementsForCandidate, npcAbilityBurstPlacements } from "./scratch-area-placements.mjs"; // #4483, #4521
 import { noteForcedRouteTurn, clearRoutesOfCombat } from "./scratch-forced-route.mjs"; // #4459
 import { readHeldTurn } from "./scratch-held-turn.mjs"; // #4192
 import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
@@ -492,6 +492,7 @@ const BURST_CENTERS = createBurstCenterProvider({
     return item ? await burstPlacementsFor(combat, combatant, item, picked, BASIC_BURST_CORE) : null;
   },
   areaPlacements: (combat, combatant, picked) => areaSpellPlacementsForCandidate(combat, combatant, picked),
+  npcBurstPlacements: (combat, combatant, picked) => npcAbilityBurstPlacements(combat, combatant, picked), // #4521
 });
 const FORCED_ROUTE_DEPS = {
   assertHeld: assertScratchHeldCombat,
