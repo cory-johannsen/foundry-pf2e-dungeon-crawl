@@ -34,12 +34,15 @@ version; a change anywhere else outside the docs list gets a code version
 (`.github/` and the rest of `modules/` are code); a change to both gets both.
 The release workflow releases each module when its own version has no tag.
 
-**Patch or minor.**  The default is a patch (`x.y.Z` → `x.y.Z+1`).  A PR for a
+**Patch, minor or major.**  The default is a patch (`x.y.Z` → `x.y.Z+1`).  A PR for a
 larger feature or an architecture-level change (e.g. `0.1.2` → `0.2.0` for the
 dependency-direction reversal) carries the `minor` label, which is the one
 signal for a minor release (`x.Y.0` → `x.Y+1.0`); the job reads it from every
-PR merged since the module's last tag.  Set the label on the PR before merge;
-never encode the size of a release by editing the version.
+PR merged since the module's last tag.  A PR that is a milestone release (the
+1.0 cut, a later breaking one) carries the `major` label, which is the one
+signal for a major release (`x.y.z` → `x+1.0.0`, `0.x.y` → `1.0.0`); `major`
+beats `minor`, and the job reads it for the code module only.  Set the label on
+the PR before merge; never encode the size of a release by editing the version.
 
 **Settling period (hand bumps).**  During the cutover the `test` workflow's
 version check (#2064, `tools/check-version-bump.mjs`) is tolerant: a PR that
