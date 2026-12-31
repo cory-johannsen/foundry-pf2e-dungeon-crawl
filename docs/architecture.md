@@ -4764,6 +4764,7 @@ graph LR
   scripts_forced_strike_mjs --> scripts_combat_scoped_effect_mjs
   scripts_form_giggles_mjs --> scripts_form_state_mjs
   scripts_form_giggles_mjs --> scripts_placement_mjs
+  scripts_form_giggles_mjs --> scripts_troop_segments_mjs
   scripts_form_state_mjs --> scripts_agent_candidates_mjs
   scripts_form_state_mjs --> scripts_battle_form_mjs
   scripts_form_state_mjs --> scripts_form_strikes_mjs
