@@ -2462,6 +2462,7 @@ graph LR
     scripts_scratch_held_turn_mjs["scratch-held-turn.mjs"]
     scripts_scratch_heuristic_turn_mjs["scratch-heuristic-turn.mjs"]
     scripts_scratch_hold_ai_mjs["scratch-hold-ai.mjs"]
+    scripts_scratch_kineticist_mjs["scratch-kineticist.mjs"]
     scripts_scratch_rewards_mjs["scratch-rewards.mjs"]
     scripts_scratch_run_candidate_mjs["scratch-run-candidate.mjs"]
     scripts_scratch_turn_handlers_mjs["scratch-turn-handlers.mjs"]
@@ -5169,6 +5170,7 @@ graph LR
   scripts_module_mjs --> scripts_scratch_run_candidate_mjs
   scripts_module_mjs --> scripts_scratch_disable_hazard_mjs
   scripts_module_mjs --> scripts_fixture_items_mjs
+  scripts_module_mjs --> scripts_scratch_kineticist_mjs
   scripts_module_mjs --> scripts_stale_run_entries_mjs
   scripts_module_mjs --> scripts_dungeon_levels_mjs
   scripts_module_mjs --> scripts_trap_placement_mjs
@@ -5899,6 +5901,9 @@ graph LR
   scripts_scratch_heuristic_turn_mjs --> scripts_controlled_creature_mjs
   scripts_scratch_hold_ai_mjs --> scripts_scratch_rewards_mjs
   scripts_scratch_hold_ai_mjs --> scripts_vocabulary_caps_mjs
+  scripts_scratch_kineticist_mjs --> scripts_scratch_dungeon_mjs
+  scripts_scratch_kineticist_mjs --> scripts_choice_resolvers_mjs
+  scripts_scratch_kineticist_mjs --> scripts_fire_sources_mjs
   scripts_scratch_rewards_mjs --> scripts_combat_rewards_mjs
   scripts_scratch_rewards_mjs --> scripts_encounter_loot_mjs
   scripts_scratch_rewards_mjs --> scripts_force_loot_mjs
