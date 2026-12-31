@@ -47,10 +47,10 @@ function wavFile({ byteRate = 88200, dataBytes }) {
 const over = (s) => s > MAX_POOL_SOUND_SECONDS;
 
 describe("the limit", () => {
-  it("is 3 seconds, and 3.000 s is not over while 3.001 s is", () => {
-    expect(MAX_POOL_SOUND_SECONDS).toBe(3);
-    expect(over(oggDurationSeconds(oggFile({ granule: 132300 })))).toBe(false);
-    expect(over(oggDurationSeconds(oggFile({ granule: 132301 })))).toBe(true);
+  it("is 4 seconds, and 4.000 s is not over while 4.001 s is", () => {
+    expect(MAX_POOL_SOUND_SECONDS).toBe(4);
+    expect(over(oggDurationSeconds(oggFile({ granule: 176400 })))).toBe(false);
+    expect(over(oggDurationSeconds(oggFile({ granule: 176401 })))).toBe(true);
   });
 });
 
@@ -112,7 +112,7 @@ describe("the bundled default pools", () => {
   it("names at least one bundled file", () => {
     expect(files.length).toBeGreaterThan(0);
   });
-  it("every bundled file a default pool names exists, has a readable length and is at most 3 seconds", () => {
+  it("every bundled file a default pool names exists, has a readable length and is at most 4 seconds", () => {
     const bad = [];
     for (const { slot, p, local } of files) {
       if (!existsSync(local)) { bad.push(`${slot}: ${p} is missing`); continue; }

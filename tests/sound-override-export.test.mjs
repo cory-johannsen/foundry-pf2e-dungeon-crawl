@@ -34,12 +34,15 @@ describe("buildOverrideFile", () => {
     expect(file).toBeNull();
     expect(problems).toEqual(['unknown tag "strikeMis" on a/one.wav (not a slot key or a free tag)']);
   });
-  it("a file over 3 s refuses and names its seconds; exactly 3 s passes", () => {
-    lengths.set(`${M}/a/long.wav`, 4);
-    lengths.set(`${M}/a/edge.wav`, 3);
+  it("a file over 4 s refuses and names its seconds; exactly 4 s passes", () => {
+    lengths.set(`${M}/a/long.wav`, 5);
+    lengths.set(`${M}/a/edge.wav`, 4);
+    lengths.set(`${M}/a/mid.wav`, 3.5);
     const long = build({ "a/long.wav": ["strikeMiss"] });
     expect(long.file).toBeNull();
-    expect(long.problems[0]).toMatch(/strikeMiss.*a\/long\.wav.*4\.00 s/);
+    expect(long.problems[0]).toMatch(/strikeMiss.*a\/long\.wav.*5\.00 s/);
+    expect(long.problems[0]).toMatch(/^over 4 s: strikeMiss: /);
+    expect(build({ "a/mid.wav": ["strikeMiss"] }).problems).toEqual([]);
     expect(build({ "a/edge.wav": ["strikeMiss"] }).problems).toEqual([]);
     lengths.clear();
   });

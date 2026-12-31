@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // #4403: exports the owner's tags for ONE sound pack into the project override file `data/sound-overrides/<id>.json`, behind the gate in
-// tools/lib/sound-override-export.mjs (3 s cap against the installed audio, hit/miss, slot keys). Writes nothing when the gate refuses.
+// tools/lib/sound-override-export.mjs (4 s cap against the installed audio, hit/miss, slot keys). Writes nothing when the gate refuses.
 //
 //   npm run sounds:export -- --module <id> [--packs <modules dir>]
 //

@@ -92,8 +92,8 @@ describe("--overrides", () => {
     expect(out.join("\n")).toMatch(/fake-pack/);
     expect(out.join("\n")).toMatch(/0 long, 0 unknown, 0 overlapping/);
   });
-  it("a mapped 3.5 s file is long: exit 1, naming the module, the slot and the file", async () => {
-    installPack("fake-pack", { "a.wav": 1, "long.wav": 3.5 });
+  it("a mapped 4.5 s file is long: exit 1, naming the module, the slot and the file", async () => {
+    installPack("fake-pack", { "a.wav": 1, "long.wav": 4.5 });
     writeIndex(["fake-pack"]);
     writeOverride("fake-pack", { version: 1, slots: { strikeMiss: ["s/a.wav"], strikeHitSlashing: ["s/long.wav"] } });
     const { code, out } = await lines(["--packs", packs, "--overrides", "--overrides-dir", overrides]);
@@ -229,7 +229,7 @@ describe("--coverage", () => {
     expect(out.join("\n")).toMatch(/no project sound override files/);
   });
   it("with --overrides too, the coverage prints and the audit still runs and sets the exit code", async () => {
-    installPack("fake-pack", { "long.wav": 4 });
+    installPack("fake-pack", { "long.wav": 5 });
     writeOverride("fake-pack", { version: 1, slots: { strikeMiss: ["s/long.wav"] } });
     const { code, out } = await lines(["--coverage", "--overrides", "--packs", packs, "--overrides-dir", overrides]);
     expect(code).toBe(1);

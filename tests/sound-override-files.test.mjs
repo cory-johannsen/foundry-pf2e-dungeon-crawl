@@ -1,6 +1,6 @@
 // #4282 Task 2: the static CI gate for data/sound-overrides/. It checks every real project file (none yet: each pack's file is an
 // owner-authored commit that must pass this) and, so the checker itself is proved, a made-up modules/fake-pack fixture plus negative cases.
-// CI cannot check the 3 s cap (packs are not installed there): tools/audit-sound-durations.mjs --overrides does, locally.
+// CI cannot check the 4 s cap (packs are not installed there): tools/audit-sound-durations.mjs --overrides does, locally.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
