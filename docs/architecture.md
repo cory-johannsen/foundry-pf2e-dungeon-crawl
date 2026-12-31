@@ -5817,6 +5817,7 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_iwr_adjustments_mjs
   scripts_reaction_intercept_mjs --> scripts_troop_combatants_mjs
   scripts_reaction_intercept_mjs --> scripts_troop_segments_mjs
+  scripts_reaction_intercept_mjs --> scripts_force_hostility_mjs
   scripts_reaction_intercept_mjs --> scripts_damage_wrapper_state_mjs
   scripts_reaction_intercept_mjs --> scripts_hazard_damage_seam_mjs
   scripts_reaction_intercept_mjs --> scripts_share_life_seam_mjs
