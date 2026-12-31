@@ -8,6 +8,7 @@
  * imports nothing from dungeon-combat.mjs, so the graph stays acyclic.
  */
 import { seatDialog } from "./agent-seat.mjs";
+import { makeDeadline, countdownHtml, startDeadlineTicker } from "./dialog-deadline.mjs"; // #4376
 
 const K = "PF2EDC.Dungeon.Combat.ItemDestruction.";
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -19,11 +20,11 @@ const tr = (k) => globalThis.game?.i18n?.localize?.(k) ?? k;
 export const ITEM_DESTRUCTION_TIMEOUT_MS = 5 * 60 * 1000;
 
 export function currentLabels() {
-  return { intro: tr(`${K}Intro`), quantity: tr(`${K}Quantity`), level: tr(`${K}Level`) };
+  return { intro: tr(`${K}Intro`), quantity: tr(`${K}Quantity`), level: tr(`${K}Level`), countdown: tr("PF2EDC.Countdown.Label"), zero: tr("PF2EDC.Countdown.ZeroDestruction") };
 }
 
 /** Pure: the form markup. `entries`: [{ actorId, name, items: [{ id, name, quantity, level }] }]. */
-export function destructionFormHtml({ entries, labels = {} }) {
+export function destructionFormHtml({ entries, labels = {}, deadline }) {
   const sections = (entries ?? [])
     .map((entry) => {
       const rows = (entry.items ?? [])
@@ -34,7 +35,9 @@ export function destructionFormHtml({ entries, labels = {} }) {
       return `<section class="pf2edc-destruction-creature"><h3>${esc(entry.name)}</h3><ul>${rows}</ul></section>`;
     })
     .join("");
-  return `<form class="pf2edc-destruction-form"><p>${esc(labels.intro ?? "")}</p>${sections}</form>`;
+  // #4376: the countdown comes first so it is the first thing the GM sees; no deadline, no countdown.
+  const countdown = Number.isFinite(deadline) ? `<p>${countdownHtml({ deadline, label: labels.countdown ?? "Time left", zeroLabel: labels.zero ?? "Time's up: nothing is destroyed", esc })}</p>` : "";
+  return `<form class="pf2edc-destruction-form">${countdown}<p>${esc(labels.intro ?? "")}</p>${sections}</form>`;
 }
 
 /** Pure-ish: the ticked items, grouped by actor (actors with none ticked dropped). */
@@ -55,9 +58,11 @@ export function readDestructionForm(root) {
  */
 export function confirmDestruction(entries, deps = {}) {
   const timeoutMs = deps.timeoutMs ?? ITEM_DESTRUCTION_TIMEOUT_MS;
+  const deadline = makeDeadline(timeoutMs); // #4376: the countdown and the timeout come from this one deadline
   const build = () => ({
     window: { title: tr(`${K}Title`) },
-    content: destructionFormHtml({ entries, labels: deps.labels ?? currentLabels() }),
+    content: destructionFormHtml({ entries, labels: deps.labels ?? currentLabels(), deadline }),
+    render: () => (deps.startTicker ?? startDeadlineTicker)(), // #4376: runs once the dialog is on screen
     buttons: [
       { action: "confirm", label: tr(`${K}Confirm`), default: true, callback: (_e, _b, dialog) => readDestructionForm(dialog.element) },
       { action: "cancel", label: tr(`${K}Cancel`), callback: () => null },
@@ -66,7 +71,7 @@ export function confirmDestruction(entries, deps = {}) {
   });
   let timer;
   const timeout = new Promise((resolve) => {
-    timer = setTimeout(() => resolve(null), timeoutMs);
+    timer = setTimeout(() => resolve(null), Math.max(0, deadline - Date.now()));
   });
   const opened = (async () => {
     try {

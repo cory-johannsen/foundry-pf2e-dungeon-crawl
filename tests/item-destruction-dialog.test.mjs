@@ -41,6 +41,22 @@ describe("destructionFormHtml", () => {
   });
 });
 
+describe("destructionFormHtml countdown (#4376)", () => {
+  it("puts the countdown first in the form when given a deadline, with the zero label", () => {
+    const html = destructionFormHtml({ entries, labels: { ...labels, countdown: "Time left", zero: "Time's up: nothing is destroyed" }, deadline: 300000 });
+    expect(html).toContain('data-pf2edc-deadline="300000"');
+    expect(html).toContain("Time's up: nothing is destroyed");
+    expect(html.indexOf("pf2edc-countdown-line")).toBeLessThan(html.indexOf("Intro"));
+  });
+  it("no deadline, no countdown (the older callers and tests are unchanged)", () => {
+    expect(destructionFormHtml({ entries, labels })).not.toContain("data-pf2edc-deadline");
+  });
+  it("the lang strings for the labels exist", () => {
+    expect(LANG["PF2EDC.Countdown.ZeroDestruction"]).toBe("Time's up: nothing is destroyed");
+    expect(LANG["PF2EDC.Countdown.Label"]).toBe("Time left");
+  });
+});
+
 describe("readDestructionForm", () => {
   it("returns only ticked items, grouped by actor, dropping actors with none ticked", () => {
     const root = fakeRoot([
@@ -93,6 +109,24 @@ describe("confirmDestruction", () => {
     expect(await confirmDestruction(entries, { render, isSeat: () => true })).toBeNull();
     expect(render).not.toHaveBeenCalled();
     expect(await confirmDestruction(entries, { render: async () => { throw new Error("x"); }, isSeat: () => false })).toBeNull();
+  });
+  it("the form's deadline and the timeout are the same instant: the figure reaches zero exactly when the dialog resolves null (#4376)", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000_000);
+    const render = vi.fn(() => new Promise(() => {}));
+    const startTicker = vi.fn();
+    const p = confirmDestruction(entries, { render, isSeat: () => false, timeoutMs: 5000, startTicker });
+    const cfg = render.mock.calls[0][0];
+    expect(cfg.content).toContain('data-pf2edc-deadline="1005000"');
+    cfg.render();
+    expect(startTicker).toHaveBeenCalledTimes(1);
+    let settled = false;
+    p.then(() => { settled = true; });
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(2);
+    expect(settled).toBe(true);
+    expect(await p).toBeNull();
   });
   it("resolves null on timeout so the AI turn is never wedged", async () => {
     vi.useFakeTimers();
