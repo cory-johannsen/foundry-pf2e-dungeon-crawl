@@ -356,8 +356,7 @@ describe("castDualAreaAndApply harmTargets basic-save damage scaling (#83)", () 
     const spell = makeSpell(undefined);
     spell.rollDamage = async () => {
       rollDamageCallCount += 1;
-      if (rollDamageCallCount === 1) return successSpellDamage;
-      if (rollDamageCallCount === 2) return critFailSpellDamage;
+      if (rollDamageCallCount === 1) return successSpellDamage; // #4485: the ONE harm roll for both harmed targets
       return healRoll;
     };
     const combatant = makeCombatant(spell);
@@ -379,8 +378,10 @@ describe("castDualAreaAndApply harmTargets basic-save damage scaling (#83)", () 
       { targetId: "hB", effect: "harm", outcome: "criticalFailure" },
       { targetId: "healA", effect: "heal", healed: 7 },
     ]);
-    expect(successAlterCalls).toEqual([{ multiplier: 0.5, addend: 0 }]);
-    expect(critFailAlterCalls).toEqual([{ multiplier: 2, addend: 0 }]);
+    // #4485 (owner ruling 2026-12-30): one harm roll, each harmed target scaled from it by its own save (was: a second roll for hB); the heal loop still rolls per healed target
+    expect(successAlterCalls).toEqual([{ multiplier: 0.5, addend: 0 }, { multiplier: 2, addend: 0 }]);
+    expect(critFailAlterCalls).toEqual([]);
+    expect(rollDamageCallCount).toBe(2);
     expect(harmA.applyDamageCalls).toHaveLength(1);
     expect(harmB.applyDamageCalls).toHaveLength(1);
     expect(healTarget.applyDamageCalls).toHaveLength(1);

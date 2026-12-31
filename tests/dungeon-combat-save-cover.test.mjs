@@ -334,6 +334,31 @@ function giveSpell(caster, spell) {
 const live = (stat) => stat.calls.map((c) => c.live);
 const AREA_EFFECT = ["area-effect"];
 
+describe("a tier, auto-hit or no-save area spell rolls its damage once (#4485)", () => {
+  const countRolls = () => {
+    const made = [];
+    const Base = globalThis.CONFIG.Dice.rolls[0];
+    globalThis.CONFIG.Dice.rolls = [class DamageRoll extends Base { constructor(f) { super(f); made.push(f); } }];
+    return made;
+  };
+  const twoTargets = (a) => { const b = { ...a.target, id: "tgt2" }; return [a.target, b]; };
+  it("castTierScalingAreaSpellAndApplySaves: two failing targets, one DamageRoll", async () => {
+    const a = setup({ covers: [] });
+    giveSpell(a.caster, spellOf({ type: "emanation", value: 10 }));
+    const made = countRolls();
+    await castTierScalingAreaSpellAndApplySaves(a.caster, twoTargets(a), "sp", "en", "reflex", 1, { centerType: "self" });
+    expect(made).toHaveLength(1);
+  });
+  it("castAutoHitAreaSpellAndApplyDamage (save tier): two failing targets, one DamageRoll", async () => {
+    const desc = '<span class="action-glyph">1</span> @Template[type:burst|distance:10] deals 2d6 fire damage.';
+    const a = setup({ cx: 1 });
+    giveSpell(a.caster, spellOf({ type: "burst", value: 10 }, { description: { value: desc } }));
+    const made = countRolls();
+    await castAutoHitAreaSpellAndApplyDamage(a.caster, twoTargets(a), "sp", "en", "reflex", 1, { centerType: "opponent", centerId: "cc" });
+    expect(made).toHaveLength(1);
+  });
+});
+
 describe("area call sites pass area with the right origin", () => {
   it("castAreaSpellAndApplySaves, burst: origin is the burst center, not the caster", async () => {
     // cover item at (2,0) is on the caster's line only; center cc at (3,0) is adjacent to the target at (4,0)

@@ -111,6 +111,23 @@ describe('executing the offered breath rolls one damage roll with one instance p
   });
 });
 
+describe('a breath rolls its damage once for the whole cone (#4485)', () => {
+  it('two foes failing the save: one DamageRoll, both applied from it by their own degree', async () => {
+    const made = [];
+    const Base = globalThis.CONFIG.Dice.rolls[0];
+    globalThis.CONFIG.Dice.rolls = [class DamageRoll extends Base { constructor(...a) { super(...a); made.push(a[0]); } }];
+    const w = scene('Magma Dragon (Adult)', 'failure');
+    const second = foeWith('foe2', 3, 'criticalFailure');
+    w.combat.turns.push(second);
+    await castBreathWeaponAndApplyDamage(w.combat, w.mover, [w.foe, second], 'b1', '7d6', 'fire', 'reflex', 30, null, { centerType: 'self' });
+    expect(made).toHaveLength(1);
+    expect(w.foe.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(second.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(w.foe.actor.applyDamage.mock.calls[0][0].damage.total).toBe(42);
+    expect(second.actor.applyDamage.mock.calls[0][0].damage.total).toBe(84);
+  });
+});
+
 describe('a one-type breath is unchanged', () => {
   it('the Tor Linnorm (first blast only; the smoke rider is #2418) rolls exactly (20d6)[fire]', async () => {
     const w = scene('Tor Linnorm');

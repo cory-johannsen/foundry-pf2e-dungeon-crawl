@@ -8,6 +8,7 @@
  * (#2388) and reaches the seam functions only as `seam.*`.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { onceRoll } from "./area-damage-once.mjs"; // #4485
 import { nearestSquares, anySegmentSees } from "./troop-reach.mjs"; // #4441
 import { withControlExtras } from "./technology-control-combat.mjs"; // #2340
 import { breathDamageRollFormula } from "./breath-multi-damage.mjs"; // #2096
@@ -310,11 +311,18 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
 
 /** #1421, #1591: rolls `formula` as one DamageRoll and applies it to `target` through the module's damage seam
  * (resistances and immunities apply), then the defeat check. Returns the total. */
-async function rollAndApplyDamage(target, formula, flavor, by = null) {
-  const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
-  const roll = new DamageRollClass(formula);
-  await roll.evaluate();
-  await roll.toMessage?.({ flavor });
+async function rollAndApplyDamage(target, formula, flavor, by = null, sharedRoll = null) {
+  // #4485: `sharedRoll` (an `onceRoll`) is the area's ONE roll, evaluated and posted by its first caller; each foe takes it through its own resistances
+  let roll;
+  if (sharedRoll) {
+    roll = await sharedRoll();
+    if (!roll) throw new Error("the shared damage roll failed");
+  } else {
+    const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+    roll = new DamageRollClass(formula);
+    await roll.evaluate();
+    await roll.toMessage?.({ flavor });
+  }
   const args = { damage: roll, token: target.token };
   if (by) await offerEnemyDamageReactions(by.combat, by.combatant, target, args); // dmg-reaction: wired a foe-area ability's damage to each foe, and swallow damage (#4263)
   else await target.actor.applyDamage(args); // dmg-reaction: counter no attacker was handed in, so no reactor can be offered it
@@ -1021,13 +1029,15 @@ async function castTierScalingAreaSpellAndApplySavesMarked(
       .join(",");
     const outcomes = [];
     const area = saveAreaFor(combatant.combat, combatant, spell.system?.area?.type, areaCtx); // #1452
+    const sharedRoll = onceRoll(() => rollForActor(combatant.actor, new DamageRollClass(formula))); // #4485: ONE roll for the cast (owner ruling), made when the first target needs it; #2863
     for (const target of targets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
       const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted, area });
       playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
       if (outcome !== "criticalSuccess") {
-        const roll = await rollForActor(combatant.actor, new DamageRollClass(formula)); // #2863
+        const roll = await sharedRoll();
+        if (!roll) { outcomes.push({ targetId: target.id, outcome }); continue; }
         const scaled =
           outcome === "success"
             ? await roll.alter(0.5, 0)
@@ -1082,10 +1092,10 @@ async function castAutoHitAreaSpellAndApplyDamageMarked(
     );
     const outcomes = [];
     if (tier.noSave) {
+      const sharedFlat = onceRoll(() => rollForActor(combatant.actor, new DamageRollClass(`(${tier.flatDamage})[${tier.damageType}]`))); // #4485: ONE roll for the cast; #2863
       for (const target of targets) {
-        const roll = await rollForActor(combatant.actor, new DamageRollClass(
-          `(${tier.flatDamage})[${tier.damageType}]`,
-        )); // #2863
+        const roll = await sharedFlat();
+        if (!roll) { outcomes.push({ targetId: target.id, total: null }); continue; }
         await offerEnemyDamageReactions(combatant.combat, combatant, target, { damage: roll, token: target.token }); // dmg-reaction: wired the auto-hit area spell flat damage
         await applyDefeatIfReducedToZero(target);
         outcomes.push({ targetId: target.id, total: roll.total });
@@ -1096,14 +1106,15 @@ async function castAutoHitAreaSpellAndApplyDamageMarked(
         .map((d) => `(${d.formula})[${d.type}]`)
         .join(",");
       const area = saveAreaFor(combatant.combat, combatant, spell.system?.area?.type, areaCtx); // #1452
+      const sharedRoll = onceRoll(() => rollForActor(combatant.actor, new DamageRollClass(formula))); // #4485: ONE roll for the cast; #2863
     for (const target of targets) {
         const saveStat = target.actor?.saves?.[save];
         if (!saveStat) continue;
-        const targetRef = { document: target.token };
         const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, area });
         playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
         if (outcome !== "criticalSuccess") {
-          const roll = await rollForActor(combatant.actor, new DamageRollClass(formula)); // #2863
+          const roll = await sharedRoll();
+          if (!roll) { outcomes.push({ targetId: target.id, outcome }); continue; }
           const scaled =
             outcome === "success"
               ? await roll.alter(0.5, 0)
@@ -1173,6 +1184,12 @@ export async function castBreathWeaponAndApplyDamage(
     const outcomes = [];
     // #1452: a breath weapon is a cone (or line) from the breather's own cell.
     const area = saveAreaFor(combat, combatant, areaType === "line" ? "line" : "cone", areaCtx); // #4353
+    // #4485: ONE breath roll for the whole cone or line (owner ruling), made when the first target needs it
+    const sharedBreath = onceRoll(async () => {
+      const r = new DamageRollClass(breathDamageRollFormula(damage, damageFormula, damageType));
+      await r.evaluate();
+      return r;
+    });
     for (const target of targets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
@@ -1181,8 +1198,8 @@ export async function castBreathWeaponAndApplyDamage(
         area,
       });
       if (outcome !== "criticalSuccess") {
-        const roll = new DamageRollClass(breathDamageRollFormula(damage, damageFormula, damageType));
-        await roll.evaluate();
+        const roll = await sharedBreath();
+        if (!roll) { outcomes.push({ targetId: target.id, outcome }); continue; }
         const scaled =
           outcome === "success"
             ? await roll.alter(0.5, 0)
@@ -1489,10 +1506,16 @@ export async function applyDevastatingEmanation(combat, combatant, target, { spe
     const victims = combatantOpponents(combat, combatant).filter(
       (o) => o.id !== target.id && o.token && nearestSquares(target, o, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= 5 && hasLineOfSight(combat, target.token, o.token), // #4441
     );
+    // #4485: ONE emanation roll for every victim (owner ruling)
+    const sharedRoll = onceRoll(async () => {
+      const r = new DamageRollClass(`${damage}[${damageType}]`);
+      await r.evaluate();
+      return r;
+    });
     for (const victim of victims) {
       try {
-        const roll = new DamageRollClass(`${damage}[${damageType}]`);
-        await roll.evaluate();
+        const roll = await sharedRoll();
+        if (!roll) throw new Error("the emanation damage roll failed");
         await offerEnemyDamageReactions(combat, combatant, victim, { damage: roll, token: victim.token }); // dmg-reaction: wired the devastating emanation
         await applyDefeatIfReducedToZero(victim);
         hits.push({ targetId: victim.id, damage });

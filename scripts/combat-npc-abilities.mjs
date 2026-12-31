@@ -7,6 +7,7 @@
  * (#2388) and reaches the seam functions only as `seam.*`.
  * The core re-exports every name it exported before and imports back the rest it still uses.
  */
+import { onceRoll } from "./area-damage-once.mjs"; // #4485
 import { nearestSquares, anySegmentSees } from "./troop-reach.mjs"; // #4441
 import { hazardHasNoHp } from "./hazard-hp.mjs"; // #4228
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
@@ -259,10 +260,18 @@ async function applyNpcFoeAreaDamage(combat, combatant, item, live) {
   }
   const hit = [];
   const failed = [];
+  // #4485: ONE roll for the whole area (owner ruling), posted once; every foe takes the same total through its own resistances
+  const sharedRoll = onceRoll(async () => {
+    const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+    const r = new DamageRollClass(`${damage}[${damageType}]`);
+    await r.evaluate();
+    await r.toMessage?.({ flavor: item.name });
+    return r;
+  });
   for (const foe of live.foes) {
     const name = foe.name ?? foe.actor?.name ?? foe.id;
     try {
-      await rollAndApplyDamage(foe, `${damage}[${damageType}]`, `${item.name}: ${name}`, { combat, combatant });
+      await rollAndApplyDamage(foe, `${damage}[${damageType}]`, `${item.name}: ${name}`, { combat, combatant }, sharedRoll);
       hit.push(name);
     } catch (err) {
       console.error(`${MODULE_ID} | #1591: ${item.name} damage to ${name} failed:`, err?.message ?? err);
@@ -427,17 +436,25 @@ async function castAreaSpellAndApplySavesMarked(
     const intercepted = await interceptSpellCasting(combatant.combat, combatant, targets, spell, dc, { autoRedirect: true, tradition: entry.tradition }); // #1021
     const outcomes = [];
     const area = saveAreaFor(combatant.combat, combatant, spell.system?.area?.type, areaCtx); // #1452
+    // #4485: ONE damage roll for the cast (owner ruling): the spell's own card, rolled once for the first target; each target's save, scaling and IWR stay its own
+    const sharedRoll = onceRoll(async () => {
+      let damageRoll = await spell.rollDamage?.({
+        target: { document: targets[0]?.token },
+        createMessage: true,
+      });
+      return damageRoll;
+    });
     for (const target of targets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
-      const targetRef = { document: target.token };
       const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted, area });
       playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
-      let damageRoll = await spell.rollDamage?.({
-        target: targetRef,
-        outcome,
-        createMessage: true,
-      });
+      let damageRoll = await sharedRoll();
+      if (!damageRoll) {
+        console.error(`${MODULE_ID} | #4485: ${spell.name}'s damage roll failed; resolve it by hand for ${target.name ?? target.id}`);
+        outcomes.push({ targetId: target.id, outcome });
+        continue;
+      }
       damageRoll = await shapeDamageRoll(damageRoll, { castOptions, combatant, target, spell, core: CHAOTIC_CORE }); // #2163
       await applyBasicSaveDamage(damageRoll, outcome, target, combatant, { rollOptions: areaDamageOptionsFor({ item: spell }) }); // #3385: the spell rule
       await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
