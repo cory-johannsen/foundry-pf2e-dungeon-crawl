@@ -1630,6 +1630,16 @@ console instead of shown; `seatDialog` is the one wrapper the dialog files
 through, auto-resolving or skipping it on the seat. Off the seat it is
 exactly the original call. It imports nothing from those files (no cycle).
 
+`dialog-deadline.mjs` (#4376) is the import-free leaf behind every timed
+player-facing prompt's countdown: one deadline per prompt (an epoch
+millisecond), made once and used for both the timeout and the figure. The
+reaction prompt registry (`player-reactions.mjs`), the item-destruction
+dialog, `player-choice.mjs` / `choice-prompts.mjs` (the deadline travels on
+`choice-request`) and the physical-dice relay (`roll-for-actor.mjs`, shared by
+`roll-statistic-for-actor.mjs`; the deadline travels on the request and the
+player's client shows a banner over Foundry's own roll dialog) import it. A
+request from an older GM client has no deadline and shows no countdown.
+
 **Party-follow** (`dungeon-follow.mjs`, `dungeon-follow-mechanics.mjs`,
 `token-walk.mjs`) —
 moves AI-controlled party members toward the leader's token between

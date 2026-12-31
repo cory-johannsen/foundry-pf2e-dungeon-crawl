@@ -171,7 +171,7 @@ export function armReactionCountdown(message, html, { setTimeout: setT = (...a) 
   if (!card || card.resolved) return false;
   const root = html?.[0] ?? html;
   if (root?.querySelectorAll) tickDeadlines(root);
-  setT(() => start(), 0);
+  setT(() => start(), 0); // not-timed: a zero-delay defer, not a prompt's wait
   return true;
 }
 

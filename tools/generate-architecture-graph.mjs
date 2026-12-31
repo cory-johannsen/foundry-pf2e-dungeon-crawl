@@ -79,6 +79,7 @@ const GROUPS = [
         "scripts/dungeon-remote.mjs",
         "scripts/dungeon-permissions.mjs",
         "scripts/player-choice.mjs",
+        "scripts/dialog-deadline.mjs", // #4376
         "scripts/roll-for-actor.mjs",
         "scripts/roll-statistic-for-actor.mjs", // #2863
         "scripts/flat-check-probe.mjs", // #2863
