@@ -24,7 +24,7 @@ import { runOverwhelmTurnStart } from "./giant-ant-army.mjs"; // #2229
 import { healApplyArgs } from "./heal-args.mjs"; // #3228, #3277
 import { lastActionSatisfies } from "./npc-strike-shapes.mjs";
 import { auraRadiusFeet } from "./npc-area-heal.mjs";
-import { applySpellEffects } from "./npc-spell-outcome.mjs";
+import { applySpellEffects, calmMarkersOf } from "./npc-spell-outcome.mjs";
 import { postCurseCard, handleCounteractMessage, isCounteractMessage } from "./curse.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, startSuffocating } from "./save-outcome-effects.mjs";
 import { restrictionFor } from "./save-outcome-hooks.mjs";
@@ -116,6 +116,11 @@ export async function castInitiativeSpell(combat, dragon, partyIds = new Set()) 
   const { item, row } = found;
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  // #4492: the saves are per segment view (#4431) but the Calm effect create already fans out to EVERY segment actor of the troop
+  // (createTimedEffectFromRules), so a later failing view of the same troop would stack a second copy on each segment. A view whose own actor
+  // already holds this dragon's Calm marker (the fan-out of an earlier view reached it) is already calmed and creates nothing.
+  // Named limit: a worse degree on a later segment adds nothing to a segment already calmed.
+  const calmedBy = (actor) => calmMarkersOf(actor).some((e) => e?.system?.context?.origin?.actor === dragon.actor?.uuid);
   return executeInitiativeSpell(dragon, row, item, {
     ...ambushChatDeps(),
     // #4431: a troop is every segment view, each in range / in sight by its own token and each saving by itself
@@ -123,11 +128,13 @@ export async function castInitiativeSpell(combat, dragon, partyIds = new Set()) 
     distanceFeet: (a, b) => pf2eDistanceFeet(a.token, b.token, gridSize, gridDistanceFt),
     canSee: (a, b) => hasLineOfSight(combat, a.token, b.token),
     rollWill: (enemy, dc) => rollNpcAbilitySave(dragon, enemy, item, { save: "will", dc, traits: item.system?.traits?.value ?? [], rollOptions: [] }),
-    applyCalm: (enemy, degree, rank) =>
-      applySpellEffects(
+    applyCalm: async (enemy, degree, rank) => {
+      if (calmedBy(enemy.actor)) return { applied: true, via: "troop", items: [] };
+      return applySpellEffects(
         { ctx: { combatant: dragon, item, target: enemy, dc: row.dc, whisper: (html) => whisperGmContent(html).catch(() => {}) }, spellSlug: row.spell, spellUuid: INITIATIVE_SPELL_UUIDS[row.spell], abilityDC: row.dc, rank, degree },
         { applyOutcomeEffects, createTimedEffectFromRules },
-      ),
+      );
+    },
     isPlayerCharacter: (enemy) => partyIds.has?.(enemy.actor?.id) === true,
     whisper: (html) => whisperGmContent(html).catch(() => {}),
   });
