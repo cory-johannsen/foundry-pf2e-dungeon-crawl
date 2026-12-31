@@ -144,7 +144,7 @@ export function createScratchClassCore(deps = {}) {
   async function buildCharacter({ scene, name, level, cell, classKey, items }) {
     let actor;
     try {
-      actor = await createActor({ name, type: "character", system: { details: { level: { value: level } } }, flags: { [MODULE_ID]: { zzScratch: String(runId()) } }, items });
+      actor = await createActor({ name, type: "character", system: { details: { level: { value: level }, alliance: "party" } }, flags: { [MODULE_ID]: { zzScratch: String(runId()) } }, items });
     } catch (err) {
       throw refuse(`creating the actor failed: ${err?.message ?? err}`);
     }
@@ -158,6 +158,16 @@ export function createScratchClassCore(deps = {}) {
       throw refuse(why);
     };
     if (listOf(actor.items).length !== items.length) await undo(`the system dropped ${items.length - listOf(actor.items).length} of ${items.length} items`);
+    // #4474: a new character starts at 0 HP (the max is derived from the class items, so it is known only now); heal it to the max so its turn can be played.
+    // A max that cannot be read (not a positive number) writes nothing: the named limit.
+    const maxHp = actor.system?.attributes?.hp?.max;
+    if (Number.isFinite(maxHp) && maxHp > 0) {
+      try {
+        await actor.update({ "system.attributes.hp.value": maxHp });
+      } catch (err) {
+        await undo(`healing the new character to ${maxHp} HP failed: ${err?.message ?? err}`);
+      }
+    }
 
     let tokenId = null;
     if (cell) {
