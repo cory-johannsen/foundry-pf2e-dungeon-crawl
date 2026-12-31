@@ -64,3 +64,27 @@ export function affectedSegmentsOf(affected) {
   for (const o of affected ?? []) if (Array.isArray(o?.segmentTokenIds) && o.segmentTokenIds.length) map[o.id] = [...o.segmentTokenIds];
   return Object.keys(map).length ? { affectedSegments: map } : {};
 }
+
+/**
+ * #4393: the segment token ids of a TROOP that lie within `radiusSquares` of `origin` (`dist(origin, token)` in squares, `tokensOf(combatant)` the troop's tokens,
+ * troop-segments.mjs `troopTokens`), in token order. `[]` for a creature with one token (nothing to fan out) or no segment in range. For a route that picks its
+ * victims by radius from the caster's own token, where the lead segment alone was the test.
+ */
+export function segmentTokenIdsInRange(combatant, origin, radiusSquares, dist, tokensOf) {
+  const tokens = Array.from(tokensOf(combatant) ?? []);
+  if (tokens.length <= 1) return [];
+  return tokens.filter((t) => dist(origin, t) <= radiusSquares).map((t) => t.id);
+}
+
+/**
+ * #4393: the harm and heal lists of a dual-nature (Harm/Heal) area from the creatures nearby. `nearby` are the opponents and allies; a creature is in range when its own token OR any troop
+ * segment is within `radiusSquares` of `origin` (`dist(origin, token)` in squares, `tokensOf` troop-segments.mjs `troopTokens`). `polarity(c)` is "harm" or "heal", `canHeal(c)` is false for a
+ * creature already at maximum HP. A harm entry for a troop names its in-range segment tokens (`segmentTokenIds`); a heal entry never does (a troop's HP is one shared pool: one healing).
+ */
+export function dualAreaTargets({ nearby, origin, radiusSquares, dist, tokensOf, polarity, canHeal }) {
+  const segmentsIn = (c) => segmentTokenIdsInRange(c, origin, radiusSquares, dist, tokensOf);
+  const inRange = Array.from(nearby ?? []).filter((c) => dist(origin, c.token) <= radiusSquares || segmentsIn(c).length > 0);
+  const harmTargets = inRange.filter((c) => polarity(c) === "harm").map((c) => { const ids = segmentsIn(c); return ids.length ? { id: c.id, name: c.name, segmentTokenIds: ids } : { id: c.id, name: c.name }; });
+  const healTargets = inRange.filter((c) => polarity(c) === "heal" && canHeal(c)).map((c) => ({ id: c.id, name: c.name }));
+  return { harmTargets, healTargets };
+}

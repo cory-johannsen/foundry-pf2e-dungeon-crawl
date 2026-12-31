@@ -78,7 +78,8 @@ import { linePlacements } from "./npc-ongoing-execute.mjs"; // #4353
 import { loadSoundMimicryTable } from "./sound-mimicry.mjs"; // #2765
 import { loadEndedByTable } from "./npc-ended-by.mjs"; // #2382
 import { loadBlindheimTable } from "./blindheim-light.mjs"; // #2271
-import { dropTroopImmune } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
+import { dropTroopImmune, troopTokens } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
+import { dualAreaTargets } from "./troop-area-fanout.mjs"; // #4393
 import { selfConditionSlugs } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
 import { MODULE_ID, combatantAllies, isSpellInScope, spellRangeSquares, isDualNatureTieredSpellInScope, dualNatureHarmfulTrait, isTargetCountSpellInScope, isAutoHitAreaSpellInScope, resolveAutoHitAreaTiers, minimumVariableCost, isAreaSpellInScope, isTierScalingAreaSpellInScope, isAttackSpellInScope, isDebuffSpellInScope, isChainSpellInScope, isBreathWeaponInScope, actionItemSlug, isMultiStrikeBundleInScope, matchMultiStrikeActionSlug, actorHasAnyConditionOf, IMMOBILIZING_CONDITION_SLUGS, grabLimbOf, MELEE_MANEUVER_SLUGS, sizeOkForManeuver, holdsAnItem, actorHasFeatSlug, strikeUsable, computeReloadVocabularyEntries, MELEE_REACH_SQUARES, npcMeleeReachFeet, ensureCarryTable, ensureImpaleTable, isActiveGmClient, spellDamageTypes, whisperGmContent } from "./combat-primitives.mjs"; // #2388
 import { isModuleCombat, noteAgentPhase, chebyshevSquares, pf2eDistanceFeet, nearestHazardousRegionPoint, actionReachSquares, isVariableCostSpellInScope, minimumTierRangeSquares, resolveAreaSpellTiers, isHealSpellInScope, healSpellCost, isBuffSpellInScope, computeConePlacements, computeAreaPlacements, computeManeuverAttackerProfile, getDemoralizeImmunityUntil, immuneToDemoralize, executeReload, hasLineOfSight, executeSpellshapeFeat } from "./combat-leaves.mjs"; // #2388
@@ -902,17 +903,10 @@ async function buildPendingAgentTurn(combat, timer) {
           const areaTierRaw = tiers[3];
           if (areaTierRaw?.area) {
             const radiusSquares = areaTierRaw.area.value / gridDistanceFt;
-            const allNearby = [...rawOpponents, ...rawAllies].filter(
-              (c) =>
-                chebyshevSquares(combatant.token, c.token, gridSize) <=
-                radiusSquares,
-            );
-            const harmTargets = allNearby
-              .filter((c) => polarity(c) === "harm")
-              .map((c) => ({ id: c.id, name: c.name }));
-            const healTargets = allNearby
-              .filter((c) => polarity(c) === "heal" && isBelowMaxHp(c))
-              .map((c) => ({ id: c.id, name: c.name }));
+            const { harmTargets, healTargets } = dualAreaTargets({ // #4393: a troop is in range by ANY segment; the harm side names the in-range segments
+              nearby: [...rawOpponents, ...rawAllies], origin: combatant.token, radiusSquares,
+              dist: (o, t) => chebyshevSquares(o, t, gridSize), tokensOf: troopTokens, polarity, canHeal: isBelowMaxHp,
+            });
             areaTier = { cost: areaTierRaw.cost, harmTargets, healTargets };
           }
 

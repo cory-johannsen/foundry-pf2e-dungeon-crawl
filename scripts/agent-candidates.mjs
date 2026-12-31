@@ -580,6 +580,7 @@ export function buildDualNatureSpellCandidates({ readyDualNatureSpells, actionsR
           spellId: spell.id, entryId: spell.entryId, cost: area.cost,
           save: spell.save, basic: spell.basic,
           harmIds: harmTargets.map((t) => t.id), healIds: healTargets.map((t) => t.id),
+          ...affectedSegmentsOf(harmTargets), // #4393: the harm side saves per caught troop segment (healing stays one per combatant: one shared pool)
           summary: `${spell.label} (${area.cost} actions) ${parts.join('; ')}`
         });
       }
