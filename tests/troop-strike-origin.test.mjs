@@ -182,7 +182,7 @@ describe("strikeOrigin: only a segment in reach may attack (#4435)", () => {
   it("no segment in reach (a stale pick): today's behaviour, never a block", () => {
     const { pc, ant, combat } = later();
     const own = ant.combatant.actor.system.actions[0];
-    const r = strikeOrigin(combat, ant.combatant, pc, own, deps(reaching()));
+    const r = strikeOrigin(combat, ant.combatant, pc, own, deps({ ...reaching(), isFlankingFrom: (t) => t.id === "t-ant-2" })); // a flanking segment exists, but none is in reach: no pick at all
     expect(r.attacker).toBe(ant.combatant);
     expect(r.strike).toBe(own);
   });
