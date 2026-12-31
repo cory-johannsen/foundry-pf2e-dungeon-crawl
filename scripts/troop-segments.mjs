@@ -110,6 +110,9 @@ function segmentView(combatant, token) {
   });
 }
 
+/** #4384: one segment view for a known segment token (the same Proxy `segmentViews` builds). */
+export const segmentViewOf = (combatant, token) => segmentView(combatant, token);
+
 /**
  * #2530: one view per segment token of a troop (`token`, `actor`, `segmentTokenId` of that segment; `id`, `name`,
  * `isDefeated`, methods and everything else read from the real combatant, `realCombatant` is the combatant itself),
