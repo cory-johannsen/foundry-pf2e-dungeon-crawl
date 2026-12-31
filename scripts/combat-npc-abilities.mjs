@@ -93,7 +93,7 @@ import { applyConditionWithReactions, rollNpcAbilitySaveDetailed, rollSaveWithRe
 import { rollNpcAbilitySave, afflictionDeps, applyNpcAbilityDegree, CHAOTIC_CORE } from "./combat-ability-reactions.mjs"; // #2728 PR 4
 import { applyBasicSaveDamage, applyRedirectedSpell, castSpellEntry, applyAuraBasicDamage } from "./combat-spell-executors.mjs"; // #2728 PR 5
 import { interceptSpellCasting, rollAndApplyStrikeAtVariant, TRICK_SHOT_CORE, npcStrikeSeries, executeTargetedStrikeFeat, RELOAD_COMPOSITION_CORE, executeMisfireFeat, SHOT_FEAT_CORE, CALLED_SHOT_CORE } from "./combat-strike-reactions.mjs"; // #2728 PR 6
-import { applyDefeatIfReducedToZero, stepToward, sequenceStepExecutors, offerReactiveStrikesAgainst, SIEGEBREAKER_CORE } from "./combat-death-and-movement.mjs"; // #2728 PR 7
+import { applyDefeatIfReducedToZero, runOtherDeathReactions, stepToward, sequenceStepExecutors, offerReactiveStrikesAgainst, SIEGEBREAKER_CORE } from "./combat-death-and-movement.mjs"; // #2728 PR 7
 import { maybeRunDeathReactionAfterSystemDefeat, applyManualStrikeDamage, THREE_RANGED_CORE, rollAndApplyStrikeMarked, RECHARGE_FEAT_CORE, rollAndApplyDamage, castBreathWeaponAndApplyDamage, applyAllHitRider, applyBasicSaveDamagePlusCriticalDeath, applySpellshapeEffects, castTierScalingAreaSpellAndApplySavesMarked, castAutoHitAreaSpellAndApplyDamageMarked, killCombatant, executeTwoUnarmedStrikes, executeSequenceFeat, PENETRATING_FIRE_CORE, PAIRED_SHOTS_CORE, applySelfEffects } from "./combat-strike-executors.mjs"; // #2728 PR 8
 import { offerEnemyDamageReactions } from "./damage-reactions.mjs"; // #4236: a leaf
 import { applyDamageWithResistanceBypass, reactionsSkippedNotice } from "./iwr-bypass-damage.mjs"; // #2023, #3546: Crush Chitin ignores the first 5 of a resistance (#4263: handed to the damage reactions helper)
@@ -128,6 +128,11 @@ export async function autoDefeatZeroHpNpcs(actor, changes = null) {
         // applied damage): give a death reaction its chance, undoing that.
         if (typeof changes?.system?.attributes?.hp?.value === "number") {
           await maybeRunDeathReactionAfterSystemDefeat(combat, combatant);
+        }
+        // #4512: the system's own defeat means the seam's `!isDefeated` branch never ran the OTHER creatures' "died" reactions (Thus Always to Tyrants, Soul Feast, ...): run them
+        // here, once per death (the per-round handled key) and never for a corpse hit again (its corpse record is already written); a diff with no HP change is not a damage hit.
+        if (combatant.isDefeated && typeof changes?.system?.attributes?.hp?.value === "number" && !readCorpseRecord(combatant.token)) {
+          await runOtherDeathReactions(combat, combatant, "died");
         }
         // #982: the system defeated it itself, so the seam's own write was
         // skipped -- record the corpse here (idempotent; not if a reaction

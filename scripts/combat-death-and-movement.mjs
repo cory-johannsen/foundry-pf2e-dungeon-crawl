@@ -634,7 +634,7 @@ export async function emitChariotDestroyed({ actor, token = null, combat = null,
 
 /** Runs the other-creature options for `trigger` about `subject` once per
  * round; returns the executed results. Never throws. */
-async function runOtherDeathReactions(combat, subject, trigger) {
+export async function runOtherDeathReactions(combat, subject, trigger) {
   try {
     const key = `${combat.id}:${subject.id}:${combat.round}:${trigger}`;
     if (otherDeathHandled.has(key)) return [];
