@@ -235,6 +235,23 @@ describe("runAuraEndTurnSaves (#2145)", () => {
       expect(s.calls.conditions).toEqual([{ target: s.creature, cond: { slug: "dazzled", value: null, sourceFamily: "solarFlare" }, source: s.bearer }]);
       expect(s.calls.removals).toEqual([expect.objectContaining({ target: s.creature, slug: "dazzled", until: "endOfNextTurn" })]);
     });
+    it("#4383: a troop's segments save one by one: the segment in the aura rolls and is stamped by itself, the far segment rolls nothing, and a second end of turn does not repeat it", async () => {
+      const s = setup({ gx: 6 });
+      const c = s.creature;
+      c.actor.type = "npc";
+      c.actor.system.traits = { value: ["humanoid", "troop"] };
+      c.flags = { pf2e: { troop: "tr" } };
+      const own = c.token; // 30 ft from the bearer: in the aura
+      const far = { id: "t-c1-far", x: 20, y: 0, width: 1, height: 1 }; // 100 ft: out
+      const near2 = { id: "t-c1-near2", x: 5, y: 0, width: 1, height: 1 }; // 25 ft: in
+      c.tokens = [own, own, far, near2];
+      await run(s);
+      expect(s.calls.saves).toHaveLength(2);
+      expect(s.calls.damage.map((d) => d.target.segmentTokenId)).toEqual(["t-c1", "t-c1-near2"]);
+      expect(s.calls.chat.map((l) => l.creature)).toEqual(["segment 1 of 3: Hero", "segment 3 of 3: Hero"]);
+      await run(s);
+      expect(s.calls.saves).toHaveLength(2);
+    });
     it("#3385: the aura's damage is area damage only when its own text says so: options:area-damage passes the option, the same text without it passes none", async () => {
       const withOption = setup({ flareHtml: "<p>flare @Damage[2d6[fire]|options:area-damage]</p>" });
       await run(withOption);

@@ -13,6 +13,8 @@
  * caster, target, saveSlug, dc, { traits, area }), saveAreaFor(combat, caster, shape, ctx), applyDegree(combat, combatant, item, target, degree,
  * { dc }) (applyNpcAbilityDegree), applyDefeatIfReducedToZero(combatant), actionItemSlug(item) and featGatingTraits(item).
  */
+import { segmentViews, segmentLabel } from "./troop-segments.mjs"; // #4383
+import { fanOutByTokenIds, affectedSegmentsOf } from "./troop-area-fanout.mjs"; // #4383
 import { areaDegreeEntryFor, areaDegreeOutcome, AREA_DEGREE_FAMILY } from "./npc-area-degree.mjs";
 import { breathDamageRollFormula } from "./breath-multi-damage.mjs";
 import { inlineDcBonus } from "./inline-dc-bonus.mjs";
@@ -63,7 +65,9 @@ export async function executeAreaDegree(combat, combatant, item, candidate, core
   if (!aim || aim.isDefeated) return noop;
   const placement = ((await conePlacements(combat, combatant, entry, core)) ?? []).find((p) => p.centerId === aim.id);
   const byId = new Map((combat.combatants ?? []).map((c) => [c.id, c]));
-  const victims = [...(placement?.affected ?? []), ...(placement?.affectedAllies ?? [])].map((o) => byId.get(o.id)).filter(Boolean); // the placements already leave out the defeated and the user
+  const caughtEntries = [...(placement?.affected ?? []), ...(placement?.affectedAllies ?? [])];
+  // #4383: a troop in the cone saves once per caught segment (the placement recorded which); the placements already leave out the defeated and the user
+  const victims = fanOutByTokenIds(caughtEntries.map((o) => byId.get(o.id)).filter(Boolean), affectedSegmentsOf(caughtEntries).affectedSegments, segmentViews);
   if (!victims.length) return noop;
 
   try {
@@ -93,11 +97,11 @@ export async function executeAreaDegree(combat, combatant, item, candidate, core
         await roll.evaluate();
         await offerEnemyDamageReactions(combat, combatant, victim, { damage: roll, token: victim.token }); // dmg-reaction: wired the cone or area ability damage
         await core.applyDefeatIfReducedToZero(victim);
-        damagedIds.push(victim.id);
+        if (!damagedIds.includes(victim.id)) damagedIds.push(victim.id); // #4383: a troop's segments are one combatant
         parts.push(damage.map((d) => `${d.formula} ${d.type}`).join(" and "));
       }
       if (conditions.length) parts.push(await core.applyDegree(combat, combatant, item, victim, { none: false, conditions }, { dc }));
-      lines.push(`${nameOf(victim)} ${DEGREE_LABEL[outcome]} the ${entry.save} save${parts.length ? ` (${parts.join("; ")})` : ", no effect"}`);
+      lines.push(`${segmentLabel(victim)}${nameOf(victim)} ${DEGREE_LABEL[outcome]} the ${entry.save} save${parts.length ? ` (${parts.join("; ")})` : ", no effect"}`);
     } catch (err) {
       console.error(`${MODULE_ID} | #2846: ${item.name} against ${nameOf(victim)} failed:`, err?.message ?? err);
       notes.push(`${nameOf(victim)}: ${item.name} failed (${err?.message ?? err}); resolve it by hand`);
