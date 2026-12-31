@@ -1594,6 +1594,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
     return immuneBefore.get(id);
   };
   const immunityWritten = new Set();
+  const segmentImmunity = new Map(); // #4393: combatant id -> the segment actors that rolled
   // #1102: a sustainable ability records who it affected, on the source actor.
   const sustain = descriptor.sustain ?? null;
   const abilitySlug = actionItemSlug(item);
@@ -1647,7 +1648,12 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
         gmLines.push(`${target.name}: no save result -- resolve by hand`);
         continue;
       }
-      if (descriptor.immuneSeconds && !immunityWritten.has(target.id)) {
+      if (descriptor.immuneSeconds && target.segmentTokenId != null) {
+        // #4393: each troop segment made its OWN save, so each gets the window on its OWN actor; written after every save of this use is rolled (a sibling's window never reads as this segment's)
+        const own = segmentImmunity.get(target.id) ?? [];
+        own.push(target.actor);
+        segmentImmunity.set(target.id, own);
+      } else if (descriptor.immuneSeconds && !immunityWritten.has(target.id)) {
         immunityWritten.add(target.id);
         await setNpcAbilityImmunityUntil(combat, item.id, target.id, worldTime + descriptor.immuneSeconds);
       }
@@ -1737,6 +1743,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
       if (segment) for (const r of results.slice(firstResult)) r.segment ??= segment;
     }
   }
+  for (const [id, actors] of segmentImmunity) await setNpcAbilityImmunityUntil(combat, item.id, id, worldTime + descriptor.immuneSeconds, { actors }); // #4393: read-before (wasImmune), write-after-all
   // #1610: the GM confirms which queued liquid items are destroyed (nothing is deleted before this).
   if (destructionQueue.length) await resolveItemDestruction({ item, queue: destructionQueue, results, gmLines });
   if (sustain && sustained.length) {
