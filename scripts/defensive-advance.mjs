@@ -14,6 +14,7 @@
  * pipeline, so the tracker, handleManualStrikeDamage and the reaction hooks
  * treat the Strike exactly like a manual one.
  */
+import { rollTargetToken } from "./troop-reach.mjs"; // #4441
 import {
   isModuleCombat, isMeleeStrikeAction, chebyshevSquares, actionReachSquares,
 } from "./dungeon-combat.mjs";
@@ -293,7 +294,9 @@ export async function onDefensiveAdviceMove(tokenDoc, movement, deps = {}, hookA
 
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const distance = d.chebyshevSquares(moveEndPosition(tokenDoc, movement), target.token, gridSize);
+    const endPosition = moveEndPosition(tokenDoc, movement);
+    const nearest = rollTargetToken(endPosition, target, { gridSize, measure: d.chebyshevSquares }); // #4441: the nearest segment of a troop target
+    const distance = d.chebyshevSquares(endPosition, nearest, gridSize);
     const strike = pickMeleeStrike(mover.actor?.system?.actions, distance, {
       reachOf: (a) => d.actionReachSquares(a, gridDistanceFt),
       isMelee: d.isMeleeStrikeAction,
@@ -330,7 +333,8 @@ export async function onDefensiveAdviceMove(tokenDoc, movement, deps = {}, hookA
 
     if (keyboard) spend();
     d.log.info?.(`${TAG} Defensive Advance rolling Strike`, { strike: strike.label ?? strike.slug ?? strike.item?.name ?? strike.name, variantIndex, distance });
-    const targetRef = { document: target.token };
+    const targetToken = rollTargetToken(endPosition, target, { squares: d.actionReachSquares(strike, gridDistanceFt), gridSize, measure: d.chebyshevSquares });
+    const targetRef = { document: targetToken };
     await d.withDialogsSuppressed(d.game, async () => {
       const roll = await variant.roll({ target: targetRef, createMessage: true, skipDialog: true });
       const outcome = degreeToOutcome(roll?.degreeOfSuccess ?? roll?.options?.degreeOfSuccess);

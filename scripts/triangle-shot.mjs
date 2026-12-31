@@ -20,6 +20,7 @@
  *    doubles it). A player client cannot update the target, so it asks the GM
  *    client through the module socket (`triangleShotBleedRelay`).
  */
+import { nearestSquares, rollTargetToken } from "./troop-reach.mjs"; // #4441
 import { areHostile } from "./force-hostility.mjs";
 import { degreeToOutcome, TRACKER_NAMESPACE } from "./defensive-advance-logic.mjs";
 import { waitForTrackerLog } from "./defensive-advance.mjs";
@@ -139,7 +140,7 @@ export async function onTriangleShotCard(message, deps = {}) {
       return debug("not in Monastic Archer Stance");
     }
     const [{ combatant: target }] = eligible;
-    const distance = d.chebyshevSquares(mover.token, target.token, gridSize);
+    const distance = nearestSquares(mover, target, gridSize, d.chebyshevSquares); // #4441: the nearest segment of a troop target
     const strike = pickBowStrike(mover.actor?.system?.actions, distance, { reachOf: (a) => d.actionReachSquares(a, gridDistanceFt) });
     if (!strike) {
       d.notify(`${LANG}.NoBow`);
@@ -148,7 +149,7 @@ export async function onTriangleShotCard(message, deps = {}) {
 
     const log = trackerLogOf(mover);
     const variantIndex = Array.isArray(log) ? triangleShotVariant(log) : 0;
-    const targetRef = { document: target.token };
+    const targetRef = { document: rollTargetToken(mover.token, target, { squares: d.actionReachSquares(strike, gridDistanceFt), gridSize, measure: d.chebyshevSquares }) }; // #4441
     const variant = strike.variants[Math.min(variantIndex, strike.variants.length - 1)];
 
     await d.withDialogsSuppressed(d.game, async () => {
