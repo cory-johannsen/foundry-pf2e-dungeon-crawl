@@ -6293,6 +6293,7 @@ graph LR
   scripts_unsettling_movement_hooks_mjs --> scripts_immunity_effect_mjs
   scripts_unsettling_movement_mjs --> scripts_npc_prose_table_mjs
   scripts_unsettling_movement_mjs --> scripts_npc_ability_immunity_record_mjs
+  scripts_unsettling_movement_mjs --> scripts_troop_segments_mjs
   scripts_until_healed_mjs --> scripts_condition_uuid_mjs
   scripts_until_healed_mjs --> scripts_troop_segments_mjs
   scripts_vicious_swing_mjs --> scripts_dungeon_combat_mjs
