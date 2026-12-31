@@ -24,6 +24,76 @@ export function drawingSignature(d) {
 }
 
 /**
+ * One Region through the sync's gates, in order; the first that stops it names `outcome`. `summary` is `{ regionId, name, key, outcome }`
+ * (outcome `drawn` or `skipped: <why>`), `data` the Drawing data to create (`[]` when skipped). Shared by the sync and the dry run.
+ */
+async function evaluateRegion(region, resolver, excludeRegionId = null) {
+  const regionId = idOf(region);
+  const summary = { regionId, name: region?.name ?? null, key: null, outcome: "drawn" };
+  const skip = (why) => { summary.outcome = `skipped: ${why}`; return { regionId, summary, data: [] }; };
+  if (!regionId) return skip("the Region has no id");
+  if (regionId === excludeRegionId) return skip("it was just deleted");
+  const key = terrainArtKey(region);
+  summary.key = key;
+  if (!key) return skip(`no art kind (behaviours: ${listOf(region.behaviors).map((b) => `${b?.type}${b?.disabled ? " disabled" : ""} kind=${b?.system?.kind ?? "-"}`).join("; ") || "none"})`);
+  if (region.visibility !== 2) return skip(`visibility is ${region.visibility}, not 2 (always)`);
+  if (region.hidden) return skip("the Region is hidden");
+  const art = FALLBACK_ONLY.includes(key) ? null : await resolver(key);
+  summary.art = art ? art.path : "solid fallback";
+  const data = buildTerrainArtDrawingData(region, { regionId, art });
+  if (!data.length) return skip("no usable shape (every shape is a hole or unknown)");
+  summary.drawings = data.length;
+  return { regionId, summary, data };
+}
+
+/**
+ * #4373 dry run: what a sync of `scene` WOULD do, and the first gate that stops it, with no writes (`deps` as the sync's; a texture load
+ * is the only effect and is client-side). `gates` lists each scene-level gate in order; `regions` is one `evaluateRegion` summary each.
+ */
+export async function explainSceneTerrainArt(scene, deps = activeDeps ?? defaultDeps()) {
+  const gates = [];
+  const gate = (name, pass, detail = null) => { gates.push({ name, pass, ...(detail != null ? { detail } : {}) }); return pass; };
+  const out = { sceneId: scene?.id ?? null, hooksRegistered: activeDeps != null, queuePending: queues.has(scene?.id ?? "none"), gates, regions: [], firstStop: null };
+  const stop = (name) => { out.firstStop ??= name; };
+  if (!gate("hooks registered (registerTerrainArt ran at ready)", activeDeps != null)) stop("hooks registered");
+  if (!gate("a scene", !!scene)) { stop("a scene"); return out; }
+  if (!gate("this client is the active GM", deps.isActiveGm() === true)) stop("active GM");
+  const enabled = deps.enabled();
+  if (!gate("the terrainArt setting is on", enabled)) stop("setting");
+  const existing = listOf(scene.drawings).filter((d) => flagOf(d));
+  gate("terrain Drawings already on the scene", true, existing.length);
+  gate("this is the viewed scene", deps.viewedScene?.()?.id === scene.id, deps.viewedScene?.()?.id ?? null);
+  const regions = listOf(scene.regions);
+  gate("the scene has Regions", regions.length > 0, regions.length);
+  if (!regions.length) stop("no Regions");
+  if (!enabled) return out;
+  const resolver = await deps.resolverFor(scene);
+  let wouldCreate = 0;
+  for (const region of regions) {
+    const ev = await evaluateRegion(region, resolver);
+    out.regions.push(ev.summary);
+    const have = existing.filter((d) => flagOf(d).regionId === ev.regionId).length;
+    ev.summary.existingDrawings = have;
+    if (ev.data.length && have !== ev.data.length) wouldCreate += ev.data.length;
+    else if (ev.data.length) ev.summary.outcome = "drawn already (existing Drawings match by count)";
+  }
+  out.wouldCreate = wouldCreate;
+  if (!wouldCreate) stop(out.regions.every((r) => String(r.outcome).startsWith("skipped")) ? "every Region was skipped (see regions[].outcome)" : "nothing to create (Drawings already present)");
+  return out;
+}
+
+const warned = new Set();
+/** One on-screen warning per scene (`deps.notify(message)`), so a failed create is seen without the console. Never throws. */
+function warnOnce(scene, deps, err) {
+  const id = scene?.id ?? "none";
+  if (warned.has(id)) return;
+  warned.add(id);
+  try { deps.notify?.(`Terrain art could not be drawn for scene "${scene?.name ?? id}": ${String(err?.message ?? err)}`); } catch { /* the warning must never break the sync */ }
+}
+/** Test hook: forget which scenes were warned about. */
+export function resetTerrainArtWarnings() { warned.clear(); }
+
+/**
  * Brings the scene's terrain Drawings in line with its Regions. Idempotent: it builds the wanted Drawings from the Regions (none when
  * disabled), leaves a Region whose existing Drawings already match, replaces those that differ and removes Drawings whose Region is
  * gone. `deps`: `enabled()`, `isActiveGm()`, `resolverFor(scene)`, `createDrawings(scene, data[])`, `deleteDrawings(scene, ids[])`,
@@ -32,23 +102,21 @@ export function drawingSignature(d) {
 export async function syncSceneTerrainArt(scene, deps, { excludeRegionId = null } = {}) {
   const result = { created: 0, removed: 0 };
   try {
-    if (!scene || !deps.isActiveGm()) return result;
+    if (!scene || !deps.isActiveGm()) { (deps.info ?? (() => {}))(`${MODULE_ID} | #4373: terrain art sync of scene ${scene?.id ?? "none"} skipped: ${scene ? "this client is not the active GM" : "no scene"}`); return result; }
     const existing = new Map();
     for (const d of listOf(scene.drawings)) {
       const flag = flagOf(d);
       if (flag) (existing.get(flag.regionId) ?? existing.set(flag.regionId, []).get(flag.regionId)).push(d);
     }
     const wanted = new Map();
+    const regionsById = new Map();
+    const report = [];
     if (deps.enabled()) {
       const resolver = await deps.resolverFor(scene);
       for (const region of listOf(scene.regions)) {
-        const regionId = idOf(region);
-        if (!regionId || regionId === excludeRegionId) continue;
-        const key = terrainArtKey(region);
-        if (!key) continue;
-        const art = FALLBACK_ONLY.includes(key) ? null : await resolver(key);
-        const data = buildTerrainArtDrawingData(region, { regionId, art });
-        if (data.length) wanted.set(regionId, data);
+        const ev = await evaluateRegion(region, resolver, excludeRegionId);
+        report.push(ev.summary);
+        if (ev.data.length) { wanted.set(ev.regionId, ev.data); regionsById.set(ev.regionId, region); }
       }
     }
     const stale = [];
@@ -68,11 +136,24 @@ export async function syncSceneTerrainArt(scene, deps, { excludeRegionId = null 
       result.removed = stale.length;
     }
     if (toCreate.length) {
-      await deps.createDrawings(scene, toCreate);
-      result.created = toCreate.length;
+      try {
+        await deps.createDrawings(scene, toCreate);
+        result.created = toCreate.length;
+      } catch (err) {
+        // #4373 live: a rejected pattern create left the scene with no art and only a console line. Say so on screen once per scene,
+        // then draw the solid fallback so the Region is still marked.
+        warnOnce(scene, deps, err);
+        if (!toCreate.some((d) => d.fillType === 2)) throw err;
+        const solid = [...wanted.keys()].filter((id) => toCreate.some((d) => d.flags?.[MODULE_ID]?.terrainArt?.regionId === id))
+          .flatMap((id) => buildTerrainArtDrawingData(regionsById.get(id), { regionId: id, art: null }));
+        await deps.createDrawings(scene, solid);
+        result.created = solid.length;
+      }
     }
+    (deps.info ?? (() => {}))(`${MODULE_ID} | #4373: terrain art sync of scene ${scene.id}: ${deps.enabled() ? "" : "setting off; "}created ${result.created}, removed ${result.removed}; regions: ${report.length ? report.map((r) => `${r.name ?? r.regionId}=${r.key ?? "-"}:${r.outcome}`).join(", ") : "none"}`);
   } catch (err) {
     (deps.log ?? console.error)(`${MODULE_ID} | #4373: terrain art for scene ${scene?.id} could not be synced`, err);
+    warnOnce(scene, deps, err);
   }
   return result;
 }
@@ -126,6 +207,8 @@ function defaultDeps() {
     createDrawings: (scene, data) => scene.createEmbeddedDocuments("Drawing", data),
     deleteDrawings: (scene, ids) => scene.deleteEmbeddedDocuments("Drawing", ids),
     log: (...args) => console.error(...args),
+    info: (...args) => console.info(...args),
+    notify: (message) => ui.notifications?.warn(message, { console: false }),
   };
 }
 
