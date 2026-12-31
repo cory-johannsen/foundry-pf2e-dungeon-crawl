@@ -28,6 +28,11 @@ describe("nearestPair (pure)", () => {
     expect(p.from).toBe(pc.token);
     expect(nearestPair(pc, ant.combatant, { ...opts, squares: 5 })).toBeNull();
   });
+  it("equidistant segments: the earlier (the primary) wins", () => {
+    const pc = plainCombatant("pc", 0, 0);
+    const ant = troopCombatant("ant", [[10, 0], [0, 10]]);
+    expect(nearestPair(pc, ant.combatant, { gridSize: G, measure: chebyshevSquares, squares: 12 }).to.id).toBe("t-ant-0");
+  });
 });
 
 describe("npcBurstCenters: a burst with a 60 ft (12 square) range against a troop, primary 14 cells away, later segment 10", () => {
