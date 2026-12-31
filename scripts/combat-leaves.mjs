@@ -66,6 +66,7 @@ import { getAbilityMemory, setAbilityMemory, clearAbilityMemory } from "./abilit
 import { findBestiaryEntry } from "./linked-effect.mjs";
 import { releaseStolenItems } from "./stolen-items.mjs";
 import { findPath, stepCostOf, hasLineOfSight as sightLineClear } from "./pathfinding.mjs";
+import { anySegmentSees, nearestPair } from "./troop-reach.mjs"; // #4534
 import { footprint, overlaps, freeSpot } from "./placement.mjs";
 import { readPacingSetting, walkTokenThroughSteps } from "./token-walk.mjs";
 import { RUNE_MARKER } from "./trigger-rune.mjs";
@@ -2237,6 +2238,14 @@ export function hasLineOfSight(combat, attackerToken, targetToken) {
   return sightLineClear(start, goal, isBlocked);
 }
 
+/**
+ * #4534: whether combatant `a` has line of sight to combatant `b` from ANY segment of either (Troop Defenses, NPC Core p.231: measure line of sight from any segment);
+ * a non-troop, or a per-segment view, is its one token, so this is `hasLineOfSight(combat, a.token, b.token)` for them.
+ */
+export function combatantsSee(combat, a, b) {
+  return anySegmentSees(a, b, (ta, tb) => hasLineOfSight(combat, ta, tb));
+}
+
 /** #3021: whether the #554 overlap diagnostic may post its GM chat card (world setting `debugMoveOverlap`, default off; unreadable = off). */
 function moveOverlapCardsEnabled() {
   try {
@@ -3332,9 +3341,12 @@ export function runManeuverCheck(slug, combatant, target, { modifiers, skill, dc
       } catch {
         dcValue = null;
       }
+      // #4534: a troop's maneuver is made by the segment that is nearest the target (RAW: the segment in reach acts), against the target's nearest segment: pf2e reads the
+      // acting token and the target token for the check; a non-troop (or no pair) is the combatant's own actor and the target's own token, as before
+      const pair = nearestPair(combatant, target, { gridSize: combatant?.combat?.scene?.grid?.size ?? 100, measure: chebyshevSquares });
       game.pf2e.actions[slug]({
-        actors: [combatant.actor],
-        target: () => ({ actor: target.actor, token: target.token }),
+        actors: [pair?.from?.actor ?? combatant.actor],
+        target: () => ({ actor: target.actor, token: pair?.to ?? target.token }),
         event: null,
         ...(Number.isFinite(dcValue) ? { difficultyClass: { value: dcValue } } : {}),
         ...(modifiers?.length ? { modifiers } : {}),

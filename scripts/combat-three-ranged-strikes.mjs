@@ -21,7 +21,7 @@
  *  - Stunning Blows runs once with the three outcomes.
  *  - No stance, no line of sight or no bow in range: nothing is spent.
  */
-import { nearestSquares } from "./troop-reach.mjs"; // #4441
+import { anySegmentSees, nearestSquares } from "./troop-reach.mjs"; // #4441
 import { buildCombinedDamageRoll } from "./flurry-of-blows-logic.mjs";
 import { totalHitPoints, resolveStunningBlows } from "./stunning-blows.mjs";
 import {
@@ -62,7 +62,7 @@ export async function executeThreeRangedStrikes({ combat, combatant, item, descr
   const deps = withDefaults(core);
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  if (!deps.hasLineOfSight(combat, combatant.token, target.token)) return { performed: false };
+  if (!anySegmentSees(combatant, target, (a, b) => deps.hasLineOfSight(combat, a, b))) return { performed: false };
   if (!inMonasticArcherStance(combatant.actor)) return { performed: false };
   const distance = nearestSquares(combatant, target, gridSize, deps.chebyshevSquares); // #4441
   const action = deps.bowStrikeActionFor(combatant.actor, distance, gridDistanceFt);

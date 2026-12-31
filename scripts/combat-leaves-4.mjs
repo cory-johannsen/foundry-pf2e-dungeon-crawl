@@ -155,7 +155,7 @@ import { loadNextRollPatchTable, patchEffectSource } from "./effect-next-roll-pa
 import { loadIncomingEndsTable, stampIncomingEnds } from "./incoming-attack-lifecycle.mjs"; // #3599
 import { meteoricReachFeet, meteoricStrikes } from "./meteoric-spellstrike.mjs"; // #2225
 import { hasDistractingHalfling } from "./tumble-through.mjs";
-import { applyBestiaryEffect, isAiSource, isExcludedFromAutoPlay, ambushChatDeps, refreshDisplayCondition, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, attackReactionContext, computeConePlacements, computeAreaPlacements, getDemoralizeImmunityUntil, immuneToDemoralize, selfEffectFrequencyLabel, featGatingTraits, hasAbilityImmunity, actorIsSilenced, RUNE_SOCKET, hasStratagemStrike, hasAnyReadyStrike, gunslingerBaseHolds, readyMeleeStrikeActions, snapTokenToGrid, hasLineOfSight, reportMoveOverlap, walkPath, fallbackLanding, deathHandledRounds, readSwallows, debilitationCtx, clearSwallowOffGuard, SWALLOW_CUT_SELECTOR, confirmSwallowCut, carryPlanFor, shieldWallDescriptor, impaleActionDescriptor, forbiddenCellChecker, straightLineWalk, moverSpeedsOf, sceneInMoonlight, getTurnStrikeLog, netsHurled, strikeDescriptorFor, planDispelCast, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, runRecallKnowledge } from "./combat-leaves.mjs";
+import { combatantsSee, applyBestiaryEffect, isAiSource, isExcludedFromAutoPlay, ambushChatDeps, refreshDisplayCondition, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, attackReactionContext, computeConePlacements, computeAreaPlacements, getDemoralizeImmunityUntil, immuneToDemoralize, selfEffectFrequencyLabel, featGatingTraits, hasAbilityImmunity, actorIsSilenced, RUNE_SOCKET, hasStratagemStrike, hasAnyReadyStrike, gunslingerBaseHolds, readyMeleeStrikeActions, snapTokenToGrid, hasLineOfSight, reportMoveOverlap, walkPath, fallbackLanding, deathHandledRounds, readSwallows, debilitationCtx, clearSwallowOffGuard, SWALLOW_CUT_SELECTOR, confirmSwallowCut, carryPlanFor, shieldWallDescriptor, impaleActionDescriptor, forbiddenCellChecker, straightLineWalk, moverSpeedsOf, sceneInMoonlight, getTurnStrikeLog, netsHurled, strikeDescriptorFor, planDispelCast, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, runRecallKnowledge } from "./combat-leaves.mjs";
 import { isReactionActor, strikeInReach, isAbilityRecharged, locateCombatantForActor, postReactionConfirmCard, choiceSelfEffectEntries, resolveDyingTargets, readInfusedCorpse, eligibleFontCorpses, isHazardCellFor, mistDeps, twinFeintStrikePair, getAgentTurnState, reportPreMoveOverlap, strideEndsCloser, spendSaveReactionEconomy, livingCoverFootprints, swallowRecordOf, markedAllyFacts, writeSwallows, carriedNameFor, fireMoveDescriptor, carryCappedBudget, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, attackedThisTurnIds, inStrikeReach, tokensAdjacent, createLinkedEffectOnSelf, haloBoard, adjacentRecordedEffects } from "./combat-leaves-2.mjs";
 import { takeCoverEntry } from "./take-cover.mjs"; // #3339
 import { seekableSneakerIds, detectableOpponents, lightHiddenOpponents, computeReadyNpcAbilities, resolveReactions, collectAllyAcBonusOptions, collectChampionOptions, npcSelfRequirementHolds, grabbedCountOf, resolveAllyBuffTargets, resolveHearCommandTargets, soulPolicyFor, resolvePuppeteerSubjects, burstCounts, mountSummonReadiness, webDeps, runeDeps, runeInteractDeps, featureContextFor, movementBlockedEdges, otherCombatantFootprints, pickDyingStrike, walkLeapMove, collectSaveReactionOptions, executeSaveReaction, executeConditionReaction, coverInputFor, swallowCandidate, swallowEscapeCandidates, heldStrikeEntry, blockingTerrainKind, strideStrikeActions, towCreature, npcStrikeActions, npcStrikeActionsMany, originalFootprintFree, clearAntagonizeOnHostileAction, timedSelfStateCandidates, cleanupAgentSelfEffectsPass, endSustainedOnTarget } from "./combat-leaves-3.mjs";
@@ -1126,7 +1126,7 @@ export function entanglingRuneEntry(combat, combatant, item, d, actionsRemaining
   const allies = combatantAllies(combat, combatant);
   let best = null;
   for (const center of enemies) {
-    if (deps.distanceFeet(combatant.token, center.token) > rangeFeet || !hasLineOfSight(combat, combatant.token, center.token)) continue;
+    if (deps.distanceFeet(combatant.token, center.token) > rangeFeet || !combatantsSee(combat, combatant, center)) continue;
     const caught = enemies.filter((e) => deps.distanceFeet(center.token, e.token) <= burstFeet).length;
     const friends = allies.filter((a) => deps.distanceFeet(center.token, a.token) <= burstFeet).length;
     if (friends > 0 || caught < 1) continue;
@@ -2813,7 +2813,7 @@ export async function markedTargetCandidates(combat, combatant, item) {
     byId.set(c.id, { c, fraction: hp?.max > 0 ? hp.value / hp.max : 1 });
     return {
       id: c.id, defeated: c.isDefeated === true,
-      hasLineOfSight: casterSees && hasLineOfSight(combat, combatant.token, c.token),
+      hasLineOfSight: casterSees && combatantsSee(combat, combatant, c),
       canHear: casterHears,
       distanceFeet: nearestSquares(combatant, c, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)), // #4441
       willMod: c.actor.saves?.will?.mod, living: !traits.includes("undead") && !traits.includes("construct"),
@@ -2872,7 +2872,7 @@ export async function checkAbilityCandidates(combat, combatant, item) {
     const dc = entry.check?.kind === "skill" ? c.actor.saves?.[entry.check.dc]?.dc?.value : entry.check?.kind === "recallKnowledge" ? recallDcOf(c) : null; // #3266: the target's Recall Knowledge DC (null: not offered)
     return {
       id: c.id, defeated: c.isDefeated === true, distanceFeet,
-      hasLineOfSight: hasLineOfSight(combat, combatant.token, c.token),
+      hasLineOfSight: combatantsSee(combat, combatant, c),
       canHear: hearsAndUnderstands({ ...hearing, understand: false }),
       understands: hearsAndUnderstands({ ...hearing, understand: true }),
       dc: Number.isFinite(dc) ? dc : null,
@@ -5171,7 +5171,7 @@ export async function executeTargetedSelfEffectFeat(combat, combatant, candidate
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   const targetTokenUuid = target?.token?.uuid;
   if (!targetTokenUuid) return { performed: false };
-  if (config.requiresSight && !hasLineOfSight(combat, combatant.token, target.token)) return { performed: false };
+  if (config.requiresSight && !combatantsSee(combat, combatant, target)) return { performed: false };
   if (config.rangeFeet != null) {
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
@@ -5384,7 +5384,7 @@ export function collectCoordinatedChargeOptions(combat, user, struck, { ownersFo
     if (!isReactionActor(ally, { allowPlayers: true, sourceIsAi: isAiSource(user), ...(ownersFor ? { ownersOf: ownersFor } : {}) })) continue;
     if (getReactionUsed(combat, ally.id, combat.round)) continue;
     if (!(nearestSquares(ally, user, gridSize, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, gridDistanceFt)) <= 60)) continue; // #4441
-    if (!hasLineOfSight(combat, ally.token, user.token)) continue;
+    if (!combatantsSee(combat, ally, user)) continue;
     const plan = planStrideToward(combat, ally, struck, nearestSquares(ally, struck, gridSize, chebyshevSquares)); // #4441
     if (typeof plan === "string" || !strideEndsCloser(plan, ally, struck)) continue;
     options.push({
@@ -5523,7 +5523,7 @@ export async function executeMagusAnalysis(combat, combatant, candidate) {
   const item = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])].find((i) => i?.id === candidate.itemId);
   if (!item || findMagusFeat(item)?.kind !== "magusAnalysis") return noop;
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
-  if (!target || target.isDefeated || !hasLineOfSight(combat, combatant.token, target.token)) return noop;
+  if (!target || target.isDefeated || !combatantsSee(combat, combatant, target)) return noop;
   const now = globalThis.game?.time?.worldTime ?? 0;
   const sourceKey = immunitySourceKey(target.actor, target.token);
   if (readActorImmunity(actor, sourceKey, MAGUS_ANALYSIS_SLUG) > now) return noop;

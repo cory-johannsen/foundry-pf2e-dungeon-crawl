@@ -28,7 +28,7 @@ import { ammoLoaded, deflectingShotWeapon, findReloadAmmo, maxRangeFeet, wielded
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
 import { canTargetState, stateFor } from "./stealth-detection.mjs";
 import { combatantAllies, isDownedCharacter, reactionDecisionNote, reloadsWithOneInteract, spendFirearmRound, strikeUsable } from "./combat-primitives.mjs";
-import { getReactionUsed, markReactionUsed, isAiSource, pf2eDistanceFeet, hasLineOfSight, combatantOpponents, reloadOneInteract, attackReactionContext } from "./combat-leaves.mjs";
+import { combatantsSee, getReactionUsed, markReactionUsed, isAiSource, pf2eDistanceFeet, hasLineOfSight, combatantOpponents, reloadOneInteract, attackReactionContext } from "./combat-leaves.mjs";
 import { isReactionActor } from "./combat-leaves-2.mjs";
 import { coverInputFor, resolveReactions } from "./combat-leaves-3.mjs";
 import { COVER_BONUS, coverBetween } from "./cover-calc.mjs";
@@ -91,7 +91,7 @@ function reactorReady(combat, reactor, source) {
 /** The reactor can see `other` (detection matrix) with a clear line. */
 function seesCombatant(combat, reactor, other) {
   const matrix = combat.getFlag?.(MODULE_ID, "detection");
-  return canTargetState(stateFor(matrix, other.id, reactor.id)) && hasLineOfSight(combat, reactor.token, other.token);
+  return canTargetState(stateFor(matrix, other.id, reactor.id)) && combatantsSee(combat, reactor, other);
 }
 
 /**

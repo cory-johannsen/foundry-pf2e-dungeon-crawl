@@ -21,7 +21,7 @@ import { computeReadyNpcAbilities } from "./combat-leaves-3.mjs";
 import { buildNpcMoveVocabulary, NPC_ABILITY_VOCABULARY_CAP, withinRangeAndSight, npcAbilityRangeSquares } from "./agent-candidates.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { footprintGapSquares, actorActionItems, actionItemSlug, tokenCenter, isAirborne, abilityRequiresHold, MELEE_REACH_SQUARES, strikeUsable, combatantAllies } from "./combat-primitives.mjs";
-import { chebyshevSquares, combatantOpponents, getNpcAbilityImmunityUntil, hasLineOfSight, moverSpeedsOf, actionReachSquares } from "./combat-leaves.mjs";
+import { combatantsSee, chebyshevSquares, combatantOpponents, getNpcAbilityImmunityUntil, hasLineOfSight, moverSpeedsOf, actionReachSquares } from "./combat-leaves.mjs";
 import { getAgentTurnState, isAbilityRecharged, isNpcAbilityTurnImmune } from "./combat-leaves-2.mjs";
 import { filterDuelOpponents } from "./fated-duel-guards.mjs";
 import { isImmuneToAbility } from "./sustained-effects.mjs";
@@ -432,7 +432,7 @@ export async function explainNpcAbilityGates({ combatId, combatantId, actorName,
     actionsRemaining: actionsRemaining ?? turnState.actionsRemaining,
     scene: combat.scene?.id ?? null,
     viewedScene: game?.scenes?.viewed?.id ?? null,
-    opponents: combatantOpponents(combat, combatant).map((c) => ({ id: c.id, name: c.name ?? null, targetable: targetable.has(c.id), elevation: c.token?.elevation ?? 0, distanceSquares: nearestSquares(combatant, c, gridSize, chebyshevSquares), hasLineOfSight: hasLineOfSight(combat, combatant.token, c.token) })), // #4441
+    opponents: combatantOpponents(combat, combatant).map((c) => ({ id: c.id, name: c.name ?? null, targetable: targetable.has(c.id), elevation: c.token?.elevation ?? 0, distanceSquares: nearestSquares(combatant, c, gridSize, chebyshevSquares), hasLineOfSight: combatantsSee(combat, combatant, c) })), // #4441
     abilities,
     notes: ["Area placements are plain geometry (no template is created); cones, bonded-guardian widening and pistol move entries are not evaluated.", "A row with vocabulary \"ownOffer\" and offered null has its own offer path and is not evaluated here: read the candidate list (module.api.testing.runCandidate(combatId, { name }) lists the pending candidates without running one; it refuses an unknown name).", `module ${MODULE_ID}`],
   };

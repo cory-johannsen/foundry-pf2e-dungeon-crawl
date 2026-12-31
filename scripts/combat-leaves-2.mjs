@@ -106,7 +106,7 @@ import { sameSpeaker, footprintCells, MODULE_ID, partyActorIds, isAgentEligible,
 import { traceTimedHook } from "./timed-hook-trace.mjs"; // #3696
 import { withFirstAttackToggle } from "./first-attack-toggle.mjs"; // #3352
 import { ENERGY_WARD_TYPES, ENERGY_WARD_RESISTANCE, ENERGY_WARD_EFFECT_UUID, triggeringEnergyType, setEnergyWard, applyEnergyWardsWith } from "./triggering-damage-type.mjs"; // #3336
-import { reloadOneInteract, livePlayerReactionOwners, isAiSource, combatantTokens, ambushChatDeps, refreshDisplayCondition, isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, goDarkFlag, REBUILD_SELECTOR, runChariotRebuild, readCandidateFailureThreshold, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, minimumTierRangeSquares, getAbilityRecharge, setAbilityRecharge, getReactionUsed, markReactionUsed, rememberHpBeforeUpdate, closePromptCard, requestEnemyChoiceCard, applyDamageWithAllyResistanceInner, updatePendingReactionMap, currentStoredAgentTurnState, selfEffectFrequencyLabel, featGatingTraits, withKillFacts, hasAbilityImmunity, actorIsSilenced, soulSetting, clearInfusion, hazardousRegionAt, untriggeredTrapNamesAt, mistMarkerOf, freeFromMist, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, elementalTransformationNow, targetedActionUsable, senseTraitAgainst, readyMeleeStrikeActions, seedRestrictedExtraActions, hasLineOfSight, reportMoveOverlap, deathHandledRounds, freeDeathCancelOffer, pendingBlastsOf, livingCoverTokens, areaOriginFor, readSwallows, carryPlanFor, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, getTurnStrikeLog, applyBestiaryEffect, defaultMarkedToggleGmNote, curseGmDeps, makeSubmergedDeps, whisperAntagonize, getNpcAbilityTurnImmunity, mirrorImmunityFromCombat, removeTrackedCondition, npcAbilityConditionExpired, findManeuverWeapon, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, landAfterTimedFlight, restoreDrainedSoul, purgeEntryFor, announceSummon, removeMarksTargeting, targetEffectDuration, placeReturningToken, tagConditionSource, dismissDepsFor, appendAgentActionRecord, renderAgentTurnCard, agentDisplayName, decisionDetailFields } from "./combat-leaves.mjs";
+import { combatantsSee, reloadOneInteract, livePlayerReactionOwners, isAiSource, combatantTokens, ambushChatDeps, refreshDisplayCondition, isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, goDarkFlag, REBUILD_SELECTOR, runChariotRebuild, readCandidateFailureThreshold, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, minimumTierRangeSquares, getAbilityRecharge, setAbilityRecharge, getReactionUsed, markReactionUsed, rememberHpBeforeUpdate, closePromptCard, requestEnemyChoiceCard, applyDamageWithAllyResistanceInner, updatePendingReactionMap, currentStoredAgentTurnState, selfEffectFrequencyLabel, featGatingTraits, withKillFacts, hasAbilityImmunity, actorIsSilenced, soulSetting, clearInfusion, hazardousRegionAt, untriggeredTrapNamesAt, mistMarkerOf, freeFromMist, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, elementalTransformationNow, targetedActionUsable, senseTraitAgainst, readyMeleeStrikeActions, seedRestrictedExtraActions, hasLineOfSight, reportMoveOverlap, deathHandledRounds, freeDeathCancelOffer, pendingBlastsOf, livingCoverTokens, areaOriginFor, readSwallows, carryPlanFor, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, getTurnStrikeLog, applyBestiaryEffect, defaultMarkedToggleGmNote, curseGmDeps, makeSubmergedDeps, whisperAntagonize, getNpcAbilityTurnImmunity, mirrorImmunityFromCombat, removeTrackedCondition, npcAbilityConditionExpired, findManeuverWeapon, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, landAfterTimedFlight, restoreDrainedSoul, purgeEntryFor, announceSummon, removeMarksTargeting, targetEffectDuration, placeReturningToken, tagConditionSource, dismissDepsFor, appendAgentActionRecord, renderAgentTurnCard, agentDisplayName, decisionDetailFields } from "./combat-leaves.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { nearestSquares, segmentsInReach, segmentTokensOf, nearestSegmentToken } from "./troop-reach.mjs"; // #4435, #4450
 import { clearFlag } from "./clear-flag.mjs"; // #3517
@@ -545,7 +545,7 @@ export function collectEscapeMoveOptions(combat, subject, event, gridSize, gridD
       const found = reactionItemsFor(reactor.actor).find(({ def }) => def.kind === "escapeMove" && def.triggers.includes(event.trigger));
       if (!found) continue;
       if (!isAdjacentSquares(nearestSquares(reactor, subject, gridSize, chebyshevSquares))) continue; // #4441
-      if (!hasLineOfSight(combat, reactor.token, subject.token)) continue;
+      if (!combatantsSee(combat, reactor, subject)) continue;
       options.push({ reactor, def: found.def, ctx: { item: found.item, subject } });
     }
   } catch (err) {
@@ -1217,7 +1217,7 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
       if (!ctx?.combat || !ctx.combatant?.token || !ctx.ally?.token) return false;
       if (actor?.conditions == null || allyActor?.conditions == null) return false;
       if (actorHasCondition(actor, "blinded")) return false;
-      if (!hasLineOfSight(ctx.combat, ctx.combatant.token, ctx.ally.token)) return false;
+      if (!combatantsSee(ctx.combat, ctx.combatant, ctx.ally)) return false;
       return hearsAndUnderstands({
         distanceFeet: pf2eDistanceFeet(ctx.combatant.token, ctx.ally.token, ctx.gridSize, ctx.gridDistanceFt),
         rangeFeet: ctx.rangeFeet,
@@ -1291,7 +1291,7 @@ export function resolveAllyHealTargets(combat, combatant, descriptor, item, effe
       if (!(fraction < 1)) return false;
       if (c !== combatant) {
         if (distance > reachFeet) return false;
-        if (!hasLineOfSight(combat, combatant.token, c.token)) return false;
+        if (!combatantsSee(combat, combatant, c)) return false;
       }
       if (hasAbilityImmunity(c.actor, slug)) return false;
       return !(effectSlug && (c.actor.itemTypes?.effect ?? []).some((e) => e.slug === effectSlug));
@@ -1415,7 +1415,7 @@ export function resolveDyingTargets(combat, combatant, descriptor, { cap = DYING
       if (nearestSquares(combatant, c, gridSize, chebyshevSquares) > Math.floor(descriptor.params.adjacentFeet / (combat.scene?.grid?.distance ?? 5))) continue; // #4441
     } else {
       if (actorLevelOf(c.actor) > descriptor.params.levelCap) continue;
-      if (!hasLineOfSight(combat, combatant.token, c.token)) continue;
+      if (!combatantsSee(combat, combatant, c)) continue;
     }
     const side = c.actor?.type === "character" ? "party member" : enemyIds.has(c.id) ? "enemy" : "ally";
     out.push({ combatant: c, dying, doomed: conditionValue(c.actor, "doomed"), side });
@@ -1862,7 +1862,7 @@ export function evaluateOtherDeathReactors(combat, subject, trigger, { killerId 
         subjectAlive,
         squares: nearestSquares(reactor, subject, gridSize, chebyshevSquares), // #4441
         distanceFt,
-        canSee: hasLineOfSight(combat, reactor.token, subject.token),
+        canSee: combatantsSee(combat, reactor, subject),
         canSense: lifesense != null && subjectAlive && distanceFt <= lifesense,
         killedByReactor: killerKnown ? killerId != null && killerId === reactor.id : "unknown",
         subjectLevel: levelOf(subject),
@@ -2190,7 +2190,7 @@ export function markedAllyFacts(combat, combatant, entry) {
       id: c.id, combatant: c,
       canHear: hearsAndUnderstands({ ...base, understand: false }),
       understands: hearsAndUnderstands({ ...base, understand: true }),
-      canSee: distanceFeet <= rangeFeet && !actorHasCondition(c.actor, "blinded") && hasLineOfSight(combat, combatant.token, c.token),
+      canSee: distanceFeet <= rangeFeet && !actorHasCondition(c.actor, "blinded") && combatantsSee(combat, combatant, c),
       unconscious: actorHasCondition(c.actor, "unconscious"), dying: actorHasCondition(c.actor, "dying"), defeated: c.isDefeated === true,
       marks: markEffectsToRemove(c.actor.itemTypes?.effect ?? [], entry.abilitySlug, combatant.id).map((e) => e.flags?.[MODULE_ID]?.markTargetTokenUuid),
     };
@@ -3844,7 +3844,7 @@ export function sustainAlliesInView(combat, source, entry) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const trusted = new Set(entry.trustedAllies ?? []);
   return combatantAllies(combat, source)
-    .filter((c) => hasLineOfSight(combat, source.token, c.token))
+    .filter((c) => combatantsSee(combat, source, c))
     .map((c) => ({
       tokenId: c.tokenId ?? c.token?.id ?? c.token?.document?.id ?? null,
       name: c.name,

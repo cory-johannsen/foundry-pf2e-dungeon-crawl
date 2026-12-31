@@ -19,7 +19,7 @@
  * in by the dispatch lines. Every executor re-reads its requirements and returns `{ performed: false }`, spending nothing, when one
  * no longer holds.
  */
-import { nearestSquares } from "./troop-reach.mjs"; // #4441
+import { anySegmentSees, nearestSquares } from "./troop-reach.mjs"; // #4441
 import { tokenSquareCentres } from "./area-inclusion.mjs"; // #4256
 import { bestConeFacing, conePolygonPx, pointInPolygon } from "./prose-zones.mjs";
 import { tokenCenter } from "./combat-primitives.mjs";
@@ -200,7 +200,7 @@ async function executeRechargingFlurry(combat, combatant, candidate, now, core) 
   const [a, b] = pair;
   if (slugOf(a) !== candidate.weaponSlug || slugOf(b) !== candidate.secondWeaponSlug) return noop;
   const target = core.resolveOpponentForTurn(combat, combatant, candidate.targetId);
-  if (!target || target.isDefeated || !core.hasLineOfSight(combat, combatant.token, target.token)) return noop;
+  if (!target || target.isDefeated || !anySegmentSees(combatant, target, (a, b) => core.hasLineOfSight(combat, a, b))) return noop;
   const { size, feet } = gridOf(combat);
   const squares = nearestSquares(combatant, target, size, core.chebyshevSquares); // #4441
   if (squares > Math.min(core.actionReachSquares(a, feet), core.actionReachSquares(b, feet)) + EPS) return noop;
