@@ -800,6 +800,7 @@ function triggerAbilityDeps() {
     getImmunityUntil: getNpcAbilityImmunityUntil,
     get worldTime() { return globalThis.game?.time?.worldTime ?? 0; },
     postUsage: postNpcSelfUsage,
+    whisperGm: whisperGmContent, // #4512: an aura whose size cannot be read says so
     emanation: resolveAreaSegmentRecipients, // #4431: the kill aura saves per troop segment
     distanceFeet: (combat, a, b) => nearestSquares(a, b, combat.scene?.grid?.size ?? 100, (tA, tB, gz) => pf2eDistanceFeet(tA, tB, gz, combat.scene?.grid?.distance ?? 5)), // #4441
     opponentStrikeTypes: (combat, reactor) => detectableOpponents(combat, reactor).map(typesOf),
