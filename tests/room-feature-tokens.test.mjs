@@ -6,6 +6,7 @@ import {
   runRoomFeatureAction,
   applyUsedArtOnCompletion,
   routeTargetTokenEvent,
+  isOwnPropClick,
   hasRoomFeatureToken,
 } from "../scripts/room-feature-tokens.mjs";
 
@@ -368,5 +369,31 @@ describe("#764 used-state art for puzzle / skill_challenge swaps at completion, 
     const state = makeState({ rooms: { r1: { kind: "skill_challenge" } } });
     const applyUsedArt = vi.fn(() => { throw new Error("x"); });
     await expect(applyUsedArtOnCompletion({ sceneId: "s", roomId: "r1", state }, { applyUsedArt })).resolves.toBeUndefined();
+  });
+});
+
+describe("isOwnPropClick (#4390)", () => {
+  const ok = () => ({ userId: "u1", gameUserId: "u1", targeted: true, flags: { roomFeatureKind: "treasure", roomFeatureRoomId: "r1" }, sceneId: "s1" });
+  it("is true only for this user's own targeting-on click on a room-feature prop token with a scene", () => {
+    expect(isOwnPropClick(ok())).toBe(true);
+    for (const kind of ["puzzle", "skill_challenge"]) expect(isOwnPropClick({ ...ok(), flags: { roomFeatureKind: kind } })).toBe(true);
+  });
+  it.each([
+    ["an un-target", { targeted: false }],
+    ["another user's event", { userId: "u2" }],
+    ["a token with no flags (live shape: undefined)", { flags: undefined }],
+    ["a token with empty flags", { flags: {} }],
+    ["no scene (null)", { sceneId: null }],
+    ["no scene (empty)", { sceneId: "" }],
+    ["no scene (undefined)", { sceneId: undefined }],
+  ])("is false for %s", (_n, change) => {
+    expect(isOwnPropClick({ ...ok(), ...change })).toBe(false);
+  });
+  it("never throws on a hostile shape", () => {
+    expect(isOwnPropClick(undefined)).toBe(false);
+    expect(isOwnPropClick({ flags: null })).toBe(false);
+  });
+  it("the router is unchanged: no run still routes nothing", () => {
+    expect(routeTargetTokenEvent({ ...ok(), state: null })).toBeNull();
   });
 });

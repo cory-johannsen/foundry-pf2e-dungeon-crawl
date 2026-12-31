@@ -162,6 +162,7 @@ import {
 } from "./dungeon-remote.mjs";
 import {
   routeTargetTokenEvent,
+  noticeForUnroutedPropClick, // #4390
   runRoomFeatureAction,
 } from "./room-feature-tokens.mjs";
 import {
@@ -1196,18 +1197,23 @@ Hooks.on("updateWall", async (wall, changes, _options, userId) => {
  * authoritative runRoomFeatureAction itself, anyone else relays it.
  * `token` is the canvas Token placeable -- flags and scene come from its
  * document (`token.document`), with `token.*` fallbacks for a document. */
+const propNoticeGuard = new Map(); // #4390
 async function triggerRoomFeatureToken(user, token, targeted) {
   const doc = token?.document ?? token;
   const sceneId = doc?.parent?.id ?? token?.scene?.id;
-  const route = routeTargetTokenEvent({
+  const click = {
     userId: user?.id,
     gameUserId: game.user?.id,
     targeted,
     flags: doc?.flags?.[MODULE_ID],
     sceneId,
-    state: sceneId ? getRunState(sceneId) : null,
-  });
-  if (!route) return;
+  };
+  const route = routeTargetTokenEvent({ ...click, state: sceneId ? getRunState(sceneId) : null });
+  if (!route) {
+    // #4390: the click found no route (no hosted run, a run this user cannot act in, a refused plan): say why, once, for a real click on a prop token.
+    noticeForUnroutedPropClick({ click, tokenId: doc?.id, now: Date.now(), guard: propNoticeGuard, refuse: refusalNotice });
+    return;
+  }
   const isGM = game.user.isGM;
   const runState = getRunState(sceneId);
   try {

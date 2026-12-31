@@ -146,6 +146,37 @@ export function routeTargetTokenEvent({ userId, gameUserId, targeted, flags, sce
 }
 
 /**
+ * #4390: whether a targeting event is THIS user's own click on a room-feature prop token in a scene: the same first four guards as
+ * routeTargetTokenEvent (targeted on, this user, a `roomFeatureKind` flag, a scene id) without the run. Pure; never throws.
+ */
+export function isOwnPropClick({ userId, gameUserId, targeted, flags, sceneId } = {}) {
+  return !!(targeted && userId === gameUserId && flags?.roomFeatureKind && sceneId);
+}
+
+/** #4390: a prop click is notified once per token per second (the same guard idea as a double trap click). */
+const PROP_NOTICE_WINDOW_MS = 1000;
+
+/**
+ * #4390: a click that routed nowhere (no hosted run, a completed run, a player who may not act): say why through `refuse` (#4378's
+ * refusalNotice, injected because dungeon-remote.mjs cannot be imported here). `click` is the routeTargetTokenEvent input; `guard` a Map the caller
+ * owns. Returns true when `refuse` posted a notice. A refuse that posts nothing (a GM, an allowed click, a refused plan on a live run) or
+ * throws leaves the click silent, as before. Never throws.
+ */
+export function noticeForUnroutedPropClick({ click, tokenId, now, guard, refuse }) {
+  try {
+    if (!isOwnPropClick(click ?? {})) return false;
+    const key = tokenId ?? "";
+    const last = guard.get(key);
+    if (last !== undefined && now - last < PROP_NOTICE_WINDOW_MS) return false;
+    const posted = refuse("roomFeatureInteract", { sceneId: click.sceneId }) === true;
+    if (posted) guard.set(key, now);
+    return posted;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Whether a prop for (roomId, kind) already exists. `flagsList` is an
  * iterable of each scene token's `flags["pf2e-dungeon-crawl"]` object
  * (possibly undefined). Pure; lets a rebuild skip spawning duplicates.
