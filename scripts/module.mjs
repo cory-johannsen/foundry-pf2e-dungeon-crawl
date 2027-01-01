@@ -21,6 +21,8 @@ import { loadSpellDegreeTable } from "./spell-degree-cast.mjs"; // #3685
 import { clearAllForcedActions, setForcedActionsCore, startTurnDancing } from "./forced-actions.mjs"; // #3450
 import { markReactionUsed } from "./combat-leaves.mjs"; // #3450
 import { handleQuestFoeDefeated } from "./quest-foe.mjs"; // #4270
+import { handleQuestChanges } from "./quest-rewards.mjs"; // #4270
+import { setQuestChangeHandler } from "./dungeon-runner.mjs"; // #4270
 import { applyMisfire, getReactionUsed } from "./combat-leaves.mjs"; // #2734: the misfire button calls applyMisfire only (it offers Instant Backup itself)
 import { installPlayerMisfireButton, registerMisfireSocket } from "./player-misfire-button.mjs"; // #2734
 import { isExcludedFromAutoPlay } from "./combat-leaves.mjs"; // #3450
@@ -1150,6 +1152,7 @@ safeRegister("installPlayerMisfireButton", () => installPlayerMisfireButton(Hook
 Hooks.once("ready", () => safeRegister("registerMisfireSocket", () => registerMisfireSocket(game.socket, PLAYER_MISFIRE_DEPS))); // #2734: the GM-side receiver
 setForcedActionsCore({ stepToward, nearestOpponent, getTurnState: getAgentTurnState, setTurnState: setAgentTurnState, isActiveGm: isActiveGmClient, isModuleCombat, isPlayerTurn: (c) => isExcludedFromAutoPlay(c, partyActorIds()) || controlledTurnMode(c.combat, c) === "gm", whisper: whisperGMEscaped, markReactionUsed }); // #3450: the Dance of Death's dancing (a player character or a GM-driven creature gets a card, an AI creature Strides)
 setDamageReactionsCore({ resolveAllyProtection, applyDamageWithProtection, bypass: { installed: isDamageWrapperInstalled, keysSeen: iwrKeysSeen, key: IWR_ARGS_KEY } }); // #4236: an enemy creature's ability damage offers the damage reactions (a call that reads nothing at load)
+setQuestChangeHandler(handleQuestChanges); // #4270: quest rewards are paid once their changes are saved
 setHazardSaveCore({ rollSave: ENDED_BY_CORE.rollSave, applyDegree: ENDED_BY_CORE.applyDegree, applyBasicSaveDamage, getImmunityUntil: getNpcAbilityImmunityUntil }); // #3251: a routine step's own save
 setHazardReactionCore({ saveCore: getHazardSaveCore(), markReactionUsed }); // #3452: Lockdown Protocol runs the routine's eruption step through the same save core and spends the hazard's reaction
 setHazardCastCore({ castAreaSpellAndApplySaves, spellDegreeCore: SPELL_DEGREE_CORE }); // #3449: the Wheel of Misery's burst and line, cast through a proxy caster; #3685: its condition spells (Sleep, Paralyze, Blindness, Enfeeble) are cast from their reviewed spell-degree rows

@@ -121,3 +121,20 @@ export function recordQuestEvent(quests, event) {
   for (const s of side) if (sideIds.has(s.id)) changes.push({ kind: "side", id: s.id });
   return { quests: next, changes };
 }
+
+const wholeGp = (n) => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+
+/**
+ * #4270: the main quest's extra reward, paid in the boss room once the boss is defeated: the full treasure-table gp at the BOSS room's depth (`lootGp` is
+ * `lootGpForTreasureRoom` in production) times `beatsGathered / beatsTotal`, rounded down to a whole gp; nothing at 0 beats. Module-controlled: the model never sets it.
+ */
+export function mainRewardGp({ partyLevel, rank, maxRank, beatsGathered, beatsTotal, lootGp }) {
+  if (!(beatsTotal > 0) || !(beatsGathered > 0)) return 0;
+  const full = wholeGp(lootGp({ partyLevel, rank, maxRank, isGoal: true }));
+  return Math.floor((full * Math.min(beatsGathered, beatsTotal)) / beatsTotal);
+}
+
+/** #4270: a side quest's reward, paid on completion and never reduced: half the treasure-table gp at that room's own depth, rounded down, at least 1 gp. */
+export function sideRewardGp({ partyLevel, rank, maxRank, lootGp }) {
+  return Math.max(1, Math.floor(wholeGp(lootGp({ partyLevel, rank, maxRank, isGoal: false })) / 2));
+}

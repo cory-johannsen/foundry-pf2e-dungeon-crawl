@@ -848,6 +848,7 @@ const GROUPS = [
       [
         "scripts/dungeon-runner.mjs",
         "scripts/quest-foe.mjs", // #4270
+        "scripts/quest-rewards.mjs", // #4270
         "scripts/dungeon-stairs.mjs",
         "scripts/game-clock.mjs",
         "scripts/module.mjs",
