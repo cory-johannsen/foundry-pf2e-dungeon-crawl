@@ -97,7 +97,9 @@ describe("the panel wiring", () => {
   it("the app registers the action, builds the model from the library answer and is GM-only", () => {
     expect(app).toMatch(/toggleAmbient:\s*DungeonApp\.#onToggleAmbient/);
     expect(app).toMatch(/ambientPanelModel\(\{[^}]*isGM: game\.user\.isGM[^}]*available: ambientAvailable\(\)/s);
-    expect(app).toMatch(/#onToggleAmbient[\s\S]*?if \(!game\.user\.isGM\) return;/);
+    const toggle = app.slice(app.indexOf("static async #onToggleAmbient()"), app.indexOf("static async #onAmbientVolume("));
+    const volume = app.slice(app.indexOf("static async #onAmbientVolume("), app.indexOf("static async #onRevealRoomFeature("));
+    for (const body of [toggle, volume]) expect(body).toMatch(/^[^]*?\{\s*if \(!game\.user\.isGM\) return;/);
     expect(app).toContain("setAmbient(");
     expect(app).toMatch(/ambientVolume/);
   });
