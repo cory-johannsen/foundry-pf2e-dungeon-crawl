@@ -6,9 +6,10 @@
  * caller applies them), mapped files are existence-checked like any pack path, and a missing, inactive, flagless or
  * malformed map contributes nothing and never throws.
  *
- * A leaf: imports only sound-slots.mjs (no combat module, #2388, no UI). No third-party module, file or folder name
+ * A leaf: imports only sound-slots.mjs and (#4281) ambient-sound.mjs (no combat module, #2388, no UI). No third-party module, file or folder name
  * appears in this repository; the owner's map and manifest flag live in the sounds module's own repository.
  */
+import { validateAmbientMap } from "./ambient-sound.mjs"; // #4281
 import {
   ALLOWED_PREFIXES,
   SLOT_DEFAULTS,
@@ -23,6 +24,7 @@ import {
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TAG = `${MODULE_ID} | #4172:`;
+const TAG_4281 = `${MODULE_ID} | #4281:`;
 const TAG_4282 = `${MODULE_ID} | #4282:`;
 const OVERRIDES_DIR = `modules/${MODULE_ID}/data/sound-overrides`;
 const SAFE_ID = /^[A-Za-z0-9._-]+$/;
@@ -175,6 +177,19 @@ export function supportedModules(modules) {
   return out;
 }
 
+/** #4281: `[{ id, mapFile }]` for each ACTIVE module that declares `flags["pf2e-dungeon-crawl"].ambientMap` (same file and prefix rules as `supportedModules`). */
+export function ambientModules(modules) {
+  const out = [];
+  for (const m of moduleList(modules)) {
+    const mapFile = m.flags?.[MODULE_ID]?.ambientMap;
+    if (m.active !== true || typeof m.id !== "string" || !SAFE_ID.test(m.id)) continue;
+    if (!ALLOWED_PREFIXES.includes(`modules/${m.id}/`)) continue;
+    if (!safeRelative(mapFile) || !/\.json$/i.test(mapFile)) continue;
+    out.push({ id: m.id, mapFile });
+  }
+  return out;
+}
+
 /** #4282: the safe module ids the project index names (`{ version: 1, modules: [id, ...] }`); `[]` for anything else. */
 function indexIds(index) {
   if (!index || typeof index !== "object" || Array.isArray(index) || index.version !== 1 || !Array.isArray(index.modules)) return [];
@@ -198,6 +213,7 @@ export function projectOverrideModules(modules, index) {
 }
 
 let CACHE = {}; // { moduleId: { slotKey: [paths] } }, in load order
+let AMBIENT_CACHE = {}; // #4281: { moduleId: { environment|"encounter": [folders] } }, in load order
 
 async function defaultFetchJson(url) {
   const res = await fetch(url);
@@ -246,6 +262,7 @@ async function loadProjectOverrides({ modules, fetcher, browser, say, next }) {
 export async function loadSoundPackMaps({ modules, fetchJson, browse, log } = {}) {
   const say = typeof log === "function" ? log : (m) => console.warn(m);
   const next = {};
+  const nextAmbient = {};
   const fetcher = typeof fetchJson === "function" ? fetchJson : defaultFetchJson;
   const browser = typeof browse === "function" ? browse : defaultBrowse;
   try {
@@ -263,6 +280,15 @@ export async function loadSoundPackMaps({ modules, fetchJson, browse, log } = {}
       }
     }
     await loadProjectOverrides({ modules: modules ?? globalThis.game?.modules, fetcher, browser, say, next });
+    for (const { id, mapFile } of ambientModules(modules ?? globalThis.game?.modules)) {
+      try {
+        const checked = validateAmbientMap(await fetcher(`modules/${id}/${mapFile}`), id);
+        for (const p of checked.problems) say(`${TAG_4281} ${id}: ${p}`);
+        if (!checked.fatal) nextAmbient[id] = checked.map;
+      } catch (err) {
+        say(`${TAG_4281} ${id}: its ambient map is unavailable (${err?.message ?? err}); skipped`);
+      }
+    }
   } catch (err) {
     try {
       say(`${TAG} the sound maps could not be read (${err?.message ?? err})`);
@@ -271,6 +297,17 @@ export async function loadSoundPackMaps({ modules, fetchJson, browse, log } = {}
     }
   }
   CACHE = next;
+  AMBIENT_CACHE = nextAmbient;
+}
+
+/** #4281: the mapped library folders (full game paths, not expanded) for an environment or `"encounter"` across every loaded module; `[]` when none. */
+export function ambientMapFor(key) {
+  return dedupe(Object.values(AMBIENT_CACHE).flatMap((map) => map?.[key] ?? []));
+}
+
+/** #4281: true when any loaded module maps at least one ambient key (the panel's "library installed" answer). */
+export function ambientAvailable() {
+  return Object.values(AMBIENT_CACHE).some((map) => map && Object.keys(map).length > 0);
 }
 
 /** #4174: a copy of the loaded maps, `{ moduleId: { slotKey: [paths] } }` (changing it changes nothing). */
@@ -303,6 +340,11 @@ export function mappedSourceOf(slotKey, path) {
 /** The default tier of a slot: its own defaults first, then the mapped paths, each file once (decoded compare). */
 export function effectivePool(defaults, mapped) {
   return dedupe([...(defaults ?? []), ...(mapped ?? [])]);
+}
+
+/** #4281 test seam: replaces (or, with null, clears) the ambient cache. */
+export function setAmbientMapsForTests(cache) {
+  AMBIENT_CACHE = cache ?? {};
 }
 
 /** Test seam: replaces (or, with null, clears) the cache. */

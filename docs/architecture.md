@@ -382,6 +382,16 @@ slot with no mapped sounds; `ui/sound-preview-app.mjs` shows the mapped rows wit
 mapped pools to `derivedMarks` (`sound-marks.mjs`, still pure: the caller supplies them). A saved override replaces the whole pool
 and `SLOT_DEFAULTS` is not changed.
 
+#4281 adds ambient sound (a looping bed per dungeon run plus a combat layer, played through ONE managed world playlist, "Dungeon Crawl Ambience").
+`ambient-sound.mjs` is a leaf (imports `environments.mjs`, `prng.mjs` and `sound-slots.mjs`): `validateAmbientMap` checks a library module's
+`{ version: 1, ambient: { <environment|encounter>: folder | [folder] } }`, `pickAmbient` picks one file per run from the run's seed, `planAmbient`
+builds the looping sounds, `ambientTriggerFor` is the event table and `clampVolume` keeps a volume 0-1. `sound-pack-maps.mjs` imports it and reads the file named by a
+module's `flags["pf2e-dungeon-crawl"].ambientMap` beside the sound map (`ambientModules`, `ambientMapFor`, `ambientAvailable`; a missing or bad file adds nothing).
+`ambient-runtime.mjs` (imports `ambient-sound.mjs` and `sound-pack-maps.mjs`; no combat module, #2388) is the Foundry glue, active GM client only: `startAmbient`,
+`combatAmbient`, `stopAmbient`, `restoreAmbient`, `applyAmbientSettings`, `runsChanged` and `registerAmbientHooks`, which `module.mjs` calls through
+`safeRegister` after the main `updateCombat` handler and which gets `isActiveGmClient`, `isModuleCombat`, `isScratchScene` and `isRealPlayScene` injected. It follows the
+`dungeonRuns` world setting (`createSetting`/`updateSetting`/`deleteSetting`), `createCombat`/`deleteCombat` and `updateScene`; nothing is read at load.
+
 #4282 adds per-pack override files to the same leaf (no new file, no new import edge). `data/sound-overrides/<module id>.json` is `{ version: 1,
 slots: { <slot key>: [<path or folder under modules/<id>/>, ...] }, unmapped?: { <slot key>: <one-line reason> } }`, and
 `data/sound-overrides/index.json` is `{ version: 1, modules: [<id>, ...] }`, sorted and equal to the folder's file names (a browser cannot list a
