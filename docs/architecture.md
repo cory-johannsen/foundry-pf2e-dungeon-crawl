@@ -2732,6 +2732,8 @@ graph LR
     scripts_quests_mjs["quests.mjs"]
   end
   subgraph "Foundry scene building"
+    scripts_ambient_runtime_mjs["ambient-runtime.mjs"]
+    scripts_ambient_sound_mjs["ambient-sound.mjs"]
     scripts_audio_mjs["audio.mjs"]
     scripts_condition_sounds_mjs["condition-sounds.mjs"]
     scripts_data_loader_mjs["data-loader.mjs"]
@@ -2857,6 +2859,11 @@ graph LR
   scripts_ally_reaction_grants_mjs --> scripts_npc_prose_table_mjs
   scripts_ally_reaction_grants_mjs --> scripts_npc_step_mjs
   scripts_ally_reaction_grants_mjs --> scripts_offer_trace_mjs
+  scripts_ambient_runtime_mjs --> scripts_ambient_sound_mjs
+  scripts_ambient_runtime_mjs --> scripts_sound_pack_maps_mjs
+  scripts_ambient_sound_mjs --> scripts_environments_mjs
+  scripts_ambient_sound_mjs --> scripts_prng_mjs
+  scripts_ambient_sound_mjs --> scripts_sound_slots_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
   scripts_antagonize_mjs --> scripts_remorseless_lash_mjs
   scripts_arcane_cascade_type_mjs --> scripts_spellstrike_mjs
@@ -5190,6 +5197,8 @@ graph LR
   scripts_module_mjs --> scripts_battle_form_spells_mjs
   scripts_module_mjs --> scripts_shield_cantrip_mjs
   scripts_module_mjs --> scripts_sound_pack_maps_mjs
+  scripts_module_mjs --> scripts_ambient_runtime_mjs
+  scripts_module_mjs --> scripts_scratch_rewards_mjs
   scripts_module_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_module_mjs --> scripts_terrain_art_hooks_mjs
   scripts_module_mjs --> scripts_scratch_terrain_art_api_mjs
@@ -5279,6 +5288,7 @@ graph LR
   scripts_module_mjs --> scripts_journal_encounter_mjs
   scripts_module_mjs --> scripts_dungeon_retreat_mjs
   scripts_module_mjs --> scripts_dungeon_stairs_mjs
+  scripts_module_mjs --> scripts_scratch_dungeon_mjs
   scripts_module_mjs --> scripts_scratch_dungeon_mjs
   scripts_module_mjs --> scripts_forced_decisions_mjs
   scripts_module_mjs --> scripts_scratch_heuristic_turn_mjs
@@ -6182,6 +6192,7 @@ graph LR
   scripts_sound_mimicry_mjs --> scripts_creature_events_mjs
   scripts_sound_mimicry_mjs --> scripts_npc_ongoing_execute_mjs
   scripts_sound_mimicry_mjs --> scripts_fascinated_ends_mjs
+  scripts_sound_pack_maps_mjs --> scripts_ambient_sound_mjs
   scripts_sound_pack_maps_mjs --> scripts_sound_slots_mjs
   scripts_sound_slots_mjs --> scripts_spell_cast_sounds_mjs
   scripts_sound_tags_mjs --> scripts_sound_slots_mjs
