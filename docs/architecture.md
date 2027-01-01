@@ -4610,6 +4610,7 @@ graph LR
   scripts_dungeon_follow_mjs --> scripts_token_walk_mjs
   scripts_dungeon_follow_mjs --> scripts_dungeon_follow_mechanics_mjs
   scripts_dungeon_layout_mjs --> scripts_prng_mjs
+  scripts_dungeon_layout_mjs --> scripts_hallway_width_mjs
   scripts_dungeon_remote_mjs --> scripts_player_choice_mjs
   scripts_dungeon_remote_mjs --> scripts_dungeon_combat_mjs
   scripts_dungeon_remote_mjs --> scripts_player_reactions_mjs
