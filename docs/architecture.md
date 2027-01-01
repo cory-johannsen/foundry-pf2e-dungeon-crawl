@@ -4635,6 +4635,7 @@ graph LR
   scripts_dungeon_reseed_mjs --> scripts_dungeon_retreat_mjs
   scripts_dungeon_runner_mjs --> scripts_generator_registry_mjs
   scripts_dungeon_runner_mjs --> scripts_dungeon_deck_mjs
+  scripts_dungeon_runner_mjs --> scripts_ambient_sound_mjs
   scripts_dungeon_runner_mjs --> scripts_dungeon_levels_mjs
   scripts_dungeon_runner_mjs --> scripts_environments_mjs
   scripts_dungeon_runner_mjs --> scripts_data_loader_mjs
@@ -6448,6 +6449,8 @@ graph LR
   scripts_ui_dungeon_app_mjs --> scripts_data_loader_mjs
   scripts_ui_dungeon_app_mjs --> scripts_quests_mjs
   scripts_ui_dungeon_app_mjs --> scripts_quest_cards_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_ambient_sound_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_sound_pack_maps_mjs
   scripts_ui_dungeon_app_mjs --> scripts_dungeon_runner_mjs
   scripts_ui_dungeon_app_mjs --> scripts_room_description_mjs
   scripts_ui_dungeon_app_mjs --> scripts_room_feature_tokens_mjs
