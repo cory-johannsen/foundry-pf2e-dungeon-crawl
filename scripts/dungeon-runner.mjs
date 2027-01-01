@@ -42,7 +42,8 @@ import {
 } from "./skill-challenge-mechanics.mjs";
 import { initPuzzleState, applyPuzzleStageAttempt } from "./puzzle-mechanics.mjs";
 import { deleteRunJournals } from "./ai-history-journals.mjs";
-import { recordQuestEvent } from "./quests.mjs"; // #4270
+import { recordQuestEvent } from "./quests.mjs";
+import { isNarrativeEffectKey, validateNarrativeEffects } from "./narrative-room-effects.mjs"; // #615 // #4270
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -445,6 +446,7 @@ export async function markRoomOutcome(
   {
     settingsRef = defaultSettingsRef(),
     applyQuestEvent: applyQuest = applyQuestEvent, // #4270
+    effectOverride = null, // #615: a narrative room's own effect key; replaces the spread's for a succeeded narrative room
     // #754: the trap setpiece pool param was removed (trap is no longer a room kind). Note:
     // puzzleSetpieceIds/narrativeSetpieceIds/treasureSetpieceIds are ALSO
     // never actually read in this function's own body (it only calls
@@ -518,16 +520,22 @@ export async function markRoomOutcome(
   // A rest room has nothing to reward or ruin — just move on to whatever
   // comes after it (ITEM-5), rather than running findOutcomeTemplate/
   // resolveRoomOutcome against its null outcomeSlotId.
-  const { effectKey } =
-    room.kind === "safe_rest"
+  // #615: a narrative room's own effect REPLACES the spread's (one effect per room): the override is the key, and the spread's hidden-door reveal is skipped so no
+  // door is revealed that nothing unseals. Only a succeeded narrative room with a vocabulary key; every other case is the path below, unchanged.
+  const overridden = succeeded && !!room.narrative && isNarrativeEffectKey(effectOverride);
+  const { effectKey } = overridden
+    ? { effectKey: effectOverride }
+    : room.kind === "safe_rest"
       ? { effectKey: "rest_room_passed" }
       : getGenerator().resolveRoomOutcome(getGenerator().findOutcomeTemplate(room.outcomeSlotId), succeeded);
 
-  const { edges, hiddenEdges, revealedRoomId, revealedStubId = null } = getGenerator().revealTravelTimeEffect(
-    { edges: state.edges, hiddenEdges: state.hiddenEdges ?? {}, stubEdges: state.stubEdges },
-    room.id,
-    effectKey,
-  );
+  const { edges, hiddenEdges, revealedRoomId, revealedStubId = null } = overridden
+    ? { edges: state.edges, hiddenEdges: state.hiddenEdges ?? {}, revealedRoomId: null, revealedStubId: null }
+    : getGenerator().revealTravelTimeEffect(
+        { edges: state.edges, hiddenEdges: state.hiddenEdges ?? {}, stubEdges: state.stubEdges },
+        room.id,
+        effectKey,
+      );
 
   const newState = {
     ...state,
@@ -1578,6 +1586,7 @@ export async function applyNarrativeCustomization(
     npcHook = null,
     options = null,
     suggestedObjective = null,
+    effect = null, // #615: untrusted; validated below
   } = {},
   { settingsRef = defaultSettingsRef() } = {},
 ) {
@@ -1585,6 +1594,7 @@ export async function applyNarrativeCustomization(
   if (!state) return null;
   const room = state.rooms[roomId];
   if (!room?.narrative) return state;
+  const checked = validateNarrativeEffects(room.narrative.archetype, { effect, options }); // #615
   const narrative = {
     ...room.narrative,
     name: name ?? room.narrative.name,
@@ -1596,7 +1606,8 @@ export async function applyNarrativeCustomization(
     revealText: revealText ?? room.narrative.revealText,
     npcName: npcName ?? room.narrative.npcName,
     npcHook: npcHook ?? room.narrative.npcHook,
-    options: options ?? room.narrative.options,
+    options: checked.options ?? room.narrative.options,
+    effect: checked.effect, // #615: the room's own effect (ally), null otherwise
     suggestedObjective: suggestedObjective ?? room.narrative.suggestedObjective,
     customization: { status: "customized" },
   };
