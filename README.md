@@ -15,11 +15,11 @@ https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/releases/latest/dow
 Requires the `pf2e` system (minimum v6.0.0), Foundry v14, and the
 [PF2E Automated Action Tracker](https://foundryvtt.com/packages/pf2e-auto-action-tracker)
 module (`pf2e-auto-action-tracker`, minimum v0.19.1; it brings `lib-wrapper` and
-`socketlib`). Wasted and restricted actions for player characters (#1094) are
+`socketlib`). Wasted and restricted actions for player characters are
 recorded through it; without it they are announced as reminders only.
 
 Creature art and its compendium packs ship as a second module,
-`pf2e-dungeon-crawl-art` (#1992), so a code update does not re-download
+`pf2e-dungeon-crawl-art`, so a code update does not re-download
 about 700 MB of images. It is listed in `relationships.requires`, so
 Foundry installs it with the main module from the manifest URL above; to
 install it on its own use
@@ -98,7 +98,7 @@ alliance, so its flank indicator may count creatures of another force as
 allies. The module's AI and targeting use the force hostility relation and
 are not affected.
 
-### Generate Encounter: who takes part (#3078)
+### Generate Encounter: who takes part
 
 The dialog lists the party's characters under **Party members taking part**,
 all ticked. Untick a member to leave them out of this encounter (the choice is
@@ -115,7 +115,7 @@ loot still goes to the shared Party stash. Dungeon-run rooms, the journal `Encou
 defaults and hand-started fights take the whole party (the journal button opens
 the same dialog, with every member ticked).
 
-### The journal `Encounter:` block: forces and allies (#1733, #2406, #2407)
+### The journal `Encounter:` block: forces and allies
 
 A GM-only **Generate encounter** button on a journal entry reads an optional
 `Encounter:` block (one `Key: value` per line, keys in any case) and opens the
@@ -156,9 +156,9 @@ cannot be used (an unknown key, trait or value, a repeated force name, an empty
 force, a creature that is not in the compendium, more than 10 creatures in one
 force) is dropped and listed in one notice; the rest still opens.
 
-### Loot lists per force, and for hand-started fights (#2208)
+### Loot lists per force, and for hand-started fights
 
-The advanced Generate Encounter dialog's **Encounter loot (paid on any victory)** section (#1562) is unchanged. Each force
+The advanced Generate Encounter dialog's **Encounter loot (paid on any victory)** section is unchanged. Each force
 card also has its own **Loot when this force is defeated** section: drop items on it (with quantities), set coins, and tick
 **Also pay the NPCs' own gear** if that force's creatures' own gear should be paid as well. A force's list is paid to the
 party stash only when every creature of that force in the combat is defeated and the force is not allied with the party: a
@@ -176,23 +176,23 @@ pre-filled with what is stored. An emptied list is removed. The entry is shown o
 and whose victory pays loot (an encounter scene or a standalone fight; a dungeon-room fight turns its defeated creatures into
 lootable corpses instead).
 
-### Scratch scenes pay no rewards (#3076)
+### Scratch scenes pay no rewards
 
 A scene whose flag `pf2e-dungeon-crawl.noRewards` is `true` is a scratch scene: when a fight on it ends in victory the module awards no XP, no level-up flag, no loot and no coins, and the real Party actor is left untouched. It posts one chat line instead, `Rewards skipped (scratch scene "<name>"): N XP and M items would have been awarded.`, so the GM can see what an ordinary scene would have paid. The rest of the victory (corpse cleanup, returning from an encounter scene) runs as usual; fleeing or losing is unchanged.
 
 To start a scratch fight from a script or macro, pass `noRewards: true` in the options: `module.api.startCombat(scene, flagKey, flagValue, { noRewards: true })`. It flags the scene before the combat is created. On a real-play scene (an encounter scene or a scene holding a dungeon run) it throws an error and starts no combat, so a request for a scratch fight can never turn into one that pays the Party. Without the option nothing changes.
 
-### Holding AI turns for testing (#3082)
+### Holding AI turns for testing
 
 A scene whose flag `pf2e-dungeon-crawl.holdAi` is `true` holds the AI: an AI-controlled combatant (an NPC, or an AI-controlled party character) does not decide or play its own turn, and the fallback timer is not armed. The first held turn of a combat whispers the GM a note. Every vocabulary entry (feats, NPC abilities, moves, strike riders, self effects, summons) becomes a candidate while held, and the per-list vocabulary caps are lifted, because no reasoning model picks among them. Read the real candidate list with `module.api.getPendingAgentTurn` and choose one with `module.api.applyAgentDecision(combatId, combatantId, candidateId)`; you can keep applying candidates while the hold stays on. Clearing the flag (`unsetFlag`, or set it to false) restarts the current AI turn once, so the AI carries on. Reactions and automatic rolls are not held, and non-AI combatants play as usual. The hold has no timeout: a forgotten flag leaves the AI idle until it is cleared.
 
 To start a held fight from a script or macro, pass `holdAi: true` in the options: `module.api.startCombat(scene, flagKey, flagValue, { holdAi: true })`. It flags the scene before the combat is created and can be combined with `noRewards: true` (each works alone too). On a real-play scene (an encounter scene or a scene holding a dungeon run) it throws an error and starts no combat. Without the option nothing changes.
 
-#### Scratch dungeon test hook (#4177)
+#### Scratch dungeon test hook
 
 For live checks that need a dungeon without touching the real one, a GM script can call `module.api.testing.startDungeon({ levelCount, roomCount, seed, difficulty, environment, requiredEnemies, forceTrap: { name, pack? } })`. It builds the dungeon on a new scene named `zz-scratch <id>` (up to 3 levels, 12 rooms per level, 2 scratch dungeons at a time), never moves the party, never activates the scene, never starts a combat and makes no agent-service (external AI) call, so the rooms keep their template text unless you pass `fulfillCustomizations: true` (ask the owner first); it returns the scene id and the traps it placed. `forceTrap` puts a named table trap on a slot that suits it (it still needs an `on` row in the trap table). `module.api.testing.descendDungeon(sceneId)` builds the next level without moving the party; `module.api.testing.deleteScratchDungeon(sceneId)` deletes the scratch scenes, the actors the build made and the combats on those scenes, and refuses any scene that is not a scratch one. It is for testing only. A `forceTrap` is guaranteed to land when any room can take it: the first room (not the entry, a rest room or the goal) whose site fits the trap's placement takes it whatever the 1-in-12 trap roll says, and a door trap is linked to its door. The result carries `forced` and `forcedReason`; `forced: false` means no room could take it (a small dungeon can lack a free door cell), and the reason says so: rebuild with more rooms or another seed.
 
-**Hosted (GM-less) scratch run and scratch combat (#4184).** `startDungeon({ hostUserId: "<player user id or exact name>" })` starts the run exactly as the real Start flow does for a player: that user's id is stored as the run's host, so the run counts as GM-less (`isGmLessCombat`): reactions run in their automatic branch and post no confirm card, and the host player may act on it. The user must exist and must not be a GM (anything else throws before a scene exists), and only one hosted run, real or scratch, may exist at a time. A hosted run is WORLD-VISIBLE: every non-GM client opens the read-only tracker for it and other players are told a run is already hosted, until it is deleted. It still cannot reproduce a world with no GM user logged in at all: the reaction hooks run on the active GM client, which stays logged in. The result carries `hostUserId`, `hostUserName` and `gmLess: true`. `startScratchCombat(sceneId, { roomId?, tokenIds? })` then starts a module combat on that scratch scene (flag `encounterId`, never `dungeonSlot`, so ending it never advances the run's room, rests or sweeps), with `noRewards` and `holdAi` set on the scene; only creatures this build created, or a scratch clone of a character (an actor flagged `zzScratch` whose name starts with `zz`, for the player's seat), may join; a real NPC or character is refused before anything is created, and so is a scene holding a token of a member of The Party. There is one combat per scratch dungeon. `deleteScratchDungeon` deletes it with the dungeon.
+**Hosted (GM-less) scratch run and scratch combat.** `startDungeon({ hostUserId: "<player user id or exact name>" })` starts the run exactly as the real Start flow does for a player: that user's id is stored as the run's host, so the run counts as GM-less (`isGmLessCombat`): reactions run in their automatic branch and post no confirm card, and the host player may act on it. The user must exist and must not be a GM (anything else throws before a scene exists), and only one hosted run, real or scratch, may exist at a time. A hosted run is WORLD-VISIBLE: every non-GM client opens the read-only tracker for it and other players are told a run is already hosted, until it is deleted. It still cannot reproduce a world with no GM user logged in at all: the reaction hooks run on the active GM client, which stays logged in. The result carries `hostUserId`, `hostUserName` and `gmLess: true`. `startScratchCombat(sceneId, { roomId?, tokenIds? })` then starts a module combat on that scratch scene (flag `encounterId`, never `dungeonSlot`, so ending it never advances the run's room, rests or sweeps), with `noRewards` and `holdAi` set on the scene; only creatures this build created, or a scratch clone of a character (an actor flagged `zzScratch` whose name starts with `zz`, for the player's seat), may join; a real NPC or character is refused before anything is created, and so is a scene holding a token of a member of The Party. There is one combat per scratch dungeon. `deleteScratchDungeon` deletes it with the dungeon.
 
 ### Always-visible auras
 
@@ -248,7 +248,7 @@ once the firearm is repaired, the GM clears it by hand, from the console:
 await item.unsetFlag("pf2e-dungeon-crawl", "firearmBroken");
 ```
 
-### Rust and held metal weapons (#2829)
+### Rust and held metal weapons
 
 A Rust Monster (or vloriak, ore louse, ...) that hits can rust a metal item its target is holding, including a
 weapon. The compendium gives every weapon hit points 0/0 and hardness 0, so the module fills in the Game Master's
@@ -281,7 +281,7 @@ then shows it Broken (HP at or below half) or destroyed (0 HP), and the AI no lo
 - Order: worn armor, then a shield, then a held weapon, then other worn or held metal, then metal items lying on
   the ground within reach. A weapon that is stowed or merely carried is not held and is not touched.
 
-### Trick Shot: explosive objects (#2251)
+### Trick Shot: explosive objects
 
 An AI Gunslinger with the Trick Shot feat and a loaded firearm or crossbow can shoot an explosive object instead of a foe.
 Two things count as explosive: a **barrel** cover item (crates and rubble piles are not), and a scene Region carrying a
@@ -300,7 +300,7 @@ await token.setFlag("pf2e-dungeon-crawl", "explosiveType", "acid");
 The text gives no distance from the foe, so the weapon's maximum range is used. The module does not offer Trick Shot's other
 option, Dislodge Object: the GM rules it by hand.
 
-### Troops: segments, lowered maximum HP and immunity (#2231)
+### Troops: segments, lowered maximum HP and immunity
 
 An NPC with the `troop` trait uses the pf2e system's own HP thresholds
 (`system.attributes.hp.thresholds`, which also gives the segment count and the
@@ -320,7 +320,7 @@ Troop Defenses rule:
   ```
 
   `unsetFlag` does nothing on the actor of an **unlinked token** (the usual
-  placed troop): the token's own copy of the actor keeps the flag (#3517). There,
+  placed troop): the token's own copy of the actor keeps the flag. There,
   write `null` instead, which the cap reader treats as no cap (`0` would hold the
   troop at 0 HP):
 
@@ -344,7 +344,7 @@ Troop Defenses rule:
   centre, per-segment area saves, targeting whole segments, Troop Movement,
   and removing a segment when a non-damaging effect would take it out.
 
-### Guardians that bond with a host or ward (#2011)
+### Guardians that bond with a host or ward
 
 The Chakanaj (Bond with Host), the Tattoo Guardian and the Thorn Guardian (Bond with Ward) can bond with an adjacent
 willing creature: the guardian's token is hidden and moves with its host, and Peel Away or Fly Free (a free adjacent square
@@ -358,10 +358,10 @@ await pcActor.unsetFlag("pf2e-dungeon-crawl", "guardianWard");   // no longer a 
 
 A guardian that has any bond record (bonded, or free after Peel Away or Fly Free) is not offered Bond again; clear its
 `bond` flag (see the Interpose notes in `scripts/bond.mjs`) to bond it afresh. A host that is defeated or whose token is
-deleted frees its bonded guardian. Not modelled: the Share Life effect (#2359), the higher AC or saving throw of guardian
-and host and area effects on both (#2360), and the Chakanaj's Impersonating (the Retaliate card carries a note).
+deleted frees its bonded guardian. Not modelled: the Share Life effect, the higher AC or saving throw of guardian
+and host and area effects on both, and the Chakanaj's Impersonating (the Retaliate card carries a note).
 
-### Fated Duel (#2175)
+### Fated Duel
 
 An AI character with the Fated Duel feat (Prophesied Monarch, level 18) spends a Mythic Point and challenges one opponent
 within 30 feet; the AI offers it once per week of world time (the use is spent even when the duel is refused). The opponent
@@ -384,7 +384,7 @@ await game.combat.unsetFlag("pf2e-dungeon-crawl", "fatedDuels");
 Not modelled: duels between more than two creatures, a prompt for a player character to challenge (a player's attacks
 and moves are still guarded), and elevation in the 30-foot distance.
 
-### Blood Drain: Drained until healed (#2367)
+### Blood Drain: Drained until healed
 
 An AI creature holding a grabbed creature can use its Blood Drain (Giant Leech, Giant Mosquito, the Mandragora family,
 Manananggal, Bloodsiphon; Vitality Drain for the Wraithvine Offshoot). The module rolls the damage the text gives (a basic
@@ -399,18 +399,18 @@ fey or a sorcerer (Mandragora family), only against a plant (Wraithvine Offshoot
 construct). A creature that holds several captives can drain any one of them.
 
 Not modelled: the 1-minute duration of the temporary Hit Points (they last until used), the abilities that need the drinker
-to be attached to the target (Bloodseeker, Glass River Midge, Giant Tick and the like), the swarms' area bites, the Chupacabra's restricted Quickened and the Mandragora Swarm (#2370, see below).
+to be attached to the target (Bloodseeker, Glass River Midge, Giant Tick and the like), the swarms' area bites, the Chupacabra's restricted Quickened and the Mandragora Swarm (see below).
 Each is listed with its reason in `BLOOD_DRAIN_LEFT_OUT` (`scripts/npc-grab-save.mjs`). The reviewed table is
 `data/npc-grab-save-abilities.json`, each entry pinned to its text by hash, so a changed text drops the entry.
 
-#### Blood Drains that follow the creature's own Strike (#2368)
+#### Blood Drains that follow the creature's own Strike
 
 The Void Zombie Adventurer, Explorer and Busoborn Void Zombie's Blood Drain and the Giant Bloodseeker's Blood Drain are offered
 only as the follow-up to the creature's own Strike: its previous action must be a Strike that hit, made with the feeding tendril
 (Void Zombies) or the proboscis (Giant Bloodseeker), and the only target offered is the creature that Strike hit (still in reach
 and standing). After a miss, a Strike with another limb, any other action (a Stride, a cast) or another Blood Drain, it is not
 offered, so a Blood Drain never follows itself; if the previous action cannot be read, it is not offered. The Void Zombie Blood
-Drain deals 2d4 bleed and a creature that took the damage is Drained 1 until healed (the #2367 effect: a target that resists or is
+Drain deals 2d4 bleed and a creature that took the damage is Drained 1 until healed (the Drained-until-healed effect above: a target that resists or is
 immune to bleed takes 0 and is not drained). The Giant Bloodseeker deals 2d4 untyped, gains temporary Hit Points equal to the
 damage dealt and makes the target Drained 1: its text has no "until healed", so it is the plain Drained condition, which healing
 does not end, is raised to 1 and never lowers a higher Drained, and is applied even when the damage was fully resisted (then
@@ -421,12 +421,12 @@ The Bloodseeker needs "a target with blood". No rule defines that set, so the mo
 a target that is not immune to bleed, read from the creature's own immunities the way the system reads them. Traits do not decide
 it, and a creature whose immunities cannot be read is treated as having no blood. This is the module's reading, not a rule
 (`BLEED_ROLL_OPTIONS` in `scripts/blood-target.mjs`). The Void Zombie texts have no blood requirement, so there is no blood test
-for them. The Void Zombie's Feed on Blood was already modelled (#1688, event history) and is not offered a second time here.
+for them. The Void Zombie's Feed on Blood was already modelled (event history) and is not offered a second time here.
 
-### The five other Drain Blood abilities (#2369)
+### The five other Drain Blood abilities
 
-Five creatures have a "Drain Blood" that is none of the drink shape (#1684), the Blood Drain family (#2367) or the last-action
-Blood Drains (#2368). Each is a reviewed entry of `data/npc-grab-save-abilities.json` pinned to its text by hash (the item's own
+Five creatures have a "Drain Blood" that is none of the drink shape, the Blood Drain family or the last-action
+Blood Drains. Each is a reviewed entry of `data/npc-grab-save-abilities.json` pinned to its text by hash (the item's own
 `@Check` DC and `@Damage` must match too), so a changed text drops the entry. None of the five says "until healed": the Drained is
 the ordinary condition, raised to the value and never lowering a higher one.
 
@@ -440,7 +440,7 @@ the ordinary condition, raised to the value and never lowering a higher one.
 - **Strangleroot** (2 actions): needs a creature it holds Restrained. No save: 3d10 bleed and Drained 1, and it regains HP equal to the
   bleed damage dealt (capped at its missing HP) when the creature was not already drained. An already-drained creature takes the
   damage and its Drained rises by 1 instead, with no healing, and it dies at Drained 5. Being "blood engorged" and the hourly
-  decrease of Drained (#2746) are GM notes.
+  decrease of Drained are GM notes.
 - **Fulthrethu** (1 action): an adjacent (5 ft) creature that is Restrained or Unconscious, held or not. No save: Drained 1 and the
   fulthrethu gains 4d4 temporary Hit Points (a larger existing amount stays). The 1-minute duration is not tracked (a GM note).
 - **Anophilex** (passive, no action of its own): when its jaws Strike hits a creature that is taking persistent bleed damage, the
@@ -460,7 +460,7 @@ Not modelled: the AI does not prefer the jaws Strike against a bleeding target (
 still runs whenever it Strikes a bleeding creature with its jaws), the Drainberry's berries, the Strangleroot's engorged state and
 its hourly decrease, and the timed end of the Fulthrethu's temporary Hit Points.
 
-### The Middenworm's Blood Drain (#2370), and why the Mandragora Swarm's is not modelled
+### The Middenworm's Blood Drain, and why the Mandragora Swarm's is not modelled
 
 The **Middenworm** (level 5, Blood Drain, 1 action) is offered against any Grabbed, Paralyzed, Restrained or Unconscious opponent
 within its longest melee reach (its tails, 10 ft), held by anyone or by no one. The victim rolls Fortitude DC 22 (not basic): on a
@@ -482,7 +482,7 @@ runs a follow-up only after a breath weapon, which needs the ability's text to c
 the swarm's space") carries none, so it is never offered as a breath weapon, and the trigger table's own-damage event is emitted only
 from Strikes and tracked damage. Resolve the Mandragora Swarm's Blood Drain by hand.
 
-### Invoke Defense and Invoke Movement (#3315)
+### Invoke Defense and Invoke Movement
 
 An AI character with the Rivethun Invoker feats Invoke Defense or Invoke Movement is offered them (1 action) only while it
 carries the Enter Spirit Trance effect, which is the feats' own Requirement ("You're under the effects of Enter Spirit
@@ -490,7 +490,7 @@ Trance"). The module does not apply Enter Spirit Trance for the character: a pla
 Defense offers one entry per damage type (bludgeoning, piercing, slashing) and Invoke Movement one per movement type (burrow,
 climb, fly, swim); the resistance and the Speed values come from the compendium effect's own rule elements.
 
-### Furious Finish (#3318)
+### Furious Finish
 
 An AI barbarian who is raging is offered Furious Finish (1 action): the module reads the rounds left in Rage from the Rage
 effect on the character (the time left divided by 6 seconds, rounded up, at most 10; a Rage with no readable end time is not
@@ -499,7 +499,7 @@ misses, ends the bonus and the Rage and applies Fatigued, which lasts until the 
 every other rage leaves behind; the module does not time the 10 minutes of rest). A Strike that cannot be made leaves the
 Rage as it was.
 
-### Guided by the Stars and Living Fortification (#3319)
+### Guided by the Stars and Living Fortification
 
 An AI-controlled lizardfolk with Guided by the Stars (once per day) uses it on the first saving throw the module rolls for it
 against a hostile effect (an effect from the other side; a save it makes against its own side or by itself does not count):
@@ -507,7 +507,7 @@ you roll twice and take the better result, and the feat's daily use is spent. Sa
 for a skill check, and a save a player rolls on their own client is not touched. The +1 circumstance bonus applies only at night
 when you can see the stars, which is never the case underground, so it is never granted.
 
-Since #4104 this covers every save the module rolls: spell saves, breath weapons and area bursts as well as NPC ability saves (#3319 hooked only the NPC-ability path, so a breath weapon or a Frostbite cast never offered it). When a creature has the feat but it is not applied (no use left, a friendly origin, a player-controlled character), the browser console logs the reason at debug level.
+This covers every save the module rolls: spell saves, breath weapons and area bursts as well as NPC ability saves (it once hooked only the NPC-ability path, so a breath weapon or a Frostbite cast never offered it). When a creature has the feat but it is not applied (no use left, a friendly origin, a player-controlled character), the browser console logs the reason at debug level.
 
 An AI-controlled gunslinger (and any non-party creature) with Living Fortification uses it when it rolls initiative: it draws a
 firearm or crossbow it carries at the ready (or uses one it already holds) when it has the hands free, preferring a weapon with
@@ -516,7 +516,7 @@ usable firearm or crossbow nothing happens. A player-controlled character is nev
 never offered: its benefit depends on the GM judging the recalled information helpful and positive, and the AI has no Recall
 Knowledge action of its own to attach it to.
 
-### Spirit Guide Form and Worm Form (#3316)
+### Spirit Guide Form and Worm Form
 
 An AI character with the battle-form feats Spirit Guide Form (claws or jaws) or Worm Form (purple worm or hybrid) is offered
 them (2 actions); the pf2e effect does the form itself (statistics, Strikes, size). Neither is offered while any battle form
@@ -525,7 +525,7 @@ its squares, other tokens and the scene's edge ("you must have enough space to e
 ends with the combat because the AI never Dismisses it. In a battle form the AI casts no spells, except the Worm Form hybrid,
 which keeps spellcasting; while Spirit Guide Form lasts it uses none of the Scions of Domora archetype's other actions.
 
-### United companion token seams (#4113)
+### United companion token seams
 
 A united minion companion (We Are One) has no combatant: pf2e refuses one for a minion, and the Minion trait has it act on its lord's
 turn. A hit on its token now reaches the module's reaction seam through its lord, so the lord's reactions (and any reaction that
@@ -534,12 +534,12 @@ companion": it spends one of the lord's actions and the companion takes one acti
 Stride toward it, once per turn. Limits: AI foes still do not target the companion, it has no turn or initiative of its own, and only
 the Unified Stance companion is commanded this way.
 
-### Defend Our Union (#4089)
+### Defend Our Union
 
 An AI Beast Lord with the Defend Our Union feat reacts when a foe successfully Strikes its united companion while the two are within
 15 feet: it Strides toward the foe (its full Speed, no reactions triggered) and makes a melee Strike at its first attack. A
 successful Strike reduces the damage to the companion by the lord's level, a critical success by twice its level (never below 0);
-the reaction is spent either way. The reduction is one fixed total (#4159), not a per-instance resistance: it is split over the
+the reaction is spent either way. The reduction is one fixed total, not a per-instance resistance: it is split over the
 hit's damage types, largest first, as temporary typed resistances (20 fire + 5 cold at a reduction of 16 becomes 4 fire + 5 cold
 damage). A player-controlled lord gets a GM note instead. Limits: only a melee Strike (not a ranged weapon's first range
 increment); only hits from human-driven or GM attackers (AI foes do not target a minion companion); a hit by a spell is not a
@@ -547,7 +547,7 @@ Strike; pf2e takes the highest resistance of a type and does not add them, so a 
 same type, or a champion's all-damage resistance, is not added to; the text does not say whether the reduction comes before or after
 immunities, weaknesses and resistances, so it is treated like a resistance.
 
-### NPC battle forms (#4013)
+### NPC battle forms
 
 An AI NPC that holds a battle-form spell (Animal Form, Elemental Form, Dinosaur Form and the other table spells) is offered it
 under the same rules as an AI character: 2 actions, no ready spell on the list, and only when the form's best Strike beats the
@@ -560,7 +560,7 @@ die and a resistance or weakness written as a formula of the spell's rank are no
 AI never Dismisses the spell. The NPC's attack modifier in the form is the form's, or its own best melee modifier when that is
 higher ("if your unarmed attack bonus is higher, you can use it instead").
 
-### Null Field (#3317)
+### Null Field
 
 The module records the damage types a creature takes (the types of the roll, when the damage lowered its hit points or
 temporary hit points; damage fully resisted or immune records nothing) for one minute of world time. An AI character with
@@ -569,7 +569,7 @@ energy damage within the last minute, and may pick only an energy type it actual
 Overflowing. Damage taken before the module loaded, damage applied from a client other than the GM's, and plain-number
 damage (no types) are not recorded.
 
-### Irabel of Eiseth: Asp Stance and Flurry of Blows (#2272)
+### Irabel of Eiseth: Asp Stance and Flurry of Blows
 
 An AI Irabel of Eiseth (The Dead God's Hand, level 3) can enter Asp Stance (1 action): she gains the compendium's own
 `Effect: Asp Stance (Irabel)`, which lasts the encounter, makes her fist Strikes deal piercing damage and gives her a +1
@@ -581,14 +581,14 @@ usual means). The reviewed table is `data/npc-two-strike-abilities.json`; the Mo
 not matched. If a Strike's damage does not read piercing in chat while she is in the stance, tell the module's maintainer:
 the stance's damage change relies on the system applying the effect's `fist-damage` alteration to her Fist.
 
-### Stances a player enters (#2587)
+### Stances a player enters
 
 The system's "apply effect" button on a stance's card only creates the stance's effect. The module adds what the **Stance** trait
 asks for: entering a stance ends any other stance you are in, entering the stance you are already in leaves the first effect and
-removes the new one (no second copy), and the stance's own **Requirements** are checked (#3124, below). Not covered: a stance effect
+removes the new one (no second copy), and the stance's own **Requirements** are checked (below). Not covered: a stance effect
 dragged onto a sheet by hand (it carries neither the stance trait nor an origin feat, so the module cannot tell it is a stance).
 
-#### Stance requirements (#3124)
+#### Stance requirements
 
 When a player enters a stance, the module checks that stance's own Requirements line against the character. Of the 45 stances
 whose feat text has a Requirements line, **38 are checked** (including Mountain Stance): the 16 that say "You are unarmored"
@@ -613,16 +613,16 @@ Jester's Gambol (need an attuned apparition's skills), Intensified Element Stanc
 preparations), Rough Terrain Stance (needs a terrain attunement benefit this turn), Spear of Doom (needs a damage-type history
 and Doomed 1). These are always allowed; check them by hand.
 
-**Unified Stance (#4015).** It needs your united companion within 15 feet (edge to edge, pf2e's diagonal counting), found through the We Are One
-pair (#3985): with no pair recorded, a companion on another scene, or one that is dead, unconscious or at 0 HP, the stance is refused with
+**Unified Stance.** It needs your united companion within 15 feet (edge to edge, pf2e's diagonal counting), found through the We Are One
+pair: with no pair recorded, a companion on another scene, or one that is dead, unconscious or at 0 HP, the stance is refused with
 the reason; a pair whose two records disagree, or two tokens of one actor, is allowed with the check-by-hand whisper. On entering, the
 companion's token gets a "Quickened (Unified Stance)" effect (Stride or Strike only), removed when the stance ends. "When Commanded" has no
 Command action here, so the extra action is simply available on the companion's own turn. **The module's turn loop spends it only for a
 companion that has a combatant**; a companion that joined the encounter without one (pf2e refuses a combatant for a minion on the add route
-the module uses) shows the effect on its token and nothing spends it module-side. The #3129 check does not watch the distance: moving the
+the module uses) shows the effect on its token and nothing spends it module-side. The requirement check does not watch the distance: moving the
 companion away does not end the stance.
 
-**When a stance ends (#3129).** The requirement is checked again when something that can break it changes: an equipped-state change,
+**When a stance ends.** The requirement is checked again when something that can break it changes: an equipped-state change,
 a deletion or a creation of a weapon, armor, shield or other equipment item (carry type, hands held, slot), gaining or losing
 Fatigued or Encumbered, or your traits changing. The check runs one animation frame later and reads the character fresh, so swapping
 weapons in two steps (stow, then draw) does not end the stance on the middle state. If the requirement now fails, the stance ends
@@ -632,7 +632,7 @@ re-enters the stance: entering it again takes the action. Only the client of the
 item change (a potion) triggers no check. Limit: the settle is one frame, so a swap that takes longer between its two steps ends
 the stance on the middle state.
 
-### Taljjae: Change Characters and Second Act (#2130)
+### Taljjae: Change Characters and Second Act
 
 An AI Taljjae (the seven personas and the plain Taljjae, Monsters of Myth, level 18) can use **Change Characters** (1 action, stance,
 frequency once per round): it removes its current mask and dons a new one, restoring 25 Hit Points (never above its maximum). It cannot
@@ -657,14 +657,14 @@ choosing among the remaining masks is the AI's discretion; the module picks the 
 non-passive actions, the first in the creature's mask order on a tie (not derived from the text). (2) "Taljjae Changes Characters" is read as
 using Change Characters, hence the shared frequency above. (3) Spent limited-use counts persist across swaps by item name.
 
-Limitations: **Exit Stage** (keep 1 HP, teleport, leave a mask broken) is not modelled (#2458); `markMaskBroken` and `markActorMaskBroken`
+Limitations: **Exit Stage** (keep 1 HP, teleport, leave a mask broken) is not modelled; `markMaskBroken` and `markActorMaskBroken`
 in `scripts/change-characters*.mjs` are its hook for the record's broken list, so nothing breaks a mask yet. The mask items' equipped and
 invested state, a PC understudy's mask effects and daily mask repair are not modelled. The new items are created before the old ones are
 deleted, so for a moment both exist. Unverified live: the spells re-attached to their re-created spellcasting entry (`system.location.value`)
 and a prepared entry's slot ids remapped to the new spells are tested against the real Grandmother and Hermit pack data with a fake actor
 only; check them on a throwaway Taljjae after an update.
 
-### Warden of Oceans and Rivers: All Are One (#2266)
+### Warden of Oceans and Rivers: All Are One
 
 An AI Warden of Oceans and Rivers (Howl of the Wild, level 22) can use All Are One (1 action, once per turn): each use adds the
 compendium's own `Effect: All Are One` (1 minute) to her, up to 3 at once ("a maximum of an additional 30 feet" at 10 feet per
@@ -675,13 +675,13 @@ stack reached and the feet added.
 
 For the owner to review: every use is its own effect with its own minute (the system's own model for this effect), so a stack
 drops off when its own minute ends; the design spec described one effect that refreshes to a full minute on each use. The
-Bioluminescent Maelstrom aura is modelled by #2545 (below): the system adds 10 feet per effect to the aura's radius
+Bioluminescent Maelstrom aura is modelled in the next section: the system adds 10 feet per effect to the aura's radius
 value (`flags.system.bioluminescentMaelstrom.radius`), and the aura check reads it. The effects are counted by the module's own `gatedSelfEffect` marker or by
 the compendium source (a same-named effect from somewhere else is not counted). This shares the "once per round" rule with
 Wallow: the once-per-turn and once-per-round abilities of the gated self table are limited by the module's recharge, never by
 the item's use counter.
 
-### Bioluminescent Maelstrom (Warden of Oceans and Rivers, #2545)
+### Bioluminescent Maelstrom (Warden of Oceans and Rivers)
 
 In a module combat, when a creature newly enters the warden's aura (30 feet, plus 10 per All Are One effect the system adds to
 `flags.system.bioluminescentMaelstrom.radius`), the module rolls its Will save against DC 45 on the GM's client and posts a card.
@@ -707,7 +707,7 @@ re-enters; a creature that crosses the aura during a move without ending inside 
 until the end of the creature's next turn (the same convention as the other aura table). If a save cannot be rolled the GM is
 whispered to apply the effect by hand.
 
-### Cloak of High Tide healing (Tide Giant, #3815)
+### Cloak of High Tide healing (Tide Giant)
 
 While a Tide Giant's cloak is active, a creature other than a tide giant that enters the 10-foot aura or starts its turn in it regains 5 HP
 (healing, vitality), once per round. The GM's client heals it (player characters too, capped at its maximum) and posts a card line. Two
@@ -717,7 +717,7 @@ re-entering in the same round heals nothing more. A creature at full HP is left 
 of High Tide item it carries (or its actor slug or compendium source), since the pack gives it no tide-giant trait. The row only applies to
 the reviewed item text.
 
-### Wasshoi! Wasshoi! (Dancing Night Parade, #3840)
+### Wasshoi! Wasshoi! (Dancing Night Parade)
 
 The parade's once-per-round Wasshoi! Wasshoi! is offered at 1, 2 or 3 actions (1d10+7, 4d10+14 or 6d10+14 bludgeoning): each adjacent creature
 makes a basic Reflex save (DC 41), and a creature that fails (a failure or a critical failure) is pushed 10 feet. "In any direction" lets the
@@ -725,7 +725,7 @@ parade choose; the module pushes straight away from the nearest segment of the t
 keeps its walls, occupants and fall checks: a blocked push leaves the creature where it is, and the card says so. A success or critical
 success is not pushed. The row only applies to the reviewed item text.
 
-### Commanding Shout and Raise Defenses (#2270)
+### Commanding Shout and Raise Defenses
 
 An AI **Vofnir** (Prey for Death, level 12) can use **Commanding Shout** (1 action, auditory): every Gorumite infantry on the scene
 that is not Deafened gains the compendium's own `Effect: Commanding Shout` until the start of Vofnir's next turn (+2 status bonus
@@ -749,7 +749,7 @@ the pack's Clockwork Infantry is a Gargantuan (4 x 4) troop, so any creature tou
 allies are offered. The Splinter Officer's different **Raise Defenses** (+1, "each undead that shares the officer's splintered soul")
 is not modelled. The reviewed rows are in `data/npc-ally-area-effects.json` and `data/npc-ally-single-effects.json`.
 
-### Fanatical Frenzy and Bully's Rage (#2833)
+### Fanatical Frenzy and Bully's Rage
 
 An AI **cultist** (the Cultist, Screaming Grub Cultist and Priest, Vaggas the Fanatic, Groetus's Chosen, the Deskari Cultist and the
 Div Worshippers) can use **Fanatical Frenzy** (1 action) once it "has taken damage" and is neither Fatigued nor already in a
@@ -784,7 +784,7 @@ Trip against a target that was not already Prone, which records the creature it 
   window. (5) The Bully's Rage effect's end at the end of its turn is pf2e's own `turn-end` expiry (`updateCombat` runs the effect
   tracker's refresh); the test drives a copy of pf2e's expiry rule, so the real engine's removal is unverified live.
 
-### The Drunkard's Drunken Rage (#2834)
+### The Drunkard's Drunken Rage
 
 An AI **Drunkard** (Pathfinder NPC Core) can use its **Drunken Rage** (1 action) while it is drunk and neither Fatigued nor already
 raging. Real text: "The drunkard flies into a drunken rage. They gain 6 temporary Hit Points that last until the drunken rage ends.
@@ -804,13 +804,13 @@ temporary HP. The **Drunken Brawler's** different Drunken Rage text is a separat
   "until the drunkard sobers up" is **not** automatic: the result line says so; delete the module's `Rage (module)` effect by hand to
   end it (that also restores the temporary HP and starts the minute with no temporary HP).
 - **Not modelled:** the text's "The rage lasts for 1 minute, until the drunkard falls Unconscious, or until the drunkard sobers up." ends the rage on sobering up; the module has no drunk state, so the GM ends it by hand.
-- **Naming (dispatcher-approved, #2834):** the `sober` actor flag, the lockout effect slug `module-rage-temp-lockout` and its flag
+- **Naming (dispatcher-approved):** the `sober` actor flag, the lockout effect slug `module-rage-temp-lockout` and its flag
   `tempHpLockout` (all under `flags.pf2e-dungeon-crawl.*`) and the effect's name are implementation naming, not rules text.
 - **Readings:** (1) "is drunk" is true unless the `sober` flag is set; "sobers up" is a GM action. (2) The one-minute
   bar on temporary HP is a rule-less effect on world time; it also starts when the rage ends with the encounter, and a second rage
   that ends early restarts it.
 
-### Stoke the Fervent (#2835)
+### Stoke the Fervent
 
 An AI **Urdefhan Tormentor** (level 5) or **Urdefhan High Tormentor** (level 10, and its PFS 4-11 copy) can use **Stoke the Fervent**
 (2 actions, once per day; auditory, divine, emotion, mental). Real text: "The urdefhan lets out a battle cry, sending themself and
@@ -838,7 +838,7 @@ written into every effect; the card says how many rounds. The two rows are in `d
 - **Naming (implementation, not rules text):** the effect flag `flags.pf2e-dungeon-crawl.forcedStrike` and the table fields
   `durationRounds` and `forcedStrike`.
 
-### Stay in the Fight! and Prepare Fangs (#1946)
+### Stay in the Fight! and Prepare Fangs
 
 An AI **Standard Bearer** (NPC Core, level 4) can use **Stay in the Fight!** (2 actions; auditory, mental): "Each ally affected by
 inspiring aura gains 10 temporary Hit Points that last for 1 minute." The module gives the compendium's own `Effect: Stay in the
@@ -849,22 +849,22 @@ use **Prepare Fangs** (2 actions): "For 1 round, all daggers wielded by the oppr
 additional 4 poison damage" (3 for the enforcer, 2 for the usurper). The module gives `Effect: Prepare Fangs` to the user and every ally
 within 30 feet, with its counter set to the number the creature's own text names. The text's flavor line speaks of "Aspis allies"; the
 mechanical sentence (every ally within 30 feet) is followed. The effect ends with the encounter. The table fields are `hasAuraEffect`
-(a filter) and `badge`. Cleansing Earth (terrain half, ticket #3094) is not modelled.
+(a filter) and `badge`. Cleansing Earth (terrain half) is not modelled.
 
-**Laruhao** (Fists of the Ruby Phoenix, level 19) can use **Call Dancers** (#3142; 2 actions; auditory, healing): "restoring 30 Hit Points to the dancing night parade." The module heals each allied **Dancing Night Parade** 30 Hit Points (never above its maximum), and not Laruhao herself. A parade is matched by its name or its compendium actor id, so a renamed copy still counts; a deafened parade (the auditory trait) and a defeated one are skipped, and the ability is not offered while every parade is at full Hit Points. The text gives no range, so it reaches every hearing parade on the scene (no distance or line of sight is measured). **Body Shield** (the Favored Thrall) stays never offered: it is a Stride that must end next to Ilnaphrae or Xarbaene, then a +1 circumstance bonus to AC for the vampires adjacent at that moment, which no module family does.
+**Laruhao** (Fists of the Ruby Phoenix, level 19) can use **Call Dancers** (2 actions; auditory, healing): "restoring 30 Hit Points to the dancing night parade." The module heals each allied **Dancing Night Parade** 30 Hit Points (never above its maximum), and not Laruhao herself. A parade is matched by its name or its compendium actor id, so a renamed copy still counts; a deafened parade (the auditory trait) and a defeated one are skipped, and the ability is not offered while every parade is at full Hit Points. The text gives no range, so it reaches every hearing parade on the scene (no distance or line of sight is measured). **Body Shield** (the Favored Thrall) stays never offered: it is a Stride that must end next to Ilnaphrae or Xarbaene, then a +1 circumstance bonus to AC for the vampires adjacent at that moment, which no module family does.
 
-### Allies that take a reaction at once: I Am the Law!, Bark Orders and Artificer's Command (#1949)
+### Allies that take a reaction at once: I Am the Law!, Bark Orders and Artificer's Command
 
-**Controlled creatures: Dominate and Censorious Lash** (#3290). A creature that becomes Controlled fights for its controller's side and the AI plays its turns until the control ends (a spectral thrall, #2965). **Dominate** (as a monster's "takes the effects of the Dominate spell" outcome or an initiative cast; a 6th-rank spell, Will save): a critical success changes nothing, a success makes the target Stunned 1, a failure controls it and it makes a new Will save at the end of each of its turns (a success ends the spell, and it is then Stupefied 2 for 1 hour), a critical failure controls it with **no automatic new save**: the turn card tells the GM that it re-saves only if its controller gives it a new order against its nature (such as killing its allies), and the GM rolls that save by hand. A Heightened (10th) cast is unlimited, which the module's record already is: control ends on a successful save, when the controller falls, or when the combat ends (the module has no daily-preparation clock). A thrall does not obey an obviously self-destructive order: it does not Stride or use a movement ability into hazard terrain, aim at itself, or place a damaging area over itself (a thrall with nothing else to do ends its turn with a card naming the refusal). **Censorious Lash** (the Exscinder, Will DC 30, incapacitation): when its binding chains Strike hits and deals damage, a failure controls the creature for the **first action** of its next turn (control ends after that action, then Stupefied 2 for 1 hour; if it takes no action, at the end of that turn), a critical failure for its **entire** next turn; a success or critical success changes nothing, and a higher-level target's save result is shifted by the system's own incapacitation rule. Not modelled: a binding chains hit that deals no damage does not trigger it. Possession-style abilities (Possession, Control Comatose, Body Thief, Control Body, Puppetmaster, Ride Corpse), Corrupting Spite and Whispering Scythe stay with the GM.
+**Controlled creatures: Dominate and Censorious Lash**. A creature that becomes Controlled fights for its controller's side and the AI plays its turns until the control ends (a spectral thrall). **Dominate** (as a monster's "takes the effects of the Dominate spell" outcome or an initiative cast; a 6th-rank spell, Will save): a critical success changes nothing, a success makes the target Stunned 1, a failure controls it and it makes a new Will save at the end of each of its turns (a success ends the spell, and it is then Stupefied 2 for 1 hour), a critical failure controls it with **no automatic new save**: the turn card tells the GM that it re-saves only if its controller gives it a new order against its nature (such as killing its allies), and the GM rolls that save by hand. A Heightened (10th) cast is unlimited, which the module's record already is: control ends on a successful save, when the controller falls, or when the combat ends (the module has no daily-preparation clock). A thrall does not obey an obviously self-destructive order: it does not Stride or use a movement ability into hazard terrain, aim at itself, or place a damaging area over itself (a thrall with nothing else to do ends its turn with a card naming the refusal). **Censorious Lash** (the Exscinder, Will DC 30, incapacitation): when its binding chains Strike hits and deals damage, a failure controls the creature for the **first action** of its next turn (control ends after that action, then Stupefied 2 for 1 hour; if it takes no action, at the end of that turn), a critical failure for its **entire** next turn; a success or critical success changes nothing, and a higher-level target's save result is shifted by the system's own incapacitation rule. Not modelled: a binding chains hit that deals no damage does not trigger it. Possession-style abilities (Possession, Control Comatose, Body Thief, Control Body, Puppetmaster, Ride Corpse), Corrupting Spite and Whispering Scythe stay with the GM.
 
 An AI **Grand Inquisitor** (NPC Core, level 15) can use **I Am the Law!** (2 actions; auditory, linguistic): "Up to three lower-level allies within 60 feet ... can use their reaction to Grapple, Strike, or Trip with a +2 status bonus." **Laslunn** (Tomorrow Must Burn, level 13) and the **Kholo Sergeant** (Monster Core, level 4) can use **Bark Orders** (1 action; auditory, linguistic): "Allies who hear and understand this order can use a reaction to Step." (The Hold Sergeant's and Chief Sootscale's Bark Orders are a different, status-bonus text.) The texts have no trigger, so the module takes the reaction at once, during the user's action. Only **AI-controlled** allies of the same side are granted one: a player's character is never moved or made to Strike by the module, and the card names that character as not granted a reaction (use it by hand). A defeated, Dying or Unconscious ally, and one whose reaction is already spent this round, is skipped, and each reaction that is taken is recorded as spent for the round (a decline records nothing). Both texts are auditory and linguistic, so an ally must hear and understand: a Deafened ally, one with no language in common with the speaker, or any ally while the speaker is silenced, is not granted a reaction.
 
 - **I Am the Law!** goes to up to three allies of strictly **lower level** within 60 feet, chosen by best Strike modifier, then distance to the Grand Inquisitor, then name. Each takes a melee Strike at the nearest foe in its reach, with its best Strike, with a +2 status bonus on that attack roll only. It is not the ally's turn, so the Strike has no multiple attack penalty and does not touch the ally's own turn counters. **Not modelled:** Grapple and Trip are never chosen (only the Strike is), ranged Strikes are not used, and an ally with no foe in reach is not chosen.
 - **Bark Orders** goes to every hearing AI ally of any level that has no foe in its reach: it takes a 5-foot **Step** toward the nearest foe (Step needs a land Speed of at least 10 feet and triggers no reactions; the module walks it as a one-square move, so a square that costs more than one square of movement is not entered). An ally with a foe already in reach, a Speed under 10 feet, or no room to Step declines and keeps its reaction. The text names no distance, so none is measured (every hearing ally on the scene is a candidate). An ally with no melee Strike counts a foe in an adjacent square as "in reach".
-- **Dance, Puppets, Dance!** (#3735; **Laruhao**, Fists of the Ruby Phoenix book 3, level 19; 2 actions; auditory, linguistic): "The dancing night parade can use either Seiya! Soiya! or the two-action version of Wasshoi! Wasshoi! as a reaction." Every AI-controlled creature named exactly **Dancing Night Parade** that is Laruhao's ally, standing, hears and understands him and has its reaction unspent uses, as a reaction, the best of those two abilities that can run right now: the troop's own planner builds its ability candidates at the ability's stated cost and ranks them as it ranks them on its own turn (the table order, Seiya! first, breaks a tie), and the troop's normal executor resolves the one it picked. The cost is the troop's reaction for the round, never its actions or multiple attack penalty. If neither can run (for example no foe within 20 feet of the troop, or one the burst cannot catch without catching an ally), Laruhao is not offered the command. A player-controlled Dancing Night Parade is named on the card and never acted for. Today only **Seiya! Soiya!** has a reviewed row; **Wasshoi! Wasshoi!** is named in the entry but is offered once it has one (#3840).
+- **Dance, Puppets, Dance!** (**Laruhao**, Fists of the Ruby Phoenix book 3, level 19; 2 actions; auditory, linguistic): "The dancing night parade can use either Seiya! Soiya! or the two-action version of Wasshoi! Wasshoi! as a reaction." Every AI-controlled creature named exactly **Dancing Night Parade** that is Laruhao's ally, standing, hears and understands him and has its reaction unspent uses, as a reaction, the best of those two abilities that can run right now: the troop's own planner builds its ability candidates at the ability's stated cost and ranks them as it ranks them on its own turn (the table order, Seiya! first, breaks a tie), and the troop's normal executor resolves the one it picked. The cost is the troop's reaction for the round, never its actions or multiple attack penalty. If neither can run (for example no foe within 20 feet of the troop, or one the burst cannot catch without catching an ally), Laruhao is not offered the command. A player-controlled Dancing Night Parade is named on the card and never acted for. Today only **Seiya! Soiya!** has a reviewed row; **Wasshoi! Wasshoi!** is named in the entry but is offered once it has one.
 - **Artificer's Command** (Ulistul, level 11; a free action, once per round) gives one **construct** within 60 feet that **can perceive her** and has a **lower level** than hers the +1 status bonus to attack rolls, damage rolls and saving throws until the start of her next turn. "Perceive" is any sense, as in PF2e: a construct with no line of sight to her, a Deafened one and a Blinded one still perceive her; one that is both Blinded and Deafened, or that the module's stealth detection has as undetected or unnoticed, does not. The 60 feet is the only distance limit (the module has no imprecise-sense range).
 
-### Otari Ilvashti's Infested Shadow (#3743)
+### Otari Ilvashti's Infested Shadow
 
 An AI **Otari Ilvashti** (Abomination Vaults book 1, level 9) can use **Infested Shadow** (2 actions; divine, teleportation): "Otari fades away, momentarily emerges from the shadow of another creature within 30 feet, and makes a ghostly hand Strike against a single target within reach of this creature (but not against the creature whose shadow he infests). On a successful Strike, the target is also Off-Guard until the start of Otari's next turn. Otari then reappears at his starting point. The creature whose shadow Otari infests is exposed to filth fever."
 
@@ -872,7 +872,7 @@ An AI **Otari Ilvashti** (Abomination Vaults book 1, level 9) can use **Infested
 - Otari's token is moved to a free square beside the host and the target, makes one Ghostly Hand Strike at the turn's multiple attack penalty, and is always moved back to the exact square he started on. **Named limit:** the host's own square is occupied, so the Strike is measured from the square beside it, one square off; cover, flanking and range read that square. A square with a wall in the way, barred terrain, lava, a hazardous Region, or a trap or hazard token is never used; with none the ability is not offered.
 - A hit or critical hit gives the target Off-Guard until the start of Otari's next turn. The host is exposed to filth fever (DC 25 for Otari) whether or not the Strike hits; an immune or already-affected host is handled as for any exposure. A move or exposure that fails is a GM whisper naming what to do by hand.
 
-### No Quarter! and Reminder of Doom: `expiry: "turn-end"` (#3044)
+### No Quarter! and Reminder of Doom: `expiry: "turn-end"`
 
 An AI **Naiad Commander** can use **No Quarter!** (1 action): every ally of equal or lower level within 20 feet (not the commander)
 gains the compendium's `Effect: No Quarter!`, +1 status to attack and damage rolls. A **Thresholder Mystic** can use **Reminder of
@@ -892,7 +892,7 @@ Battle Cry's at turn start).
   so the +2 AC is missing, and the Archon's Aegis substitution has no model), as well as **Call to Action** and **Recount Epic**.
 - **Not verified live:** that the end-of-turn expiry lasts through the user's next turn needs a live check.
 
-### Regions for AI spell casts (#2115)
+### Regions for AI spell casts
 
 A player's placed area spell leaves a Region the module reads (a fire spell is a magical fire source Drench can counteract,
 a darkness spell is magical darkness). An AI creature's area cast resolves its targets itself and placed none, so the module
@@ -945,7 +945,7 @@ Regions behaves exactly as before; generated dungeons do not place any.
   Acrobatics Balance check, with a Balance DC) and `forest`. `forest` has no
   movement cost or other effect: it only satisfies Forest Step's precondition
   (see below).
-- **Lava damage (#3472, #3668, #3669).** At the start of its turn a creature takes
+- **Lava damage.** At the start of its turn a creature takes
   fire damage from a `lava` Region: immersion (default 20d6) when half or more of
   its squares are in the lava, unless it walks on liquids or is airborne; minor
   heat (default 2d6) when it walks on liquids, is above the lava, touches it with
@@ -970,7 +970,7 @@ Regions behaves exactly as before; generated dungeons do not place any.
   untouched. The module draws no overlay; Foundry's Regions layer shows the
   zones to the GM, and the Region visibility setting decides what players see.
   The Region is saved with the scene like any other, so it needs no migration.
-- **Chasm outline walls in generated dungeons stop fliers too (#4008).** A generated
+- **Chasm outline walls in generated dungeons stop fliers too.** A generated
   chasm is ringed by movement-blocking walls (flag `generatedTerrainWall`; sight,
   light and sound pass). Walkers cannot cross, which is the point, but a flying or
   levitating token is stopped as well, because a Foundry wall blocks every
@@ -980,7 +980,7 @@ Regions behaves exactly as before; generated dungeons do not place any.
   paths around these walls like any wall and never plans a flight over a chasm.
   **GM override:** move a flier across with the scripted move (`displace`), which
   skips walls, or delete the wall. A hand-drawn `chasm` Region (above) is not a
-  wall and stays open to flyers. A live experiment (#4008) found no wall-side fix:
+  wall and stays open to flyers. A live experiment found no wall-side fix:
   Foundry levels are discrete floors keyed by the token's `level` id, and a token's
   `level` does not change with its elevation, so a level-bound wall cannot tell a
   flier at elevation 30 from a walker.
@@ -994,7 +994,7 @@ Regions behaves exactly as before; generated dungeons do not place any.
   trigger a walk-over trap.
 - Reach, range and templates stay 2-D; the AI report notes when a flyer is
   elevated.
-- **AI flyers take off to dive (#2917).** A grounded AI creature with a fly Speed (at least 20 ft, since climbing counts as
+- **AI flyers take off to dive.** A grounded AI creature with a fly Speed (at least 20 ft, since climbing counts as
   difficult terrain) and a reviewed Powerful Dive (the Wyvern, Bloom Wyvern, Bloodwing, Minognos-Ushad) is offered a one-action
   "Take off": the PF2e Fly action, straight up to 10 ft in its own square. It is offered only when a dive can follow the same turn:
   at least 3 actions left and a legal dive (20 ft forward, 10 ft down, an enemy its size or smaller) to at least one enemy. It is
@@ -1003,7 +1003,7 @@ Regions behaves exactly as before; generated dungeons do not place any.
   The creature stays at 10 ft until a later land move lowers it; the module has no fall rule for a flyer that ends its turn
   airborne. There is no general-purpose Fly action for the AI yet.
 
-#### Hazard reactions fired by an event (#2311)
+#### Hazard reactions fired by an event
 
 Nine reviewed hazard reactions (seven below, plus the Poisoned Dart Gallery's Continuous Barrage and the Dance of Death's Prelude, next sections) fire from an event the module sees (the table is `data/hazard-reactions.json`, each entry pinned to the compendium text; a changed text turns its entry off and whispers the GM once). They need no setup, but the GM should know what to do by hand:
 
@@ -1017,7 +1017,7 @@ Nine reviewed hazard reactions (seven below, plus the Poisoned Dart Gallery's Co
 
 A hazard with such a reaction is no longer set off by walking onto it (only the Viper Urn's trip wire is).
 
-#### Poisoned Dart Gallery: Continuous Barrage and Flesset Poison (#3446)
+#### Poisoned Dart Gallery: Continuous Barrage and Flesset Poison
 
 The Poisoned Dart Gallery's routine (one dart at every creature in the gallery, the module room the hazard stands in) runs on the hazard's turn, and its **Continuous Barrage** free action ("a creature within the active gallery finishes an action") is automated like this, once the gallery has joined the combat:
 
@@ -1027,7 +1027,7 @@ The Poisoned Dart Gallery's routine (one dart at every creature in the gallery, 
 - A dart that hits starts **Flesset Poison** (Fortitude DC 22, up to 6 rounds, Clumsy 1 to 3 with 1d6 to 3d6 poison) through the module's affliction tracker.
 - **Dart Volley** (the reaction when a creature enters or ends its turn in the hallway) stays with you.
 
-#### Dance of Death: forced dancing (#3450)
+#### Dance of Death: forced dancing
 
 The Dance of Death (a complex haunt) is automated in two halves, both pinned to the compendium text (a changed text turns its row off):
 
@@ -1037,16 +1037,16 @@ The Dance of Death (a complex haunt) is automated in two halves, both pinned to 
 - **Player characters get a card.** The GM receives a whisper "Dancing: N actions this round" at the start of the character's turn and applies the Strides by hand; the character's reaction stays held, and the 10d6 still applies automatically.
 - The dancing ends when the haunt is disabled or at the end of the combat. The disable checks (Frighten the Orchestra, Disrupt Compulsion, Banish Spirits) stay with you.
 
-#### Aethusa's Prison: self-repair, eruption and reset (#3452)
+#### Aethusa's Prison: self-repair, eruption and reset
 
-Aethusa's Prison (Revenge of the Runelords, not in the module's hazards pack, so the module never places it: put it on the scene yourself, #3061) runs its routine and its two reactions, all pinned to the compendium text (a changed text turns that part off and you get a GM card instead):
+Aethusa's Prison (Revenge of the Runelords, not in the module's hazards pack, so the module never places it: put it on the scene yourself) runs its routine and its two reactions, all pinned to the compendium text (a changed text turns that part off and you get a GM card instead):
 
 - **Its turn.** **Self-Repair** heals 30 Hit Points (never above the maximum; hardness does not reduce a heal). If the prison is at maximum Hit Points afterwards it deactivates and resets: it leaves the combat when its turn ends, its immunities are cleared, and its second action is skipped. Below maximum it then uses **Chromatic Eruption**: a 20-foot emanation (counted from the edge of its token, 5/10/5 on diagonals) of 10d6 area damage, basic Reflex DC 37, of a type the module rolls on 1d4 (1 acid, 2 cold, 3 electricity, 4 fire) and shows in chat. Line of effect is not checked; if a wall should shield someone, apply that by hand.
 - **Lockdown Protocol** (reaction: it takes any damage). Once the damage has landed it uses Chromatic Eruption, gains immunity to the triggering damage type until it resets (it turns on the prison's own Energy Immunity option for that type, the way a player would on its sheet; the reset turns it off). If the option cannot be turned on, the GM gets a warning card saying so, with the eruption already run, and no immunity is announced; turn the option on by hand, and rolls initiative (it joins the combat if it was not in it). The prison is already immune to all damage except acid, cold, electricity and fire, so only those four types count as damage it takes; damage that its hardness absorbs entirely triggers nothing.
 - **Energy Immunity** (reaction: it takes acid, cold, electricity or fire damage). The immunity alone (the same option; a warning card instead if it cannot be turned on). The prison has one reaction a round, and the module spends it on Lockdown Protocol; Energy Immunity runs when there is no module combat on the scene to run the eruption in (you get a note to run the eruption and initiative by hand).
 - Left to you: two energy types in one hit (a note asks which one it becomes immune to), the disable checks and their feedback damage (the arcana and thievery checks, and removing an immunity), damage the module cannot see (a player who applies damage from a client that is not the GM's), and untyped damage that bypasses the prison's immunities.
 
-#### Malevolent Mannequins: three mannequins, one hazard (#3451)
+#### Malevolent Mannequins: three mannequins, one hazard
 
 The Malevolent Mannequins (a complex haunt: one actor for three clockwork mannequins) runs its routine on the hazard's turn, pinned to the compendium text (a changed text turns the row off and you get a GM card):
 
@@ -1056,7 +1056,7 @@ The Malevolent Mannequins (a complex haunt: one actor for three clockwork manneq
 - **A disabled or destroyed mannequin costs 3 actions.** A mannequin at 0 Hit Points is destroyed. To mark one disabled (a successful Thievery or Religion disable), click the **Mark disabled** button in its token HUD (it rolls nothing and whispers how many parts still act); click it again to let it act again. Fallback by macro: `token.setFlag("pf2e-dungeon-crawl", "hazardPartDisabled", true)`, and `token.unsetFlag("pf2e-dungeon-crawl", "hazardPartDisabled")` to undo it.
 - **Left to you:** the **Awaken** reaction (a creature within 30 feet of a mannequin: all of them Stride toward it, then the haunt rolls initiative) and the two disable checks. The Telekinetic Swarm Trap is below.
 
-#### Door traps fire from their real trigger (#4140)
+#### Door traps fire from their real trigger
 
 A trap the generator places on a door is linked to that door and fires from the trigger its text names, not from a party member stepping on its square:
 
@@ -1067,7 +1067,7 @@ A trap the generator places on a door is linked to that door and fires from the 
 
 The creature that opened the door is the acting player's own token nearest the door within two squares. A GM open with no party token near fires nothing; a non-party creature opening it fires nothing and whispers the GM to resolve it by hand. Each trap fires once. Limits: breaking the powder tube and grasping the latch "with a tool" are not told apart; Pharaoh's Ward does not reset when the door shuts; Poisoned Lock fires when the Pick a Lock card appears, not before the roll; a trap placed before this change has no door link and keeps firing on its square.
 
-#### Telekinetic Swarm Trap: three clouds, one hazard (#3581)
+#### Telekinetic Swarm Trap: three clouds, one hazard
 
 The Telekinetic Swarm Trap runs on the same three-token pattern as the Malevolent Mannequins (place exactly three **unlinked** tokens of the actor in one dungeon room; anything else, a changed compendium text or an unreadable Hit Points value keeps it a GM card):
 
@@ -1076,7 +1076,7 @@ The Telekinetic Swarm Trap runs on the same three-token pattern as the Malevolen
 - **Destroyed and disabled.** A destroyed cloud (0 Hit Points) is rebuilt at its starting place with the starting damage, then moves and Strikes with no growth that turn. A decoration is lost only when you mark its token disabled with the token HUD button (the `hazardPartDisabled` flag; it then costs the trap 3 actions). If the module cannot set a cloud's damage it does nothing that turn and posts a GM card saying why.
 - **Left to you:** the Agitate reaction and the disable checks.
 
-#### Hazard GM flags (#3678)
+#### Hazard GM flags
 
 Some hazards need a flag you set yourself. When one is missing, the hazard's GM card names it, shows its current state (for example "2 of 4 valid") and one line you can paste into the console (F12). The line uses the hazard token's own actor, so it works for an unlinked hazard: replace the example value, keeping the shape. The Lava Flume Tube and Drowning Pit cards also show `disabledParts` with its current number.
 
@@ -1089,10 +1089,10 @@ Some hazards need a flag you set yourself. When one is missing, the hazard's GM 
 | `hazardPartDisabled` | the hazard part's token (`token.setFlag`) | true or false | marks one part (one token) disabled: it loses its actions (Malevolent Mannequins, Telekinetic Swarm Trap) |
 <!-- /hazard-gm-flags -->
 
-For the Lava Flume Tube's `channels` (#3757) the card also carries a **Set the channels from the selected tokens or drawings** button (GM only): select exactly four tokens or four rectangle or ellipse drawings, one at each lava channel, and click. The four centres are written in reading order (top to bottom, then left to right); on a hazard that already has four valid channels it asks first ("Replace the channels (4 valid now)") and resets any disabled markers. A different count, or tokens and drawings together, writes nothing and whispers why.
-A GM who opens the sheet of a hazard that has a reviewed routine (#3759) also sees a collapsed, read-only **Dungeon Crawl GM flags** block after its Routine section: the flags that apply to that hazard, each with its shape, current state and the console line to set (or clear) it. Players never see it.
+For the Lava Flume Tube's `channels` the card also carries a **Set the channels from the selected tokens or drawings** button (GM only): select exactly four tokens or four rectangle or ellipse drawings, one at each lava channel, and click. The four centres are written in reading order (top to bottom, then left to right); on a hazard that already has four valid channels it asks first ("Replace the channels (4 valid now)") and resets any disabled markers. A different count, or tokens and drawings together, writes nothing and whispers why.
+A GM who opens the sheet of a hazard that has a reviewed routine also sees a collapsed, read-only **Dungeon Crawl GM flags** block after its Routine section: the flags that apply to that hazard, each with its shape, current state and the console line to set (or clear) it. Players never see it.
 
-To clear one of these actor flags on an **unlinked** hazard token, do not use `actor.unsetFlag` (it does nothing there, #3517): write the empty form with `setFlag`: `channels` to `[]`, `disabledParts` to `0`, `trapDisabled` to `false`. `hazardPartDisabled` is a token flag, and `token.unsetFlag` works.
+To clear one of these actor flags on an **unlinked** hazard token, do not use `actor.unsetFlag` (it does nothing there): write the empty form with `setFlag`: `channels` to `[]`, `disabledParts` to `0`, `trapDisabled` to `false`. `hazardPartDisabled` is a token flag, and `token.unsetFlag` works.
 
 #### GM inputs for the timed self-state and teleport abilities
 
@@ -1107,7 +1107,7 @@ To clear one of these actor flags on an **unlinked** hazard token, do not use `a
 - **Shadow Step** (Avathrael Realmshaper): needs dim light or darkness at both
   ends. It is not offered when the scene's light cannot be read.
 
-#### GM inputs for the self-effect vocabulary abilities (#1747)
+#### GM inputs for the self-effect vocabulary abilities
 
 AI creatures use Harden Chitin, Crimson Shroud, Beseech the Spirits, Pray to the
 Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue
@@ -1122,7 +1122,7 @@ touch:
   `item.unsetFlag("pf2e-dungeon-crawl", "deactivated")` on that attack.
 - **Crimson Shroud** (Saviya, Talaro): a creature that dies while the shroud is
   up has its token flagged `vanished` (`token.getFlag("pf2e-dungeon-crawl", "vanished")`)
-  and you get a whispered note. Nothing removes the body yet (#1938): delete the
+  and you get a whispered note. Nothing removes the body yet: delete the
   token or its corpse yourself.
 - **Beseech the Spirits**, **Pray to the Rotting God** and **Crimson Shroud** are
   limited by the item's own frequency (once or several times per day); reset the
@@ -1134,7 +1134,7 @@ touch:
   ends when the creature cannot act, or when its turn passes without taking it
   again.
 
-#### Light of Avarice (#2353)
+#### Light of Avarice
 
 The Nalfeshnee's Light of Avarice (2 actions, once per hour) is automatic. "Beams of unholy
 light shoot from the nalfeshnee toward four items within 60 feet. If someone is holding or
@@ -1183,10 +1183,10 @@ module's):
   one (a rewritten `badge-value` alteration is not a verified way to change the prepared
   condition).
 
-#### GM inputs for Claim Wealth (#1979)
+#### GM inputs for Claim Wealth
 
 The Nalfeshnee's Claim Wealth steals every item "glowing with its Light of Avarice". The
-module makes items glow itself now (Light of Avarice, #2353, see below); a GM can still mark
+module makes items glow itself now (Light of Avarice, see below); a GM can still mark
 one by hand: set the item flag `lightOfAvarice` (module scope `pf2e-dungeon-crawl`) on an item
 that lies in a loot actor (a corpse or loot token) on the scene, for example
 
@@ -1206,7 +1206,7 @@ teleport, Dimensional Ambush, a return from removal), they appear unchanged as a
 the items yourself.
 
 "If the demon ... consumes an extradimensional space (such as a bag of holding), they vomit up
-all the items" (#2355). The module reads this as: Claim Wealth swallows what it claims, so
+all the items". The module reads this as: Claim Wealth swallows what it claims, so
 claiming an item with the `extradimensional` trait (a bag of holding, a Spacious Pouch, ...),
 or one inside a claimed container, makes the demon vomit everything it holds, the new item
 included, as one "<name>'s vomit" token on its square. One claim, one vomit: with several
@@ -1218,7 +1218,7 @@ extradimensional space (for example the demon using or entering a bag it already
 NOT modelled.
 
 The demon can also "Interact to regurgitate any number of these items into their hand or
-onto the ground" (#2354). Select the Nalfeshnee's token: while its actor holds stolen items,
+onto the ground". Select the Nalfeshnee's token: while its actor holds stolen items,
 the GM sees a hand-holding button on the token HUD (players never do). It lists the stored
 items; tick the items and pick "Into hand" or "Onto the ground" for each, or tick "Regurgitate
 all". Onto the ground makes the "<name>'s vomit" loot token on its square with the stored data
@@ -1236,12 +1236,12 @@ held when a hand is free (a two-handed item needs both). Limits:
   vomits whatever the record holds at that moment (items already regurgitated are not vomited
   twice; one whose creation failed is still in the record and is vomited).
 
-### Arcane Consumption on an unattended magic item (#2334)
+### Arcane Consumption on an unattended magic item
 
 The Hexmoth (+16) and Hexworm (+11) have Arcane Consumption: "attempts to consume the magic of an
 adjacent magical effect or unattended magic item. It attempts a counteract check against the target
 ... On a success, the magical effect ends. A magic item instead becomes a mundane item for 1 round.
-The hexmoth gains 2d8 healing Hit Points." The effect half is #1956; the item half works like this:
+The hexmoth gains 2d8 healing Hit Points." The effect half is modelled separately; the item half works like this:
 
 - **Offered** only to a creature that has taken damage, when no recorded effect is in range (the
   effect half is preferred) and a magical item lies on a loot token within one square (a corpse's
@@ -1286,7 +1286,7 @@ See `docs/superpowers/specs/2026-09-20-agent-bridge-combat-ai-design.md`
 in this repo for the GM-less combat-AI design, and the deck repo's split
 design doc (linked above) for the generator interface's full rationale.
 
-### AI kineticists: Elemental Blast (#2494)
+### AI kineticists: Elemental Blast
 
 An AI-controlled kineticist with the kinetic aura up is offered Elemental Blast (1 or 2 actions) against an enemy it can see:
 one candidate per element, damage type and melee/ranged, melee only against an adjacent enemy, ranged only within the blast's
@@ -1298,13 +1298,13 @@ immune to is not; at most 8 blasts are offered per turn. Not offered with the au
 sheet, or when the system's blast has no ready configuration.
 
 After the blast's attack roll the target's AC-bonus reactions (Wing Deflection, Ghost Dodge, Swat Projectile) and an ally's
-(Deflecting Shot) run as they do for a Strike (#2919): a hit one of them turns into a miss deals no damage and the card reads
+(Deflecting Shot) run as they do for a Strike: a hit one of them turns into a miss deals no damage and the card reads
 "a miss (turned by <reaction>)". Swat Projectile answers only a physical ranged attack, so it is offered against a ranged
 bludgeoning, piercing or slashing blast and never against an energy blast (fire, electricity and the like) or a melee blast. A
 reaction is spent once even when it is chosen before the roll. Not run for a blast: Strike riders (a blast has no Strike), attack-triggered
 counter-Strikes (Tail Lash and similar), ally assists, Shield Block, cover and the concealed flat check.
 
-### AI attackers and targets hidden in darkness (#4075)
+### AI attackers and targets hidden in darkness
 
 With the light-visibility setting on, a creature in total darkness is **Hidden** to an AI attacker with no darkvision or other precise
 non-visual sense; low-light vision does not see in darkness (it only ignores dim-light concealment). Before this change such an attacker
@@ -1313,11 +1313,11 @@ hidden creature, and each rolls the Hidden flat check first (DC 11; on a failure
 Hidden condition says ("must succeed at a flat check (DC 11) when targeting you with an attack, spell, or other effect"). The candidate
 reads "[hidden: DC 11 flat check first]". **Named limits:** a creature the stealth detection says is hidden, undetected or unnoticed is
 still never offered (no flat check is rolled for it, and an undetected target would need a guessed square); movement, maneuvers, feats,
-NPC abilities, spell attacks (they now roll the flat check, #4081, but are not yet offered against a hidden creature), save and debuff spells, the Two-Element Infusion and its pair blasts, and every reaction, flanking or off-guard check keep
+NPC abilities, spell attacks (they now roll the flat check, but are not yet offered against a hidden creature), save and debuff spells, the Two-Element Infusion and its pair blasts, and every reaction, flanking or off-guard check keep
 reading only creatures the attacker observes (they roll no flat check), so an AI with no darkvision does not Stride toward or Demoralize a
 creature it cannot see. Area effects ignore the flat check by the rules and are unchanged.
 
-### Spell attacks against concealed and hidden targets (#4081)
+### Spell attacks against concealed and hidden targets
 
 An AI-controlled caster's spell attack (a ray or other attack-roll spell) now rolls the same flat check a Strike and a single Elemental
 Blast roll: DC 5 against a Concealed target, DC 11 against a Hidden one. The check comes after the cast and before the attack roll; a
@@ -1326,7 +1326,7 @@ failed check spends the action and the slot (the spell was cast), rolls no attac
 to it. **Named limits:** Cascading Ray's follow-up ray and the two spellshape attack casts (Split Shot, Split Hex) roll their own spell
 attacks and still roll no flat check; players casting through the pf2e sheet are unaffected by the module.
 
-### AI kineticists: Two-Element Infusion (#2169)
+### AI kineticists: Two-Element Infusion
 
 An AI-controlled kineticist (a `character` sheet) with Two-Element Infusion, the kinetic aura up and at least two kinetic elements
 with a ready blast each is offered the infusion as a free action. Using it spends no action; the next action it takes must be an
@@ -1344,7 +1344,7 @@ with both typed parts. Not modelled: the elements' added effects (such as critic
 single blast applies none either), and a reaction the kineticist takes on its own turn between the infusion and the blast does not
 waste the infusion.
 
-### AI casters: Split Shot and Split Hex (#2162)
+### AI casters: Split Shot and Split Hex
 
 An AI sorcerer with Split Shot or an AI witch with Split Hex sets the spellshape as its action, and its next spell is offered as a
 pair: the first target plus a second target the module picks (the first other enemy the same spell can reach and see, nearest
@@ -1361,7 +1361,7 @@ If the second target is no longer a legal target when the spell resolves (defeat
 at its normal rank at the first target alone and a whisper to the GM says so; the shape is spent either way. Each feat is enabled
 only while its text is the reviewed pf2e 8.7.2 text (a reworded feat is not offered).
 
-### AI casters: Chaotic Spell (#2163)
+### AI casters: Chaotic Spell
 
 An AI bard, oracle, sorcerer, witch or wizard with Chaotic Spell (level 8) sets the spellshape as its action, and its next spell is
 offered only if it deals acid, cold, electricity, fire or sonic damage (read from the spell). When the spell is cast the module
@@ -1402,7 +1402,7 @@ and returns the same data. Real AI turns also store the top five builders
 as `meta.setup` on the turn's first record and log one console line when
 setup exceeds 2 s.
 
-### Why an NPC ability is or is not offered (#2970)
+### Why an NPC ability is or is not offered
 
 When an NPC ability (Stunning Screech, Blinding Mane, Powerful Dive, ...) is missing from the AI's vocabulary, ask the module
 which gate rejects it. Read-only: nothing is written, rolled, posted or created (no template is placed). With the combat
@@ -1417,11 +1417,11 @@ It returns plain JSON: the combatant, its actions left, the viewed scene, every 
 squares, line of sight) and, per action item, `{ ability, vocabulary, offered, reasons }`. `reasons` is empty when the ability
 is offered; otherwise each entry is `gate: detail`, the first failing gate first and every other failing gate after it
 (`feat-kind`, `table-miss`, `skip-if`, `requires`, `frequency`, `recharge`, `cost`, `immune`, `range`, `sight`, `elevation`,
-`scene`, `count`, `allies`, `cap`, `dive-path` for Powerful Dive, and, for a move that rolls a save along its path (Wailing Dive and kin, #3676), `plan` for a posture and target the planner cannot route and `path-hit` for a route that catches no enemy, naming the nearest enemy and how many squares beyond the move's reach it is: at most 6 such pair lines, then `(+N more)`, then one summary line when no pair has a route that catches an enemy). `offered` is what the real builders return for the same
+`scene`, `count`, `allies`, `cap`, `dive-path` for Powerful Dive, and, for a move that rolls a save along its path (Wailing Dive and kin), `plan` for a posture and target the planner cannot route and `path-hit` for a route that catches no enemy, naming the nearest enemy and how many squares beyond the move's reach it is: at most 6 such pair lines, then `(+N more)`, then one summary line when no pair has a route that catches an enemy). `offered` is what the real builders return for the same
 board; a cone's template is not evaluated (`offered: null` when nothing is held). A reason starting `unexplained:` means the
 printout itself is out of date.
 
-Manipulate Flames (the Red Dragon's fire counteract, #2346) gets a `vocabulary: "npcSelf"` row that also lists every fire source on the
+Manipulate Flames (the Red Dragon's fire counteract) gets a `vocabulary: "npcSelf"` row that also lists every fire source on the
 combat's scene (`fires`: registry fields, distance against the 100 ft radius, resolvable or the failing field, recorded controller,
 and whether it would be ended, taken under control, or neither, with the reason), whether the table row matched the item's text
 (`prose`), and `candidateStage`: an offered entry becomes a candidate only when the AI's candidate stage picks it, and the turn
@@ -1439,7 +1439,7 @@ npm run validate:creature-art  # ajv schema validation for creature art
 ### Regenerating token art
 
 Creature token art lives under `modules/art/assets/creature-art/` (the art
-module, #1992), generated via a ComfyUI server:
+module), generated via a ComfyUI server:
 
 ```bash
 npm run tokens          # generate missing entries
@@ -1474,14 +1474,14 @@ Apply copies the pick to a new versioned file (`party-portraits/<id>-vN.webp`),
 updates the Actor, prototype token and placed tokens through the `foundry-rest`
 skill, and writes `applied.json` for `--revert`. Old files are never deleted.
 
-### Sound index (#2474)
+### Sound index
 
 `npm run sound-index` writes a markdown index of every audio file in the installed sound modules (the Game Audio Bundles, PSFX, and any module added with `-- --module <id>`) to `local/sound-index/sound-index.md`, with owner-editable tags. Set `FOUNDRY_DATA_DIR` to the Foundry data folder (default `/srv/foundry/data/Data`).
 
 - Tags live in `local/sound-index/sound-tags.json` (the source of truth) and in the markdown bullets (`- <file> — tags: a, b`); either may be edited, and the next run reads both back, so a regenerate never loses a tag. A bullet that does not parse is reported with its line number and kept under "Unparsed lines"; a tagged file no longer on disk is kept under "Missing".
 - Tag a file with a sound slot key (for example one from the sound preview window) to make it a candidate for that slot. Free tags (`hit`, `miss`, `impact`, `ambient`) only group files. A tag close to a slot key warns "did you mean ...".
-- Files are listed by a readable name built from the file name (`fake_door_creak_012.ogg` reads `Fake Door Creak #12`; hover for the full path). Two files that read the same in different folders show their folder beside the name. The search box matches the readable name, the file name and the path.
-- Each file also shows what is already configured, as marks after its tags: `· override:` (your saved pool), `· default:`, `· shortlist:` (a folder the module offers for the slot) and `· pattern:` (a bundle file whose name fits the slot's pattern), with `(replaced)` when your override replaces that slot's pool. The marks come from the module's own tables on every run, are never read back and never written to `sound-tags.json`; the header of the index explains them (#2774).
+- Files are listed by a readable name built from the file name (`fake_door_creak_012.ogg` reads `Fake Door Creak`; hover for the full path). Two files that read the same in different folders show their folder beside the name. The search box matches the readable name, the file name and the path.
+- Each file also shows what is already configured, as marks after its tags: `· override:` (your saved pool), `· default:`, `· shortlist:` (a folder the module offers for the slot) and `· pattern:` (a bundle file whose name fits the slot's pattern), with `(replaced)` when your override replaces that slot's pool. The marks come from the module's own tables on every run, are never read back and never written to `sound-tags.json`; the header of the index explains them.
 - In the sound preview window, "Import tags" loads `sound-tags.json` into the world setting `soundTags` (GM only); "Export overrides" downloads `sound-overrides.json`, which, placed in `local/sound-index/`, makes the next run mark each file a saved override uses.
 - Licence: `local/` is gitignored. The index and tags name files from packs that may not be redistributed; never commit them.
 
@@ -1490,7 +1490,7 @@ skill, and writes `applied.json` for `--revert`. Old files are never deleted.
 `modules/art/packs/generated-creature-art/` holds one shipped Actor compendium per source
 book (e.g. "Generated Creature Art \u2014 Monster Core"), each holding one copy
 of each pf2e creature from that book in `data/creature-art.json` with its
-generated art applied. Split by book (#744) so no single compiled file nears
+generated art applied. Split by book so no single compiled file nears
 GitHub's 100 MB limit. It is derived data: never edit it by hand.
 `modules/art/module.json`'s `packs` array is regenerated by every build, one entry per
 book; never hand-maintain it.
@@ -1530,7 +1530,7 @@ for deployment (Docker), Foundry configuration, and troubleshooting, and
 `docs/superpowers/specs/2026-09-22-hosted-agent-service-design.md` for the
 full design.
 
-### The Omox Slime Pool's Smothering Grasp (#2371)
+### The Omox Slime Pool's Smothering Grasp
 
 The **Omox Slime Pool** (level 17, Smothering Grasp, 1 action) is offered against a creature it holds Grabbed or Restrained (the live
 grab record plus a still-present condition) within reach that is not already Blinded by this ability. The creature rolls Fortitude
@@ -1552,17 +1552,17 @@ touched.
 Limits (recorded in the entry's `limitations`):
 
 1. **The plural "omoxes"** is not modelled: the hold is any Grabbed or Restrained condition on the creature, not specifically this
-   omox's grab (several captives per grabber are #1917's model).
+   omox's grab (several captives per grabber are's model).
 2. **A grabber's death** only forgets the module's grab record and leaves the Grabbed condition on the victim (existing behaviour for
    every grab), so the effects wait until the condition is removed.
 3. **Readings for the owner:** holding the breath first and suffocating when the air runs out ("hold its breath or begin suffocating");
    a critical failure read as a failure; the Unconscious staying after the hold ends.
 
-### Wailing Dive: the optional beak Strike (#2809)
+### Wailing Dive: the optional beak Strike
 
 The **Kongamato** and the **Tamikan** (Wailing Dive, 2 actions) end their fly-over with "At the end of their movement, the kongamato can make a
 beak Strike". The Strike is optional, so the module takes it whenever it can and skips it otherwise. The fly-over itself is unchanged
-(#2380): every creature the kongamato flies over rolls the Will save and takes Frightened, and the hour of immunity is set whatever the
+: every creature the kongamato flies over rolls the Will save and takes Frightened, and the hour of immunity is set whatever the
 result. After the move, and after those saves, if a ready **beak** Strike reaches the dive's target from the square where the move ended
 (its reach and a clear line), the module makes it as an ordinary Strike: the turn's multiple attack penalty applies (and rises), the
 damage, traits and riders are the beak's own, and the agent card shows the Strike next to the save lines. Otherwise there is no Strike and
@@ -1578,7 +1578,7 @@ Limits:
    parsed Water Sprint would run on dry ground, which the text does not allow. **Rolling Charge** (Living Boulder) and **Aquatic Dash**
    (Merfolk Warrior) are also left out.
 
-### Conditions ended by Escape or Interact (#2382)
+### Conditions ended by Escape or Interact
 
 Ten reviewed abilities hold a creature until it Escapes, takes Interact actions or a short timer runs out. Each row in
 `data/npc-ended-by-abilities.json` is pinned to the item's text by hash, so a changed text drops it. The module puts the conditions on the
@@ -1609,7 +1609,7 @@ The Omox's **Smother** is a row of the grab-save table: Blinded and holding its 
   the gathlain not to be flying. A Fork's "while it remains in the swarm's space" and "can't Step" are not modelled (the log says so; the GM
   removes the effect). After a failed Viscous Choke follow-up save the Interact count starts again.
 
-### The Imperfect Automaton's Mortal Reflection (#2372)
+### The Imperfect Automaton's Mortal Reflection
 
 The **Imperfect Automaton** (level 6, Mortal Reflection, 1 action, no frequency) is offered against a creature it holds Grabbed or
 Restrained (the live grab record plus a still-present condition) within reach. There is no save and no damage. The automaton gains the
@@ -1621,7 +1621,7 @@ counteract record, so a counteract against it uses the original's DC and rank. T
 text drops it. The AI lists a target carrying a copyable effect first and always takes the copy when one exists.
 
 Which effect is copied: among the effects with a **recorded** counteract rank (the DC and rank the module stores on effects its own abilities
-apply, #1105 and #1956), the highest rank of 4 or lower; ties go to the first by name. A rank-5 effect is never copied. An effect counts as
+apply), the highest rank of 4 or lower; ties go to the first by name. A rank-5 effect is never copied. An effect counts as
 mental or emotion by its own traits, else by the traits of its origin item (the spell or ability that applied it, read through the effect's
 `system.context.origin.item` uuid), because effects the module creates carry no traits of their own. A copy is never copied again, and the
 automaton never holds two copies of the same source effect (a repeat refreshes the first).
@@ -1635,11 +1635,11 @@ Limits (recorded in the entry's `limitations`):
    origin-item trait fallback; the copy keeping the original's counteract record; the offer requiring the held creature within reach (the
    pattern of the other grab-save abilities).
 
-### Spray Pollen and Bore into Brain (#2764)
+### Spray Pollen and Bore into Brain
 
 **Snapdrake family Spray Pollen** (the Snapdrake, Marshy Snapdrake and Elite Mutant Cryptid Snapdrake; 2 actions, 1d6 recharge, 40-foot cone).
 Each creature in the cone rolls a Reflex save; on a failure or critical failure it is exposed to the snapdrake pollen (the module's
-affliction machinery, #1103: Fortitude DC 25, or 30 for the elite one, then dazzled, sickened and confused with poison damage by stage);
+affliction machinery: Fortitude DC 25, or 30 for the elite one, then dazzled, sickened and confused with poison damage by stage);
 on a success or critical success nothing happens. The ability's save is "basic" in the text but has no damage of its own, so the module
 reads it as pass or fail. The recharge is rolled and held by the module.
 

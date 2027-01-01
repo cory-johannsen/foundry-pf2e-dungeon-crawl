@@ -269,7 +269,7 @@ describe("Stoke the Fervent: the named limits are stated (#2835)", () => {
   }
   it("the README Stoke section states the same limits", () => {
     const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
-    const section = readme.slice(readme.indexOf("### Stoke the Fervent (#2835)"), readme.indexOf("### Regions for AI spell casts"));
+    const section = readme.slice(readme.indexOf("### Stoke the Fervent"), readme.indexOf("### Regions for AI spell casts"));
     expect(section).toMatch(/scene-wide with a not-Deafened filter/);
     expect(section).toMatch(/under-forces, never over-forces/);
     expect(section).toMatch(/End turn plus a GM whisper/);
