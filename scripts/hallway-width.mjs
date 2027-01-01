@@ -326,3 +326,70 @@ export function footprintFits({ cells, spine = [], blockedCells = new Set(), cel
   }
   return true;
 }
+
+/**
+ * #4357: the outline of a footprint: every unit edge between a footprint cell and a cell outside it, merged into maximal collinear walls `{ x1, y1, x2, y2 }` (grid units, lower end first),
+ * sorted. The walls a full-width hallway brings with it; an edge that lies on a room face is the caller's to drop (the room's own enclosure walls it).
+ */
+export function footprintPerimeter(cells) {
+  const set = new Set(cells.map(key));
+  const horizontal = new Map(); // y -> sorted x list of unit walls from (x, y) to (x + 1, y)
+  const vertical = new Map(); // x -> y list of unit walls from (x, y) to (x, y + 1)
+  const push = (map, line, at) => { if (!map.has(line)) map.set(line, []); map.get(line).push(at); };
+  for (const c of cells) {
+    if (!set.has(`${c.gx},${c.gy - 1}`)) push(horizontal, c.gy, c.gx);
+    if (!set.has(`${c.gx},${c.gy + 1}`)) push(horizontal, c.gy + 1, c.gx);
+    if (!set.has(`${c.gx - 1},${c.gy}`)) push(vertical, c.gx, c.gy);
+    if (!set.has(`${c.gx + 1},${c.gy}`)) push(vertical, c.gx + 1, c.gy);
+  }
+  const out = [];
+  const merge = (map, make) => {
+    for (const [line, list] of map) {
+      const sorted = [...list].sort((a, b) => a - b);
+      let start = sorted[0];
+      let prev = sorted[0];
+      for (let i = 1; i <= sorted.length; i += 1) {
+        if (i < sorted.length && sorted[i] === prev + 1) { prev = sorted[i]; continue; }
+        out.push(make(line, start, prev + 1));
+        start = sorted[i];
+        prev = sorted[i];
+      }
+    }
+  };
+  merge(horizontal, (y, x1, x2) => ({ x1, y1: y, x2, y2: y }));
+  merge(vertical, (x, y1, y2) => ({ x1: x, y1, x2: x, y2 }));
+  return out.sort((a, b) => (a.x1 - b.x1) || (a.y1 - b.y1) || (a.x2 - b.x2) || (a.y2 - b.y2));
+}
+
+/**
+ * #4357: `walls` with every unit of wall that lies on an edge BETWEEN two footprint cells removed (a wall across the inside of the hallway: a layout-cell containment wall the hallway crosses, a
+ * room's margin cap along its flank). The rest of each wall is kept, split where a piece was cut; other fields are carried. Walls that are not axis-aligned are kept as they are.
+ */
+export function cutInnerEdges(walls, cells) {
+  if (!cells.length || !walls.length) return walls;
+  const set = new Set(cells.map(key));
+  const inner = (w, at) => (w.y1 === w.y2
+    ? set.has(`${at},${w.y1 - 1}`) && set.has(`${at},${w.y1}`)
+    : set.has(`${w.x1 - 1},${at}`) && set.has(`${w.x1},${at}`));
+  const out = [];
+  for (const w of walls) {
+    const horizontal = w.y1 === w.y2;
+    if (!horizontal && w.x1 !== w.x2) { out.push(w); continue; }
+    const a = horizontal ? Math.min(w.x1, w.x2) : Math.min(w.y1, w.y2);
+    const b = horizontal ? Math.max(w.x1, w.x2) : Math.max(w.y1, w.y2);
+    if (!Number.isInteger(a) || !Number.isInteger(b)) { out.push(w); continue; }
+    let start = null;
+    const flush = (end) => {
+      if (start === null) return;
+      out.push(horizontal ? { ...w, x1: start, x2: end } : { ...w, y1: start, y2: end });
+      start = null;
+    };
+    let touched = false;
+    for (let at = a; at < b; at += 1) {
+      if (inner(w, at)) { touched = true; flush(at); } else if (start === null) start = at;
+    }
+    if (!touched) { out.push(w); continue; }
+    flush(b);
+  }
+  return out;
+}

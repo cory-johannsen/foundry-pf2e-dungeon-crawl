@@ -22,7 +22,7 @@
  * (ITEM-17) — picked per room, deterministically, by roomSizeAt.
  */
 import { splitmix32, seedFromString } from './prng.mjs';
-import { footprintCells, doorWidthFor, fullWidthHallwaysEnabled, hallwayDraw } from './hallway-width.mjs'; // #4357
+import { footprintCells, doorWidthFor, fullWidthHallwaysEnabled } from './hallway-width.mjs'; // #4357
 
 export const ROOM_SIZE_SMALL = 6;
 export const ROOM_SIZE_LARGE = 12;
@@ -752,9 +752,10 @@ export function buildEdgeCorridor(seed, fromRoomId, toRoomId, fromRect, toRect, 
     ? (exitDoor?.slot ? [exitDoor.slot.x1, exitDoor.slot.x2] : [fromRect.gx, fromRect.gx + fromRect.gw])
     : (exitDoor?.slot ? [exitDoor.slot.y1, exitDoor.slot.y2] : [fromRect.gy, fromRect.gy + fromRect.gh]);
   const entryBounds = incomingFace === 'west' ? [toSlot.y1, toSlot.y2] : [toSlot.x1, toSlot.x2];
-  const door = widenDoorWall(res.doorWall, routing, exitBounds);
-  const reveal = widenDoorWall(res.revealDoorWall, routing, entryBounds);
-  if (!door || !reveal) return res; // one end cannot hold the wide door: both stay one cell (the hallway keeps its width)
+  // Each end decides from its own slot (the room that owns the end builds it with nothing but its own slot): an end that cannot hold two cells keeps a one-cell door, the
+  // strip cell beside it is then closed by the room's wall (the hallway keeps its width).
+  const door = widenDoorWall(res.doorWall, routing, exitBounds) ?? res.doorWall;
+  const reveal = widenDoorWall(res.revealDoorWall, routing, entryBounds) ?? res.revealDoorWall;
   return { ...res, doorWall: door, revealDoorWall: reveal, plainWalls: cutWallsOver(cutWallsOver(res.plainWalls, door), reveal) };
 }
 
@@ -3792,7 +3793,7 @@ export function routingForLayout({
   };
   const routed = routeEdgesTopologyAware({
     seed, positionByRoomId, occupiedCells, incomingFaceByRoomId, planFor, nodeBudget: ROUTING_NODE_BUDGET,
-    ...(fullWidth ? { widthFor: (edgeId) => hallwayDraw(seed, edgeId) } : {}), // #4357: the seeded width is the ceiling
+    // #4357: the router keeps its width-1 lanes (`widthFor` stays available to it); the scene overlays the width it accepts (hallwayPlansForState), so a width never changes which edges route
     slotsForRoom: (toId) => incomingSlotsV3(seed, toId, positionByRoomId[toId], {
       layoutEdges, hiddenIncomingByRoomId, positionByRoomId, occupiedCells, incomingFace: incomingFaceByRoomId[toId] ?? 'north',
       planFor, detour: detours.has(toId), stubEdges: excluded,

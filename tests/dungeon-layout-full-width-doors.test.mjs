@@ -15,8 +15,9 @@ const overlap = (a, b) => (a.y1 === a.y2 && b.y1 === b.y2 && a.y1 === b.y1 && Ma
 
 function build(pos, edges, id, { width, side, slotOverride, planOverride, faces } = {}) {
   const inputs = fixtureInputs(pos, edges, faces ? { faces } : {});
-  const routed = routeEdgesTopologyAware({ ...inputs, widthFor: width ? () => ({ width, side }) : undefined });
-  const routingFor = makeRoutingFor(routed);
+  // the scene overlays the accepted width on the router's own lane (the lanes are the width-1 ones)
+  const lanes = makeRoutingFor(routeEdgesTopologyAware(inputs));
+  const routingFor = (edgeId) => (width ? { ...lanes(edgeId), width, side, doorWidth: Math.min(width, 2) } : lanes(edgeId));
   const [src, to] = id.split('->');
   const slot = slotOverride ?? inputs.slotsForRoom(to).find((s) => s.sourceId === src).slot;
   const plan = planOverride ? planOverride(inputs.planFor(src).get(to)) : inputs.planFor(src).get(to);
@@ -74,13 +75,13 @@ describe('buildEdgeCorridor with routing.doorWidth', () => {
     expect(lengthOf(build(pos, edges, 'a->b', { width: 2, side: 1, slotOverride: exact }).res.revealDoorWall)).toBe(2);
     expect(lengthOf(build(pos, edges, 'a->b', { width: 2, side: -1, slotOverride: exact }).res.revealDoorWall)).toBe(1);
   });
-  it('a slot that cannot hold two cells keeps one-cell doors at both ends (the hallway keeps its width)', () => {
+  it('a slot that cannot hold two cells keeps a one-cell door at that end only (the hallway keeps its width)', () => {
     const inputs = fixtureInputs(pos, edges);
     const narrow = inputs.slotsForRoom('b')[0].slot;
     const { res, base } = build(pos, edges, 'a->b', { width: 2, side: 1, slotOverride: { ...narrow, x2: narrow.x1 + 1 } });
     expect(lengthOf(res.revealDoorWall)).toBe(1);
-    expect(lengthOf(res.doorWall)).toBe(1);
-    expect(res.doorWall).toEqual(base.doorWall);
+    expect(res.revealDoorWall).toEqual(base.revealDoorWall);
+    expect(lengthOf(res.doorWall)).toBe(2);
   });
   it('two doors of two parents on one face never overlap and stay inside their own slots', () => {
     const two = { p1: room(0, 0), p2: room(0, 1), m: room(4, 0) };
@@ -109,11 +110,11 @@ describe('the door walls in the other orientations and slots', () => {
       expect(hi(res.revealDoorWall)).toBeLessThanOrEqual(slot.y2);
     }
   });
-  it('a planned source slot that is one cell keeps one-cell doors at both ends even where the face and the entry could hold two', () => {
+  it('a planned source slot that is one cell keeps a one-cell source door while the entry stays two cells', () => {
     const narrow = (plan) => ({ ...plan, exitPoint: plan.exitPoint ?? { x: plan.slot.x1 + 3, y: plan.slot.y1 }, slot: { ...plan.slot, x2: (plan.exitPoint?.x ?? plan.slot.x1 + 3) + 1, x1: plan.exitPoint?.x ?? plan.slot.x1 + 3 } });
     const { res } = build({ a: room(0, 0), b: room(5, 0) }, { a: ['b'] }, 'a->b', { width: 2, side: 1, planOverride: narrow });
     expect(lengthOf(res.doorWall)).toBe(1);
-    expect(lengthOf(res.revealDoorWall)).toBe(1);
+    expect(lengthOf(res.revealDoorWall)).toBe(2);
   });
 });
 
