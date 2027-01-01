@@ -71,3 +71,53 @@ export function questStateFields(args) {
   const quests = buildQuestPlan(args);
   return quests ? { quests } : {};
 }
+
+/**
+ * #4270: the pure reducer. `event` is one of `{ type: "roomResolved", roomId, succeeded, kind? }`, `{ type: "foeDefeated", roomId, tokenId? }`,
+ * `{ type: "puzzleSolved" | "trapDisarmed", roomId }`, `{ type: "itemTaken", roomId, itemId? }` or `{ type: "bossDefeated" }`. Returns
+ * `{ quests, changes }`: `changes` lists what this event newly completed (`{ kind: "beat" | "side", id }`, or `{ kind: "main", id: "boss" }` when the boss
+ * fell and the main reward is still unpaid); a repeated event, a failed room, an unrelated room or no plan changes nothing (`quests` is then the input,
+ * the same reference). Never mutates its input. The plan's text is never read.
+ */
+export function recordQuestEvent(quests, event) {
+  const none = { quests, changes: [] };
+  if (!quests || typeof quests !== "object" || !event || typeof event !== "object") return none;
+  const changes = [];
+  const beats = quests.main?.beats ?? [];
+  const side = Array.isArray(quests.side) ? quests.side : [];
+  const beatIds = new Set();
+  const sideIds = new Set();
+  const gather = (roomId) => { for (const b of beats) if (b.roomId === roomId && !b.gathered) beatIds.add(b.id); };
+  const finish = (roomId, types) => { for (const s of side) if (s.roomId === roomId && !s.done && types.includes(s.type)) sideIds.add(s.id); };
+  switch (event.type) {
+    case "roomResolved":
+      if (event.succeeded !== true) return none;
+      gather(event.roomId);
+      finish(event.roomId, event.kind === "treasure" ? ["ally", "puzzle"] : ["ally", "puzzle", "item"]); // a treasure room's item is taken by claiming it
+      break;
+    case "puzzleSolved":
+    case "trapDisarmed":
+      gather(event.roomId);
+      finish(event.roomId, ["puzzle"]);
+      break;
+    case "foeDefeated":
+      finish(event.roomId, ["foe"]);
+      break;
+    case "itemTaken":
+      finish(event.roomId, ["item"]);
+      break;
+    case "bossDefeated":
+      return quests.main && !quests.main.rewardPaid ? { quests, changes: [{ kind: "main", id: "boss" }] } : none;
+    default:
+      return none;
+  }
+  if (!beatIds.size && !sideIds.size) return none;
+  const next = {
+    ...quests,
+    ...(beatIds.size ? { main: { ...quests.main, beats: beats.map((b) => (beatIds.has(b.id) ? { ...b, gathered: true } : b)) } } : {}),
+    ...(sideIds.size ? { side: side.map((s) => (sideIds.has(s.id) ? { ...s, done: true } : s)) } : {}),
+  };
+  for (const b of beats) if (beatIds.has(b.id)) changes.push({ kind: "beat", id: b.id });
+  for (const s of side) if (sideIds.has(s.id)) changes.push({ kind: "side", id: s.id });
+  return { quests: next, changes };
+}
