@@ -17,6 +17,10 @@ import { splitmix32, seedFromString } from './prng.mjs';
 const HALLWAY_WIDENING_ENABLED = true; // #4351: the two new floor pieces were accepted by the owner (2026-12-31) and the routed sweep is green
 export const hallwayWideningEnabled = () => HALLWAY_WIDENING_ENABLED;
 
+// #4357: full-width hallways (the seeded width door to door, one wide door). OFF until the owner accepts the two-cell door art; with it off nothing outside this file changes.
+const FULL_WIDTH_HALLWAYS_ENABLED = false;
+export const fullWidthHallwaysEnabled = () => FULL_WIDTH_HALLWAYS_ENABLED;
+
 export const MIN_WIDENABLE_RUN = 4;
 const key = (c) => `${c.gx},${c.gy}`;
 
@@ -26,6 +30,9 @@ function drawFor(seed, edgeId) {
   const side = rand() < 0.5 ? -1 : 1;
   return { width, side };
 }
+
+/** #4357: the edge's seeded draw `{ width: 1|2|3, side: -1|1 }` (the stream `targetWidth` reads; side -1 is west/north, 1 east/south). */
+export const hallwayDraw = drawFor;
 
 /** The seeded width ceiling (1, 2 or 3) for an edge. */
 export const targetWidth = (seed, edgeId) => drawFor(seed, edgeId).width;
@@ -242,4 +249,80 @@ function hallwayCut(sourceWalls, segments, plan, addStrip) {
     }
   }
   return [...walls, ...added];
+}
+
+/** #4357: the door of a hallway is `min(width, 2)` cells: one wide opening, never wider than 2 or than the hallway. */
+export const doorWidthFor = (width) => Math.min(width, 2);
+
+/**
+ * #4357: the full-width footprint of a hallway: `segments` plus its `transitCells` (the edge's own spine, one cell wide) inflated to `width` cells. Returns CELLS (never wide
+ * segments, corridorTilesForSegments would misread them): the spine cells first in spine order (floored once), then the strip cells, de-duplicated. A strip cell lies on `side` of each
+ * spine cell across its run (width 2) or on both sides (width 3); a bend (a cell on a horizontal and a vertical run) also takes the diagonal cells, which closes the outer corner.
+ * A wider (#555) bridge segment adds nothing. Width 1 is the spine.
+ */
+export function footprintCells(segments, transitCells, { width, side }) {
+  const all = [...(segments ?? [])];
+  for (const t of transitCells ?? []) {
+    if (Array.isArray(t?.corridorSegments)) all.push(...t.corridorSegments);
+    else if (Number.isFinite(t?.gx) && Number.isFinite(t?.gy)) all.push({ gx: Math.floor(t.gx), gy: Math.floor(t.gy), gw: 1, gh: 1 });
+  }
+  const spine = [];
+  const axes = new Map();
+  for (const segment of all) {
+    const { vertical, cells } = segmentCells(segment);
+    for (const c of cells) {
+      const k = key(c);
+      if (!axes.has(k)) { axes.set(k, { cell: c, h: false, v: false, lone: false }); spine.push(c); }
+      // a single-cell segment has no direction of its own: it only decides the axis when no run covers the cell
+      const entry = axes.get(k);
+      if (cells.length > 1) entry[vertical ? 'v' : 'h'] = true;
+      else entry.lone = true;
+    }
+  }
+  if (width <= 1) return spine;
+  const offsets = width >= 3 ? [-1, 1] : [side];
+  const out = new Set(spine.map(key));
+  const strip = [];
+  const add = (gx, gy) => {
+    const k = `${gx},${gy}`;
+    if (!out.has(k)) { out.add(k); strip.push({ gx, gy }); }
+  };
+  for (const c of spine) {
+    const a = axes.get(key(c));
+    const h = a.h;
+    const v = a.v || (!a.h && a.lone);
+    for (const o of offsets) {
+      if (h) add(c.gx, c.gy + o);
+      if (v) add(c.gx + o, c.gy);
+    }
+    if (h && v) for (const ox of offsets) for (const oy of offsets) add(c.gx + ox, c.gy + oy);
+  }
+  return [...spine, ...strip];
+}
+
+/**
+ * #4357: the door's cells on the room face for a hallway whose spine enters at `spineDoorCell`. `inwardAxis` is the axis the hallway runs along at the door ('v' enters a horizontal face,
+ * so the second cell lies on gx; 'h' the other way). The spine cell alone at width 1; at widths 2 and 3 also its `side` neighbour (the third cell of a 3-wide hallway is not a door cell).
+ */
+export function doorCellsAt(spineDoorCell, inwardAxis, { width, side }) {
+  const cells = [{ gx: spineDoorCell.gx, gy: spineDoorCell.gy }];
+  if (width >= 2) cells.push(inwardAxis === 'v' ? { gx: spineDoorCell.gx + side, gy: spineDoorCell.gy } : { gx: spineDoorCell.gx, gy: spineDoorCell.gy + side });
+  return cells;
+}
+
+/**
+ * #4357: whether a footprint may be built. No cell is in `blockedCells` (a Set of "gx,gy": every room cell and every other edge's cell), and every strip cell (a cell of `cells` that is not
+ * in `spine`) lies in the same layout cell (`cellIdOf(gx, gy)`) as a spine cell beside it, the #4351 rule that keeps a strip from reaching across a cell boundary's walls.
+ */
+export function footprintFits({ cells, spine = [], blockedCells = new Set(), cellIdOf }) {
+  if (cells.some((c) => blockedCells.has(key(c)))) return false;
+  if (!cellIdOf) return true;
+  const spineKeys = new Set(spine.map(key));
+  for (const c of cells) {
+    if (spineKeys.has(key(c))) continue;
+    const id = cellIdOf(c.gx, c.gy);
+    const beside = spine.some((s) => Math.abs(s.gx - c.gx) <= 1 && Math.abs(s.gy - c.gy) <= 1 && cellIdOf(s.gx, s.gy) === id);
+    if (!beside) return false;
+  }
+  return true;
 }
