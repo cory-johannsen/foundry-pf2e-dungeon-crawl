@@ -22,6 +22,7 @@
  * (ITEM-17) — picked per room, deterministically, by roomSizeAt.
  */
 import { splitmix32, seedFromString } from './prng.mjs';
+import { footprintCells, doorWidthFor, fullWidthHallwaysEnabled, hallwayDraw } from './hallway-width.mjs'; // #4357
 
 export const ROOM_SIZE_SMALL = 6;
 export const ROOM_SIZE_LARGE = 12;
@@ -3028,10 +3029,29 @@ export function makeLanePlacer(nodeBudget = 50000) {
     // function of the pair while `placedByCell` is fixed (it is, for the whole of this call), and the nested search asks
     // for the same pair over and over (a failing search used to cost seconds).
     const memo = new Map();
+    // #4357: a chain with `width` >= 2 (and its `side`) reserves and stores its FOOTPRINT, the spine inflated like footprintCells does (unit cells), not the spine: it is refused
+    // when a footprint cell leaves the layout cell of its spine cell, lies in an `avoid` rect (the rooms) or overlaps a placed floor. Width 1 is the code path of today.
+    const width = chain.width ?? 1;
+    const footprintOf = (i, floors) => {
+      const bounds = cellBounds(chain.cells[i].rank, chain.cells[i].col);
+      const cells = footprintCells(floors, [], { width, side: chain.side ?? 1 });
+      const rects = cells.map((c) => ({ gx: c.gx, gy: c.gy, gw: 1, gh: 1 }));
+      const outside = rects.some((r) => r.gx < bounds.gx || r.gx >= bounds.gx + bounds.gw || r.gy < bounds.gy || r.gy >= bounds.gy + bounds.gh);
+      const blocked = (chain.avoid ?? []).some((a) => rects.some((r) => routerArea(r, a) > 0));
+      return { rects, refused: outside || blocked };
+    };
     const cellOutcome = (i, entry, exit) => {
       const k = `${i}|${entry}|${exit}`;
       let r = memo.get(k);
-      if (!r) { const floors = cellFloors(chain, i, entry, exit); r = { floors, bad: conflicts(i, floors) }; memo.set(k, r); }
+      if (!r) {
+        const floors = cellFloors(chain, i, entry, exit);
+        if (width < 2) r = { floors, bad: conflicts(i, floors) };
+        else {
+          const fp = footprintOf(i, floors);
+          r = { floors: fp.rects, bad: fp.refused || conflicts(i, fp.rects) };
+        }
+        memo.set(k, r);
+      }
       return r;
     };
 
@@ -3098,9 +3118,9 @@ export function makeLanePlacer(nodeBudget = 50000) {
  * `blockedByEdge` Map edgeId -> sorted "rank,col" keys for each RE-ROUTED edge (an edge that kept its shortest path is
  * not listed); `unresolvable` sorted edge ids; `stats` counters for the sweep ratchets.
  */
-export function routeEdgesTopologyAware({
+function routeEdgesOnce({
   seed, positionByRoomId, occupiedCells, incomingFaceByRoomId = {}, planFor, slotsForRoom, maxTries = 40, keepFirstHop = false,
-  nodeBudget,
+  nodeBudget, widthFor,
 }) {
   const rects = Object.fromEntries(Object.entries(positionByRoomId).map(([id, p]) => [id, roomRect(seed, id, p.rank, p.col)]));
   const chainOf = (id, sourceId, toId, res) => {
@@ -3142,64 +3162,88 @@ export function routeEdgesTopologyAware({
 
   const placer = makeLanePlacer(nodeBudget);
   const lanes = new Map();
+  const widthByEdge = new Map(); // #4357: edge id -> { width, side, doorWidth } for the edges that took width 2 or 3
+  const allRects = Object.values(rects);
   const blockedByEdge = new Map();
   const unresolvable = [];
   for (const spec of specs) {
     const others = Object.entries(rects).filter(([id]) => id !== spec.sourceId && id !== spec.toId).map(([, r]) => r);
-    const visited = new Set(['']);
-    const queue = [[]];
-    let tries = 0;
+    // #4357: the seeded width is a ceiling; the whole search runs at it first and again one width narrower until the edge places (width 1 is the search of today).
+    const drawn = widthFor?.(spec.id) ?? null;
+    let totalTries = 0;
     let done = false;
-    while (queue.length && !done && tries <= maxTries) {
-      const blocked = queue.shift();
-      tries += 1;
-      const res = spec.build(blocked);
-      const candidate = chainOf(spec.id, spec.sourceId, spec.toId, res);
-      if (!candidate) continue; // blocked into a null path: not a routed candidate
-      // keepFirstHop: a re-route may not change the first transit cell (the source's margin geometry stays as built).
-      if (keepFirstHop && blocked.length
-        && (candidate.cells[0].rank !== spec.baseChain.cells[0].rank || candidate.cells[0].col !== spec.baseChain.cells[0].col)) continue;
-      if (blocked.length) {
-        const segs = [...res.corridorSegments, ...res.transitCells.flatMap((c) => c.corridorSegments)];
-        if (others.some((r) => segs.some((s) => routerArea(s, r) > 0))) continue;
-      }
-      if (placer.tryPlace(candidate)) {
-        done = true;
-        const coords = placer.placed.get(candidate.id);
-        const cellLanes = new Map();
-        candidate.cells.forEach((c, i) => {
-          const cell = cellBounds(c.rank, c.col);
-          cellLanes.set(`${c.rank},${c.col}`, {
-            entrySide: c.entrySide, exitSide: c.exitSide,
-            entryPoint: routerSidePoint(cell, c.entrySide, coords[i]), exitPoint: routerSidePoint(cell, c.exitSide, coords[i + 1]),
-          });
-        });
-        lanes.set(spec.id, cellLanes);
+    for (let w = Math.max(1, Math.min(3, drawn?.width ?? 1)); w >= 1 && !done; w -= 1) {
+      let tries = 0; // the try budget (`maxTries`) is per width
+      const visited = new Set(['']);
+      const queue = [[]];
+      while (queue.length && !done && tries <= maxTries) {
+        const blocked = queue.shift();
+        tries += 1;
+        const res = spec.build(blocked);
+        const candidate = chainOf(spec.id, spec.sourceId, spec.toId, res);
+        if (candidate && w > 1) Object.assign(candidate, { width: w, side: drawn.side, avoid: allRects });
+        if (!candidate) continue; // blocked into a null path: not a routed candidate
+        // keepFirstHop: a re-route may not change the first transit cell (the source's margin geometry stays as built).
+        if (keepFirstHop && blocked.length
+          && (candidate.cells[0].rank !== spec.baseChain.cells[0].rank || candidate.cells[0].col !== spec.baseChain.cells[0].col)) continue;
         if (blocked.length) {
-          stats.rerouted += 1;
-          blockedByEdge.set(spec.id, blocked);
-          const first = (c) => `${c.cells[0].rank},${c.cells[0].col}`;
-          const last = (c) => `${c.cells.at(-1).rank},${c.cells.at(-1).col}`;
-          if (first(candidate) !== first(spec.baseChain)) stats.firstHopChanged += 1;
-          if (last(candidate) !== last(spec.baseChain)) stats.lastHopChanged += 1;
-        } else stats.placedFirst += 1;
-        stats.baseCells += spec.baseChain.cells.length;
-        stats.extraCells += candidate.cells.length - spec.baseChain.cells.length;
-      } else {
-        for (const c of candidate.cells) {
-          const key = `${c.rank},${c.col}`;
-          if (!placer.placedByCell.has(key) || blocked.includes(key)) continue;
-          const next = [...blocked, key].sort();
-          const signature = next.join('|');
-          if (!visited.has(signature)) { visited.add(signature); queue.push(next); }
+          const segs = [...res.corridorSegments, ...res.transitCells.flatMap((c) => c.corridorSegments)];
+          if (others.some((r) => segs.some((s) => routerArea(s, r) > 0))) continue;
+        }
+        if (placer.tryPlace(candidate)) {
+          done = true;
+          const coords = placer.placed.get(candidate.id);
+          const cellLanes = new Map();
+          candidate.cells.forEach((c, i) => {
+            const cell = cellBounds(c.rank, c.col);
+            cellLanes.set(`${c.rank},${c.col}`, {
+              entrySide: c.entrySide, exitSide: c.exitSide,
+              entryPoint: routerSidePoint(cell, c.entrySide, coords[i]), exitPoint: routerSidePoint(cell, c.exitSide, coords[i + 1]),
+            });
+          });
+          lanes.set(spec.id, cellLanes);
+          if (w > 1) widthByEdge.set(spec.id, { width: w, side: drawn.side, doorWidth: doorWidthFor(w) });
+          if (blocked.length) {
+            stats.rerouted += 1;
+            blockedByEdge.set(spec.id, blocked);
+            const first = (c) => `${c.cells[0].rank},${c.cells[0].col}`;
+            const last = (c) => `${c.cells.at(-1).rank},${c.cells.at(-1).col}`;
+            if (first(candidate) !== first(spec.baseChain)) stats.firstHopChanged += 1;
+            if (last(candidate) !== last(spec.baseChain)) stats.lastHopChanged += 1;
+          } else stats.placedFirst += 1;
+          stats.baseCells += spec.baseChain.cells.length;
+          stats.extraCells += candidate.cells.length - spec.baseChain.cells.length;
+        } else {
+          for (const c of candidate.cells) {
+            const key = `${c.rank},${c.col}`;
+            if (!placer.placedByCell.has(key) || blocked.includes(key)) continue;
+            const next = [...blocked, key].sort();
+            const signature = next.join('|');
+            if (!visited.has(signature)) { visited.add(signature); queue.push(next); }
+          }
         }
       }
+      totalTries += tries;
     }
-    stats.tries += tries;
+    stats.tries += totalTries;
     if (!done) { stats.unresolvable += 1; unresolvable.push(spec.id); }
   }
   unresolvable.sort();
-  return { lanes, blockedByEdge, unresolvable, stats };
+  return { lanes, blockedByEdge, unresolvable, stats, widthByEdge };
+}
+
+/**
+ * #4357: `routeEdgesOnce` plus the width rule. With no `widthFor` this is exactly the router of today. With one, every edge tries its seeded width first and falls back one width at a time,
+ * but a wide lane also takes room from the edges placed after it, so when the wide run leaves an edge unresolvable that the width-1 run routed, the whole layout keeps width 1 (the
+ * width-1 run, `widthByEdge` empty): the width never costs a connection.
+ */
+export function routeEdgesTopologyAware(args) {
+  const { widthFor, ...plain } = args;
+  const base = routeEdgesOnce(plain);
+  if (!widthFor) return base;
+  const narrow = new Set(base.unresolvable);
+  const run = routeEdgesOnce(args);
+  return run.unresolvable.every((id) => narrow.has(id)) ? run : base;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -3650,14 +3694,15 @@ export function planStubsForLayout({
 /**
  * The router result as the `routingFor(edgeId)` function the scene and the layout helpers share: an unresolvable edge
  * gets `{ unresolvable: true }`, a placed edge `{ blockedCells, lanes }` (`blockedCells` undefined when it kept its
- * shortest path), every other edge `undefined` (built exactly as before).
+ * shortest path), every other edge `undefined` (built exactly as before). #4357: a full-width edge adds `width`, `side`, `doorWidth`.
  */
-export function makeRoutingFor({ lanes, blockedByEdge, unresolvable }) {
+export function makeRoutingFor({ lanes, blockedByEdge, unresolvable, widthByEdge }) {
   const bad = new Set(unresolvable);
   return (edgeId) => {
     if (bad.has(edgeId)) return { unresolvable: true };
     const edgeLanes = lanes.get(edgeId);
-    return edgeLanes ? { blockedCells: blockedByEdge.get(edgeId), lanes: edgeLanes } : undefined;
+    // #4357: an edge that took width 2 or 3 also carries `width`, `side` and `doorWidth` (absent = one cell wide, the door one cell)
+    return edgeLanes ? { blockedCells: blockedByEdge.get(edgeId), lanes: edgeLanes, ...(widthByEdge?.get(edgeId) ?? {}) } : undefined;
   };
 }
 
@@ -3679,7 +3724,8 @@ export function routingForLayout({
 }) {
   const excluded = mergeEdgeMaps(stubEdges, walledEdges);
   edges = applyStubsToEdges(edges, excluded);
-  const key = JSON.stringify([seed, positionByRoomId, layoutEdges, hiddenIncomingByRoomId, edges, hiddenEdges, incomingFaceByRoomId, hiddenRooms, stubEdges, walledEdges]);
+  const fullWidth = fullWidthHallwaysEnabled(); // #4357: part of the memo key, a run with the gate flipped never reads the other result
+  const key = JSON.stringify([seed, positionByRoomId, layoutEdges, hiddenIncomingByRoomId, edges, hiddenEdges, incomingFaceByRoomId, hiddenRooms, stubEdges, walledEdges, fullWidth]);
   const hit = routingMemo.get(key);
   if (hit) return hit;
   const detours = new Set(hiddenRooms);
@@ -3690,6 +3736,7 @@ export function routingForLayout({
   };
   const routed = routeEdgesTopologyAware({
     seed, positionByRoomId, occupiedCells, incomingFaceByRoomId, planFor, nodeBudget: ROUTING_NODE_BUDGET,
+    ...(fullWidth ? { widthFor: (edgeId) => hallwayDraw(seed, edgeId) } : {}), // #4357: the seeded width is the ceiling
     slotsForRoom: (toId) => incomingSlotsV3(seed, toId, positionByRoomId[toId], {
       layoutEdges, hiddenIncomingByRoomId, positionByRoomId, occupiedCells, incomingFace: incomingFaceByRoomId[toId] ?? 'north',
       planFor, detour: detours.has(toId), stubEdges: excluded,
