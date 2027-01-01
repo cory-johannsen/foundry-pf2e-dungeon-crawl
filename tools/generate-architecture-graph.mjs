@@ -812,6 +812,7 @@ const GROUPS = [
         "scripts/corridor-pieces.mjs",
         "scripts/hallway-width.mjs",
         "scripts/dungeon-stub-oracle.mjs",
+        "scripts/quests.mjs", // #4270
         "scripts/prng.mjs",
       ].includes(p),
   },

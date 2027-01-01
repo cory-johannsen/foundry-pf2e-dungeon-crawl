@@ -1,0 +1,73 @@
+// #4270: the seeded quest plan of a generated dungeon. A pure leaf (imports only prng.mjs): `buildQuestPlan` turns the run's final seed and its room
+// list into the plan stored once in run state (`state.quests`); nothing here reads the model, the canvas or the settings. The plan has its OWN seeded
+// stream (`<seed>:quests`), so the rooms of an existing seed are untouched.
+import { splitmix32, seedFromString, shuffle } from "./prng.mjs";
+
+/** The salt that keeps the quest stream apart from every other stream derived from the run seed. */
+export const QUEST_SALT = ":quests";
+
+const BEAT_KINDS = new Set(["narrative", "puzzle"]);
+const isReal = (room) => room && room.kind !== "safe_entry" && room.kind !== "safe_rest";
+const pick = (list, rand, fallback) => (Array.isArray(list) && list.length ? list[Math.floor(rand() * list.length)] : fallback);
+
+/** The goal types a room can host: the seeded pick runs over these (combat: a named foe; an `ally` narrative room: an ally; a puzzle room: a puzzle; any of them: an item). */
+export function sideTypesFor(room, archetypeOf = () => null) {
+  if (room.kind === "combat") return ["foe", "item"];
+  if (room.kind === "narrative") return archetypeOf(room.setpieceId) === "ally" ? ["ally", "item"] : ["item"];
+  if (room.kind === "puzzle") return ["puzzle", "item"];
+  return ["item"];
+}
+
+/**
+ * The quest plan for a run, or null (a scratch run, or fewer than 2 real rooms). `rooms` is the run's room array (`{ id, kind, isGoal, setpieceId }`), `hiddenRooms`
+ * the ids of rooms the layout hides, `setpieceArchetypes` maps a setpiece id to its archetype (an `ally` narrative room can host an ally goal), `templates` the
+ * reviewed text (data/quest-templates.json). Shape: `{ version: 1, main: { title, giver, story, beats: [{ id, roomId, text, gathered }], rewardPaid } | null,
+ * side: [{ id, type, roomId, text, done, paidGp }] }`. Deterministic for a seed; its text is a pure function of the structure and the stream.
+ */
+export function buildQuestPlan({ seed, rooms, hiddenRooms = [], layoutPositionByRoomId = null, setpieceArchetypes = {}, templates = {}, scratch = false } = {}) {
+  // The run's `rooms` is an object keyed by room id once the layout is chosen (an array before); both are read.
+  const list = Array.isArray(rooms) ? rooms : rooms && typeof rooms === "object" ? Object.values(rooms) : null;
+  if (scratch || !list || seed === undefined || seed === null) return null;
+  const hidden = new Set(hiddenRooms ?? []);
+  const real = list.filter((r) => isReal(r) && !hidden.has(r.id));
+  if (real.length < 2) return null;
+  const rand = splitmix32(seedFromString(`${seed}${QUEST_SALT}`));
+  // Dungeon order: by the layout's rank then column when it is known, else the order the rooms are listed in.
+  const posKey = (r, i) => { const p = layoutPositionByRoomId?.[r.id]; return p ? [p.rank ?? 0, p.col ?? 0, i] : [0, 0, i]; };
+  const keys = new Map(list.map((r, i) => [r.id, posKey(r, i)]));
+  const orderOf = { get: (id) => { const [a, b, c] = keys.get(id) ?? [0, 0, 0]; return a * 1e6 + b * 1e3 + c; } };
+  const inOrder = (list) => list.slice().sort((a, b) => orderOf.get(a.id) - orderOf.get(b.id));
+  const archetypeOf = (id) => setpieceArchetypes?.[id] ?? null;
+
+  // The main quest: 3 beats (4 when there are 5 or more narrative and puzzle rooms and the roll says so), each on a distinct one; fewer rooms bind fewer beats.
+  const beatRooms = real.filter((r) => !r.isGoal && BEAT_KINDS.has(r.kind) && !hidden.has(r.id));
+  const roll = rand();
+  const beatCount = beatRooms.length < 5 ? Math.min(3, beatRooms.length) : roll < 0.5 ? 3 : 4;
+  const title = pick(templates.titles, rand, "A Quest");
+  const giver = pick(templates.givers, rand, "a stranger");
+  const story = pick(templates.stories, rand, "Explore the dungeon and learn what it hides.");
+  const beatPool = Array.isArray(templates.beats) ? shuffle(templates.beats, rand) : [];
+  const chosen = inOrder(shuffle(beatRooms, rand).slice(0, beatCount));
+  const main = beatCount > 0
+    ? {
+        title, giver, story,
+        beats: chosen.map((room, i) => ({ id: `beat-${i}`, roomId: room.id, text: beatPool.length ? beatPool[i % beatPool.length] : "You find a clue.", gathered: false })),
+        rewardPaid: false,
+      }
+    : null;
+
+  // Side quests: floor(real rooms / 4), none below 4 rooms, each on its own non-boss, non-entry, non-rest, non-hidden room.
+  const sideCount = Math.floor(real.length / 4);
+  const sideRooms = inOrder(shuffle(real.filter((r) => !r.isGoal && !hidden.has(r.id)), rand).slice(0, sideCount));
+  const side = sideRooms.map((room, i) => {
+    const type = pick(sideTypesFor(room, archetypeOf), rand, "item");
+    return { id: `side-${i}`, type, roomId: room.id, text: pick(templates.side?.[type], rand, "Finish what was started here."), done: false, paidGp: null };
+  });
+  return { version: 1, main, side };
+}
+
+/** `{ quests }` for a run's state, or `{}` (a scratch run, or too small): what startDungeonRun spreads into the persisted state once the final layout is known. */
+export function questStateFields(args) {
+  const quests = buildQuestPlan(args);
+  return quests ? { quests } : {};
+}
