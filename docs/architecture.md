@@ -2767,6 +2767,7 @@ graph LR
     scripts_module_actor_folder_mjs["module-actor-folder.mjs"]
     scripts_module_mjs["module.mjs"]
     scripts_quest_foe_mjs["quest-foe.mjs"]
+    scripts_quest_rewards_mjs["quest-rewards.mjs"]
     scripts_ui_ai_action_detail_mjs["ui/ai-action-detail.mjs"]
     scripts_ui_ai_action_log_app_mjs["ui/ai-action-log-app.mjs"]
     scripts_ui_ai_action_log_core_mjs["ui/ai-action-log-core.mjs"]
@@ -5215,6 +5216,8 @@ graph LR
   scripts_module_mjs --> scripts_forced_actions_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_quest_foe_mjs
+  scripts_module_mjs --> scripts_quest_rewards_mjs
+  scripts_module_mjs --> scripts_dungeon_runner_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_player_misfire_button_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
@@ -5989,6 +5992,11 @@ graph LR
   scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
   scripts_quest_foe_mjs --> scripts_dungeon_runner_mjs
   scripts_quest_foe_mjs --> scripts_prng_mjs
+  scripts_quest_rewards_mjs --> scripts_dungeon_runner_mjs
+  scripts_quest_rewards_mjs --> scripts_quests_mjs
+  scripts_quest_rewards_mjs --> scripts_dungeon_deck_mjs
+  scripts_quest_rewards_mjs --> scripts_dungeon_scene_mjs
+  scripts_quest_rewards_mjs --> scripts_foundry_api_mjs
   scripts_quests_mjs --> scripts_prng_mjs
   scripts_quickened_minute_mjs --> scripts_hear_and_understand_mjs
   scripts_rage_temp_lockout_mjs --> scripts_npc_rage_mjs
