@@ -14,6 +14,7 @@ import {
   resetRetreatPath,
   revealRoomFeature,
   roomPlayerDescription,
+  applyQuestEvent,
 } from "../dungeon-runner.mjs";
 import { presentRoomDescription } from "../room-description.mjs";
 import {
@@ -868,6 +869,7 @@ export async function claimTreasureFor(sceneId) {
       maxRank: state.maxRank,
       isGoal,
     });
+    await applyQuestEvent(sceneId, { type: "itemTaken", roomId: currentRoom.id }); // #4270: the treasure was claimed (never throws)
   }
   await resolveCurrentRoom(true, { scene });
 }

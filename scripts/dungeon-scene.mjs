@@ -63,6 +63,7 @@ import {
   hasRoomFeatureToken,
 } from "./room-feature-tokens.mjs";
 import { generateEncounter } from "./encounter-generator.mjs";
+import { markQuestFoe } from "./quest-foe.mjs"; // #4270
 import { presentRoomDescription } from "./room-description.mjs";
 import {
   getRunState,
@@ -1437,6 +1438,7 @@ export async function populateSlotEncounter(
     forceHidden: hidden,
     extraFlags: { [MODULE_ID]: { dungeonSlot: roomId } },
   });
+  await markQuestFoe(scene, roomId); // #4270: names one creature of a room that carries a "defeat a named foe" side quest (never throws)
 }
 
 /**

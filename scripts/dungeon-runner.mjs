@@ -42,6 +42,7 @@ import {
 } from "./skill-challenge-mechanics.mjs";
 import { initPuzzleState, applyPuzzleStageAttempt } from "./puzzle-mechanics.mjs";
 import { deleteRunJournals } from "./ai-history-journals.mjs";
+import { recordQuestEvent } from "./quests.mjs"; // #4270
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -362,6 +363,34 @@ export async function setChildScene(
 }
 
 /**
+ * #4270: reports one applied quest event to the run's quest plan (`state.quests`, built once by startDungeonRun). Persists the reducer's result and returns the
+ * changes it made ([] for a run without a plan, a repeated event or an unknown scene). Never throws: a failure is logged and the room goes on.
+ */
+export async function applyQuestEvent(sceneId, event, { settingsRef = defaultSettingsRef() } = {}) {
+  try {
+    const state = getRunState(sceneId, { settingsRef });
+    if (!state?.quests) return [];
+    const { quests, changes } = recordQuestEvent(state.quests, event);
+    if (!changes.length) return [];
+    if (quests !== state.quests) await persist(sceneId, { ...state, quests }, settingsRef);
+    return changes;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #4270: applying a quest event failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** #4270: the room just resolved (and the boss, when it is the goal room and succeeded), told to the quest plan; a throw is logged, never raised. */
+async function reportRoomToQuests(apply, sceneId, room, succeeded, settingsRef) {
+  try {
+    await apply(sceneId, { type: "roomResolved", roomId: room.id, succeeded, kind: room.kind }, { settingsRef });
+    if (room.isGoal && succeeded) await apply(sceneId, { type: "bossDefeated" }, { settingsRef });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #4270: reporting room ${room?.id} to the quests failed:`, err?.message ?? err);
+  }
+}
+
+/**
  * Resolve the CURRENT room (`state.currentRoomId`) as succeeded or failed.
  *
  * Does NOT move currentRoomId — see the file docblock; only advanceToRoom
@@ -388,6 +417,7 @@ export async function markRoomOutcome(
   { sceneId, succeeded },
   {
     settingsRef = defaultSettingsRef(),
+    applyQuestEvent: applyQuest = applyQuestEvent, // #4270
     // #754: the trap setpiece pool param was removed (trap is no longer a room kind). Note:
     // puzzleSetpieceIds/narrativeSetpieceIds/treasureSetpieceIds are ALSO
     // never actually read in this function's own body (it only calls
@@ -454,6 +484,7 @@ export async function markRoomOutcome(
       ? { ...resolved, completed: true }
       : withGoalResolved(resolved);
     await persist(sceneId, newState, settingsRef);
+    await reportRoomToQuests(applyQuest, sceneId, room, succeeded, settingsRef); // #4270
     return { state: newState, effectKey };
   }
 
@@ -478,6 +509,7 @@ export async function markRoomOutcome(
     history: [...state.history, { ...base, effectKey }],
   };
   await persist(sceneId, newState, settingsRef);
+  await reportRoomToQuests(applyQuest, sceneId, room, succeeded, settingsRef); // #4270
   return { state: newState, effectKey, revealedRoomId, revealedStubId };
 }
 

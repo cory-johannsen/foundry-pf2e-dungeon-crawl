@@ -18,6 +18,7 @@ import { setHazardCastCore } from "./hazard-turn-runtime.mjs"; // #3449
 import { loadSpellDegreeTable } from "./spell-degree-cast.mjs"; // #3685
 import { clearAllForcedActions, setForcedActionsCore, startTurnDancing } from "./forced-actions.mjs"; // #3450
 import { markReactionUsed } from "./combat-leaves.mjs"; // #3450
+import { handleQuestFoeDefeated } from "./quest-foe.mjs"; // #4270
 import { applyMisfire, getReactionUsed } from "./combat-leaves.mjs"; // #2734: the misfire button calls applyMisfire only (it offers Instant Backup itself)
 import { installPlayerMisfireButton, registerMisfireSocket } from "./player-misfire-button.mjs"; // #2734
 import { isExcludedFromAutoPlay } from "./combat-leaves.mjs"; // #3450
@@ -1912,6 +1913,8 @@ Hooks.on("updateCombatant", (combatant, changes) => handleSwallowCombatantGone(c
 Hooks.on("deleteCombatant", (combatant) => handleSwallowCombatantGone(combatant, {}, { deleted: true }));
 /** #1979: a defeated creature vomits up what Claim Wealth stole, as a loot token on its square. */
 Hooks.on("updateCombatant", (combatant, changes) => handleStolenItemsOnDefeat(combatant, changes ?? {}));
+/** #4270: defeating a side quest's named foe completes the goal. */
+Hooks.on("updateCombatant", (combatant, changes) => handleQuestFoeDefeated(combatant, changes ?? {}));
 Hooks.on("deleteToken", (tokenDoc) => handleSwallowerTokenDeleted(tokenDoc));
 
 /** #1327: auto-start / Start now / stale-flag cleanup for player-rolled initiative. */
