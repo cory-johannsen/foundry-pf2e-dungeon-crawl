@@ -367,17 +367,44 @@ export async function setChildScene(
  * changes it made ([] for a run without a plan, a repeated event or an unknown scene). Never throws: a failure is logged and the room goes on.
  */
 export async function applyQuestEvent(sceneId, event, { settingsRef = defaultSettingsRef() } = {}) {
+  let changes = [];
   try {
     const state = getRunState(sceneId, { settingsRef });
     if (!state?.quests) return [];
-    const { quests, changes } = recordQuestEvent(state.quests, event);
+    const result = recordQuestEvent(state.quests, event);
+    changes = result.changes;
     if (!changes.length) return [];
-    if (quests !== state.quests) await persist(sceneId, { ...state, quests }, settingsRef);
-    return changes;
+    if (result.quests !== state.quests) await persist(sceneId, { ...state, quests: result.quests }, settingsRef);
   } catch (err) {
     console.error(`${MODULE_ID} | #4270: applying a quest event failed:`, err?.message ?? err);
     return [];
   }
+  // The registered handler (rewards) runs after the plan is saved; its failure never undoes the event or stops the room.
+  try {
+    if (questChangeHandler) await questChangeHandler(sceneId, changes, { settingsRef });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #4270: the quest change handler failed:`, err?.message ?? err);
+  }
+  return changes;
+}
+
+let questChangeHandler = null;
+/** #4270: registers what runs after quest changes are saved (`(sceneId, changes, { settingsRef }) => Promise`): module.mjs registers the reward payment. `null` clears it. */
+export function setQuestChangeHandler(fn) {
+  questChangeHandler = typeof fn === "function" ? fn : null;
+}
+
+/**
+ * #4270: rewrites `state.quests` through `fn(quests) => quests'` (the same reference = no change) and persists it; true when it changed. A run without a plan is left alone.
+ * The caller's claim of a reward goes through here BEFORE the coins move, so a second call sees it and pays nothing.
+ */
+export async function patchQuests(sceneId, fn, { settingsRef = defaultSettingsRef() } = {}) {
+  const state = getRunState(sceneId, { settingsRef });
+  if (!state?.quests) return false;
+  const next = fn(state.quests);
+  if (!next || next === state.quests) return false;
+  await persist(sceneId, { ...state, quests: next }, settingsRef);
+  return true;
 }
 
 /** #4270: the room just resolved (and the boss, when it is the goal room and succeeded), told to the quest plan; a throw is logged, never raised. */

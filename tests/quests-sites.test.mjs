@@ -31,6 +31,12 @@ describe("quest hook sites (#4270)", () => {
     expect(m).toContain('import { handleQuestFoeDefeated } from "./quest-foe.mjs";');
     expect(m).toMatch(/Hooks\.on\("updateCombatant", \(combatant, changes\) => handleQuestFoeDefeated\(combatant, changes \?\? \{\}\)\);/);
   });
+  it("module.mjs registers the reward payment as the quest change handler at load", () => {
+    const m = src("module.mjs");
+    expect(m).toContain('import { handleQuestChanges } from "./quest-rewards.mjs";');
+    expect(m).toContain('import { setQuestChangeHandler } from "./dungeon-runner.mjs";');
+    expect(m).toMatch(/^setQuestChangeHandler\(handleQuestChanges\);/m);
+  });
   it("claimTreasureFor reports the claimed treasure to the quest plan for the current room, inside the party branch, before the room resolves", () => {
     const a = src("ui/dungeon-app.mjs");
     const body = a.slice(a.indexOf("export async function claimTreasureFor"), a.indexOf("export async function continueNarrativeRoom"));
