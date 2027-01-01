@@ -4,6 +4,8 @@ import { loadSpellNeverOffered } from "./spell-never-offered.mjs"; // #3924
 import { loadBattleFormSpells } from "./battle-form-spells.mjs"; // #3958
 import { loadShieldCantripPin } from "./shield-cantrip.mjs"; // #4026
 import { loadSoundPackMaps } from "./sound-pack-maps.mjs"; // #4172
+import { registerAmbientHooks } from "./ambient-runtime.mjs"; // #4281
+import { isRealPlayScene } from "./scratch-rewards.mjs"; // #4281
 import { registerStatisticRollSocket } from "./roll-statistic-for-actor.mjs"; // #2863
 import { registerTerrainArt, registerTerrainArtSetting, resyncAllScenes, openTerrainLegend, explainSceneTerrainArt } from "./terrain-art-hooks.mjs"; // #4373
 import { createTerrainArtApi } from "./scratch-terrain-art-api.mjs"; // #4373
@@ -111,6 +113,7 @@ import { registerJournalEncounterControl } from "./journal-encounter.mjs";
 import { retreatCardActionFor } from "./dungeon-retreat.mjs";
 import { useStairs, defaultStairsDeps } from "./dungeon-stairs.mjs";
 import { createScratchDungeonApi } from "./scratch-dungeon.mjs"; // #4177
+import { isScratchScene } from "./scratch-dungeon.mjs"; // #4281
 import { createForcedDecisionApi, clearForcedDecisions, clearForcedDecisionsOnScene } from "./forced-decisions.mjs"; // #4188
 import { createHeuristicTurnApi } from "./scratch-heuristic-turn.mjs"; // #4284
 import { createRunCandidateApi } from "./scratch-run-candidate.mjs"; // #4306
@@ -1955,6 +1958,8 @@ registerAuraSourceHooks(Hooks);
 Hooks.on("updateCombat", (combat, changes) => {
   if (shouldRefreshAiActionLog(changes)) refreshAiActionLogViews(foundry.applications.instances);
 });
+// #4281: the managed ambient playlist (a looping bed per run, a combat layer); the active GM client only, nothing read at load. After the main updateCombat handler above.
+safeRegister("registerAmbientHooks", () => registerAmbientHooks(Hooks, { isActiveGm: isActiveGmClient, isModuleCombat, isScratchScene, isRealPlayScene }));
 Hooks.once("ready", () => safeRegister("forcedDecisionsCleanup", () => Hooks.on("deleteCombat", (combat) => { try { clearForcedDecisions(combat?.id); } catch { /* a cleanup never breaks the other deleteCombat hooks */ } }))); // #4188: a deleted combat drops its forced reaction decisions
 // #4380: a flagged zz scratch clone on a held zz scene is promptable for its reactions (the combat leaves cannot import the scratch modules, so they read this through player-reactions.mjs).
 Hooks.once("ready", () => safeRegister("scratchPlayerResolver", () => setScratchPlayerResolver((reactor) => (isScratchPlayerActor(reactor?.actor, reactor?.parent?.scene ?? reactor?.combat?.scene, { partyMemberIds: partyActorIds() }) ? [reactor.actor.id] : []))));
