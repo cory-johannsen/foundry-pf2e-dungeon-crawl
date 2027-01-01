@@ -2,6 +2,7 @@
 // the coins once: the claim is recorded in the plan BEFORE the coins move (so a second call, a double boss-defeat or a reload pays nothing), and a failed payment
 // releases the claim so it can retry. The module decides the amounts; the model never does. Never throws.
 import { getRunState, patchQuests } from "./dungeon-runner.mjs";
+import { postQuestCards } from "./quest-cards.mjs";
 import { mainRewardGp, sideRewardGp } from "./quests.mjs";
 import { lootGpForTreasureRoom } from "./dungeon-deck.mjs";
 import { levelAdjustedPartyLevel } from "./dungeon-scene.mjs"; // the one place the run's party level is read (the #95 call-site ratchet)
@@ -92,5 +93,10 @@ export async function payQuestRewards(sceneId, changes, deps = {}) {
   return paid;
 }
 
-/** The handler module.mjs registers with `setQuestChangeHandler`: pays what the saved changes earned. */
-export const handleQuestChanges = (sceneId, changes, deps = {}) => payQuestRewards(sceneId, changes, deps);
+/** The handler module.mjs registers with `setQuestChangeHandler`: pays what the saved changes earned, then posts the clue and side-quest cards. */
+export async function handleQuestChanges(sceneId, changes, deps = {}) {
+  const paid = await payQuestRewards(sceneId, changes, deps);
+  const quests = getRunState(sceneId, deps.settingsRef ? { settingsRef: deps.settingsRef } : undefined)?.quests;
+  await postQuestCards(changes, quests, deps.postCard ? { post: deps.postCard } : undefined);
+  return paid;
+}

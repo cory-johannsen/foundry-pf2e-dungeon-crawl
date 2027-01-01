@@ -138,3 +138,57 @@ export function mainRewardGp({ partyLevel, rank, maxRank, beatsGathered, beatsTo
 export function sideRewardGp({ partyLevel, rank, maxRank, lootGp }) {
   return Math.max(1, Math.floor(wholeGp(lootGp({ partyLevel, rank, maxRank, isGoal: false })) / 2));
 }
+
+const EMPTY_VIEW = () => ({ main: null, side: [], any: false });
+
+/**
+ * #4270: what the tracker shows every player. Only what the party has found: a beat's clue text once its room has been entered or resolved, a side quest's goal
+ * once its room is found (an undiscovered one is just `{ rumour: true }`). No room ids, quest ids, gp figures or giver: the view carries text and flags only.
+ * `foundRoomIds` = rooms entered or resolved.
+ */
+export function questPanelView(quests, { foundRoomIds = [] } = {}) {
+  if (!quests || (!quests.main && !quests.side?.length)) return EMPTY_VIEW();
+  const found = new Set(foundRoomIds);
+  const main = quests.main
+    ? {
+        title: quests.main.title,
+        gatheredCount: quests.main.beats.filter((b) => b.gathered).length,
+        total: quests.main.beats.length,
+        beats: quests.main.beats.map((b) => ({ text: b.gathered || found.has(b.roomId) ? b.text : null, gathered: !!b.gathered })),
+      }
+    : null;
+  const side = (quests.side ?? []).map((s) => (found.has(s.roomId) ? { text: s.text, done: !!s.done } : { rumour: true }));
+  return { main, side, any: !!main || side.length > 0 };
+}
+
+/**
+ * #4270: the tracker context's quest fields from the stored run: `quests` (the panel view over the rooms in `history` plus the current one) and `objective`
+ * (the narrative objective when one is set, otherwise the main quest's title so the objective line shows the quest; null without either).
+ */
+export function questTrackerContext(state) {
+  const found = [...(state?.history ?? []).map((h) => h.roomId), state?.currentRoomId].filter(Boolean);
+  const quests = questPanelView(state?.quests, { foundRoomIds: found });
+  return { quests, objective: state?.objective ?? state?.quests?.main?.title ?? null };
+}
+
+/**
+ * #4270: public chat cards for saved quest changes (`{ kind: "beat" | "side", id }` or `{ kind: "given" }`): `[{ html }]`. Public-safe by construction: a card
+ * carries only text the party has earned (the gathered clue, the completed goal, the given quest), never a room id, id or gp figure. The reward has its own
+ * card, posted with the payment. `format(key, data)` and `escape(text)` are injected (`game.i18n.format`, `foundry.utils.escapeHTML`).
+ */
+export function questCards(changes, quests, { format, escape }) {
+  const cards = [];
+  const card = (key, data) => cards.push({ html: `<div class="pf2edc-quest-card"><p>${format(key, data)}</p></div>` });
+  for (const change of changes ?? []) {
+    if (change.kind === "given" && quests?.main) {
+      card("PF2EDC.Dungeon.Quest.Given", { title: escape(quests.main.title), giver: escape(quests.main.giver), story: escape(quests.main.story) });
+    } else if (change.kind === "beat") {
+      const beat = quests?.main?.beats.find((b) => b.id === change.id);
+      if (beat) card("PF2EDC.Dungeon.Quest.BeatGathered", { text: escape(beat.text), gathered: quests.main.beats.filter((b) => b.gathered).length, total: quests.main.beats.length });
+    } else if (change.kind === "side") {
+      const side = quests?.side?.find((s) => s.id === change.id);
+      if (side) card("PF2EDC.Dungeon.Quest.SideComplete", { text: escape(side.text) });
+    }
+  }
+  return cards;
+}

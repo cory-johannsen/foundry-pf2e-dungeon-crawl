@@ -41,6 +41,32 @@
           }}</p>
       {{/if}}
 
+      {{#if quests.any}}
+        <section class="pf2edc-dungeon__quests">
+          {{#if quests.main}}
+            <h4>{{localize "PF2EDC.Dungeon.Quest.Panel.Title"}}: {{quests.main.title}}</h4>
+            <p>{{localize
+                "PF2EDC.Dungeon.Quest.Panel.Clues"
+                gathered=quests.main.gatheredCount
+                total=quests.main.total
+              }}</p>
+            <ul>
+              {{#each quests.main.beats}}
+                <li class="{{#if gathered}}is-done{{/if}}">{{#if text}}{{text}}{{else}}{{localize "PF2EDC.Dungeon.Quest.Panel.UnfoundClue"}}{{/if}}</li>
+              {{/each}}
+            </ul>
+          {{/if}}
+          {{#if quests.side.length}}
+            <h4>{{localize "PF2EDC.Dungeon.Quest.Panel.Side"}}</h4>
+            <ul>
+              {{#each quests.side}}
+                <li class="{{#if done}}is-done{{/if}}">{{#if rumour}}{{localize "PF2EDC.Dungeon.Quest.Panel.Rumour"}}{{else}}{{text}} ({{#if done}}{{localize "PF2EDC.Dungeon.Quest.Panel.Done"}}{{else}}{{localize "PF2EDC.Dungeon.Quest.Panel.Open"}}{{/if}}){{/if}}</li>
+              {{/each}}
+            </ul>
+          {{/if}}
+        </section>
+      {{/if}}
+
       {{#if currentRoom}}
         <div class="pf2edc-dungeon__room">
           {{#if currentRoom.isGoal}}

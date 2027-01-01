@@ -1,5 +1,6 @@
 import { loadDungeonSetpieces, loadQuestTemplates } from "../data-loader.mjs";
-import { questStateFields } from "../quests.mjs"; // #4270
+import { questStateFields, questTrackerContext } from "../quests.mjs"; // #4270
+import { postQuestGiven } from "../quest-cards.mjs"; // #4270
 import {
   getRunState,
   createRun,
@@ -642,6 +643,7 @@ export async function startDungeonRun({
   // state from settings by room id, and _prepareContext's legacy-shape gate
   // would otherwise see createRun's array-shaped state and clear the run.
   await replaceRunState(scene.id, state);
+  await postQuestGiven(state.quests); // #4270: the public "quest given" card, once the run is stored
 
   // #93: the whole graph's extent is known up front under full
   // pregeneration — resize once, before any room is built, instead of
@@ -1475,7 +1477,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
       // this run predates #165).
       narrative,
       isTreasureRoom,
-      objective: state.objective ?? null,
+      ...questTrackerContext(state), // #4270: `objective` (the narrative one, else the main quest title) and the `quests` panel view
       partyMembers: (game.actors?.party?.members ?? [])
         .filter((m) => m.type === "character")
         .map((m) => ({ id: m.id, name: m.name })),
