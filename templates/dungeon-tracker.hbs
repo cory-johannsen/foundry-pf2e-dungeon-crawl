@@ -41,6 +41,14 @@
           }}</p>
       {{/if}}
 
+      {{#if ambient}}
+        <div class="pf2edc-dungeon__ambient" title="{{#unless ambient.available}}{{localize ambient.reasonKey}}{{/unless}}">
+          <button type="button" data-action="toggleAmbient"{{#unless ambient.available}} disabled{{/unless}}>{{localize "PF2EDC.Dungeon.Ambient.Label"}}: {{#if ambient.enabled}}{{localize "PF2EDC.Dungeon.Ambient.On"}}{{else}}{{localize "PF2EDC.Dungeon.Ambient.Off"}}{{/if}}</button>
+          <input type="range" name="ambientVolume" min="0" max="100" step="5" value="{{ambient.percent}}" aria-label="{{localize "PF2EDC.Dungeon.Ambient.Volume"}}"{{#unless ambient.available}} disabled{{/unless}}>
+          {{#unless ambient.available}}<span class="hint">{{localize ambient.reasonKey}}</span>{{/unless}}
+        </div>
+      {{/if}}
+
       {{#if quests.any}}
         <section class="pf2edc-dungeon__quests">
           {{#if quests.main}}

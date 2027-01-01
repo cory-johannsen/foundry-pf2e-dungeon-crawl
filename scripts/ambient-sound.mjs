@@ -114,3 +114,19 @@ const TRIGGERS = Object.freeze({
 export function ambientTriggerFor(event) {
   return typeof event === "string" && Object.hasOwn(TRIGGERS, event) ? TRIGGERS[event] : null;
 }
+
+/**
+ * The dungeon panel's Ambient control (#4281): null for a non-GM (no control at all); otherwise `{ available, enabled, volume, percent, reasonKey }`.
+ * An older run without `state.ambient` reads as enabled at the default volume; `available` false (no sound library) carries the lang key of the reason.
+ */
+export function ambientPanelModel({ isGM, available, state } = {}) {
+  if (isGM !== true) return null;
+  const volume = clampVolume(state?.ambient?.volume);
+  return {
+    available: available === true,
+    enabled: state?.ambient?.enabled !== false,
+    volume,
+    percent: Math.round(volume * 100),
+    reasonKey: available === true ? null : "PF2EDC.Dungeon.Ambient.NoLibrary",
+  };
+}

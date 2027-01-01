@@ -1,6 +1,8 @@
 import { loadDungeonSetpieces, loadQuestTemplates } from "../data-loader.mjs";
 import { questStateFields, questTrackerContext } from "../quests.mjs"; // #4270
 import { postQuestGiven } from "../quest-cards.mjs"; // #4270
+import { ambientPanelModel } from "../ambient-sound.mjs"; // #4281
+import { ambientAvailable } from "../sound-pack-maps.mjs"; // #4281
 import {
   getRunState,
   createRun,
@@ -9,6 +11,7 @@ import {
   canUndoRoomEntry,
   recordSkillChallengeAttempt,
   setObjective,
+  setAmbient, // #4281
   recordPuzzleStageAttempt,
   roomsToEagerlyBuild,
   replaceRunState,
@@ -1105,6 +1108,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
       chooseNarrativeOption: DungeonApp.#onChooseNarrativeOption,
       claimTreasure: DungeonApp.#onClaimTreasure,
       revealRoomFeature: DungeonApp.#onRevealRoomFeature,
+      toggleAmbient: DungeonApp.#onToggleAmbient, // #4281
     },
   };
 
@@ -1400,6 +1404,8 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
         localize: (k) => game.i18n.localize(k),
       }),
       isGM: game.user.isGM,
+      // #4281: the GM's Ambient toggle and volume (null for a player: no control).
+      ambient: ambientPanelModel({ isGM: game.user.isGM, available: ambientAvailable(), state }),
       interactive,
       showRoomFeatureFallback: showRoomFeatureFallback({
         interactive,
@@ -1566,6 +1572,10 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // request over the relay), and the GM-side relay handler is what
     // actually authorizes a routed request against the run's own tracked
     // host before executing it (see dungeon-remote.mjs).
+    // #4281: the volume slider writes on release (change), not on every drag step.
+    this.element.querySelector?.('input[name="ambientVolume"]')?.addEventListener("change", (ev) =>
+      DungeonApp.#onAmbientVolume(ev.currentTarget),
+    );
     if (context.hasRun && !context.interactive) {
       // Not just `footer button[data-action]` — the skill-challenge
       // (#onAttemptSkillChallenge) and narrative (#onContinueNarrative)
@@ -1810,6 +1820,24 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * run with no token). Same authoritative path the token uses: a GM runs
    * runRoomFeatureAction directly, anyone else (the GM-less host) relays it.
    */
+  /** #4281: GM only. Flips the run's Ambient toggle; the ambient runtime follows the run-state change. */
+  static async #onToggleAmbient() {
+    if (!game.user.isGM) return;
+    const sceneId = canvas?.scene?.id;
+    const state = sceneId ? getRunState(sceneId) : null;
+    if (!state) return;
+    await setAmbient(sceneId, { enabled: state.ambient?.enabled === false });
+    this.render();
+  }
+
+  /** #4281: GM only. The slider's 0-100 value becomes the run's 0-1 ambient volume. */
+  static async #onAmbientVolume(input) {
+    if (!game.user.isGM) return;
+    const sceneId = canvas?.scene?.id;
+    if (!sceneId) return;
+    await setAmbient(sceneId, { volume: Number(input.value) / 100 });
+  }
+
   static async #onRevealRoomFeature(event, target) {
     const sceneId = canvas?.scene?.id;
     const kind = target?.dataset?.kind;
