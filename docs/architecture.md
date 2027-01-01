@@ -2719,6 +2719,7 @@ graph LR
     scripts_dungeon_stub_oracle_mjs["dungeon-stub-oracle.mjs"]
     scripts_hallway_width_mjs["hallway-width.mjs"]
     scripts_prng_mjs["prng.mjs"]
+    scripts_quests_mjs["quests.mjs"]
   end
   subgraph "Foundry scene building"
     scripts_audio_mjs["audio.mjs"]
@@ -5961,6 +5962,7 @@ graph LR
   scripts_puzzle_mechanics_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_puzzle_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
+  scripts_quests_mjs --> scripts_prng_mjs
   scripts_quickened_minute_mjs --> scripts_hear_and_understand_mjs
   scripts_rage_temp_lockout_mjs --> scripts_npc_rage_mjs
   scripts_rage_temp_lockout_mjs --> scripts_save_outcome_effects_mjs
@@ -6402,6 +6404,7 @@ graph LR
   scripts_ui_curse_panel_app_mjs --> scripts_curse_panel_mjs
   scripts_ui_curse_panel_app_mjs --> scripts_curse_mjs
   scripts_ui_dungeon_app_mjs --> scripts_data_loader_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_quests_mjs
   scripts_ui_dungeon_app_mjs --> scripts_dungeon_runner_mjs
   scripts_ui_dungeon_app_mjs --> scripts_room_description_mjs
   scripts_ui_dungeon_app_mjs --> scripts_room_feature_tokens_mjs
