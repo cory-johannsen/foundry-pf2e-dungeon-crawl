@@ -2754,6 +2754,7 @@ graph LR
     scripts_game_clock_mjs["game-clock.mjs"]
     scripts_module_actor_folder_mjs["module-actor-folder.mjs"]
     scripts_module_mjs["module.mjs"]
+    scripts_quest_foe_mjs["quest-foe.mjs"]
     scripts_ui_ai_action_detail_mjs["ui/ai-action-detail.mjs"]
     scripts_ui_ai_action_log_app_mjs["ui/ai-action-log-app.mjs"]
     scripts_ui_ai_action_log_core_mjs["ui/ai-action-log-core.mjs"]
@@ -4619,12 +4620,14 @@ graph LR
   scripts_dungeon_runner_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_dungeon_runner_mjs --> scripts_puzzle_mechanics_mjs
   scripts_dungeon_runner_mjs --> scripts_ai_history_journals_mjs
+  scripts_dungeon_runner_mjs --> scripts_quests_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_layout_mjs
   scripts_dungeon_scene_mjs --> scripts_hallway_width_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_levels_mjs
   scripts_dungeon_scene_mjs --> scripts_placement_mjs
   scripts_dungeon_scene_mjs --> scripts_room_feature_tokens_mjs
   scripts_dungeon_scene_mjs --> scripts_encounter_generator_mjs
+  scripts_dungeon_scene_mjs --> scripts_quest_foe_mjs
   scripts_dungeon_scene_mjs --> scripts_room_description_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_runner_mjs
   scripts_dungeon_scene_mjs --> scripts_game_clock_mjs
@@ -5191,6 +5194,7 @@ graph LR
   scripts_module_mjs --> scripts_spell_degree_cast_mjs
   scripts_module_mjs --> scripts_forced_actions_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
+  scripts_module_mjs --> scripts_quest_foe_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_player_misfire_button_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
@@ -5962,6 +5966,8 @@ graph LR
   scripts_puzzle_mechanics_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_puzzle_mjs --> scripts_roll_statistic_for_actor_mjs
   scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
+  scripts_quest_foe_mjs --> scripts_dungeon_runner_mjs
+  scripts_quest_foe_mjs --> scripts_prng_mjs
   scripts_quests_mjs --> scripts_prng_mjs
   scripts_quickened_minute_mjs --> scripts_hear_and_understand_mjs
   scripts_rage_temp_lockout_mjs --> scripts_npc_rage_mjs
