@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { corridorTilesForSegments } from '../scripts/dungeon-scene.mjs';
 import {
-  fullWidthHallwaysEnabled, hallwayDraw, targetWidth, doorWidthFor, footprintCells, doorCellsAt, footprintFits,
+  fullWidthHallwaysEnabled, hallwayDraw, targetWidth, doorWidthFor, footprintCells, doorCellsAt, footprintFits, footprintPerimeter, cutInnerEdges,
 } from '../scripts/hallway-width.mjs';
 
 const vert = (gx, gy, len) => ({ gx, gy, gw: 1, gh: len });
@@ -122,5 +122,75 @@ describe('footprintFits', () => {
   it('a spine that crosses layout cells is fine while each strip cell keeps its spine cell\'s layout cell', () => {
     const cellIdOf = (gx, gy) => (gy >= 2 ? 'south' : 'north');
     expect(footprintFits({ cells, spine, blockedCells: new Set(), cellIdOf })).toBe(true);
+  });
+});
+
+const segs = (walls) => walls.map((w) => `${Math.min(w.x1, w.x2)},${Math.min(w.y1, w.y2)}-${Math.max(w.x1, w.x2)},${Math.max(w.y1, w.y2)}`).sort();
+
+describe('footprintPerimeter', () => {
+  it('a 2x1 block is a 2x1 rectangle of four merged walls', () => {
+    expect(segs(footprintPerimeter([{ gx: 0, gy: 0 }, { gx: 1, gy: 0 }]))).toEqual(['0,0-0,1', '0,0-2,0', '0,1-2,1', '2,0-2,1']);
+  });
+  it('a straight width-2 hallway is its outline: two long flanks and two ends', () => {
+    expect(segs(footprintPerimeter(footprintCells([vert(5, 0, 4)], [], { width: 2, side: 1 })))).toEqual(['5,0-5,4', '5,0-7,0', '5,4-7,4', '7,0-7,4']);
+  });
+  it('an L-bend has an outer outline and an inner corner notch, no wall through the filled corner', () => {
+    const cells = footprintCells([horiz(0, 0, 3), vert(2, 0, 3)], [], { width: 2, side: 1 });
+    const walls = footprintPerimeter(cells);
+    const k = new Set(keys(cells));
+    for (const w of walls) {
+      const horizontal = w.y1 === w.y2;
+      const a = horizontal ? { gx: Math.min(w.x1, w.x2), gy: w.y1 - 1 } : { gx: w.x1 - 1, gy: Math.min(w.y1, w.y2) };
+      const b = horizontal ? { gx: a.gx, gy: w.y1 } : { gx: w.x1, gy: a.gy };
+      // every wall has a footprint cell on exactly one side (per unit cell of its length)
+      expect(k.has(`${a.gx},${a.gy}`) !== k.has(`${b.gx},${b.gy}`)).toBe(true);
+    }
+  });
+  it('a hole-free single cell is four unit walls, and nothing for no cells', () => {
+    expect(footprintPerimeter([{ gx: 3, gy: 3 }])).toHaveLength(4);
+    expect(footprintPerimeter([])).toEqual([]);
+  });
+});
+
+describe('cutInnerEdges', () => {
+  const cells = [{ gx: 0, gy: 0 }, { gx: 1, gy: 0 }];
+  it('removes the wall units between two footprint cells and keeps the rest of the wall', () => {
+    const out = cutInnerEdges([{ x1: 1, y1: -3, x2: 1, y2: 4, tag: 'border' }], cells);
+    expect(out.map((w) => [w.y1, w.y2, w.tag])).toEqual([[-3, 0, 'border'], [1, 4, 'border']]);
+  });
+  it('leaves walls on the outline, off the footprint and a wall with no footprint neighbour alone', () => {
+    const walls = [{ x1: 0, y1: 0, x2: 2, y2: 0 }, { x1: 5, y1: 0, x2: 5, y2: 2 }, { x1: 0, y1: 1, x2: 2, y2: 1 }];
+    expect(cutInnerEdges(walls, cells)).toEqual(walls);
+  });
+  it('no walls or no cells changes nothing', () => {
+    expect(cutInnerEdges([], cells)).toEqual([]);
+    const w = [{ x1: 1, y1: 0, x2: 1, y2: 1 }];
+    expect(cutInnerEdges(w, [])).toEqual(w);
+  });
+  it('returns the very same walls when nothing is cut', () => {
+    const w = [{ x1: 1, y1: 0, x2: 1, y2: 1 }];
+    expect(cutInnerEdges(w, [])).toBe(w);
+    const keep = { x1: 0, y1: 0, x2: 3, y2: 0 };
+    expect(cutInnerEdges([keep], [{ gx: 0, gy: 0 }, { gx: 1, gy: 0 }])[0]).toBe(keep); // no cell above it, so no unit lies between two footprint cells
+  });
+  it('keeps a vertical wall with a footprint cell on one side only, and a wall with a fractional or diagonal end', () => {
+    const vert = { x1: 2, y1: 0, x2: 2, y2: 2 };
+    const half = { x1: 0, y1: 1, x2: 2.5, y2: 1 };
+    const diag = { x1: 1, y1: 0, x2: 2, y2: 2 };
+    const cells = [{ gx: 1, gy: 0 }, { gx: 1, gy: 1 }, { gx: 0, gy: 0 }, { gx: 0, gy: 1 }, { gx: 2, gy: 0 }];
+    expect(cutInnerEdges([diag], cells)).toEqual([diag]);
+    expect(cutInnerEdges([half], cells)).toEqual([half]);
+    // x=2 has footprint on its west side everywhere and on its east side at y=0 only: the unit (2,0)-(2,1) is inner, (2,1)-(2,2) is not
+    expect(cutInnerEdges([vert], cells)).toEqual([{ x1: 2, y1: 1, x2: 2, y2: 2 }]);
+    expect(cutInnerEdges([{ x1: 2, y1: 1, x2: 2, y2: 2 }], cells)).toEqual([{ x1: 2, y1: 1, x2: 2, y2: 2 }]);
+  });
+});
+
+describe('footprintPerimeter order independence', () => {
+  it('merges collinear units whatever order the cells come in', () => {
+    const a = footprintPerimeter([{ gx: 7, gy: 0 }, { gx: 5, gy: 0 }, { gx: 6, gy: 0 }]);
+    const b = footprintPerimeter([{ gx: 5, gy: 0 }, { gx: 6, gy: 0 }, { gx: 7, gy: 0 }]);
+    expect(a).toEqual(b);
+    expect(a).toContainEqual({ x1: 5, y1: 0, x2: 8, y2: 0 });
   });
 });
