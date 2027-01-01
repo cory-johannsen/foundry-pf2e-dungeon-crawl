@@ -753,6 +753,7 @@ const GROUPS = [
         "scripts/treasure.mjs",
         "scripts/choice-set.mjs",
         "scripts/narrative-mechanics.mjs",
+        "scripts/narrative-room-effects.mjs", // #615
         "scripts/room-feature-tokens.mjs",
         "scripts/room-feature-art.mjs",
         "scripts/room-feature-check.mjs",
