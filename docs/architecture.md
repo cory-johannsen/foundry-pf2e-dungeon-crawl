@@ -2664,6 +2664,7 @@ graph LR
     scripts_hazard_reactions_mjs["hazard-reactions.mjs"]
     scripts_hazard_start_combat_mjs["hazard-start-combat.mjs"]
     scripts_narrative_mechanics_mjs["narrative-mechanics.mjs"]
+    scripts_narrative_room_effects_mjs["narrative-room-effects.mjs"]
     scripts_puzzle_mechanics_mjs["puzzle-mechanics.mjs"]
     scripts_puzzle_mjs["puzzle.mjs"]
     scripts_room_description_mjs["room-description.mjs"]
@@ -4641,6 +4642,7 @@ graph LR
   scripts_dungeon_runner_mjs --> scripts_puzzle_mechanics_mjs
   scripts_dungeon_runner_mjs --> scripts_ai_history_journals_mjs
   scripts_dungeon_runner_mjs --> scripts_quests_mjs
+  scripts_dungeon_runner_mjs --> scripts_narrative_room_effects_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_layout_mjs
   scripts_dungeon_scene_mjs --> scripts_hallway_width_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_levels_mjs
