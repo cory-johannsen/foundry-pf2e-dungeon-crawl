@@ -6447,6 +6447,7 @@ graph LR
   scripts_ui_curse_panel_app_mjs --> scripts_curse_panel_mjs
   scripts_ui_curse_panel_app_mjs --> scripts_curse_mjs
   scripts_ui_dungeon_app_mjs --> scripts_data_loader_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_narrative_room_effects_mjs
   scripts_ui_dungeon_app_mjs --> scripts_quests_mjs
   scripts_ui_dungeon_app_mjs --> scripts_quest_cards_mjs
   scripts_ui_dungeon_app_mjs --> scripts_ambient_sound_mjs
