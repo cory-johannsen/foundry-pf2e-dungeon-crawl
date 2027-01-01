@@ -1,4 +1,5 @@
 import { loadDungeonSetpieces, loadQuestTemplates } from "../data-loader.mjs";
+import { isNarrativeEffectKey } from "../narrative-room-effects.mjs"; // #615
 import { questStateFields, questTrackerContext } from "../quests.mjs"; // #4270
 import { postQuestGiven } from "../quest-cards.mjs"; // #4270
 import { ambientPanelModel } from "../ambient-sound.mjs"; // #4281
@@ -160,7 +161,7 @@ export function skillLabel(slug) {
  * entirely — `canvas?.scene` alone isn't reliable there the way it is for a
  * button click inside this app.
  */
-export async function resolveCurrentRoom(succeeded, { scene } = {}) {
+export async function resolveCurrentRoom(succeeded, { scene, effectOverride = null } = {}) {
   if (!scene) return;
   const setpieces = await loadDungeonSetpieces();
   // Captured before markRoomOutcome runs — both the XP grant below and
@@ -171,6 +172,7 @@ export async function resolveCurrentRoom(succeeded, { scene } = {}) {
   const { state, effectKey, revealedRoomId, revealedStubId } = await markRoomOutcome(
     { sceneId: scene.id, succeeded },
     {
+      effectOverride, // #615: a narrative room's own effect key (null for every other caller)
       puzzleSetpieceIds: setpieces
         .filter((s) => s.kind === "puzzle")
         .map((s) => s.id),
@@ -887,7 +889,9 @@ export async function claimTreasureFor(sceneId) {
  */
 export async function continueNarrativeRoom(sceneId, objective) {
   if (objective) await setObjective(sceneId, objective);
-  await resolveCurrentRoom(true, { scene: game.scenes.get(sceneId) });
+  const state = getRunState(sceneId);
+  const key = state?.rooms[state.currentRoomId]?.narrative?.effect; // #615: stored + validated by applyNarrativeCustomization; re-checked here
+  await resolveCurrentRoom(true, { scene: game.scenes.get(sceneId), effectOverride: isNarrativeEffectKey(key) ? key : null });
 }
 
 /**
@@ -905,7 +909,8 @@ export async function chooseNarrativeOption(sceneId, optionIndex) {
   const option =
     state?.rooms[state.currentRoomId]?.narrative?.options?.[optionIndex];
   if (option) await setObjective(sceneId, option.consequence);
-  await resolveCurrentRoom(true, { scene });
+  // #615: the picked option's own effect key replaces the spread's effect for this room.
+  await resolveCurrentRoom(true, { scene, effectOverride: isNarrativeEffectKey(option?.effect) ? option.effect : null });
 }
 
 export async function resolveCombatRoomOutcome(sceneId, succeeded) {
