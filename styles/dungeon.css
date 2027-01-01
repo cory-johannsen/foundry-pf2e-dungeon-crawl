@@ -11,6 +11,11 @@
 .pf2edc-dungeon__phase[data-phase="day"] { border-color: #e6d36b; }
 .pf2edc-dungeon__phase[data-phase="dusk"] { border-color: #b36bd6; }
 .pf2edc-dungeon__phase[data-phase="night"] { border-color: #5a7fe0; }
+.pf2edc-dungeon__quests { border-left: 3px solid #4a6a8a; padding-left: 0.5rem; margin: 0.4rem 0; }
+.pf2edc-dungeon__quests h4 { margin: 0.2rem 0; }
+.pf2edc-dungeon__quests ul { margin: 0 0 0.3rem 1rem; padding: 0; }
+.pf2edc-dungeon__quests li.is-done { text-decoration: line-through; opacity: 0.7; }
+.pf2edc-quest-card { border-left: 3px solid #4a6a8a; padding-left: 0.5rem; }
 .pf2edc-dungeon__room { border-left: 3px solid #7a5c2e; padding-left: 0.5rem; }
 .pf2edc-dungeon__setpiece-name { font-weight: 600; margin: 0.3rem 0 0.1rem; }
 .pf2edc-dungeon__history { max-height: 220px; overflow-y: auto; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 0.3rem; }
