@@ -5,8 +5,9 @@
  * and returns `{ ok, failed }`. An entry applies only while the feat's description hash still matches (a drifted text turns it off: the
  * stance is allowed, unchecked). `ok` is null when a value cannot be read; the guard then allows the stance and notes it.
  *
- * Only ENTERING is enforced (ending a stance whose requirement is later violated is #3129). `NOT_ENFORCEABLE_STANCES` records the stances
- * whose Requirements the module cannot read from the actor, each with its reason; they are never refused.
+ * This module only answers the question; entering is checked by scripts/stance-guard.mjs and a stance whose requirement is later violated
+ * is ended by scripts/stance-requirement-watch.mjs (#3129). `NOT_ENFORCEABLE_STANCES` records the stances whose Requirements the module
+ * cannot read from the actor, each with its reason; they are never refused or ended.
  * Pure: no Foundry globals except `fetch` in the loader. Never imports dungeon-combat.mjs.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
