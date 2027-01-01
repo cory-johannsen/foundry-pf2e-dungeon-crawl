@@ -963,5 +963,10 @@
   "PF2EDC.UnitedCompanion.NoPartner": "Select or target a second token to pair as the united companion.",
   "PF2EDC.UnitedCompanion.Paired": "{a} and {b} are now united companions (We Are One).",
   "PF2EDC.SoundMimicry.Spent": "spent",
-  "PF2EDC.SoundMimicry.Used": "used"
+  "PF2EDC.SoundMimicry.Used": "used",
+  "PF2EDC.Dungeon.Ambient.Label": "Ambient sound",
+  "PF2EDC.Dungeon.Ambient.On": "on",
+  "PF2EDC.Dungeon.Ambient.Off": "off",
+  "PF2EDC.Dungeon.Ambient.Volume": "Ambient volume",
+  "PF2EDC.Dungeon.Ambient.NoLibrary": "Ambient sound is off: the sound library isn't installed."
 }

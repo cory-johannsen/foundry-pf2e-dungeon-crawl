@@ -240,3 +240,15 @@ img.pf2edc-desaturated:not(.portrait):not(.actor-image):not(.profile-img) {
 .pf2edc-countdown-line { font-size: 0.9em; }
 .pf2edc-countdown { font-variant-numeric: tabular-nums; font-weight: 600; }
 .pf2edc-countdown-urgent { color: #b3261e; }
+
+/* #4281: the GM's Ambient toggle and volume. */
+.pf2edc-dungeon__ambient {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+}
+.pf2edc-dungeon__ambient input[type="range"] {
+  flex: 1 1 8rem;
+}

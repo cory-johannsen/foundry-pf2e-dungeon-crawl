@@ -391,6 +391,7 @@ module's `flags["pf2e-dungeon-crawl"].ambientMap` beside the sound map (`ambient
 `combatAmbient`, `stopAmbient`, `restoreAmbient`, `applyAmbientSettings`, `runsChanged` and `registerAmbientHooks`, which `module.mjs` calls through
 `safeRegister` after the main `updateCombat` handler and which gets `isActiveGmClient`, `isModuleCombat`, `isScratchScene` and `isRealPlayScene` injected. It follows the
 `dungeonRuns` world setting (`createSetting`/`updateSetting`/`deleteSetting`), `createCombat`/`deleteCombat` and `updateScene`; nothing is read at load.
+The GM panel control (#4281 part 3): `ambient-sound.mjs` also holds the pure `ambientPanelModel`; `dungeon-runner.mjs` imports `clampVolume` from it for `setAmbient`, which stores `state.ambient = { enabled, volume }` (the runtime follows the run-map setting change, so the runner never calls it); `ui/dungeon-app.mjs` imports `ambientPanelModel` and `ambientAvailable` (`sound-pack-maps.mjs`) and owns the `toggleAmbient` action and the volume slider's `change` listener, both GM only.
 
 #4282 adds per-pack override files to the same leaf (no new file, no new import edge). `data/sound-overrides/<module id>.json` is `{ version: 1,
 slots: { <slot key>: [<path or folder under modules/<id>/>, ...] }, unmapped?: { <slot key>: <one-line reason> } }`, and

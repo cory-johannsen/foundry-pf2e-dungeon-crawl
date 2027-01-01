@@ -19,6 +19,7 @@
  */
 import { getGenerator } from "./generator-registry.mjs";
 import { normalizeDifficulty } from "./dungeon-deck.mjs";
+import { clampVolume } from "./ambient-sound.mjs"; // #4281
 import { goalEndsRun, withChild, withGoalResolved } from "./dungeon-levels.mjs";
 import {
   resolveRunEnvironment,
@@ -1005,6 +1006,28 @@ export async function setObjective(
   if (!state) return null;
   const trimmed = objective?.trim();
   const newState = { ...state, objective: trimmed ? trimmed : null };
+  await persist(sceneId, newState, settingsRef);
+  return newState;
+}
+
+/**
+ * #4281: the GM's Ambient toggle and volume for this run, persisted as `state.ambient = { enabled, volume }` (an older run
+ * reads as enabled at the default volume; the volume is clamped 0-1, a non-boolean `enabled` is ignored). The ambient
+ * runtime follows the run-map setting change, so nothing else is called here. Null for a scene with no run.
+ */
+export async function setAmbient(
+  sceneId,
+  { enabled, volume } = {},
+  { settingsRef = defaultSettingsRef() } = {},
+) {
+  const state = getRunState(sceneId, { settingsRef });
+  if (!state) return null;
+  const was = state.ambient ?? {};
+  const next = {
+    enabled: typeof enabled === "boolean" ? enabled : was.enabled !== false,
+    volume: clampVolume(volume === undefined ? was.volume : volume),
+  };
+  const newState = { ...state, ambient: next };
   await persist(sceneId, newState, settingsRef);
   return newState;
 }
