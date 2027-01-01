@@ -743,6 +743,50 @@ function sourceFaceCapWalls(fromRect, exitFace, exitPoint) {
  * (findCorridorPath's `exitFace`).
  */
 export function buildEdgeCorridor(seed, fromRoomId, toRoomId, fromRect, toRect, fromPos, toPos, exitFace, toSlot, occupiedCells, incomingFace = 'north', exitDoorArg, routing) {
+  const res = buildSpineCorridor(seed, fromRoomId, toRoomId, fromRect, toRect, fromPos, toPos, exitFace, toSlot, occupiedCells, incomingFace, exitDoorArg, routing);
+  // #4357: a wide hallway's door (routing.doorWidth 2) is the spine door cell plus its seeded-side neighbour; the spine, floors and transit cells are the one-cell ones above.
+  if (!(routing?.doorWidth > 1) || !res.doorWall || !res.revealDoorWall) return res;
+  const exitDoor = exitDoorArg?.exitPoint ? exitDoorArg : undefined;
+  const horizontalExit = exitFace === 'south';
+  const exitBounds = horizontalExit
+    ? (exitDoor?.slot ? [exitDoor.slot.x1, exitDoor.slot.x2] : [fromRect.gx, fromRect.gx + fromRect.gw])
+    : (exitDoor?.slot ? [exitDoor.slot.y1, exitDoor.slot.y2] : [fromRect.gy, fromRect.gy + fromRect.gh]);
+  const entryBounds = incomingFace === 'west' ? [toSlot.y1, toSlot.y2] : [toSlot.x1, toSlot.x2];
+  const door = widenDoorWall(res.doorWall, routing, exitBounds);
+  const reveal = widenDoorWall(res.revealDoorWall, routing, entryBounds);
+  if (!door || !reveal) return res; // one end cannot hold the wide door: both stay one cell (the hallway keeps its width)
+  return { ...res, doorWall: door, revealDoorWall: reveal, plainWalls: cutWallsOver(cutWallsOver(res.plainWalls, door), reveal) };
+}
+
+/** #4357: the unit door wall `wall` widened to `doorWidth` cells toward `side` (-1 the lower coordinate, 1 the higher) along its own axis, or null when that leaves `[lo, hi]` (the door's slot or face). */
+export function widenDoorWall(wall, { doorWidth, side }, [lo, hi]) {
+  const horizontal = wall.y1 === wall.y2;
+  const a = horizontal ? Math.min(wall.x1, wall.x2) : Math.min(wall.y1, wall.y2);
+  const start = side < 0 ? a - (doorWidth - 1) : a;
+  if (start < lo || start + doorWidth > hi) return null;
+  return horizontal ? { ...wall, x1: start, x2: start + doorWidth } : { ...wall, y1: start, y2: start + doorWidth };
+}
+
+/** #4357: `walls` with every collinear overlap of `span` removed (the opening a wide door takes from a wall that ran through it). Walls off that line or only touching at an end are kept as they are. */
+export function cutWallsOver(walls, span) {
+  const horizontal = span.y1 === span.y2;
+  const lo = horizontal ? Math.min(span.x1, span.x2) : Math.min(span.y1, span.y2);
+  const hi = horizontal ? Math.max(span.x1, span.x2) : Math.max(span.y1, span.y2);
+  const out = [];
+  for (const w of walls) {
+    const onLine = horizontal ? (w.y1 === w.y2 && w.y1 === span.y1) : (w.x1 === w.x2 && w.x1 === span.x1);
+    if (!onLine) { out.push(w); continue; }
+    const a = horizontal ? Math.min(w.x1, w.x2) : Math.min(w.y1, w.y2);
+    const b = horizontal ? Math.max(w.x1, w.x2) : Math.max(w.y1, w.y2);
+    if (b <= lo || a >= hi) { out.push(w); continue; }
+    const piece = (from, to) => (horizontal ? { ...w, x1: from, x2: to } : { ...w, y1: from, y2: to });
+    if (a < lo) out.push(piece(a, lo));
+    if (b > hi) out.push(piece(hi, b));
+  }
+  return out;
+}
+
+function buildSpineCorridor(seed, fromRoomId, toRoomId, fromRect, toRect, fromPos, toPos, exitFace, toSlot, occupiedCells, incomingFace = 'north', exitDoorArg, routing) {
   const exitDoor = exitDoorArg?.exitPoint ? exitDoorArg : undefined;
   // #415: any plan entry (even a single-door face's, whose exitPoint is null)
   // marks a planned exit, so the path may not start by crossing the source room.
@@ -1585,6 +1629,18 @@ export function outgoingMarginOffset(seed, fromRoomId, toRoomId, exitFace, fromR
   // its own doorX0/doorY0 computations).
   const faceSpan = exitFace === 'south' ? fromRect.gw : fromRect.gh;
   if (!usesOffsetBasedExit) {
+    // #4357: a wide hallway's source door is the widened door wall (it decides its own slot fit, with the entry end), so the opening follows it.
+    if (routing?.doorWidth > 1) {
+      const toRectW = roomRect(seed, toRoomId, toPos.rank, toPos.col);
+      const wall = buildEdgeCorridor(
+        seed, fromRoomId, toRoomId, fromRect, toRectW, fromPos, toPos, exitFace, realToSlot ?? doorSlotsForFace(toRectW, 1, incomingFace)[0], occupiedCells, incomingFace, exitDoor, routing,
+      ).doorWall;
+      if (wall) {
+        return exitFace === 'south'
+          ? { offset: Math.min(wall.x1, wall.x2) - fromRect.gx, width: Math.abs(wall.x2 - wall.x1) }
+          : { offset: Math.min(wall.y1, wall.y2) - fromRect.gy, width: Math.abs(wall.y2 - wall.y1) };
+      }
+    }
     // #415: a planned door is the door, wherever the branch would have put it.
     if (exitDoor) {
       return exitFace === 'south'
