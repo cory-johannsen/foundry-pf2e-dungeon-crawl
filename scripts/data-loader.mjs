@@ -4,6 +4,7 @@ import { normalizeActivity } from './time-of-day.mjs';
 const MODULE_ID = 'pf2e-dungeon-crawl';
 
 let SETPIECES_CACHE = null;
+let QUEST_TEMPLATES_CACHE = null;
 let CREATURE_ART_CACHE = null;
 let ROOM_FEATURE_ART_CACHE = null;
 let CREATURE_ENVIRONMENTS_CACHE = null;
@@ -92,8 +93,22 @@ export async function loadEncounterMaps() {
   }
 }
 
+/** #4270: the reviewed quest text (data/quest-templates.json). Never rejects: any failure yields `{}` (the plan then uses its plain fallback lines); failures are not cached. */
+export async function loadQuestTemplates() {
+  if (QUEST_TEMPLATES_CACHE) return QUEST_TEMPLATES_CACHE;
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/quest-templates.json`);
+    if (!res.ok) return {};
+    QUEST_TEMPLATES_CACHE = await res.json();
+    return QUEST_TEMPLATES_CACHE;
+  } catch {
+    return {};
+  }
+}
+
 export function invalidateCaches() {
   SETPIECES_CACHE = null;
+  QUEST_TEMPLATES_CACHE = null;
   CREATURE_ART_CACHE = null;
   ROOM_FEATURE_ART_CACHE = null;
   CREATURE_ENVIRONMENTS_CACHE = null;

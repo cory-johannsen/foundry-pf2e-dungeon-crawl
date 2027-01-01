@@ -58,6 +58,8 @@ for each straight run of four or more cells, keeps a one-cell neck at both ends,
 it cannot cut would touch, and returns the extra cells and the rewritten flank walls. It imports only `prng.mjs`; `dungeon-scene.mjs` reads it
 behind the `HALLWAY_WIDENING_ENABLED` constant, which ships on since the owner accepted the two floor pieces (a rollback switch).)
 
+Generated quests (#4270) add `quests.mjs`, a pure leaf that imports only `prng.mjs`: `buildQuestPlan` turns a run's FINAL seed and rooms (an object keyed by room id once the layout is chosen; createRun's own rooms are discarded) into the plan stored once as `state.quests`, from its own `<seed>:quests` stream so existing room layouts do not change. `ui/dungeon-app.mjs` builds it in `startDungeonRun` right after the layout is chosen (`questStateFields`; a scratch run gets none) and `data-loader.mjs` loads `data/quest-templates.json` (reviewed flavour text).
+
 **Foundry scene building** (`dungeon-scene.mjs`, `foundry-api.mjs`,
 `placement.mjs`, `data-loader.mjs`, `dungeon-sound.mjs`/`audio.mjs`) —
 turns the abstract sequence into a real Foundry `Scene`: walls, floor art,

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "titles": [
+    "The Lantern Below the Hollow",
+    "What the Cinder Choir Keeps",
+    "A Debt Carved in Slate",
+    "The Quiet Under Marrowgate",
+    "Ashes for the Tidewarden",
+    "The Thread That Was Never Cut"
+  ],
+  "givers": [
+    "a soot-stained cartographer named Ilvane Roth",
+    "the last lamplighter of Dunmere, Corvin Ashby",
+    "a hooded pilgrim who gives her name only as Sister Quill",
+    "the ferrywoman Tamsin Vey, who will not cross the water again",
+    "an old quarry-master, Bram Toller, tapping his cane",
+    "a young scribe, Odette Marlow, clutching a water-stained ledger"
+  ],
+  "stories": [
+    "Something below keeps a promise that was never meant to be kept. Follow the marks left in the stone, piece together what was hidden, and be ready for whatever guards the last door.",
+    "The old rites were buried with the people who knew them. The traces they left are scattered through these halls; gather enough of them and the truth behind the final chamber comes clear.",
+    "A ledger of debts, owed and unpaid, led here. Each room keeps a page of it. The more pages you read, the better you will understand what waits at the bottom.",
+    "The quiet here is not empty. It is listening. Learn what it listens for, and you will know how to face what lies beyond the last door.",
+    "A fire went out in this place long ago, and nobody has dared ask why. The answers lie scattered in the rooms ahead; the keeper of the deepest one will not give up its secret easily.",
+    "Every hall remembers a little of what happened here. Piece those memories together and the reason for the sealed chamber at the end will finally make sense."
+  ],
+  "beats": [
+    "You find a clue pointing deeper into the dungeon.",
+    "Something here confirms part of what you were told.",
+    "A fragment of the story falls into place.",
+    "You uncover a detail the giver could not have known.",
+    "An old mark on the wall answers a question you had not yet asked.",
+    "A forgotten record turns out to matter."
+  ],
+  "side": {
+    "foe": [
+      "Bring down the creature that has been stalking the travellers who came this way.",
+      "Put an end to the beast that has made this hall its own.",
+      "Defeat the one foe here that the locals still speak of in whispers."
+    ],
+    "ally": [
+      "Find the captive or castaway rumoured to be sheltering in these halls.",
+      "Someone is waiting to be found here; reach them and see them safe.",
+      "A stranded soul is said to linger in this place; seek them out."
+    ],
+    "puzzle": [
+      "Master the mechanism someone left behind in this room.",
+      "Solve the riddle or the trap that has turned so many travellers back.",
+      "Overcome the lock-work that guards what lies beyond."
+    ],
+    "item": [
+      "Recover the keepsake a traveller lost in this room.",
+      "Carry away the trinket that was promised to the quest-giver.",
+      "Bring back the small token that was left here long ago."
+    ]
+  }
+}

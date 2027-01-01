@@ -1,4 +1,5 @@
-import { loadDungeonSetpieces } from "../data-loader.mjs";
+import { loadDungeonSetpieces, loadQuestTemplates } from "../data-loader.mjs";
+import { questStateFields } from "../quests.mjs"; // #4270
 import {
   getRunState,
   createRun,
@@ -620,6 +621,8 @@ export async function startDungeonRun({
     layoutPositionByRoomId,
     incomingFaceByRoomId,
     ...requiredPlan.fields,
+    // #4270: the quest plan, built once from the FINAL seed and rooms (createRun's own are discarded above); never regenerated, nothing for a scratch run.
+    ...questStateFields({ seed: chosen.seed, rooms, hiddenRooms: [...hiddenRooms], layoutPositionByRoomId, setpieceArchetypes: Object.fromEntries(setpieces.map((sp) => [sp.id, sp.archetype])), templates: await loadQuestTemplates(), scratch: !!scratch }),
     // #415: new runs use the outgoing door plan (exit faces by target direction,
     // several doors per face); #427: version 3 adds the incoming door order. Absent
     // on older runs = 1 = legacy geometry; a persisted 1 or 2 is never upgraded.
