@@ -1485,7 +1485,7 @@ a model tier (`fast` vs `reasoning`, litellm's own aliases, configured in
 selectable via `PF2EDC_AGENT_PROVIDER=laya`. `customization-generator.mjs` also
 accepts an optional `context.timeOfDay` (#903) and adds a time-of-day sentence
 only for the four allowlisted phases, dropping any other value before the context
-is dumped; no import edges changed there. `candidate-generator.mjs`
+is dumped; no import edges changed there. Its `narrative` schema (#615) offers the closed effect vocabulary as a pinned literal copy of `NARRATIVE_EFFECT_KEYS` from `scripts/narrative-room-effects.mjs` (the image holds only `tools/agent-service`, so it imports nothing from `scripts/`; a test fails when the two differ, and the module validates whatever comes back). `candidate-generator.mjs`
 (#909) is the litellm-only "reasoning model" stage that picks a tactical
 subset of a Foundry-enumerated maneuver and feat/class-action (#910:
 stances, Rage, Sudden Charge, Lunge, Twin Feint; #914: any one-action/free

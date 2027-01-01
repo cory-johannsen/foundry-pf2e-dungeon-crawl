@@ -4,6 +4,10 @@ import { selectCustomizationTier } from "./tier-selection.mjs";
 
 const DEFAULT_TIMEOUT_MS = 300000;
 
+// #615: the effect keys a narrative room may name. A PINNED COPY of `NARRATIVE_EFFECT_KEYS` in scripts/narrative-room-effects.mjs (the image holds only this
+// directory, so it cannot import it); tests/agent-service-narrative-effect.test.mjs fails if the two differ. The module validates whatever comes back.
+const NARRATIVE_EFFECT_ENUM = ["treasure", "friendly_aid", "ready_foraging", "exhaustion"];
+
 const SCHEMAS = {
   trap: {
     type: "object",
@@ -49,6 +53,7 @@ const SCHEMAS = {
           properties: {
             label: { type: "string" },
             consequence: { type: "string" },
+            effect: { type: "string", enum: NARRATIVE_EFFECT_ENUM },
           },
           required: ["label", "consequence"],
         },
@@ -56,6 +61,7 @@ const SCHEMAS = {
         maxItems: 2,
       },
       suggestedObjective: { type: "string" },
+      effect: { type: "string", enum: NARRATIVE_EFFECT_ENUM },
     },
     required: ["name", "summary"],
   },
@@ -82,7 +88,7 @@ const PLAYER_DESCRIPTION_GUIDE =
 const TOOL_DESCRIPTIONS = {
   skill_challenge: `Write flavor text for a Pathfinder 2e dungeon skill challenge. Never invent mechanics — only name/summary/skillFlavor/playerDescription. ${PLAYER_DESCRIPTION_GUIDE}`,
   narrative:
-    'Write flavor text for a Pathfinder 2e dungeon narrative room. Never invent mechanics — only name/summary/flavor text. ' + PLAYER_DESCRIPTION_GUIDE + ' Only supply the fields matching this entry\'s own archetype: "lore" wants revealText; "ally" wants npcName and npcHook; "choice" wants exactly 2 options (each with a label and a consequence); "goal" wants suggestedObjective. name/summary always apply.',
+    'Write flavor text for a Pathfinder 2e dungeon narrative room. Invent no mechanics of your own: the only mechanics you may name are the listed effect keys (treasure, friendly_aid, ready_foraging, exhaustion), as follows. ' + PLAYER_DESCRIPTION_GUIDE + ' Only supply the fields matching this entry\'s own archetype: "lore" wants revealText; "ally" wants npcName and npcHook, and sets effect to friendly_aid; "choice" wants exactly 2 options (each with a label and a consequence), and gives exactly one option an effect that is a reward (treasure, friendly_aid or ready_foraging) and the other option the effect exhaustion, so the consequence text matches its effect; "goal" wants suggestedObjective. "lore" and "goal" set no effect. name/summary always apply.',
 };
 
 function toolDescription(kind) {
